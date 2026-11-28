@@ -201,8 +201,8 @@ public sealed class GirlPowerOrla3DPathfinder : MonoBehaviour
 
         // Fast path: straight line is 100% clear!
         Vector3 clampedGoal = new Vector3(Mathf.Clamp(goal.x, minX + 0.4f, maxX - 0.4f), 0f, Mathf.Clamp(goal.z, minZ + 0.4f, maxZ - 0.4f));
-        if (!IsPointBlockedOBB(new Vector3(clampedGoal.x, 0.5f, clampedGoal.z), blockingObstacles, clearanceRadius * clearanceRadius)
-            && IsSegmentClearOBB(start, clampedGoal, blockingObstacles, clearanceRadius))
+        bool goalIsClear = IsPositionWalkable(clampedGoal, clearanceRadius);
+        if (goalIsClear && IsSegmentClearOBB(start, clampedGoal, blockingObstacles, clearanceRadius))
         {
             outWaypoints.Add(clampedGoal);
             return true;
@@ -211,14 +211,20 @@ public sealed class GirlPowerOrla3DPathfinder : MonoBehaviour
         int startIdx = FindNearestWalkableCell(WorldToCol(start.x), WorldToRow(start.z));
         int goalIdx = FindNearestWalkableCell(WorldToCol(clampedGoal.x), WorldToRow(clampedGoal.z));
         if (startIdx < 0 || goalIdx < 0)
-        {
-            outWaypoints.Add(clampedGoal);
             return false;
-        }
         if (startIdx == goalIdx)
         {
-            outWaypoints.Add(CellToWorld(goalIdx));
-            return true;
+            Vector3 cellCenter = CellToWorld(goalIdx);
+            if (!IsPositionWalkable(cellCenter, clearanceRadius)
+                || !IsSegmentClearOBB(start, cellCenter, blockingObstacles, clearanceRadius))
+                return false;
+            outWaypoints.Add(cellCenter);
+            if (goalIsClear && IsSegmentClearOBB(cellCenter, clampedGoal, blockingObstacles, clearanceRadius))
+            {
+                outWaypoints.Add(clampedGoal);
+                return true;
+            }
+            return false;
         }
 
         currentStamp++;
@@ -310,25 +316,24 @@ public sealed class GirlPowerOrla3DPathfinder : MonoBehaviour
         raw.Reverse();
 
         if (raw.Count == 0)
-        {
-            outWaypoints.Add(CellToWorld(goalIdx));
             return false;
-        }
 
         // String-pulling line-of-sight smoothing (turns blocky grid steps into natural smooth curves!)
         Vector3 anchor = new Vector3(start.x, 0f, start.z);
         int idx = 0;
         while (idx < raw.Count)
         {
-            int furthest = idx;
-            for (int probe = raw.Count - 1; probe > idx; probe--)
+            int furthest = -1;
+            for (int probe = raw.Count - 1; probe >= idx; probe--)
             {
-                if (IsSegmentClearOBB(anchor, raw[probe], blockingObstacles, clearanceRadius))
+                if (IsPositionWalkable(raw[probe], clearanceRadius)
+                    && IsSegmentClearOBB(anchor, raw[probe], blockingObstacles, clearanceRadius))
                 {
                     furthest = probe;
                     break;
                 }
             }
+            if (furthest < 0) return false;
             outWaypoints.Add(raw[furthest]);
             anchor = raw[furthest];
             idx = furthest + 1;

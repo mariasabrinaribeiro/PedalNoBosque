@@ -22,7 +22,15 @@ public static class GirlPowerOrla3DSceneBuilder
     private const string OceanShaderName = "GirlPower/OrlaACNHOcean";
     private const string FadeShaderName = "GirlPower/OrlaACNHCozyFade";
 
-    private const string BuildVersionKey = "GirlPower_Orla3D_SceneVersion_v50_CampoDeVisao_ComercioAberto_CameraLivre";
+    private const string BuildVersionKey = "GirlPower_Orla3D_SceneVersion_v55_AuditZeroSobreposicoes_Interiores_Pets_Detetive";
+
+    [MenuItem("Girl Power/Reconstruir Cena Completa v55 (Auditada Zero Sobreposicoes)", priority = 1)]
+    public static void RebuildOrganizedSceneMenu()
+    {
+        Build();
+        EditorPrefs.SetBool(BuildVersionKey, true);
+        Debug.Log("[Orla3D] Cena v55 reconstruída com auditoria zero sobreposições: Café & Restaurante Pet abertos, 7 famílias na coleira, 5 bebedouros e Detetive ativo!");
+    }
 
     static GirlPowerOrla3DSceneBuilder()
     {
@@ -40,9 +48,29 @@ public static class GirlPowerOrla3DSceneBuilder
         if (File.Exists(fullScenePath)) EditorPrefs.SetBool(BuildVersionKey, true);
     }
 
+    private static void BackupExistingSceneBeforeRebuild()
+    {
+        try
+        {
+            string fullScenePath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ScenePath));
+            if (!File.Exists(fullScenePath)) return;
+            string backupDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Backups", "Scenes"));
+            Directory.CreateDirectory(backupDir);
+            string stamp = System.DateTime.Now.ToString("yyyyMMdd_HHmmss");
+            string backupPath = Path.Combine(backupDir, "GirlPower_Orla3D_Backup_" + stamp + ".unity");
+            File.Copy(fullScenePath, backupPath, true);
+            Debug.Log("[Orla3D] Cópia de segurança da cena salva em: " + backupPath);
+        }
+        catch (System.Exception ex)
+        {
+            Debug.LogWarning("[Orla3D] Não foi possível criar backup automático da cena: " + ex.Message);
+        }
+    }
+
     [MenuItem("Girl Power/Build Orla 3D (Animal Crossing Style)")]
     public static void Build()
     {
+        BackupExistingSceneBeforeRebuild();
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 
         Directory.CreateDirectory(Path.Combine(Application.dataPath, "GirlPower/Orla3D/Materials"));
@@ -85,16 +113,16 @@ public static class GirlPowerOrla3DSceneBuilder
         // Surf & swimming intentionally removed — ocean is purely scenic right behind the dry sandy beach!
         BoxCollider waterSurfZone = null;
 
-        // 4. Barraca Central (Quiosque Orla das Fadas) aberta para a praça (sem árvores ou muretas na frente!)
+        // 4. Barraca Central (Quiosque Orla das Fadas) posicionada 100% fora da Horta (x = +1.8, z = -16.2) com corredor largo dos dois lados!
         List<BoxCollider> obstacles = new List<BoxCollider>();
-        GameObject kiosk = PlaceModel(root.transform, "KioskGirlPower", "Quiosque Orla das Fadas", new Vector3(-2.2f, 0f, -14.8f), 0f, 1f, cozyMats);
+        GameObject kiosk = PlaceModel(root.transform, "KioskGirlPower", "Quiosque Orla das Fadas", new Vector3(1.8f, 0f, -16.2f), 0f, 1f, cozyMats);
         if (kiosk != null)
         {
             AddBlockingBox(kiosk, new Vector3(0f, 1.9f, 0.06f), new Vector3(4.1f, 3.8f, 1.9f), obstacles);
             Make3DText(kiosk.transform, "Titulo Quiosque", new Vector3(0f, 2.74f, -0.82f), "ORLA DAS FADAS", 1.18f, new Color32(42, 30, 26, 255), new Vector2(2.45f, 0.36f));
         }
 
-        GameObject customSign = PlaceModel(root.transform, "SignboardNew", "Placa Personalizada - Orla das Fadas", new Vector3(-2.2f, 2.74f, -15.65f), 0f, 0.96f, cozyMats);
+        GameObject customSign = PlaceModel(root.transform, "SignboardNew", "Placa Personalizada - Orla das Fadas", new Vector3(1.8f, 2.74f, -17.05f), 0f, 0.96f, cozyMats);
         TextMeshPro customSignLabel = null;
         if (customSign != null)
         {
@@ -103,7 +131,7 @@ public static class GirlPowerOrla3DSceneBuilder
         }
 
         // Choice Upgrade 1: Volumetric Striped Fabric Awning (Blender FBX, hidden until chosen!)
-        GameObject kioskAwningUpgrade = PlaceModel(root.transform, "KioskAwningUpgrade", "Melhoria - Toldo Listrado", new Vector3(-2.2f, 0f, -14.8f), 0f, 1f, cozyMats);
+        GameObject kioskAwningUpgrade = PlaceModel(root.transform, "KioskAwningUpgrade", "Melhoria - Toldo Listrado", new Vector3(1.8f, 0f, -16.2f), 0f, 1f, cozyMats);
         if (kioskAwningUpgrade != null) kioskAwningUpgrade.SetActive(false);
 
         // 5. Floricultura da Luna proporcionada (escala 0.82, recuada em z = -5.2) com detalhes rosa da paleta da abertura e amplo espaço à frente!
@@ -159,15 +187,15 @@ public static class GirlPowerOrla3DSceneBuilder
         pavilionPointLights.Add(CreateWarmLight(root.transform, "Luz Pavilhao Frente", new Vector3(30.8f, 2.9f, -12.65f), 1.6f, 9.0f));
         foreach (Light pl in pavilionPointLights) pl.enabled = false;
 
-        // Barracas organizadas com corredores amplos (2.4m–4.4m entre cada comércio!) para circular livremente sem bloqueio de visão!
-        GameObject stallCoco = PlaceModel(root.transform, "MarketStall_Frutas", "Barraca - Frutas e Sucos", new Vector3(13.2f, 0f, -16.6f), 0f, 0.90f, cozyMats);
-        GameObject stallArt = PlaceModel(root.transform, "MarketStall_Artesanato", "Barraca - Artesanato", new Vector3(18.0f, 0f, -16.6f), 0f, 0.90f, cozyMats);
-        GameObject stallPlantas = PlaceModel(root.transform, "MarketStall_Plantas", "Barraca - Plantas Naturais", new Vector3(22.8f, 0f, -16.6f), 0f, 0.90f, cozyMats);
-        GameObject stallSushi = PlaceModel(root.transform, "MarketStall_Sushi", "Barraca - Sushi da Baia", new Vector3(-11.2f, 0f, -16.6f), 0f, 0.90f, cozyMats);
-        GameObject stallComida = PlaceModel(root.transform, "MarketStall_Comida", "Barraca - Pastel e Caldo", new Vector3(-21.0f, 0f, -16.6f), 0f, 0.90f, cozyMats);
-        GameObject stallRoupas = PlaceModel(root.transform, "MarketStall_Roupas", "Barraca - Roupas da Orla", new Vector3(27.6f, 0f, -16.6f), 0f, 0.90f, cozyMats);
-        GameObject stallDoces = PlaceModel(root.transform, "MarketStall_Doces", "Barraca - Doces e Cupcakes", new Vector3(-25.6f, 0f, -16.6f), 0f, 0.90f, cozyMats);
-        GameObject stallSucos = PlaceModel(root.transform, "MarketStall_SucosRefri", "Barraca - Sucos, Agua e Refri", new Vector3(34.8f, 0f, -16.6f), 0f, 0.90f, cozyMats);
+        // PLANTA BAIXA ORGANIZADA v54 — Todas as barracas + Café + Restaurante Pet alinhados em boulevard contínuo (z = -16.6) sem sobreposições!
+        GameObject stallDoces   = PlaceModel(root.transform, "MarketStall_Doces",      "Barraca - Doces e Cupcakes",    new Vector3(-26.4f, 0f, -16.6f), 0f, 0.90f, cozyMats);
+        GameObject stallComida  = PlaceModel(root.transform, "MarketStall_Comida",     "Barraca - Pastel e Caldo",      new Vector3(-21.4f, 0f, -16.6f), 0f, 0.90f, cozyMats);
+        GameObject stallSushi   = PlaceModel(root.transform, "MarketStall_Sushi",      "Barraca - Sushi da Baia",       new Vector3(-11.4f, 0f, -16.6f), 0f, 0.90f, cozyMats);
+        GameObject stallCoco    = PlaceModel(root.transform, "MarketStall_Frutas",     "Barraca - Frutas e Sucos",      new Vector3( 21.8f, 0f, -16.6f), 0f, 0.90f, cozyMats);
+        GameObject stallArt     = PlaceModel(root.transform, "MarketStall_Artesanato", "Barraca - Artesanato",          new Vector3( 26.2f, 0f, -16.6f), 0f, 0.90f, cozyMats);
+        GameObject stallPlantas = PlaceModel(root.transform, "MarketStall_Plantas",    "Barraca - Plantas Naturais",    new Vector3( 30.6f, 0f, -16.6f), 0f, 0.90f, cozyMats);
+        GameObject stallRoupas  = PlaceModel(root.transform, "MarketStall_Roupas",     "Barraca - Roupas da Orla",      new Vector3( 34.8f, 0f, -16.6f), 0f, 0.90f, cozyMats);
+        GameObject stallSucos   = PlaceModel(root.transform, "MarketStall_SucosRefri", "Barraca - Sucos, Agua e Refri", new Vector3( 38.4f, 0f, -16.6f), 0f, 0.90f, cozyMats);
         var stallSigns = new (GameObject stall, string signName, string label)[]
         {
             (stallCoco,    "Placa Frutas e Sucos", "FRUTAS & SUCOS"),
@@ -187,8 +215,8 @@ public static class GirlPowerOrla3DSceneBuilder
             Make3DText(entry.stall.transform, entry.signName, new Vector3(0f, 2.34f, -0.68f), entry.label, 1.04f, new Color32(42, 30, 26, 255), new Vector2(2.15f, 0.34f));
         }
 
-        // 6a. Restaurante "Batata & Mar" alinhado na ala gastronômica oeste com corredor aberto dos dois lados (ZERO sobreposição!)
-        GameObject restKitchen = PlaceModel(root.transform, "RestaurantFriesKitchen", "Restaurante Batata e Mar", new Vector3(-16.0f, 0f, -16.6f), 0f, 1f, cozyMats);
+        // 6a. Restaurante "Batata & Mar" alinhado exatamente entre Pastel & Caldo (-21.4) e Sushi (-11.4), com 2m livres de cada lado!
+        GameObject restKitchen = PlaceModel(root.transform, "RestaurantFriesKitchen", "Restaurante Batata e Mar", new Vector3(-16.2f, 0f, -16.6f), 0f, 1f, cozyMats);
         if (restKitchen != null)
         {
             AddBlockingBox(restKitchen, new Vector3(0f, 1.3f, 0.05f), new Vector3(3.45f, 2.6f, 1.35f), obstacles);
@@ -208,26 +236,42 @@ public static class GirlPowerOrla3DSceneBuilder
             AddBlockingBox(pavilionFestivalTable, new Vector3(0f, 0.65f, 0f), new Vector3(3.08f, 1.3f, 2.18f), obstacles);
         }
 
-        // 6a2. Enterable "Café das Fadas" (Lanchonete) recuada em z = -15.6 com praça de 3.9m à frente e corredores largos dos dois lados!
-        Vector3 cafePos = new Vector3(5.8f, -0.08f, -15.6f);
+        // 6a2. Open-Front Dollhouse "Café das Fadas" facing -Z (CAMERA!) — ZERO ghost wall, crisp enterable interior!
+        Vector3 cafePos = new Vector3(8.6f, -0.04f, -16.4f);
         GameObject cafeBase = PlaceModel(root.transform, "CoastalCafe_Base", "Cafe das Fadas - Interior", cafePos, 0f, 1f, cozyMats);
         GameObject cafeRoof = PlaceModel(root.transform, "CoastalCafe_RoofFade", "Cafe das Fadas - Teto Transparente", cafePos, 0f, 1f, cozyMats);
         if (cafeBase != null)
         {
-            // Solid outer walls with a 2.4m wide OPEN doorway facing north (+Z) toward the promenade!
-            AddBlockingBox(cafeBase, new Vector3(0f, 1.8f, -2.05f), new Vector3(6.2f, 3.6f, 0.35f), obstacles);
-            AddBlockingBox(cafeBase, new Vector3(-3.05f, 1.8f, 0f), new Vector3(0.35f, 3.6f, 4.2f), obstacles);
-            AddBlockingBox(cafeBase, new Vector3( 3.05f, 1.8f, 0f), new Vector3(0.35f, 3.6f, 4.2f), obstacles);
-            AddBlockingBox(cafeBase, new Vector3(-2.12f, 1.8f, 2.05f), new Vector3(1.85f, 3.6f, 0.35f), obstacles);
-            AddBlockingBox(cafeBase, new Vector3( 2.12f, 1.8f, 2.05f), new Vector3(1.85f, 3.6f, 0.35f), obstacles);
-            AddBlockingBox(cafeBase, new Vector3(0f, 0.7f, -1.25f), new Vector3(3.6f, 1.4f, 0.85f), obstacles); // Pastry counter
+            // Back wall (+Z), Left & Right walls, low side front panels (-Z), WIDE OPEN center doorway facing -Z camera!
+            AddBlockingBox(cafeBase, new Vector3(0f, 1.45f, 1.96f), new Vector3(6.1f, 2.9f, 0.30f), obstacles);
+            AddBlockingBox(cafeBase, new Vector3(-2.95f, 1.45f, 0f), new Vector3(0.30f, 2.9f, 3.9f), obstacles);
+            AddBlockingBox(cafeBase, new Vector3( 2.95f, 1.45f, 0f), new Vector3(0.30f, 2.9f, 3.9f), obstacles);
+            AddBlockingBox(cafeBase, new Vector3(-2.05f, 0.50f, -1.94f), new Vector3(1.55f, 1.0f, 0.28f), obstacles);
+            AddBlockingBox(cafeBase, new Vector3( 2.05f, 0.50f, -1.94f), new Vector3(1.55f, 1.0f, 0.28f), obstacles);
+            AddBlockingBox(cafeBase, new Vector3(0f, 0.60f, 1.10f), new Vector3(3.5f, 1.2f, 0.80f), obstacles); // Pastry counter
         }
-        // Legible "CAFÉ DAS FADAS" signage on BOTH the boardwalk entrance (+Z, rotated 180°) AND south fascia (-Z), fading smoothly with cafeRoof!
         Transform cafeSignParent = cafeRoof != null ? cafeRoof.transform : root.transform;
         Vector3 cafeSignBase = cafeRoof != null ? Vector3.zero : cafePos;
-        TextMeshPro cafeFrontSign = Make3DText(cafeSignParent, "Placa Cafe das Fadas", cafeSignBase + new Vector3(0f, 3.02f, 2.88f), "CAFÉ DAS FADAS", 1.35f, new Color32(58, 36, 26, 255), new Vector2(2.8f, 0.44f));
-        if (cafeFrontSign != null) cafeFrontSign.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-        Make3DText(cafeSignParent, "Placa Cafe das Fadas Sul", cafeSignBase + new Vector3(0f, 3.02f, -2.22f), "CAFÉ DAS FADAS", 1.25f, new Color32(58, 36, 26, 255), new Vector2(2.8f, 0.44f));
+        Make3DText(cafeSignParent, "Placa Cafe das Fadas", cafeSignBase + new Vector3(0f, 3.30f, -2.40f), "CAFÉ DAS FADAS", 1.32f, new Color32(58, 22, 38, 255), new Vector2(2.9f, 0.44f));
+        GameObject cafeBarista = PlaceModel(root.transform, "Char_FriendNina", "Barista - Cafe das Fadas", cafePos + new Vector3(0f, 0.15f, 1.56f), 180f, 0.96f, cozyMats);
+
+        // 6a2b. Dedicated Open-Front Dollhouse "Restaurante Pet das Fadas" (Dogs, Cats & Cockatiels!) facing -Z camera!
+        Vector3 petRestPos = new Vector3(16.2f, -0.04f, -16.4f);
+        GameObject petRestBase = PlaceModel(root.transform, "PetRestaurant_Base", "Restaurante Pet - Interior", petRestPos, 0f, 1f, cozyMats);
+        GameObject petRestRoof = PlaceModel(root.transform, "PetRestaurant_RoofFade", "Restaurante Pet - Teto Transparente", petRestPos, 0f, 1f, cozyMats);
+        if (petRestBase != null)
+        {
+            AddBlockingBox(petRestBase, new Vector3(0f, 1.45f, 1.96f), new Vector3(6.1f, 2.9f, 0.30f), obstacles);
+            AddBlockingBox(petRestBase, new Vector3(-2.95f, 1.45f, 0f), new Vector3(0.30f, 2.9f, 3.9f), obstacles);
+            AddBlockingBox(petRestBase, new Vector3( 2.95f, 1.45f, 0f), new Vector3(0.30f, 2.9f, 3.9f), obstacles);
+            AddBlockingBox(petRestBase, new Vector3(-2.05f, 0.50f, -1.94f), new Vector3(1.55f, 1.0f, 0.28f), obstacles);
+            AddBlockingBox(petRestBase, new Vector3( 2.05f, 0.50f, -1.94f), new Vector3(1.55f, 1.0f, 0.28f), obstacles);
+            AddBlockingBox(petRestBase, new Vector3(0f, 0.60f, 1.15f), new Vector3(3.2f, 1.2f, 0.78f), obstacles); // Pet Treat Counter
+        }
+        Transform petSignParent = petRestRoof != null ? petRestRoof.transform : root.transform;
+        Vector3 petSignBase = petRestRoof != null ? Vector3.zero : petRestPos;
+        Make3DText(petSignParent, "Placa Restaurante Pet", petSignBase + new Vector3(0.18f, 3.30f, -2.40f), "RESTAURANTE PET", 1.22f, new Color32(28, 62, 58, 255), new Vector2(2.8f, 0.44f));
+        GameObject petChef = PlaceModel(root.transform, "Char_FriendBia", "Chef Pet - Restaurante Pet", petRestPos + new Vector3(0f, 0.15f, 1.56f), 180f, 0.96f, cozyMats);
 
         // 6a3. Low Coastal Town Facades placed well behind the furthest camera Z (z = -36.0) & outer flanks -> ZERO foreground camera blocking!
         float[] facadeXs = { -28.0f, 42.0f };
@@ -239,12 +283,12 @@ public static class GirlPowerOrla3DSceneBuilder
 
         // 6a4. Clean coastal garden ambiance (out-of-place neon mushrooms removed from sunny beach sand!)
 
-        // Floating lanterns & decorative flower lamps concentrated strictly along the Lateral Plaza & Facades (ZERO crossing obstructions!)
+        // Floating lanterns spaced cleanly in open sky gaps (at least 3.5m clear of every StreetLamp & FlowerLampPost!)
         List<Transform> floatingLanterns = new List<Transform>();
         Vector3[] lanternSpots =
         {
-            new Vector3(-7.4f, 2.95f, -8.8f), new Vector3(2.4f, 2.95f, -11.4f), new Vector3(9.4f, 2.95f, -11.4f),
-            new Vector3(15.6f, 2.95f, -9.8f), new Vector3(24.0f, 3.05f, -7.2f)
+            new Vector3(-18.8f, 3.35f, -14.2f), new Vector3(-4.6f, 3.35f, -14.2f), new Vector3(12.4f, 3.35f, -14.6f),
+            new Vector3(24.0f, 3.35f, -14.2f), new Vector3(32.8f, 3.35f, -14.2f)
         };
         for (int i = 0; i < lanternSpots.Length; i++)
         {
@@ -252,22 +296,22 @@ public static class GirlPowerOrla3DSceneBuilder
             if (fl != null) floatingLanterns.Add(fl.transform);
         }
 
-        // Flower lamp posts placed far to outer corners — ZERO poles crossing protagonist, Cart, Florist Luna, Café, or Pavilion!
-        Vector3[] flowerLampSpots = { new Vector3(-6.4f, 0f, -9.8f), new Vector3(11.6f, 0f, -11.4f), new Vector3(24.6f, 0f, -11.8f) };
+        // 3 Flower lamp posts ONLY at scenic zone corners — ZERO collisions with lanterns, water bowls, or stalls!
+        Vector3[] flowerLampSpots = { new Vector3(-9.8f, 0f, -13.6f), new Vector3(19.6f, 0f, -13.6f), new Vector3(25.4f, 0f, -11.6f) };
         for (int i = 0; i < flowerLampSpots.Length; i++)
         {
             GameObject flp = PlaceModel(root.transform, "FlowerLampPost", "Poste com Flores " + (i + 1), flowerLampSpots[i], i == 1 ? 180f : 0f, 0.96f, cozyMats);
             if (flp != null) AddBlockingBox(flp, new Vector3(0f, 1.6f, 0f), new Vector3(0.36f, 3.2f, 0.36f), obstacles);
         }
 
-        // Pet-Friendly Café Tables nicely spaced in front of Café das Fadas (3.9m wide open plaza between doorway & tables!)
+        // Pet-Friendly Patio Tables spaced cleanly in front of Café das Fadas & Restaurante Pet (wide 4.2m walkway!)
         List<Transform> restaurantTables = new List<Transform>();
         List<GameObject> restaurantCustomers = new List<GameObject>();
         Vector3[] tableCoords =
         {
-            new Vector3(2.6f, 0f, -9.6f),
-            new Vector3(6.2f, 0f, -9.6f),
-            new Vector3(9.8f, 0f, -9.6f)
+            new Vector3( 6.6f, 0f, -9.8f),
+            new Vector3(11.0f, 0f, -9.8f),
+            new Vector3(16.2f, 0f, -9.8f)
         };
         string[] umbrellaAccentMatNames = { "AC_MintTeal", "AC_PinkSoft", "AC_Lavender" };
         for (int i = 0; i < tableCoords.Length; i++)
@@ -293,7 +337,7 @@ public static class GirlPowerOrla3DSceneBuilder
             }
         }
 
-        GameObject gardenBed = PlaceModel(root.transform, "GardenPlanterBed", "Horta da Baia - Canteiros", new Vector3(-5.0f, 0f, -18.1f), 0f, 1f, cozyMats);
+        GameObject gardenBed = PlaceModel(root.transform, "GardenPlanterBed", "Horta da Baia - Canteiros", new Vector3(-5.1f, 0f, -18.6f), 0f, 1f, cozyMats);
         if (gardenBed != null) AddBlockingBox(gardenBed, new Vector3(0f, 0.4f, 0f), new Vector3(2.6f, 0.8f, 1.4f), obstacles);
 
         GameObject fishingPier = PlaceModel(root.transform, "FishingPierDock", "Pier de Pesca da Baia", new Vector3(31.2f, -0.16f, 7.8f), 0f, 1f, cozyMats);
@@ -337,10 +381,10 @@ public static class GirlPowerOrla3DSceneBuilder
         }
 
         List<Transform> swayingFestoons = new List<Transform>();
-        float[] festoonXs = { 6.2f, 10.8f, 15.4f };
+        float[] festoonXs = { 4.8f, 12.4f, 20.0f };
         for (int i = 0; i < festoonXs.Length; i++)
         {
-            GameObject fest = PlaceModel(root.transform, "FestoonLights", "Varal de Bandeirinhas " + (i + 1), new Vector3(festoonXs[i], 3.70f, -15.4f), 0f, 0.80f, cozyMats);
+            GameObject fest = PlaceModel(root.transform, "FestoonLights", "Varal de Bandeirinhas " + (i + 1), new Vector3(festoonXs[i], 4.25f, -19.4f), 0f, 0.80f, cozyMats);
             if (fest != null) swayingFestoons.Add(fest.transform);
         }
 
@@ -371,15 +415,15 @@ public static class GirlPowerOrla3DSceneBuilder
         List<Light> warmLights = new List<Light>();
         List<Transform> idleCharacters = new List<Transform>();
 
+        // Decorative planters strictly framing the outer West (-28.4) & East (+38.4) borders — ZERO random bushes inside the plaza!
         var vegSpecs = new (string model, Vector3 pos, float rotY, float scale, bool blocks)[]
         {
-            ("CoastalVegetationB", new Vector3(-18.2f, 0f, -3.9f), 4f, 1.0f, true),
-            ("CoastalVegetationA", new Vector3(37.0f, 0f, -3.9f), 22f, 1.05f, false),
-            ("CoastalVegetationB", new Vector3(-18.5f, 0f, -8.2f), -6f, 0.96f, true),
-            ("CoastalVegetationA", new Vector3(37.0f, 0f, -8.2f), 145f, 0.92f, false),
-            ("CoastalVegetationB", new Vector3(-22.8f, 0f, -11.6f), 8f, 1.02f, true),
-            ("CoastalVegetationA", new Vector3(37.4f, 0f, -11.6f), -35f, 1.08f, false),
-            ("CoastalVegetationA", new Vector3(9.6f, 0f, -11.8f), 68f, 0.96f, false)
+            ("CoastalVegetationB", new Vector3(-28.4f, 0f, -4.4f),   4f, 1.0f, true),
+            ("CoastalVegetationA", new Vector3( 38.4f, 0f, -4.4f),  22f, 1.05f, false),
+            ("CoastalVegetationB", new Vector3(-28.4f, 0f, -9.8f),  -6f, 0.96f, true),
+            ("CoastalVegetationA", new Vector3( 38.4f, 0f, -9.8f), 145f, 0.92f, false),
+            ("CoastalVegetationB", new Vector3(-28.4f, 0f, -15.2f),  8f, 1.02f, true),
+            ("CoastalVegetationA", new Vector3( 38.4f, 0f, -15.2f),-35f, 1.08f, false)
         };
         for (int i = 0; i < vegSpecs.Length; i++)
         {
@@ -388,14 +432,14 @@ public static class GirlPowerOrla3DSceneBuilder
             if (veg != null) AddBlockingBox(veg, new Vector3(0f, 0.72f, 0f), new Vector3(1.48f, 1.44f, 0.72f), obstacles);
         }
 
-        // Street lamps placed cleanly between stalls (subtle daytime glow -> zero harsh amber glare on matte wood!)
+        // Street lamps rhythmically aligned along ONE clean boulevard (z = -12.4) ONLY in open alleys between shops!
         Vector2[] lampCoords =
         {
-            new Vector2(-17.5f, -9.8f),
-            new Vector2(-7.8f, -9.8f),
-            new Vector2(10.0f, -9.8f),
-            new Vector2(27.6f, -9.8f),
-            new Vector2(36.8f, -9.8f)
+            new Vector2(-23.8f, -12.4f),
+            new Vector2(-13.6f, -12.4f),
+            new Vector2(  5.2f, -12.4f),
+            new Vector2( 18.8f, -12.4f),
+            new Vector2( 34.4f, -12.4f)
         };
         for (int i = 0; i < lampCoords.Length; i++)
         {
@@ -442,11 +486,11 @@ public static class GirlPowerOrla3DSceneBuilder
         GameObject towerA = PlaceModel(root.transform, "LifeguardTower", "Posto Salva-Vidas 1", new Vector3(26.0f, -0.135f, 6.2f), 180f, 0.86f, cozyMats);
         if (towerA != null) AddBlockingBox(towerA, new Vector3(0f, 1.15f, 0f), new Vector3(1.48f, 2.3f, 1.48f), obstacles);
 
-        // 10. Feira Obstacles (Crates tucked to the sides of stalls & Florist; NPCs at border destinations off main walkway!)
-        GameObject crateOr = PlaceModel(root.transform, "CrateOranges", "Caixa de Laranjas", new Vector3(11.4f, 0f, -12.6f), -12f, 1f, cozyMats);
+        // 10. Feira Obstacles (Crates tucked cleanly to the sides of their stalls; NPCs off main walkway!)
+        GameObject crateOr = PlaceModel(root.transform, "CrateOranges", "Caixa de Laranjas", new Vector3(20.1f, 0f, -16.2f), -12f, 1f, cozyMats);
         if (crateOr != null) AddBlockingBox(crateOr, new Vector3(0f, 0.4f, 0f), new Vector3(0.78f, 0.8f, 0.78f), obstacles);
 
-        GameObject crateFl = PlaceModel(root.transform, "CrateFlowers", "Caixa de Flores", new Vector3(18.8f, 0f, -6.4f), 8f, 1f, cozyMats);
+        GameObject crateFl = PlaceModel(root.transform, "CrateFlowers", "Caixa de Flores", new Vector3(19.2f, 0f, -5.6f), 8f, 1f, cozyMats);
         if (crateFl != null) AddBlockingBox(crateFl, new Vector3(0f, 0.4f, 0f), new Vector3(0.78f, 0.8f, 0.78f), obstacles);
 
         GameObject pedBlue = PlaceModel(root.transform, "Char_PedestrianBlue", "Beto Praiano", new Vector3(15.8f, 0f, -5.2f), 205f, 1f, cozyMats);
@@ -456,7 +500,7 @@ public static class GirlPowerOrla3DSceneBuilder
             idleCharacters.Add(pedBlue.transform);
         }
 
-        GameObject pedCoral = PlaceModel(root.transform, "Char_PedestrianCoral", "Clara da Feira", new Vector3(17.8f, 0f, -11.4f), 165f, 1f, cozyMats);
+        GameObject pedCoral = PlaceModel(root.transform, "Char_PedestrianCoral", "Clara da Feira", new Vector3(23.8f, 0f, -12.4f), 165f, 1f, cozyMats);
         if (pedCoral != null)
         {
             AddBlockingBox(pedCoral, new Vector3(0f, 0.75f, 0f), new Vector3(0.62f, 1.5f, 0.62f), obstacles);
@@ -481,8 +525,8 @@ public static class GirlPowerOrla3DSceneBuilder
         GameObject basilPot = PlaceModel(root.transform, "BasilPot", "Vaso de Manjericao da Florista", new Vector3(2.35f, 0f, -3.55f), -12f, 1.15f, cozyMats);
         if (basilPot != null) basilPot.SetActive(false);
 
-        // Amiga 1: Nina (at the Kiosk entrance — clear of the Ice Cream Cart & main promenade!)
-        GameObject friendNina = PlaceModel(root.transform, "Char_FriendNina", "Amiga 1 - Nina (Quiosque)", new Vector3(-4.6f, 0f, -11.8f), 165f, 1.0f, cozyMats);
+        // Amiga 1: Nina (at the Kiosk entrance — clear of the Horta gate, Cart & main promenade!)
+        GameObject friendNina = PlaceModel(root.transform, "Char_FriendNina", "Amiga 1 - Nina (Quiosque)", new Vector3(0.2f, 0f, -13.4f), 175f, 1.0f, cozyMats);
         if (friendNina != null)
         {
             AddBlockingBox(friendNina, new Vector3(0f, 0.75f, 0f), new Vector3(0.60f, 1.5f, 0.60f), obstacles);
@@ -671,7 +715,7 @@ public static class GirlPowerOrla3DSceneBuilder
         // Canopy-only smooth occlusion: whenever ANY stall awning, table umbrella, cart canopy, or house roof crosses the camera-to-player ray, ONLY that overhead cover fades smoothly while counters/bases remain 100% solid!
         List<Transform> occluderRoots = new List<Transform>();
         foreach (Transform h in paintableHouses) if (h != null) occluderRoots.Add(h);
-        foreach (GameObject coverObj in new[] { kiosk, floristStand, cart, cafeBase, restKitchen, towerA, stallCoco, stallArt, stallPlantas, stallSushi, stallComida, stallRoupas, stallDoces, stallSucos })
+        foreach (GameObject coverObj in new[] { kiosk, floristStand, cart, restKitchen, towerA, stallCoco, stallArt, stallPlantas, stallSushi, stallComida, stallRoupas, stallDoces, stallSucos })
             if (coverObj != null) occluderRoots.Add(coverObj.transform);
         foreach (Transform tbl in restaurantTables)
             if (tbl != null) occluderRoots.Add(tbl);
@@ -800,6 +844,19 @@ public static class GirlPowerOrla3DSceneBuilder
             cafeFade.interiorWallMargin = 0.50f;
         }
 
+        if (petRestRoof != null)
+        {
+            GameObject petFadeObj = new GameObject("RestaurantePet_Teto_Fade_Automatico");
+            petFadeObj.transform.SetParent(root.transform, false);
+            GirlPowerOrla3DCafeRoofFade petFade = petFadeObj.AddComponent<GirlPowerOrla3DCafeRoofFade>();
+            petFade.player = playerRoot.transform;
+            petFade.roofObject = petRestRoof.transform;
+            petFade.targetCamera = mainCam;
+            petFade.buildingCenter = petRestPos;
+            petFade.halfBoundsXZ = new Vector2(3.05f, 2.05f);
+            petFade.interiorWallMargin = 0.50f;
+        }
+
         // Seamless Pavilion Roof Fade Controller: stays 100% opaque outside, smoothly vanishes whenever player steps onto/behind Pavilion!
         if (pavilionRoof != null)
         {
@@ -826,43 +883,56 @@ public static class GirlPowerOrla3DSceneBuilder
         npcAi.shallowFish = shallowFish.ToArray();
 
         // 11h. 4 LOGICAL HARMONIZED ZONES: Orchard Camponesa, 10 Modular Archetypes, Pets (Dog/Cat/Calopsita) & 5 Water Bowls!
-        // Zone 1: Fenced Orchard & Garden (Fundo/Lateral Verde) -> Camponesa harvesting Laranja, Limão, Manjericão & Maçã!
+        // Zone 1: Self-Contained Fenced Orchard & Garden (x = -9.0..-1.2, z = -22.8..-13.6) — ZERO stalls inside or touching fence!
         List<Transform> orchardTrees = new List<Transform>();
-        Vector3[] orchardCoords = { new Vector3(-8.0f, -0.05f, -16.5f), new Vector3(-3.0f, -0.05f, -20.1f), new Vector3(-8.0f, -0.05f, -21.0f) };
+        Vector3[] orchardCoords = { new Vector3(-5.1f, -0.05f, -21.4f) };
         for (int i = 0; i < orchardCoords.Length; i++)
         {
-            GameObject ot = PlaceModel(root.transform, "OrchardFruitTree", "Arvore Pomar Horta " + (i + 1), orchardCoords[i], i * 55f, 0.92f + i * 0.08f, cozyMats);
+            GameObject ot = PlaceModel(root.transform, "OrchardFruitTree", "Arvore Pomar Horta " + (i + 1), orchardCoords[i], 35f, 0.96f, cozyMats);
             if (ot != null)
             {
                 AddBlockingBox(ot, new Vector3(0f, 1.4f, 0f), new Vector3(0.95f, 2.8f, 0.95f), obstacles);
                 orchardTrees.Add(ot.transform);
             }
         }
-        GameObject camponesaObj = PlaceModel(root.transform, "Char_Camponesa", "Camponesa Colhedora da Horta", new Vector3(-4.6f, 0f, -16.2f), 20f, 1.0f, cozyMats);
+        GameObject camponesaObj = PlaceModel(root.transform, "Char_Camponesa", "Camponesa Colhedora da Horta", new Vector3(-5.1f, 0f, -16.2f), 182f, 1.0f, cozyMats);
         if (camponesaObj != null) AddShadow(shadowEntries, camponesaObj.transform, new Vector2(1.0f, 1.0f), true);
 
-        // Thick, rounded mobile-legible wood fence (0.36m robust beams -> zero jagged thin lines on mobile!)
+        // Clean wooden fence bounding ONLY the Horta & Pomar + real wooden entrance arch holding the "HORTA & POMAR" signboard!
         Material gardenFenceMat = cozyMats.TryGetValue("AC_WoodLight", out Material gardenWood) ? gardenWood : null;
-        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Fundo", new Vector3(-5.0f, 0.48f, -22.8f), new Vector3(11.4f, 0.96f, 0.36f));
-        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Lateral_Oeste", new Vector3(-10.6f, 0.48f, -18.0f), new Vector3(0.36f, 0.96f, 9.8f));
-        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Lateral_Leste", new Vector3(0.6f, 0.48f, -18.0f), new Vector3(0.36f, 0.96f, 9.8f));
-        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Entrada_Oeste", new Vector3(-8.65f, 0.48f, -13.2f), new Vector3(3.9f, 0.96f, 0.36f));
-        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Entrada_Leste", new Vector3(-1.35f, 0.48f, -13.2f), new Vector3(3.9f, 0.96f, 0.36f));
-        Make3DText(root.transform, "Placa Horta e Pomar", new Vector3(-5.0f, 1.72f, -12.95f), "HORTA & POMAR", 1.15f, new Color32(58, 36, 26, 255), new Vector2(2.6f, 0.42f));
+        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Fundo", new Vector3(-5.1f, 0.48f, -22.8f), new Vector3(8.16f, 0.96f, 0.36f));
+        // Leave lateral crossings between the orchard and the fair near the front gate.
+        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Lateral_Oeste", new Vector3(-9.0f, 0.48f, -19.8f), new Vector3(0.36f, 0.96f, 6.2f));
+        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Lateral_Leste", new Vector3(-1.2f, 0.48f, -19.8f), new Vector3(0.36f, 0.96f, 6.2f));
+        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Entrada_Oeste", new Vector3(-7.9f, 0.48f, -13.6f), new Vector3(2.2f, 0.96f, 0.36f));
+        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Entrada_Leste", new Vector3(-2.3f, 0.48f, -13.6f), new Vector3(2.2f, 0.96f, 0.36f));
+        // Real wooden gateway arch framing the 3.4m wide open entrance so the sign NEVER floats in mid-air!
+        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Portico_Horta_Poste_Esq", new Vector3(-6.8f, 1.15f, -13.6f), new Vector3(0.28f, 2.30f, 0.28f));
+        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Portico_Horta_Poste_Dir", new Vector3(-3.4f, 1.15f, -13.6f), new Vector3(0.28f, 2.30f, 0.28f));
+        GameObject gateBeam = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        gateBeam.name = "Portico_Horta_Viga";
+        gateBeam.transform.SetParent(root.transform, false);
+        gateBeam.transform.position = new Vector3(-5.1f, 2.28f, -13.6f);
+        gateBeam.transform.localScale = new Vector3(3.85f, 0.38f, 0.24f);
+        Object.DestroyImmediate(gateBeam.GetComponent<Collider>());
+        if (gardenFenceMat != null) gateBeam.GetComponent<Renderer>().sharedMaterial = gardenFenceMat;
+        Make3DText(root.transform, "Placa Horta e Pomar", new Vector3(-5.1f, 2.28f, -13.45f), "HORTA & POMAR", 1.08f, new Color32(58, 36, 26, 255), new Vector2(2.8f, 0.34f));
+        TextMeshPro hortaBackSign = Make3DText(root.transform, "Placa Horta e Pomar Frente", new Vector3(-5.1f, 2.28f, -13.75f), "HORTA & POMAR", 1.08f, new Color32(58, 36, 26, 255), new Vector2(2.8f, 0.34f));
+        if (hortaBackSign != null) hortaBackSign.transform.localRotation = Quaternion.Euler(0f, 0f, 0f);
+        // Flip the north-facing sign (+Z) so it reads left-to-right when walking in from the boardwalk!
+        Transform hortaNorth = root.transform.Find("Placa Horta e Pomar");
+        if (hortaNorth != null) hortaNorth.localRotation = Quaternion.Euler(0f, 180f, 0f);
 
-        // PHASE 1 VERTICAL SLICE: 3 Unmistakable Vacation Guests with 3 Pets (Cachorro, Gato, Calopsita)!
-        // Additional resort archetypes live cleanly in Fase2_Expansao_Conteudo for Etapa 5 expansion at 60 FPS!
+        // LIVING PET-FRIENDLY ORLA v54: ALL 7 Families strolling with Dogs, Cats & Cockatiels on visible 3D Leashes + visiting Café & Pet Restaurant!
         var guestSpecs = new (GirlPowerOrla3DArchetypeConfig.ArchetypeKind kind, string fbx, string name, Vector3 pos, GirlPowerOrla3DArchetypeConfig.PetKind pet, bool phase1Active)[]
         {
-            // Phase 1 Active Core Trio well spaced along lateral plazas (ZERO crowding near Cart, Luna, or central walkway!)
-            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Barbie,           "Char_Barbie",           "Turista - Estilo Barbie",        new Vector3(9.4f, 0f, -8.2f),    GirlPowerOrla3DArchetypeConfig.PetKind.Cachorro,  true),
-            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Japones,          "Char_Japones",          "Turista - Estilo Japones",       new Vector3(-9.2f, 0f, -7.8f),   GirlPowerOrla3DArchetypeConfig.PetKind.Gato,      true),
-            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Vovo,             "Char_Vovo",             "Turista - Vovo Carinhosa",       new Vector3(13.2f, 0f, -8.2f),   GirlPowerOrla3DArchetypeConfig.PetKind.Calopsita, true),
-            // Phase 2 Resort Expansion Guests (ready to activate in Etapa 5!)
-            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Gaucho,           "Char_Gaucho",           "Turista - Gaucho do Sul",        new Vector3(-8.2f, 0f, -6.6f),   GirlPowerOrla3DArchetypeConfig.PetKind.Cachorro,  false),
-            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Espia,            "Char_Espia",            "Turista - Espia Estilosa",       new Vector3(1.4f, 0f, -7.1f),    GirlPowerOrla3DArchetypeConfig.PetKind.Gato,      false),
-            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Princesa,         "Char_Princesa",         "Turista - Princesa da Orla",     new Vector3(13.8f, 0f, -7.0f),   GirlPowerOrla3DArchetypeConfig.PetKind.Gato,      false),
-            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.KungFu,           "Char_KungFu",           "Turista - Mestre Kung Fu",       new Vector3(23.0f, 0f, -7.0f),   GirlPowerOrla3DArchetypeConfig.PetKind.Cachorro,  false),
+            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Barbie,           "Char_Barbie",           "Turista - Estilo Barbie",        new Vector3( 8.6f, 0f, -7.8f),   GirlPowerOrla3DArchetypeConfig.PetKind.Cachorro,  true),
+            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Japones,          "Char_Japones",          "Turista - Estilo Japones",       new Vector3(-9.2f, 0f, -6.8f),   GirlPowerOrla3DArchetypeConfig.PetKind.Gato,      true),
+            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Vovo,             "Char_Vovo",             "Turista - Vovo Carinhosa",       new Vector3(14.6f, 0f, -7.4f),   GirlPowerOrla3DArchetypeConfig.PetKind.Calopsita, true),
+            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Gaucho,           "Char_Gaucho",           "Turista - Gaucho do Sul",        new Vector3(-14.5f, 0f, -6.4f),  GirlPowerOrla3DArchetypeConfig.PetKind.Cachorro,  true),
+            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Espia,            "Char_Espia",            "Turista - Espia Estilosa",       new Vector3(-2.8f, 0f, -6.2f),   GirlPowerOrla3DArchetypeConfig.PetKind.Gato,      true),
+            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Princesa,         "Char_Princesa",         "Turista - Princesa da Orla",     new Vector3(17.8f, 0f, -12.6f),  GirlPowerOrla3DArchetypeConfig.PetKind.Gato,      true),
+            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.KungFu,           "Char_KungFu",           "Turista - Mestre Kung Fu",       new Vector3(23.5f, 0f, -10.8f),  GirlPowerOrla3DArchetypeConfig.PetKind.Cachorro,  true),
             (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.PraiaFutebol,     "Char_FutebolPraia",     "Praiano - Futebol de Areia",     new Vector3(6.8f, -0.14f, 6.0f), GirlPowerOrla3DArchetypeConfig.PetKind.Cachorro,  false),
             (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.FutebolAmericano, "Char_FutebolAmericano", "Praiano - Futebol Americano",    new Vector3(19.2f, -0.14f, 6.2f),GirlPowerOrla3DArchetypeConfig.PetKind.None,      false)
         };
@@ -903,15 +973,14 @@ public static class GirlPowerOrla3DSceneBuilder
             }
         }
 
-        // PHASE 1 VERTICAL SLICE: 2 Prominent Coastal Water Spout Stations grouped with the lateral rest nook!
-        // Station #1 (-6.4, -3.45) sits right beside Bench #1 (-8.2) & Trash Bin #1 (-9.6), leaving the passage at x=-5.4..+2.6 wide open!
+        // ALL 5 Pet Water Stations ACTIVE outside every commercial zone so strolling dogs, cats & cockatiels pause to drink!
         var bowlSpecs = new (string label, Vector3 pos, bool phase1Active)[]
         {
-            ("Pote Agua - Banco Orla",    new Vector3(-6.4f, 0f, -3.45f),  true),
-            ("Pote Agua - Recuo Mesas",   new Vector3(13.4f, 0f, -3.45f),  true),
-            ("Pote Agua - Cafe Fadas",    new Vector3(3.0f, 0f, -12.60f),  false),
-            ("Pote Agua - Feira Central", new Vector3(17.8f, 0f, -3.55f),  false),
-            ("Pote Agua - Florista",      new Vector3(21.4f, 0f, -6.20f),  false)
+            ("Pote Agua - Banco Orla",       new Vector3(-6.4f, 0f, -3.45f),   true),
+            ("Pote Agua - Entrada Horta",    new Vector3(-8.8f, 0f, -12.60f),  true),
+            ("Pote Agua - Cafe das Fadas",   new Vector3( 5.2f, 0f, -14.20f),  true),
+            ("Pote Agua - Restaurante Pet",  new Vector3(13.0f, 0f, -14.20f),  true),
+            ("Pote Agua - Florista Luna",    new Vector3(19.6f, 0f, -6.20f),   true)
         };
         List<GirlPowerOrla3DPetFriendlySystem.WaterBowlEntry> bowlEntries = new List<GirlPowerOrla3DPetFriendlySystem.WaterBowlEntry>();
         for (int i = 0; i < bowlSpecs.Length; i++)
@@ -943,6 +1012,10 @@ public static class GirlPowerOrla3DSceneBuilder
         petFriendlySys.orchardTreePoints = orchardTrees.ToArray();
         petFriendlySys.kitchenDropoffPoint = restKitchen != null ? restKitchen.transform : null;
         petFriendlySys.fairyHelpers = fairyList.ToArray();
+        List<Transform> staffList = new List<Transform>();
+        if (cafeBarista != null) staffList.Add(cafeBarista.transform);
+        if (petChef != null) staffList.Add(petChef.transform);
+        petFriendlySys.interiorWorkingStaff = staffList.ToArray();
         petFriendlySys.archetypeGuests = guestEntries.ToArray();
         petFriendlySys.petFriendlyTables = restaurantTables.ToArray();
         petFriendlySys.waterBowls = bowlEntries.ToArray();
@@ -1118,7 +1191,7 @@ public static class GirlPowerOrla3DSceneBuilder
         // Balanced hero diorama framing: protagonist stays close & readable while ocean shoreline shows cleanly behind the pier!
         mission.cameraOffset = new Vector3(0f, 8.2f, -11.8f);
         mission.cameraPitch = 33.5f;
-        mission.minWorldX = -28.0f;
+        mission.minWorldX = -34.2f;
         mission.maxWorldX = 40.5f;
         mission.minWorldZ = -22.2f;
         mission.maxWorldZ = 7.85f;
@@ -1230,9 +1303,8 @@ public static class GirlPowerOrla3DSceneBuilder
         thiefDet.sceneCamera = mainCam;
         thiefDet.thiefActor = thiefObj != null ? thiefObj.transform : null;
         thiefDet.policeOfficer = policeOfficerObj != null ? policeOfficerObj.transform : null;
-        // Hide police car permanently — replaced by magical Fairy Guardian / Coastal Lifeguard theme!
         if (policeCarObj != null) policeCarObj.SetActive(false);
-        thiefDet.policeCar = null;
+        thiefDet.policeCar = policeCarObj != null ? policeCarObj.transform : null;
         thiefDet.pipocaDog = petDog;
         List<Transform> raidList = new List<Transform>();
         foreach (GameObject rt in new[] { kiosk, floristStand, restKitchen, stallCoco, stallArt, stallPlantas, stallSushi, stallComida, stallRoupas, stallDoces, stallSucos })
@@ -1291,8 +1363,8 @@ public static class GirlPowerOrla3DSceneBuilder
         GameObject fairBizRoot = new GameObject("Feira_Jogavel_Amigas_e_Melhorias");
         fairBizRoot.transform.SetParent(root.transform, false);
 
-        // Primary Orange Tree tucked cleanly beside the Orchard corner (ZERO walkway obstruction!)
-        GameObject orangeTree1 = PlaceModel(fairBizRoot.transform, "OrangeTreeRipe", "Laranjeira Principal da Horta", new Vector3(-1.4f, 0f, -15.8f), 14f, 0.96f, cozyMats);
+        // Primary Orange Tree neatly inside the left front corner of the fenced Horta & Pomar!
+        GameObject orangeTree1 = PlaceModel(fairBizRoot.transform, "OrangeTreeRipe", "Laranjeira Principal da Horta", new Vector3(-7.4f, 0f, -15.6f), 14f, 0.94f, cozyMats);
         GameObject orangeFruit1 = null;
         if (orangeTree1 != null)
         {
@@ -1301,13 +1373,39 @@ public static class GirlPowerOrla3DSceneBuilder
             if (rf != null) orangeFruit1 = rf.gameObject;
         }
 
-        // Mint Planter right at the Orchard entrance for quick Hortelã harvesting!
-        GameObject mintPot = PlaceModel(fairBizRoot.transform, "BasilPot", "Canteiro de Hortela Fresca", new Vector3(-2.6f, 0f, -13.6f), 18f, 1.25f, cozyMats);
+        // Visible Lemon Tree (Limoeiro) neatly inside the left rear corner of the fenced Horta & Pomar!
+        GameObject lemonTreeObj = PlaceModel(fairBizRoot.transform, "OrangeTreeRipe", "Limoeiro da Horta", new Vector3(-7.4f, 0f, -19.8f), -42f, 0.90f, cozyMats);
+        GameObject lemonFruitObj = null;
+        if (lemonTreeObj != null)
+        {
+            AddBlockingBox(lemonTreeObj, new Vector3(0f, 1.25f, 0f), new Vector3(0.72f, 2.5f, 0.72f), obstacles);
+            Transform lf = FindDescendant(lemonTreeObj.transform, "RipeOranges");
+            if (lf != null)
+            {
+                lemonFruitObj = lf.gameObject;
+                lemonFruitObj.name = "RipeLemons";
+                if (cozyMats.TryGetValue("AC_SunnyYellow", out Material lemMat))
+                {
+                    foreach (MeshRenderer lmr in lemonFruitObj.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        Material[] sm = lmr.sharedMaterials;
+                        for (int mi = 0; mi < sm.Length; mi++) sm[mi] = lemMat;
+                        lmr.sharedMaterials = sm;
+                    }
+                }
+            }
+        }
 
-        // 3 Visible Waiting Customers cleanly spaced at Juice Bar, Candy Shop & Craft Studio!
-        GameObject juiceCust = PlaceModel(fairBizRoot.transform, "Char_PedestrianCoral", "Cliente_Feira_Sucos", new Vector3(12.2f, 0f, -15.4f), 188f, 0.96f, cozyMats);
-        GameObject candyCust = PlaceModel(fairBizRoot.transform, "Char_FriendBia", "Cliente_Feira_Doces", new Vector3(-20.6f, 0f, -13.0f), 178f, 0.95f, cozyMats);
-        GameObject craftCust = PlaceModel(fairBizRoot.transform, "Char_Barbie", "Cliente_Feira_Artesanato", new Vector3(16.4f, 0f, -15.4f), 184f, 0.96f, cozyMats);
+        // Mint Planter neatly inside the right front corner of the Horta gate for quick Hortelã harvesting!
+        GameObject mintPot = PlaceModel(fairBizRoot.transform, "BasilPot", "Canteiro de Hortela Fresca", new Vector3(-3.2f, 0f, -15.4f), 18f, 1.25f, cozyMats);
+
+        // 3 Visible Waiting Customers cleanly positioned in front of each playable stall (synced to v50 alleys!)
+        Vector3 juiceCustPos = stallCoco != null ? (stallCoco.transform.position + new Vector3(0.45f, 0f, 1.65f)) : new Vector3(13.6f, 0f, -15.0f);
+        Vector3 candyCustPos = stallDoces != null ? (stallDoces.transform.position + new Vector3(0.45f, 0f, 1.65f)) : new Vector3(-25.1f, 0f, -15.0f);
+        Vector3 craftCustPos = stallArt != null ? (stallArt.transform.position + new Vector3(0.45f, 0f, 1.65f)) : new Vector3(18.4f, 0f, -15.0f);
+        GameObject juiceCust = PlaceModel(fairBizRoot.transform, "Char_PedestrianCoral", "Cliente_Feira_Sucos", juiceCustPos, 188f, 0.96f, cozyMats);
+        GameObject candyCust = PlaceModel(fairBizRoot.transform, "Char_FriendBia", "Cliente_Feira_Doces", candyCustPos, 178f, 0.95f, cozyMats);
+        GameObject craftCust = PlaceModel(fairBizRoot.transform, "Char_Barbie", "Cliente_Feira_Artesanato", craftCustPos, 184f, 0.96f, cozyMats);
 
         // 4 VISIBLE 3D WORLD-TRANSFORMING UPGRADES (hidden until purchased with fair coins!)
         GameObject upgPinkAwnings = new GameObject("Melhoria_ToldoRosa_Feira");
@@ -1338,7 +1436,7 @@ public static class GirlPowerOrla3DSceneBuilder
         }
         upgPinkAwnings.SetActive(false);
 
-        GameObject upgOrangeTree2 = PlaceModel(fairBizRoot.transform, "OrangeTreeRipe", "Melhoria_Segunda_Laranjeira", new Vector3(-9.4f, 0f, -15.2f), -26f, 0.94f, cozyMats);
+        GameObject upgOrangeTree2 = PlaceModel(fairBizRoot.transform, "OrangeTreeRipe", "Melhoria_Segunda_Laranjeira", new Vector3(-2.6f, 0f, -19.8f), -26f, 0.92f, cozyMats);
         GameObject orangeFruit2 = null;
         if (upgOrangeTree2 != null)
         {
@@ -1368,7 +1466,7 @@ public static class GirlPowerOrla3DSceneBuilder
 
         GameObject upgMeetingCorner = new GameObject("Melhoria_CantinhoEncontro");
         upgMeetingCorner.transform.SetParent(fairBizRoot.transform, false);
-        upgMeetingCorner.transform.position = new Vector3(1.6f, 0f, -11.6f);
+        upgMeetingCorner.transform.position = new Vector3(1.8f, 0f, -11.4f);
         PlaceModel(upgMeetingCorner.transform, "CoastalBench", "Banco Cantinho Rosa", new Vector3(0f, 0f, 0.85f), 180f, 0.96f, cozyMats);
         for (int side = -1; side <= 1; side += 2)
         {
@@ -1410,6 +1508,8 @@ public static class GirlPowerOrla3DSceneBuilder
         fairBiz.orangeTreePrimaryFruitGroup = orangeFruit1;
         fairBiz.orangeTreeSecond = upgOrangeTree2 != null ? upgOrangeTree2.transform : null;
         fairBiz.orangeTreeSecondFruitGroup = orangeFruit2;
+        fairBiz.lemonTree = lemonTreeObj != null ? lemonTreeObj.transform : null;
+        fairBiz.lemonTreeFruitGroup = lemonFruitObj;
         fairBiz.mintPlanter = mintPot != null ? mintPot.transform : null;
         fairBiz.juiceStall = stallCoco != null ? stallCoco.transform : null;
         fairBiz.candyStall = stallDoces != null ? stallDoces.transform : null;
@@ -1508,12 +1608,11 @@ public static class GirlPowerOrla3DSceneBuilder
         parallax.farHorizonClouds = coastalDetails.parallaxFarClouds.ToArray();
         parallax.midSeaSailboats = coastalDetails.parallaxMidSailboats.ToArray();
         parallax.shorelineFoamRibbons = coastalDetails.parallaxShoreFoam.ToArray();
-        parallax.farLayerFollowFactor = 0.0f;
-        parallax.midLayerFollowFactor = 0.0f;
 
         // Keep kiosk upgrade synced; stall, kiosk & florist signs are parented directly onto their solid cream plaques!
         if (kioskAwningUpgrade != null && kiosk != null) kioskAwningUpgrade.transform.position = kiosk.transform.position;
 
+        OrganizeSceneHierarchy(root.transform, false);
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene, ScenePath);
         AddSceneToBuildSettings(ScenePath);
@@ -1525,6 +1624,117 @@ public static class GirlPowerOrla3DSceneBuilder
     public static void BuildFromBatch()
     {
         Build();
+    }
+
+    [MenuItem("Girl Power/Organizar Hierarquia da Orla Atual")]
+    public static void OrganizeCurrentSceneHierarchy()
+    {
+        GameObject root = GameObject.Find("Orla das Fadas 3D - Resort Magico Pet Friendly");
+        if (root == null)
+        {
+            Debug.LogError("[Orla3D] Raiz da cena não encontrada; nenhuma alteração foi feita.");
+            return;
+        }
+
+        OrganizeSceneHierarchy(root.transform, true);
+        EditorSceneManager.MarkSceneDirty(root.scene);
+        EditorSceneManager.SaveScene(root.scene);
+        Debug.Log("[Orla3D] Hierarquia organizada sem mover os objetos no mundo.");
+    }
+
+    private static void OrganizeSceneHierarchy(Transform root, bool recordUndo)
+    {
+        var groups = new Dictionary<string, Transform>();
+        string[] groupNames =
+        {
+            "00_Camera_e_Iluminacao",
+            "01_Terreno_e_Mar",
+            "02_Comercios_e_Estruturas",
+            "03_Personagens_e_Interacoes",
+            "04_Horizonte_e_Parallax",
+            "05_Vegetacao",
+            "06_Caminhos_e_Mobiliario",
+            "07_Decoracao",
+            "08_Sistemas_de_Jogo"
+        };
+
+        for (int i = 0; i < groupNames.Length; i++)
+        {
+            Transform existing = root.Find(groupNames[i]);
+            if (existing == null)
+            {
+                GameObject group = new GameObject(groupNames[i]);
+                group.transform.SetParent(root, false);
+                existing = group.transform;
+                if (recordUndo) Undo.RegisterCreatedObjectUndo(group, "Criar grupo da hierarquia");
+            }
+            groups[groupNames[i]] = existing;
+        }
+
+        var directChildren = new List<Transform>();
+        for (int i = 0; i < root.childCount; i++)
+        {
+            Transform child = root.GetChild(i);
+            if (!groups.ContainsValue(child)) directChildren.Add(child);
+        }
+
+        for (int i = 0; i < directChildren.Count; i++)
+        {
+            Transform child = directChildren[i];
+            string bucket = GetHierarchyBucket(child);
+            if (recordUndo) Undo.SetTransformParent(child, groups[bucket], "Organizar hierarquia da orla");
+            else child.SetParent(groups[bucket], true);
+        }
+    }
+
+    private static string GetHierarchyBucket(Transform item)
+    {
+        GameObject go = item.gameObject;
+        string name = go.name.ToLowerInvariant();
+
+        if (go.GetComponent<Camera>() != null || go.GetComponent<Light>() != null ||
+            go.GetComponent<AudioListener>() != null)
+            return "00_Camera_e_Iluminacao";
+
+        if (go.GetComponent<GirlPowerOrla3DParallaxHorizon>() != null || name.Contains("parallax") || name.Contains("horizonte"))
+            return "04_Horizonte_e_Parallax";
+
+        if (name.Contains("terreno") || name.Contains("mar estilizado") || name.Contains("oceano") || name.Contains("agua") || name.Contains("água"))
+            return "01_Terreno_e_Mar";
+
+        if (go.GetComponentInChildren<UnityEngine.AI.NavMeshAgent>(true) != null ||
+            go.GetComponentInChildren<Animator>(true) != null ||
+            HasAny(name, "protagonista", "personagem", "jogador", "npc", "fada", "carrinho", "cachorro", "cão", "gato", "turista", "amiga", "barista", "chef", "camponesa", "policial", "ladrao", "ladrão", "marina", "beto", "clara", "pet_"))
+            return "03_Personagens_e_Interacoes";
+
+        if (HasAny(name, "quiosque", "florista", "pavilhao", "pavilhão", "loja", "banca", "barraca", "cafe", "café", "restaurante", "fachada", "casa costeira", "comercio", "comércio", "placa personalizada", "feira_jogavel"))
+            return "02_Comercios_e_Estruturas";
+
+        MonoBehaviour[] behaviours = go.GetComponents<MonoBehaviour>();
+        for (int i = 0; i < behaviours.Length; i++)
+        {
+            if (behaviours[i] == null) continue;
+            string typeName = behaviours[i].GetType().Name;
+            if (typeName.Contains("Controller") || typeName.Contains("Manager") || typeName.Contains("Flow") ||
+                typeName.Contains("Ambient") || typeName.Contains("Avoidance") || typeName.Contains("Shadow") ||
+                typeName.Contains("System") || typeName.Contains("Fade") || typeName.Contains("Hub") || typeName.Contains("Detective"))
+                return "08_Sistemas_de_Jogo";
+        }
+
+        if (HasAny(name, "arbusto", "arvore", "árvore", "palmeira", "coqueiro", "laranjeira", "limoeiro", "horta", "hortela", "jardineira", "vegetacao", "vegetação", "planta", "flor", "grama", "jardim", "folha", "portico_horta", "cerca_horta"))
+            return "05_Vegetacao";
+
+        if (HasAny(name, "calcada", "calçada", "rua", "piso", "passarela", "acesso", "deck", "cerca", "poste", "banco", "lixeira", "pedra", "caminho", "ponte", "faixa"))
+            return "06_Caminhos_e_Mobiliario";
+
+        return "07_Decoracao";
+    }
+
+    private static bool HasAny(string value, params string[] terms)
+    {
+        for (int i = 0; i < terms.Length; i++)
+            if (value.Contains(terms[i])) return true;
+        return false;
     }
 
     private static void AddShadow(

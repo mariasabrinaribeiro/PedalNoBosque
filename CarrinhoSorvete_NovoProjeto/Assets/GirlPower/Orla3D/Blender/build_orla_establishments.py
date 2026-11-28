@@ -502,8 +502,8 @@ def build_restaurant_table(col):
 
     # Smooth continuous domed canopy (ZERO propeller gaps from top-down camera!) exported as Table_CanopyFade
     canopy_parts = [
-        build_smooth_umbrella_dome("TUmbDome", 1.18, 2.40, 0.34, 16, MATS["AC_MintTeal"], MATS["AC_Cream"], col),
-        add_sphere("UmbCap", 0.10, MATS["AC_Gold"], col, loc=(0, 0, 2.75), scale=(1, 1, 0.65), u=12, v=8),
+        build_smooth_umbrella_dome("TUmbDome", 0.98, 2.40, 0.26, 16, MATS["AC_MintTeal"], MATS["AC_Cream"], col),
+        add_sphere("UmbCap", 0.08, MATS["AC_Gold"], col, loc=(0, 0, 2.66), scale=(1, 1, 0.65), u=12, v=8),
     ]
     canopy = join_around_pivot(canopy_parts, "Table_CanopyFade", (0, 0, 2.48), col)
     export_establishment_fbx([base, canopy], "RestaurantKioskTable")

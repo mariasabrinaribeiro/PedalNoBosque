@@ -2,12 +2,14 @@ using UnityEngine;
 
 /// <summary>
 /// Physically coherent 3D Depth Horizon & Coastal Motion Controller for Orla das Fadas:
-/// - Respects TRUE 3D perspective depth: ZERO artificial camera-follow sliding on islands, clouds,
-///   or sailboats so nothing ever slides across the ocean, reverses direction, or jumps at wrap edges!
+/// - Respects TRUE 3D perspective depth: horizon islands stay anchored and layers do not drift
+///   independently of their scene anchors.
 /// - Layer 1 (Sky & Horizon): Wide distant islands firmly rooted in the sea + soft high clouds drifting gently in wind.
-/// - Layer 2 (Mid-Sea): Open-sea sailboats gliding smoothly with water-synced height and off-screen turnaround.
+/// - Layer 2 (Mid-Sea): Open-sea sailboats drifting smoothly around their anchors with water-synced height.
 /// - Layer 3 (Shoreline): Subtle surf foam synced with the ocean tide plane so it never clips dry sand.
 /// </summary>
+// Capture the ocean origin after GirlPowerOrla3DAmbient.Start normalizes legacy scenes.
+[DefaultExecutionOrder(10)]
 public sealed class GirlPowerOrla3DParallaxHorizon : MonoBehaviour
 {
     [Header("Scene References")]
@@ -17,11 +19,9 @@ public sealed class GirlPowerOrla3DParallaxHorizon : MonoBehaviour
     [Header("Layer 1: Distant Horizon Islands & Sky Clouds (Real 3D Depth)")]
     public Transform[] farHorizonIslands;
     public Transform[] farHorizonClouds;
-    [Range(0f, 1f)] public float farLayerFollowFactor = 0.0f;
 
     [Header("Layer 2: Open-Sea Sailboats (Real 3D Depth, Zero Artificial Drag)")]
     public Transform[] midSeaSailboats;
-    [Range(0f, 1f)] public float midLayerFollowFactor = 0.0f;
 
     [Header("Layer 3: World-Space Shoreline Foam (Synced to Ocean Tide)")]
     public Transform[] shorelineFoamRibbons;
@@ -57,9 +57,6 @@ public sealed class GirlPowerOrla3DParallaxHorizon : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (sceneCamera == null) sceneCamera = Camera.main;
-        if (sceneCamera == null) return;
-
         float t = Time.time;
         float tideDeltaY = 0f;
         float tideDeltaZ = 0f;
@@ -80,7 +77,8 @@ public sealed class GirlPowerOrla3DParallaxHorizon : MonoBehaviour
         // 2. High Horizon Clouds: gentle organic wind drift in world space (never jumping or clipping islands!)
         if (farHorizonClouds != null && cloudBasePos != null)
         {
-            for (int i = 0; i < farHorizonClouds.Length; i++)
+            int count = Mathf.Min(farHorizonClouds.Length, cloudBasePos.Length);
+            for (int i = 0; i < count; i++)
             {
                 Transform tr = farHorizonClouds[i];
                 if (tr == null) continue;
@@ -93,43 +91,44 @@ public sealed class GirlPowerOrla3DParallaxHorizon : MonoBehaviour
             }
         }
 
-        // 3. Open-Sea Sailboats: true 3D water-seated sailing with smooth turnaround well off-screen (ZERO teleport pops!)
+        // 3. Open-Sea Sailboats: slow, smooth lateral drift around their authored anchors.
+        //    Keeping each boat in its own lane prevents cross-screen resets and pile-ups.
         if (midSeaSailboats != null && boatBasePos != null)
         {
-            for (int i = 0; i < midSeaSailboats.Length; i++)
+            int count = Mathf.Min(midSeaSailboats.Length, boatBasePos.Length);
+            for (int i = 0; i < count; i++)
             {
                 Transform tr = midSeaSailboats[i];
                 if (tr == null) continue;
-                float dir = (i % 2 == 0) ? 1f : -1f;
-                float speed = 0.32f + (i % 3) * 0.10f;
-                // Wide off-screen wrap span [-78 .. +104] ensures no sailboat ever pops inside the camera frustum!
-                const float minSailX = -78f;
-                const float sailSpan = 182f;
-                float x = Mathf.Repeat((boatBasePos[i].x - minSailX) + t * speed * dir, sailSpan) + minSailX;
+                float phase = i * 1.73f;
+                float x = boatBasePos[i].x + Mathf.Sin(t * 0.19f + phase) * 4.2f;
                 float bob = Mathf.Sin(t * 1.30f + i * 1.7f) * 0.038f;
                 float roll = Mathf.Sin(t * 1.10f + i * 1.3f) * 2.8f;
 
-                tr.position = new Vector3(x, boatBasePos[i].y + tideDeltaY + bob, boatBasePos[i].z);
+                tr.position = new Vector3(x, boatBasePos[i].y + tideDeltaY + bob, boatBasePos[i].z + tideDeltaZ);
                 if (boatBaseRot != null && i < boatBaseRot.Length)
-                    tr.localRotation = boatBaseRot[i] * Quaternion.Euler(0f, 0f, roll);
+                    tr.rotation = boatBaseRot[i] * Quaternion.Euler(0f, 0f, roll);
             }
         }
 
         // 4. World-Space Shoreline Foam Ribbons synced cleanly with ocean tide (never sliding over dry sand!)
         if (shorelineFoamRibbons != null && foamBasePos != null)
         {
-            for (int i = 0; i < shorelineFoamRibbons.Length; i++)
+            int count = Mathf.Min(shorelineFoamRibbons.Length, foamBasePos.Length);
+            for (int i = 0; i < count; i++)
             {
                 Transform tr = shorelineFoamRibbons[i];
                 if (tr == null) continue;
                 float phase = t * 1.05f + i * 0.85f;
                 float wash = Mathf.Sin(phase);
-                float zOffset = -wash * 0.14f;
-                float xSway = Mathf.Cos(phase * 0.55f) * 0.14f;
+                // Keep the foam attached to the actual water boundary; only the tiny wash motion
+                // remains after applying the complete tide displacement.
+                float zOffset = -wash * 0.045f;
+                float xSway = Mathf.Cos(phase * 0.55f) * 0.035f;
                 tr.position = new Vector3(
                     foamBasePos[i].x + xSway,
                     foamBasePos[i].y + tideDeltaY,
-                    foamBasePos[i].z + tideDeltaZ * 0.55f + zOffset);
+                    foamBasePos[i].z + tideDeltaZ + zOffset);
                 if (foamBaseScale != null && i < foamBaseScale.Length)
                 {
                     float widthPulse = 0.86f + 0.22f * (0.5f + 0.5f * wash);
@@ -153,7 +152,7 @@ public sealed class GirlPowerOrla3DParallaxHorizon : MonoBehaviour
         if (items == null) return null;
         Quaternion[] res = new Quaternion[items.Length];
         for (int i = 0; i < items.Length; i++)
-            if (items[i] != null) res[i] = items[i].localRotation;
+            if (items[i] != null) res[i] = items[i].rotation;
         return res;
     }
 

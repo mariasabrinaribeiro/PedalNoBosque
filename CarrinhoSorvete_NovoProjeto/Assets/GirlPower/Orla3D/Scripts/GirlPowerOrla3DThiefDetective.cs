@@ -39,14 +39,14 @@ public sealed class GirlPowerOrla3DThiefDetective : MonoBehaviour
     public GirlPowerOrla3DAudio audioController;
     public GirlPowerOrla3DCharacterAnimator characterAnimator;
 
-    [Header("Balance & Rules (Calm Cozy Resort Pacing)")]
-    [Tooltip("Keep disabled for cozy relaxed serving without disruptive thief raids or unexpected Game Over.")]
-    public bool enableThiefRaids = false;
+    [Header("Balance & Rules (Lively Detective & Investigator Pacing)")]
+    [Tooltip("Enable the investigation events during normal play. Kids Free Play takes precedence.")]
+    public bool enableThiefRaids = true;
     public int arrestsToWin = 3;
     public int maxAllowedThefts = 3;
-    public float firstRaidDelay = 55f;
-    public float raidInterval = 75f;
-    public float stealDurationSeconds = 24f;
+    public float firstRaidDelay = 14f;
+    public float raidInterval = 30f;
+    public float stealDurationSeconds = 26f;
 
     public int ArrestsCount { get; private set; }
     public int TheftsOccurred { get; private set; }
@@ -64,6 +64,7 @@ public sealed class GirlPowerOrla3DThiefDetective : MonoBehaviour
     private GirlPowerOrla3DPetCompanion.DetectiveSignal lastSignal = GirlPowerOrla3DPetCompanion.DetectiveSignal.None;
     private string livePipocaSignalText = "";
     private bool policeCalledEarly;
+    private Transform investigatorOnCall;
 
     private void Start()
     {
@@ -202,6 +203,12 @@ public sealed class GirlPowerOrla3DThiefDetective : MonoBehaviour
         bool pipocaBiting = lastSignal == GirlPowerOrla3DPetCompanion.DetectiveSignal.Morder;
         float rate = (1f / Mathf.Max(8f, stealDurationSeconds)) * (pipocaBiting ? 0.55f : 1.0f);
         stealProgress += dt * rate;
+        if (stealProgress >= 0.72f && TryGetNearbyInvestigator(out Transform investigator))
+        {
+            investigatorOnCall = investigator;
+            CallPoliceNow();
+            return;
+        }
 
         // Sneaky nervous stealing animation on thief
         float wiggle = Mathf.Sin(Time.time * 12f) * 8f;
@@ -263,6 +270,22 @@ public sealed class GirlPowerOrla3DThiefDetective : MonoBehaviour
     }
 
     /// <summary>Called when the player / workers notice Pipoca's signals and call the Police in advance!</summary>
+    private bool TryGetNearbyInvestigator(out Transform investigator)
+    {
+        investigator = null;
+        if (workerNpcs == null || thiefActor == null) return false;
+        float nearestDistance = 25f;
+        foreach (Transform worker in workerNpcs)
+        {
+            if (worker == null || !worker.gameObject.activeInHierarchy) continue;
+            float distance = (worker.position - thiefActor.position).sqrMagnitude;
+            if (distance >= nearestDistance) continue;
+            nearestDistance = distance;
+            investigator = worker;
+        }
+        return investigator != null;
+    }
+
     public void CallPoliceNow()
     {
         if (!IsThiefActive || policeCalledEarly) return;
@@ -272,6 +295,14 @@ public sealed class GirlPowerOrla3DThiefDetective : MonoBehaviour
 
         if (audioController != null) audioController.PlayChime();
         GirlPowerOrla3DJuice.ShakeCamera(0.06f, 0.12f);
+        if (investigatorOnCall != null)
+        {
+            GirlPowerOrla3DUITheme.SpawnFloatingFeedback(
+                investigatorOnCall.position + Vector3.up,
+                GirlPowerOrla3DLocalization.T("Vi o ladrão! Polícia a caminho!", "I saw the thief! Police are coming!", "¡Vi al ladrón! ¡Viene la policía!"),
+                new Color(0.925f, 0.435f, 0.643f), 2.4f);
+            investigatorOnCall = null;
+        }
 
         // Resort hosts celebrate the Fairy Guardian arriving!
         if (workerNpcs != null)
@@ -292,6 +323,11 @@ public sealed class GirlPowerOrla3DThiefDetective : MonoBehaviour
         {
             policeOfficer.position = thiefActor.position + new Vector3(-2.6f, 0f, -1.6f);
             policeOfficer.gameObject.SetActive(true);
+        }
+        if (policeCar != null && thiefActor != null)
+        {
+            policeCar.position = new Vector3(thiefActor.position.x - 10f, 0f, -4.4f);
+            policeCar.gameObject.SetActive(true);
         }
 
         livePipocaSignalText = "✨ Fada Guardiã a caminho! Pipoca protegeu a Orla!";
@@ -413,26 +449,58 @@ public sealed class GirlPowerOrla3DThiefDetective : MonoBehaviour
     private void OnGUI()
     {
         if (gameFlow != null && !gameFlow.IsPlaying) return;
-        // Keep the HUD calm & uncluttered during peaceful exploration: show Detective UI ONLY when a raid is active!
-        if (!IsThiefActive && state != RaidState.PoliceResponding) return;
+        if (!enableThiefRaids || (gameFlow != null && gameFlow.FreePlayKidsMode)) return;
 
         GirlPowerOrla3DUITheme.EnsureInitialized();
-        float s = Mathf.Clamp(Screen.width / 1600f, 0.68f, 1.15f);
+        GUI.color = Color.white;
+        GUI.contentColor = Color.white;
+        GUI.backgroundColor = Color.white;
+        float s = Mathf.Clamp(Mathf.Min(Screen.width / 1440f, Screen.height / 810f), 0.68f, 1.15f);
+        Rect sa = Screen.safeArea;
+        Rect safe = (sa.width < 100f || sa.height < 100f)
+            ? new Rect(0f, 0f, Screen.width, Screen.height)
+            : new Rect(sa.x, Screen.height - (sa.y + sa.height), sa.width, sa.height);
 
-        // Cozy Magical Fairy Guardian / Lifeguard Icon Pill tucked neatly under Top-Right (NO harsh red Police button!)
-        float aw = 218f * s;
-        float ah = IsThiefActive ? 78f * s : 40f * s;
-        Rect alert = new Rect(Screen.width - aw - 14f * s, 74f * s, aw, ah);
+        // Clean Top-Center Detective & Investigators Pill (ZERO overlap with Mission Card or Camera Strip!)
+        float aw = Mathf.Min(IsThiefActive ? 316f * s : 284f * s, safe.width * 0.40f);
+        float ah = IsThiefActive ? 102f * s : 40f * s;
+        Rect alert = new Rect(safe.x + (safe.width - aw) * 0.5f, safe.y + 10f * s, aw, ah);
         GUI.Box(alert, GUIContent.none, GirlPowerOrla3DUITheme.CardCreamStyle);
 
         GUI.DrawTexture(new Rect(alert.x + 8f * s, alert.y + 8f * s, 22f * s, 22f * s), GirlPowerOrla3DUITheme.IconPaw);
         Color barCol = stealProgress < 0.55f ? new Color(0.165f, 0.776f, 0.80f) : new Color(0.925f, 0.435f, 0.643f);
-        GirlPowerOrla3DUITheme.DrawProgressBar(new Rect(alert.x + 36f * s, alert.y + 14f * s, aw - 46f * s, 10f * s), IsThiefActive ? stealProgress : 1f, barCol);
+        GUIStyle lblDark = new GUIStyle(GirlPowerOrla3DUITheme.BodyDarkStyle)
+        {
+            fontSize = Mathf.RoundToInt(13.5f * s),
+            fontStyle = FontStyle.Bold,
+            alignment = TextAnchor.MiddleLeft
+        };
+        lblDark.normal.textColor = new Color(0.20f, 0.08f, 0.14f, 1f);
+
+        string statLine = GirlPowerOrla3DLocalization.T("Prisões ", "Arrests ", "Arrestos ") + ArrestsCount + "/" + arrestsToWin
+            + " • " + GirlPowerOrla3DLocalization.T("Furtos ", "Thefts ", "Robos ") + TheftsOccurred + "/" + maxAllowedThefts;
+        float textW = IsThiefActive ? (aw - 42f * s) : (aw - 122f * s);
+        GUI.Label(new Rect(alert.x + 34f * s, alert.y + 6f * s, textW, 28f * s), statLine, lblDark);
+
+        if (!IsThiefActive && state != RaidState.PoliceResponding)
+        {
+            if (GUI.Button(new Rect(alert.xMax - 84f * s, alert.y + 6f * s, 78f * s, 28f * s),
+                GirlPowerOrla3DLocalization.T("Patrulha", "Patrol", "Patrulla"),
+                GirlPowerOrla3DUITheme.BtnSecondaryStyle))
+            {
+                SpawnNextThiefRaid();
+            }
+        }
 
         if (IsThiefActive)
         {
-            if (GUI.Button(new Rect(alert.x + 10f * s, alert.y + 34f * s, aw - 20f * s, 34f * s),
-                GirlPowerOrla3DLocalization.T("✨ Fada Guardiã [L]", "✨ Fairy Guardian [L]", "✨ Hada Guardiana [L]"),
+            string sigMsg = !string.IsNullOrEmpty(livePipocaSignalText)
+                ? ("Pipoca: " + livePipocaSignalText)
+                : GirlPowerOrla3DLocalization.T("Pipoca avistou o ladrão!", "Pipoca spotted the thief!", "¡Pipoca vio al ladrón!");
+            GUI.Label(new Rect(alert.x + 10f * s, alert.y + 32f * s, aw - 20f * s, 22f * s), sigMsg, lblDark);
+            GirlPowerOrla3DUITheme.DrawProgressBar(new Rect(alert.x + 10f * s, alert.y + 56f * s, aw - 20f * s, 7f * s), stealProgress, barCol);
+            if (GUI.Button(new Rect(alert.x + 10f * s, alert.y + 66f * s, aw - 20f * s, 30f * s),
+                GirlPowerOrla3DLocalization.T("Chamar Investigadores [L]", "Call Investigators [L]", "Llamar Investigadores [L]"),
                 GirlPowerOrla3DUITheme.BtnPrimaryStyle))
                 CallPoliceNow();
         }

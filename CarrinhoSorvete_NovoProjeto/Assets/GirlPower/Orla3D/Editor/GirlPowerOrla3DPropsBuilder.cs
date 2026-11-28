@@ -123,14 +123,14 @@ public static class GirlPowerOrla3DPropsBuilder
         Material flowerPink = GetMat(mats, "AC_FlowerPink");
         Material flowerYellow = GetMat(mats, "AC_FlowerYellow");
         int edgeIdx = 0;
-        foreach (float edgeX in new[] { -18.8f, 38.2f })
+        foreach (float edgeX in new[] { -29.8f, 40.8f })
         {
             for (float z = -22.0f; z <= 8.2f; z += 3.2f)
             {
                 edgeIdx++;
                 bool onBeach = z > 3.6f;
-                float xJit = Mathf.Sin(edgeIdx * 2.17f) * 0.48f;
-                float zJit = Mathf.Cos(edgeIdx * 1.73f) * 0.35f;
+                float xJit = Mathf.Sin(edgeIdx * 2.17f) * 0.42f;
+                float zJit = Mathf.Cos(edgeIdx * 1.73f) * 0.32f;
                 float sz = 0.88f + (edgeIdx % 3) * 0.22f;
 
                 GameObject cluster = new GameObject("Limite_Lateral_" + edgeX + "_" + z);
@@ -167,15 +167,15 @@ public static class GirlPowerOrla3DPropsBuilder
             }
         }
 
-        // Continuous invisible blockers close the gaps between edge props & keep characters strictly on dry land (no swimming/surfing!)
+        // Continuous invisible blockers aligned with the true wide v52 fairground bounds (x = -28.8 .. +39.8)!
         AddBoundaryBox(grp.transform, obstacles, "Parede_Invisivel_Oeste",
-            new Vector3(-17.62f, 1.5f, -7.5f), new Vector3(0.24f, 4.0f, 34.0f));
+            new Vector3(-35.0f, 1.5f, -7.5f), new Vector3(0.24f, 4.0f, 34.0f));
         AddBoundaryBox(grp.transform, obstacles, "Parede_Invisivel_Leste",
-            new Vector3(36.92f, 1.5f, -7.5f), new Vector3(0.24f, 4.0f, 34.0f));
+            new Vector3(39.8f, 1.5f, -7.5f), new Vector3(0.24f, 4.0f, 34.0f));
         AddBoundaryBox(grp.transform, obstacles, "Parede_Invisivel_Sul",
-            new Vector3(9.6f, 1.5f, -23.4f), new Vector3(55.0f, 4.0f, 0.28f));
+            new Vector3(5.5f, 1.5f, -23.4f), new Vector3(70.0f, 4.0f, 0.28f));
         AddBoundaryBox(grp.transform, obstacles, "Parede_Invisivel_Mar",
-            new Vector3(9.6f, 1.5f, 8.15f), new Vector3(55.0f, 4.0f, 0.32f));
+            new Vector3(5.5f, 1.5f, 8.15f), new Vector3(70.0f, 4.0f, 0.32f));
     }
 
     private static void AddSolidCarveBox(GameObject go, Vector3 center, Vector3 size, List<BoxCollider> obstacles)
@@ -574,8 +574,7 @@ public static class GirlPowerOrla3DPropsBuilder
         Material flowerPink = GetMat(mats, "AC_FlowerPink");
         Material flowerYellow = GetMat(mats, "AC_FlowerYellow");
 
-        // Restinga tufts placed cleanly OUTSIDE the 3 beach accesses (x=-7..-3.5, x=5.5..9.5, x=18..22)
-        // and behind the relocated Fair Plaza (z = -15.4f) so zero green bushes block walking or stalls!
+        // Restinga tufts strictly along the beach shoreline sand (ZERO stray bushes inside the Horta or stalls!)
         Vector3[] tuftCoords =
         {
             new Vector3(-11.2f, -0.09f, 4.65f),
@@ -585,12 +584,7 @@ public static class GirlPowerOrla3DPropsBuilder
             new Vector3(11.4f, -0.09f, 4.65f),
             new Vector3(15.6f, -0.095f, 4.70f),
             new Vector3(24.6f, -0.09f, 4.65f),
-            new Vector3(29.0f, -0.10f, 4.80f),
-            new Vector3(-4.2f, -0.08f, -15.4f),
-            new Vector3(2.4f, -0.08f, -15.6f),
-            new Vector3(12.2f, -0.08f, -15.4f),
-            new Vector3(16.8f, -0.08f, -15.6f),
-            new Vector3(25.2f, -0.08f, -15.4f)
+            new Vector3(29.0f, -0.10f, 4.80f)
         };
 
         for (int i = 0; i < tuftCoords.Length; i++)

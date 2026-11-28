@@ -91,6 +91,12 @@ public sealed class GirlPowerOrla3DAmbient : MonoBehaviour
         gullBasePos = CapturePositions(seagulls);
         bfBasePos = CapturePositions(butterflies);
         crabBasePos = CapturePositions(beachCrabs);
+        if (beachCrabs != null)
+        {
+            crabBaseLocalRotations = new Quaternion[beachCrabs.Length];
+            for (int i = 0; i < beachCrabs.Length; i++)
+                if (beachCrabs[i] != null) crabBaseLocalRotations[i] = beachCrabs[i].localRotation;
+        }
         fireflyBasePos = CapturePositions(fireflies);
         boatBasePos = CapturePositions(floatingBoats);
         boatBaseRot = CaptureRotations(floatingBoats);
@@ -719,7 +725,8 @@ public sealed class GirlPowerOrla3DAmbient : MonoBehaviour
     private void AnimateCrabs(float t)
     {
         if (beachCrabs == null || crabBasePos == null) return;
-        for (int i = 0; i < beachCrabs.Length; i++)
+        int count = Mathf.Min(beachCrabs.Length, crabBasePos.Length);
+        for (int i = 0; i < count; i++)
         {
             Transform tr = beachCrabs[i];
             if (tr == null) continue;
@@ -734,9 +741,11 @@ public sealed class GirlPowerOrla3DAmbient : MonoBehaviour
             float hop = scuttling ? Mathf.Abs(Mathf.Sin(t * 14f + i)) * 0.018f : 0f;
             float roll = scuttling ? Mathf.Sin(t * 16f + i) * 6f : 0f;
             tr.position = crabBasePos[i] + new Vector3(lateral, hop, Mathf.Sin(t * 0.6f + i) * 0.06f);
-            tr.localRotation = Quaternion.Euler(0f, 0f, roll);
+            tr.localRotation = crabBaseLocalRotations[i] * Quaternion.Euler(0f, 0f, roll);
         }
     }
+
+    private Quaternion[] crabBaseLocalRotations;
 
     private void AnimateFireflies(float t)
     {

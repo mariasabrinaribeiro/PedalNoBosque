@@ -10,28 +10,63 @@ using UnityEngine;
 public static class Orla3DParallaxVerifier
 {
     private const string ScenePath = "Assets/Scenes/Girl Power - Orla 3D (Animal Crossing).unity";
-    private const string DefaultAuditDir = @"C:\Users\wisoc\.gemini\antigravity\brain\90143dbc-a68e-4ff0-b4ef-49af1b168d56\scratch\parallax_pass1";
 
     [MenuItem("Girl Power/Verify Parallax (Run & Capture)")]
     public static void RunFromMenu()
     {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            EditorUtility.DisplayDialog("Parallax audit", "Pare o Play Mode antes de executar a auditoria.", "OK");
+            return;
+        }
+
         RunPass();
-        EditorUtility.RevealInFinder(DefaultAuditDir);
+        EditorUtility.RevealInFinder(GetAuditDirectory());
     }
 
     public static void RunPass()
     {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Debug.LogError("[Orla3DParallaxVerifier] A auditoria não pode ser executada durante o Play Mode.");
+            return;
+        }
+
         string outDir = Environment.GetEnvironmentVariable("ORLA_VERIFY_OUT");
         string[] cliArgs = Environment.GetCommandLineArgs();
         for (int i = 0; i < cliArgs.Length - 1; i++)
             if (cliArgs[i] == "-verifyOut") outDir = cliArgs[i + 1];
         if (string.IsNullOrEmpty(outDir))
-            outDir = DefaultAuditDir;
+            outDir = GetAuditDirectory();
         Directory.CreateDirectory(outDir);
 
-        // 1. Rebuild the scene from latest code & assets so we test the exact current state
-        GirlPowerOrla3DSceneBuilder.Build();
-        EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        // Audits must never overwrite hand-authored scene work. Rebuild only when explicitly requested.
+        bool rebuildRequested = Array.IndexOf(cliArgs, "-rebuildScene") >= 0;
+        var originalScene = EditorSceneManager.GetActiveScene();
+        if (originalScene.IsValid() && originalScene.isDirty)
+        {
+            const string message = "A cena atual contém alterações não salvas. Salve ou descarte essas alterações antes da auditoria.";
+            if (Application.isBatchMode) Debug.LogError("[Orla3DParallaxVerifier] " + message);
+            else EditorUtility.DisplayDialog("Auditoria cancelada", message, "OK");
+            return;
+        }
+
+        string originalScenePath = originalScene.IsValid() ? originalScene.path : string.Empty;
+        bool targetWasAlreadyOpen = string.Equals(originalScenePath, ScenePath, StringComparison.OrdinalIgnoreCase);
+        if (rebuildRequested)
+        {
+            if (!Application.isBatchMode && !EditorUtility.DisplayDialog(
+                    "Reconstruir a cena antes da auditoria?",
+                    "A reconstrução substitui a cena salva gerada pela ferramenta de construção. Use-a apenas se quiser regenerar a cena a partir do código.",
+                    "Reconstruir", "Cancelar"))
+                return;
+
+            GirlPowerOrla3DSceneBuilder.Build();
+        }
+        else if (!targetWasAlreadyOpen)
+        {
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        }
 
         Camera cam = Camera.main;
         if (cam == null) cam = UnityEngine.Object.FindObjectOfType<Camera>();
@@ -58,19 +93,20 @@ public static class Orla3DParallaxVerifier
         sb.AppendLine("Output: " + outDir);
         sb.AppendLine("Camera FOV: " + cam.fieldOfView + ", Offset: " + (story != null ? story.cameraOffset.ToString() : "n/a") + ", Pitch: " + (story != null ? story.cameraPitch.ToString("F1") : "n/a"));
         if (parallax != null)
-            sb.AppendLine("Parallax follow factors: far=" + parallax.farLayerFollowFactor.ToString("F2") + ", mid=" + parallax.midLayerFollowFactor.ToString("F2"));
+            sb.AppendLine("Layer objects: islands=" + Count(parallax.farHorizonIslands) + ", clouds=" + Count(parallax.farHorizonClouds) + ", sailboats=" + Count(parallax.midSeaSailboats) + ", foam=" + Count(parallax.shorelineFoamRibbons));
 
         // Capture shots matching real player movement & camera follow
         var shots = new (string name, Vector3 playerPos, float simTime)[]
         {
-            ("01_center_cart",           new Vector3(-1.4f, 0f, -2.0f),   0.0f),
-            ("02_walk_left_edge",        new Vector3(-16.5f, 0f, -1.5f),  2.0f),
-            ("03_walk_right_florist",    new Vector3(20.5f, 0f, -5.0f),   4.0f),
-            ("04_walk_far_right_edge",   new Vector3(35.2f, 0f, -1.5f),   6.0f),
-            ("05_beach_shoreline_center",new Vector3(1.5f, -0.14f, 6.8f), 8.0f),
-            ("06_beach_far_left",        new Vector3(-15.5f, -0.14f, 6.6f), 10.0f),
-            ("07_beach_far_right",       new Vector3(33.5f, -0.14f, 6.6f), 12.0f),
-            ("08_south_plaza",           new Vector3(2.0f, -0.04f, -17.5f), 14.0f),
+            ("01_center_cart",            new Vector3(-1.4f, 0f, -2.0f),    0.0f),
+            ("02_walk_left_edge",         new Vector3(-16.5f, 0f, -1.5f),   2.0f),
+            ("03_walk_right_florist",     new Vector3(20.5f, 0f, -5.0f),    4.0f),
+            ("04_walk_far_right_edge",    new Vector3(35.2f, 0f, -1.5f),    6.0f),
+            ("05_beach_shoreline_center", new Vector3(1.5f, -0.14f, 6.8f),  8.0f),
+            ("06_beach_far_left",         new Vector3(-15.5f, -0.14f, 6.6f), 10.0f),
+            ("07_beach_far_right",        new Vector3(33.5f, -0.14f, 6.6f), 12.0f),
+            ("08_cafe_comercio_corredor", new Vector3(5.8f, 0f, -11.4f),    14.0f),
+            ("09_pavilhao_v49_aberto",    new Vector3(30.8f, 0.39f, -12.4f), 16.0f),
         };
 
         foreach (var shot in shots)
@@ -108,7 +144,7 @@ public static class Orla3DParallaxVerifier
         // Capture mobile small-screen aspect (854x480) at Cart to inspect mobile legibility!
         PositionPlayerAndCamera(player, cam, story, new Vector3(-1.4f, 0f, -2.0f));
         StepParallaxAndShadows(parallax, contactShadows);
-        RenderToPng(cam, Path.Combine(outDir, "09_mobile_854x480_cart.png"), 854, 480);
+        RenderToPng(cam, Path.Combine(outDir, "10_mobile_854x480_cart.png"), 854, 480);
 
         // Grounding & Water-level audit
         sb.AppendLine();
@@ -126,7 +162,27 @@ public static class Orla3DParallaxVerifier
         AuditFairBusinessesEndToEnd(sb);
 
         File.WriteAllText(Path.Combine(outDir, "report.txt"), sb.ToString());
+        // The audit moves objects and advances scripted systems for measurement; reload the saved scene to discard those probes.
+        string restoreScenePath = (targetWasAlreadyOpen || rebuildRequested) ? ScenePath : originalScenePath;
+        if (!string.IsNullOrEmpty(restoreScenePath))
+            EditorSceneManager.OpenScene(restoreScenePath, OpenSceneMode.Single);
+        else
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         Debug.Log("[Orla3DParallaxVerifier] Done! Saved 9 screenshots & full report to " + outDir);
+    }
+
+    private static int Count(Transform[] items)
+    {
+        if (items == null) return 0;
+        int count = 0;
+        for (int i = 0; i < items.Length; i++)
+            if (items[i] != null) count++;
+        return count;
+    }
+
+    private static string GetAuditDirectory()
+    {
+        return Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Relatorios", "Orla3DParallaxAudit"));
     }
 
     private static void AuditFairBusinessesEndToEnd(StringBuilder sb)
@@ -140,6 +196,11 @@ public static class Orla3DParallaxVerifier
         bool fruitHidden = fair.orangeTreePrimaryFruitGroup != null && !fair.orangeTreePrimaryFruitGroup.activeSelf;
         sb.AppendLine("  [1] Harvest Oranges: ok=" + harvO + ", stock " + startOranges + "->" + fair.OrangesStock + ", fruitHidden=" + fruitHidden);
 
+        int startLemons = fair.LemonsStock;
+        bool harvL = fair.TryHarvestLemons();
+        bool lemHidden = fair.lemonTreeFruitGroup != null && !fair.lemonTreeFruitGroup.activeSelf;
+        sb.AppendLine("  [1b] Harvest Lemons: ok=" + harvL + ", stock " + startLemons + "->" + fair.LemonsStock + ", fruitHidden=" + lemHidden);
+
         int startMint = fair.MintStock;
         bool harvM = fair.TryHarvestMint();
         sb.AppendLine("  [2] Harvest Mint: ok=" + harvM + ", stock " + startMint + "->" + fair.MintStock);
@@ -148,9 +209,9 @@ public static class Orla3DParallaxVerifier
         bool servedJuice = fair.TryServeJuiceOrder("Suco de Laranja");
         sb.AppendLine("  [3] Serve Suco de Laranja: ok=" + servedJuice + ", oranges " + beforeJuice + "->" + fair.OrangesStock + ", orders=" + fair.FairOrdersCompleted);
 
-        bool wrongCraft = fair.TryServeCraftOrder("Brinco", "Rosa", "Estrela");
-        bool rightCraft = fair.TryServeCraftOrder("Pulseira", "Turquesa", "Concha");
-        sb.AppendLine("  [4] Craft Studio: wrongRejected=" + (!wrongCraft) + ", rightAccepted=" + rightCraft + ", orders=" + fair.FairOrdersCompleted);
+        bool wrongCraft = fair.TryServeCraftOrder("Brinco", "Rosa", "Estrela", false, "", "Coral");
+        bool rightCraft = fair.TryServeCraftOrder("Pulseira", "Turquesa", "Concha", false, "", "Pérola");
+        sb.AppendLine("  [4] Craft Studio (Peça+Cor+Contas+Pingente): wrongRejected=" + (!wrongCraft) + ", rightAccepted=" + rightCraft + ", orders=" + fair.FairOrdersCompleted);
 
         bool servedCandy = fair.TryServeCandyOrder("Cocada da Praia", 2);
         sb.AppendLine("  [5] Candy Shop (2x Cocada): ok=" + servedCandy + ", candyStock=" + fair.CandyStock + ", orders=" + fair.FairOrdersCompleted);
@@ -194,30 +255,35 @@ public static class Orla3DParallaxVerifier
         mConfirm?.Invoke(story, null);
         sb.AppendLine("  [3] Wrong treat (Picolé) -> phase=" + fPhase?.GetValue(story) + " (expected Ch1_AtCart)");
 
-        // 4. Accept correct order (Sorvete + Limão + free toppings Confete + Kit Kat)
-        fTreat?.SetValue(story, "Sorvete");
-        fBase?.SetValue(story, "Limão");
-        if (fExtras?.GetValue(story) is List<string> extras)
+        // 4-6. Complete the 3-delivery Chapter 1 core loop (0/3 -> 1/3 -> 2/3 -> 3/3 -> Ch1_ReturningForUpgrade)
+        int reqDeliveries = Mathf.Max(1, story.chapter1DeliveriesRequired);
+        for (int del = 1; del <= reqDeliveries; del++)
         {
-            extras.Clear();
-            extras.Add("Confete");
-            extras.Add("Kit Kat");
+            fTreat?.SetValue(story, "Sorvete");
+            fBase?.SetValue(story, "Limão");
+            if (fExtras?.GetValue(story) is List<string> extras)
+            {
+                extras.Clear();
+                extras.Add("Confete");
+                if (del == 1) extras.Add("Kit Kat");
+            }
+            mConfirm?.Invoke(story, null);
+            if (fOnCraft?.GetValue(story) is Action cb) cb.Invoke();
+            if (del == 1)
+            {
+                bool warned = mWarnWrong != null && (bool)mWarnWrong.Invoke(story, new object[] { "Bia", story.friendBia });
+                sb.AppendLine("  [4] Order 1 + wrong customer (Bia) warned=" + warned + ", phase=" + fPhase?.GetValue(story) + " (expected True, Ch1_Delivering)");
+            }
+            if (story.player != null && story.florist != null)
+            {
+                story.player.position = story.florist.position + new Vector3(0f, 0f, -1.2f);
+                story.Interact();
+            }
+            sb.AppendLine("  [5." + del + "] Deliver " + del + "/" + reqDeliveries + " to Luna -> count=" + story.Chapter1DeliveredCount + "/" + reqDeliveries + ", phase=" + fPhase?.GetValue(story));
         }
-        mConfirm?.Invoke(story, null);
-        if (fOnCraft?.GetValue(story) is Action cb) cb.Invoke();
-        sb.AppendLine("  [4] Correct order + 2 extras -> phase=" + fPhase?.GetValue(story) + " (expected Ch1_Delivering)");
 
-        // 5. Wrong customer warning check
-        bool warned = mWarnWrong != null && (bool)mWarnWrong.Invoke(story, new object[] { "Bia", story.friendBia });
-        sb.AppendLine("  [5] Wrong customer (Bia) warned=" + warned + ", phase=" + fPhase?.GetValue(story) + " (expected True, Ch1_Delivering)");
-
-        // 6. Deliver to Florist Luna
-        if (story.player != null && story.florist != null)
-        {
-            story.player.position = story.florist.position + new Vector3(0f, 0f, -1.2f);
-            story.Interact();
-        }
-        sb.AppendLine("  [6] Deliver to Luna -> phase=" + fPhase?.GetValue(story) + " (expected Ch1_ReturningForUpgrade)");
+        GameObject rootObj = GameObject.Find("Orla das Fadas 3D - Resort Magico Pet Friendly");
+        sb.AppendLine("  [6] Root hierarchy child count=" + (rootObj != null ? rootObj.transform.childCount.ToString() : "missing") + " (expected <= 9 clean groups)");
 
         // Clean restore back to Ch1 start so saved scene stays fresh
         story.JumpToChapter(1);

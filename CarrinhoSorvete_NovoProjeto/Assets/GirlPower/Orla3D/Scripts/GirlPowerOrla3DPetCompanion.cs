@@ -557,6 +557,9 @@ public sealed class GirlPowerOrla3DPetCompanion : MonoBehaviour
             float stepT = Mathf.Clamp01((3.12f - pavDz) / 0.87f);
             return Mathf.Lerp(0f, 0.39f, stepT);
         }
+        // Café das Fadas & Restaurante Pet checkered interior tile decks (y = 0.11 -> zero sunken paws!)
+        if (z >= -18.55f && z <= -14.25f && ((x >= 5.45f && x <= 11.75f) || (x >= 13.05f && x <= 19.35f)))
+            return 0.11f;
         // Synced cleanly with ContinuousBoardwalk (z = -15.6..+3.45 at y = 0.0) and Beach slope!
         if (z <= 3.45f) return 0f;
         float beachT = Mathf.Clamp01((z - 3.45f) / 6.40f);

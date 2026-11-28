@@ -97,6 +97,8 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
     private System.Action onCraftComplete;
 
     public int BasilLeavesCount => basilLeaves;
+    public int Chapter1DeliveredCount => chapter1DeliveredCount;
+    public bool IsInCoreChapter1 => phase <= StoryPhase.Ch1_ChooseUpgrade;
     public bool HasChoiceMenuOpen => cartOpen || freeDecorCartOpen || inviteMenuOpen;
     public bool IsCraftingNow => craftProgressTimer > 0f;
     public bool HasNearbyStoryInteractable => TryGetNearbyInteractable(out _, out _);
@@ -167,6 +169,9 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
     private readonly List<string> selectedExtras = new List<string>();
     private bool freeDecorCartOpen;
     private string chosenUpgrade = "";
+    [Header("Core Chapter 1 Vertical Slice")]
+    public int chapter1DeliveriesRequired = 3;
+    private int chapter1DeliveredCount;
     private int selectedUpgradeIndex;
     private string inviteApproach = "";
     private string routeName = "";
@@ -207,7 +212,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
     {
         if (string.IsNullOrEmpty(text)) return;
         discreteNoticeText = text;
-        discreteNoticeTimer = Mathf.Max(1.2f, duration);
+        discreteNoticeTimer = Mathf.Clamp(duration, 1.2f, 2.2f);
     }
 
     public float CurrentZoomFactor => zoomFactor;
@@ -224,7 +229,12 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         if (pathfinder != null && player != null)
         {
             Vector3 safeRequested = pathfinder.FindNearestWalkablePoint(requested, Vector3.back, PlayerRadius + 0.08f);
-            pathfinder.FindPath(player.position, safeRequested, tapRoute, PlayerRadius + 0.06f);
+            bool reachedGoal = pathfinder.FindPath(player.position, safeRequested, tapRoute, PlayerRadius + 0.06f);
+            if (!reachedGoal)
+            {
+                tapArriveCallback = null;
+                if (requireReachable) tapRoute.Clear();
+            }
             if (requireReachable && tapRoute.Count > 0)
             {
                 Vector3 endPt = tapRoute[tapRoute.Count - 1];
@@ -481,6 +491,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         {
             case 1:
                 phase = StoryPhase.Ch1_AtCart;
+                chapter1DeliveredCount = 0;
                 chosenUpgrade = "";
                 inviteApproach = "";
                 basilLeaves = 0;
@@ -689,6 +700,11 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                 {
                     targetCameraYaw = 0f;
                     zoomFactor = 1f;
+                }
+                if (keys.iKey.wasPressedThisFrame)
+                {
+                    GirlPowerOrla3DCafeRoofFade.GlobalShowInteriors = !GirlPowerOrla3DCafeRoofFade.GlobalShowInteriors;
+                    if (audioController != null) audioController.PlayChime();
                 }
             }
 
@@ -1084,6 +1100,9 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
             float stepT = Mathf.Clamp01((3.12f - pavDz) / 0.90f);
             return Mathf.Lerp(-0.04f, 0.39f, stepT);
         }
+        // Café das Fadas (x=8.6, z=-16.4) & Restaurante Pet (x=16.2, z=-16.4) checkered interior tile decks (y = 0.11)
+        if (z >= -18.55f && z <= -14.25f && ((x >= 5.45f && x <= 11.75f) || (x >= 13.05f && x <= 19.35f)))
+            return 0.11f;
         if (z < -3.75f) return -0.04f;
         if (z < -3.45f) return Mathf.Lerp(-0.04f, 0f, (z + 3.75f) / 0.30f);
         if (z <= 3.35f) return 0f;
@@ -1114,12 +1133,26 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                 if (candDistSq < minSq)
                 {
                     float origDistSq = GirlPowerOrla3DPathfinder.DistanceSqToOrientedBoxXZ(origProbe, box);
+                    if (candDistSq == 0f && origDistSq == 0f
+                        && PlanarBoxExitDistance(candProbe, box) < PlanarBoxExitDistance(origProbe, box))
+                        continue;
                     if (candDistSq <= origDistSq)
                         return origin;
                 }
             }
         }
         return candidate;
+    }
+
+    private static float PlanarBoxExitDistance(Vector3 point, BoxCollider box)
+    {
+        Transform boxTransform = box.transform;
+        Vector3 offset = boxTransform.InverseTransformPoint(point) - box.center;
+        Vector3 half = box.size * 0.5f;
+        Vector3 scale = boxTransform.lossyScale;
+        float x = (half.x - Mathf.Abs(offset.x)) * Mathf.Abs(scale.x);
+        float z = (half.z - Mathf.Abs(offset.z)) * Mathf.Abs(scale.z);
+        return Mathf.Min(x, z);
     }
 
     private static float DistanceSqXZ(Vector3 a, Vector3 b)
@@ -1425,18 +1458,36 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         {
             if (phase == StoryPhase.Ch1_Delivering)
             {
+                int targetCount = Mathf.Max(1, chapter1DeliveriesRequired);
+                chapter1DeliveredCount = Mathf.Min(targetCount, chapter1DeliveredCount + 1);
+                bool completedAll = chapter1DeliveredCount >= targetCount;
+
                 int extraBonus = Mathf.Min(15, selectedExtras.Count * 5);
                 int totalCoins = 15 + extraBonus;
                 string extrasDesc = selectedExtras.Count > 0 ? (" + " + string.Join(", ", selectedExtras)) : "";
 
-                phase = StoryPhase.Ch1_ReturningForUpgrade;
+                if (completedAll)
+                {
+                    phase = StoryPhase.Ch1_ReturningForUpgrade;
+                }
+                else
+                {
+                    // Return to cart to prepare the next ice cream cleanly (2nd & 3rd deliveries!)
+                    phase = StoryPhase.Ch1_AtCart;
+                    selectedBaseFlavor = "";
+                    selectedTopping = "";
+                    selectedExtras.Clear();
+                    SyncSelectedFlavorLabel();
+                }
+
                 SaveProgress();
                 if (megaSystems != null) megaSystems.RecordDelivery(totalCoins, florist.position);
                 else if (lifeActivities != null) lifeActivities.AddCoins(totalCoins);
                 GirlPowerOrla3DJuice.PopScale(florist, 1.24f, 0.36f);
+                string countTag = chapter1DeliveredCount + "/" + targetCount;
                 GirlPowerOrla3DUITheme.SpawnFloatingFeedback(
                     florist.position + Vector3.up * 0.45f,
-                    extraBonus > 0 ? ("✓ 1/1 ENTREGUE! +" + totalCoins + " moedas (bônus decoração!)") : ("✓ 1/1 ENTREGUE! +" + totalCoins + " moedas"),
+                    extraBonus > 0 ? ("✓ " + countTag + " ENTREGUE! +" + totalCoins + " moedas (bônus decoração!)") : ("✓ " + countTag + " ENTREGUE! +" + totalCoins + " moedas"),
                     new Color(0.54f, 0.98f, 0.56f), 2.8f);
                 if (characterAnimator != null)
                 {
@@ -1445,13 +1496,24 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                     characterAnimator.SpawnHeartBurst(florist.position);
                 }
                 if (audioController != null) audioController.PlayFanfare();
-                if (photoOverlay != null) photoOverlay.UnlockSilent();
+                if (completedAll && photoOverlay != null) photoOverlay.UnlockSilent();
 
-                floristReactionText = GirlPowerOrla3DLocalization.T(
-                    "✓ Missão 1/1 concluída! Florista Luna amou seu Sorvete de Limão" + extrasDesc + " (+" + totalCoins + " moedas)! Volte ao carrinho para melhorar seu quiosque!",
-                    "✓ Mission 1/1 complete! Florist Luna loved your Lemon Ice Cream" + extrasDesc + " (+" + totalCoins + " coins)! Return to the cart to upgrade your kiosk!",
-                    "✓ ¡Misión 1/1 completada! A Luna le encantó tu Helado de Limón" + extrasDesc + " (+" + totalCoins + " monedas)! ¡Vuelve al carrito para mejorar!");
-                floristReactionTimer = 5.5f;
+                if (completedAll)
+                {
+                    floristReactionText = GirlPowerOrla3DLocalization.T(
+                        "✓ " + countTag + " concluídas! Luna amou os 3 sorvetes" + extrasDesc + " (+" + totalCoins + " moedas)! Volte ao carrinho e escolha sua melhoria!",
+                        "✓ " + countTag + " complete! Luna loved all 3 ice creams" + extrasDesc + " (+" + totalCoins + " coins)! Return to the cart to pick your upgrade!",
+                        "✓ ¡" + countTag + " completadas! ¡Vuelve al carrito para elegir tu mejora!");
+                }
+                else
+                {
+                    int remaining = targetCount - chapter1DeliveredCount;
+                    floristReactionText = GirlPowerOrla3DLocalization.T(
+                        "✓ Entrega " + countTag + " (+" + totalCoins + " moedas)! Volte ao carrinho e prepare " + (remaining == 1 ? "o último sorvete!" : ("mais " + remaining + " sorvetes!")),
+                        "✓ Delivery " + countTag + " (+" + totalCoins + " coins)! Return to the cart for " + remaining + " more!",
+                        "✓ Entrega " + countTag + " (+" + totalCoins + " monedas)! ¡Vuelve al carrito por " + remaining + " más!");
+                }
+                floristReactionTimer = 4.5f;
                 return;
             }
 
@@ -1672,15 +1734,30 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
             {
                 if (audioController != null) audioController.PlayFailChime();
                 GirlPowerOrla3DUITheme.SpawnFloatingFeedback(cart != null ? cart.position : player.position,
-                    "Escolha um sabor (Limão, Morango ou Chocolate)!", new Color(1f, 0.72f, 0.40f), 2.0f);
+                    selectedTreatType == "Suco"
+                        ? "Escolha o suco (Laranja, Laranja c/ Hortelã ou Limão c/ Hortelã)!"
+                        : "Escolha um sabor (Limão, Morango ou Chocolate)!",
+                    new Color(1f, 0.72f, 0.40f), 2.0f);
                 return;
+            }
+            if (selectedTreatType == "Suco" && fairBusinesses != null)
+            {
+                int needO = (selectedBaseFlavor == "Laranja" || selectedBaseFlavor == "Laranja c/ Hortelã") ? 1 : 0;
+                int needL = selectedBaseFlavor == "Limão c/ Hortelã" ? 1 : 0;
+                int needM = (selectedBaseFlavor == "Laranja c/ Hortelã" || selectedBaseFlavor == "Limão c/ Hortelã") ? 1 : 0;
+                if (!fairBusinesses.TryConsumeCartIngredients(needO, needL, needM, out string missingMsg))
+                {
+                    if (audioController != null) audioController.PlayFailChime();
+                    GirlPowerOrla3DUITheme.SpawnFloatingFeedback(cart != null ? cart.position : player.position, missingMsg, new Color(1f, 0.52f, 0.44f), 2.4f);
+                    return;
+                }
             }
             SyncSelectedFlavorLabel();
             freeDecorCartOpen = false;
-            int bonus = 10 + Mathf.Min(10, selectedExtras.Count * 3);
+            int bonus = (selectedTreatType == "Suco" ? 14 : 10) + Mathf.Min(10, selectedExtras.Count * 3);
             craftProgressDuration = 0.55f;
             craftProgressTimer = craftProgressDuration;
-            craftProgressLabel = "Montando " + selectedFlavor + "...";
+            craftProgressLabel = "Preparando " + selectedFlavor + "...";
             if (audioController != null) audioController.PlayChime();
             onCraftComplete = () =>
             {
@@ -1801,7 +1878,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                     1.20f,
                     new[]
                     {
-                        "Marina está perto do mirante, à esquerda. Leve o convite até ela."
+                        "Leve o convite à Marina. Ela está perto do mirante."
                     }
                 );
             }
@@ -1984,6 +2061,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
     private void SaveProgress()
     {
         PlayerPrefs.SetInt(SavePrefix + "Phase", (int)phase);
+        PlayerPrefs.SetInt(SavePrefix + "Ch1Delivered", chapter1DeliveredCount);
         PlayerPrefs.SetString(SavePrefix + "Upgrade", chosenUpgrade);
         PlayerPrefs.SetString(SavePrefix + "Invite", inviteApproach);
         PlayerPrefs.SetString(SavePrefix + "Route", routeName);
@@ -1995,6 +2073,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
     private void LoadProgress()
     {
         phase = (StoryPhase)Mathf.Clamp(PlayerPrefs.GetInt(SavePrefix + "Phase", 0), 0, (int)StoryPhase.Ch4_FestivalFinale);
+        chapter1DeliveredCount = Mathf.Clamp(PlayerPrefs.GetInt(SavePrefix + "Ch1Delivered", 0), 0, Mathf.Max(1, chapter1DeliveriesRequired));
         chosenUpgrade = PlayerPrefs.GetString(SavePrefix + "Upgrade", "");
         inviteApproach = PlayerPrefs.GetString(SavePrefix + "Invite", "");
         routeName = PlayerPrefs.GetString(SavePrefix + "Route", "");
@@ -2149,7 +2228,8 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         if (!string.IsNullOrEmpty(counterBadge))
         {
             Rect cntRect = new Rect(card.xMax - 54f * s, card.y + 37f * s, 46f * s, 21f * s);
-            GUIStyle pillSt = counterBadge == "1/1" ? GirlPowerOrla3DUITheme.PillTealStyle : GirlPowerOrla3DUITheme.PillCoralStyle;
+            bool isDoneBadge = counterBadge == "1/1" || counterBadge == "OK" || counterBadge == (Mathf.Max(1, chapter1DeliveriesRequired) + "/" + Mathf.Max(1, chapter1DeliveriesRequired));
+            GUIStyle pillSt = isDoneBadge ? GirlPowerOrla3DUITheme.PillTealStyle : GirlPowerOrla3DUITheme.PillCoralStyle;
             GUI.Box(cntRect, GUIContent.none, pillSt);
             GUIStyle badgeSt = new GUIStyle(GirlPowerOrla3DUITheme.BadgeTextStyle) { fontSize = Mathf.RoundToInt(12.5f * s) };
             GirlPowerOrla3DUITheme.DrawOutlinedLabel(cntRect, counterBadge, badgeSt, Color.white, new Color(0.16f, 0.06f, 0.10f, 0.9f), 1.0f);
@@ -2199,7 +2279,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
 
         // Discrete background notice strip ONLY when no dialogue is open (never competing with story mission or dialogue!)
         bool dlgOpen = dialogueController != null && dialogueController.IsOpen;
-        if (!dlgOpen && discreteNoticeTimer > 0f && !string.IsNullOrEmpty(discreteNoticeText))
+        if (!dlgOpen && phase != StoryPhase.Ch2_DeliverInviteToMarina && discreteNoticeTimer > 0f && !string.IsNullOrEmpty(discreteNoticeText))
         {
             Rect noticeRect = new Rect(card.x, bottomUsedY + 6f * s, cw, 30f * s);
             GUI.Box(noticeRect, GUIContent.none, GirlPowerOrla3DUITheme.CardCreamStyle);
@@ -2243,22 +2323,22 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                 item = GirlPowerOrla3DUITheme.IconIceCreamLemonBasil;
                 tag = GirlPowerOrla3DLocalization.T("Prepare o sorvete", "Make the ice cream", "Prepara el helado");
                 task = GirlPowerOrla3DLocalization.T("Limão no carrinho + extras", "Lemon at cart + toppings", "Limón en carrito + extras");
-                counter = "0/1";
+                counter = chapter1DeliveredCount + "/" + Mathf.Max(1, chapter1DeliveriesRequired);
                 break;
             case StoryPhase.Ch1_Delivering:
                 client = GirlPowerOrla3DUITheme.IconPortraitLuna;
                 item = GirlPowerOrla3DUITheme.IconIceCreamLemonBasil;
                 tag = GirlPowerOrla3DLocalization.T("Entregue para Luna", "Deliver to Luna", "Entrega a Luna");
                 task = GirlPowerOrla3DLocalization.T("Floricultura no calçadão →", "Florist on boardwalk →", "Floristería en el paseo →");
-                counter = "0/1";
+                counter = chapter1DeliveredCount + "/" + Mathf.Max(1, chapter1DeliveriesRequired);
                 break;
             case StoryPhase.Ch1_ReturningForUpgrade:
             case StoryPhase.Ch1_ChooseUpgrade:
                 client = GirlPowerOrla3DUITheme.IconPortraitNina;
                 item = GirlPowerOrla3DUITheme.IconBrush;
                 tag = GirlPowerOrla3DLocalization.T("Volte ao carrinho", "Return to the cart", "Vuelve al carrito");
-                task = GirlPowerOrla3DLocalization.T("Entrega concluída com sucesso", "Delivery completed", "Entrega completada");
-                counter = "1/1";
+                task = GirlPowerOrla3DLocalization.T("3 entregas concluídas!", "3 deliveries complete!", "¡3 entregas completadas!");
+                counter = Mathf.Max(1, chapter1DeliveriesRequired) + "/" + Mathf.Max(1, chapter1DeliveriesRequired);
                 break;
             case StoryPhase.Ch2_HarvestBasil:
                 client = GirlPowerOrla3DUITheme.IconPortraitLuna;
@@ -2321,9 +2401,9 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                 item = GirlPowerOrla3DUITheme.IconFestivalTrio;
                 tag = GirlPowerOrla3DLocalization.T("FESTA FINAL", "FINAL FESTIVAL", "FIESTA FINAL");
                 task = GirlPowerOrla3DLocalization.T(
-                    "Orla das Fadas viva! Explore e celebre",
-                    "Orla das Fadas alive! Explore & celebrate",
-                    "¡Orla das Fadas viva! Explora y celebra");
+                    "Orla viva! Explore a feira.",
+                    "Bay fair alive! Explore freely.",
+                    "¡Feria viva! Explora la orla.");
                 counter = "★★★";
                 break;
         }
@@ -2379,9 +2459,9 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
             fontStyle = FontStyle.Bold,
             alignment = TextAnchor.MiddleCenter
         };
-        float innerPad = 5f * s;
-        float cGap = 4f * s;
-        float cw = (camStrip.width - innerPad * 2f - cGap * 4f) / 5f;
+        float innerPad = 4f * s;
+        float cGap = 3f * s;
+        float cw = (camStrip.width - innerPad * 2f - cGap * 5f) / 6f;
         float cx = camStrip.x + innerPad;
         float cy = camStrip.y + 3f * s;
         float ch = camH - 6f * s;
@@ -2399,6 +2479,18 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         cx += cw + cGap;
         if (GUI.Button(new Rect(cx, cy, cw, ch), "↻", camBtnSt))
             targetCameraYaw = Mathf.Repeat(targetCameraYaw + 35f + 180f, 360f) - 180f;
+        cx += cw + cGap;
+        GUIStyle eyeSt = new GUIStyle(GirlPowerOrla3DCafeRoofFade.GlobalShowInteriors ? GirlPowerOrla3DUITheme.BtnPrimaryStyle : GirlPowerOrla3DUITheme.BtnSecondaryStyle)
+        {
+            fontSize = Mathf.RoundToInt(12.5f * s),
+            fontStyle = FontStyle.Bold,
+            alignment = TextAnchor.MiddleCenter
+        };
+        if (GUI.Button(new Rect(cx, cy, cw, ch), "👁", eyeSt))
+        {
+            GirlPowerOrla3DCafeRoofFade.GlobalShowInteriors = !GirlPowerOrla3DCafeRoofFade.GlobalShowInteriors;
+            if (audioController != null) audioController.PlayChime();
+        }
         cx += cw + cGap;
         if (GUI.Button(new Rect(cx, cy, cw, ch), "−", camBtnSt))
             zoomFactor = Mathf.Clamp(zoomFactor + 0.14f, minZoom, maxZoom);
@@ -2509,7 +2601,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
             : (phase == StoryPhase.Ch1_Delivering
                 ? GirlPowerOrla3DLocalization.T("★ Florista Luna aguarda!", "★ Luna is waiting!", "★ ¡Luna espera!")
                 : (phase == StoryPhase.Ch2_DeliverInviteToMarina
-                    ? GirlPowerOrla3DLocalization.T("★ Marina (Convite)", "★ Marina (Invite)", "★ Marina (Invitación)")
+                    ? GirlPowerOrla3DLocalization.T("Marina (Convite)", "Marina (Invite)", "Marina (Invitación)")
                     : ("★ " + shortDest)));
         float bw = Mathf.Clamp(44f * s + onScreenLabel.Length * 7.2f * s, 114f * s, 186f * s);
         float bh = 28f * s;
@@ -2553,12 +2645,12 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
             GUI.DrawTexture(new Rect(orderBar.x + 8f * s, orderBar.y + 4f * s, 38f * s, 38f * s), GirlPowerOrla3DUITheme.IconPortraitLuna);
             string orderText = isFreeMode
                 ? GirlPowerOrla3DLocalization.T(
-                    "CARRINHO CRIATIVO  •  Monte Sorvete, Picolé ou Açaí e decore como quiser!",
-                    "CREATIVE CART  •  Make Ice Cream, Popsicle or Acai and decorate freely!",
-                    "CARRITO CREATIVO  •  ¡Prepara Helado, Paleta o Açaí y decora libremente!")
+                    "CARRINHO DA FEIRA  •  Sorvete, Sucos (" + (fairBusinesses != null ? ("Laranja:" + fairBusinesses.OrangesStock + " Limão:" + fairBusinesses.LemonsStock + " Hortelã:" + fairBusinesses.MintStock) : "Horta") + "), Picolé e Açaí!",
+                    "FAIR CART  •  Ice Cream, Fresh Juices, Popsicle & Acai!",
+                    "CARRITO DE LA FERIA  •  ¡Helado, Jugos, Paleta y Açaí!")
                 : GirlPowerOrla3DLocalization.T(
-                    "PEDIDO DA LUNA  •  Sorvete de Limão  (decore com adicionais à vontade!)",
-                    "LUNA'S ORDER  •  Lemon Ice Cream  (add any toppings freely!)",
+                    "PEDIDO DA LUNA  •  Sorvete de Limão  (decore com cobertura e confeitos!)",
+                    "LUNA'S ORDER  •  Lemon Ice Cream  (add toppings & sprinkles freely!)",
                     "PEDIDO DE LUNA  •  Helado de Limón  (¡decora con extras libremente!)");
             GUIStyle orderSt = new GUIStyle(GirlPowerOrla3DUITheme.BadgeTextStyle)
             {
@@ -2586,7 +2678,8 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
 
             // Dynamic flavor tint
             Color flavorTint = new Color(0.84f, 0.80f, 0.76f, 0.65f);
-            if (selectedBaseFlavor == "Limão") flavorTint = new Color(0.84f, 0.96f, 0.44f, 1f);
+            if (selectedBaseFlavor == "Limão" || selectedBaseFlavor == "Limão c/ Hortelã") flavorTint = new Color(0.84f, 0.96f, 0.44f, 1f);
+            else if (selectedBaseFlavor == "Laranja" || selectedBaseFlavor == "Laranja c/ Hortelã") flavorTint = new Color(1.0f, 0.68f, 0.20f, 1f);
             else if (selectedBaseFlavor == "Morango") flavorTint = new Color(0.98f, 0.46f, 0.66f, 1f);
             else if (selectedBaseFlavor == "Chocolate") flavorTint = new Color(0.48f, 0.28f, 0.16f, 1f);
             else if (selectedTreatType == "Açaí") flavorTint = new Color(0.44f, 0.16f, 0.56f, 1f);
@@ -2597,8 +2690,24 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
             float cy = prevArea.center.y;
             Color prevC = GUI.color;
 
-            // Draw visual treat shape (Sorvete Cone / Picolé Stick / Açaí Bowl)
-            if (selectedTreatType == "Picolé")
+            // Draw visual treat shape (Sorvete Cone / Picolé Stick / Açaí Bowl / Fresh Juice Cup)
+            if (selectedTreatType == "Suco")
+            {
+                // Straw
+                GUI.color = new Color(0.98f, 0.42f, 0.62f, 1f);
+                GUI.DrawTexture(new Rect(cx + 8f * s, cy - 56f * s, 9f * s, 44f * s), GirlPowerOrla3DUITheme.PillWhiteTex);
+                // Frosted cup + glowing fresh juice fill
+                GUI.color = new Color(0.96f, 0.98f, 1f, 0.92f);
+                GUI.DrawTexture(new Rect(cx - 32f * s, cy - 28f * s, 64f * s, 72f * s), GirlPowerOrla3DUITheme.PillWhiteTex);
+                GUI.color = flavorTint;
+                GUI.DrawTexture(new Rect(cx - 26f * s, cy - 18f * s, 52f * s, 56f * s), GirlPowerOrla3DUITheme.PillWhiteTex);
+                if (selectedBaseFlavor.Contains("Hortelã"))
+                {
+                    GUI.color = new Color(0.28f, 0.82f, 0.46f, 1f);
+                    GUI.DrawTexture(new Rect(cx - 24f * s, cy - 36f * s, 22f * s, 14f * s), GirlPowerOrla3DUITheme.CircleWhiteTex);
+                }
+            }
+            else if (selectedTreatType == "Picolé")
             {
                 // Wooden stick
                 GUI.color = new Color(0.84f, 0.64f, 0.40f, 1f);
@@ -2661,14 +2770,15 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
             }
             GUI.color = prevC;
 
-            // Current Recipe Summary + Clear button
-            GUIStyle sumSt = new GUIStyle(GirlPowerOrla3DUITheme.BodyLightStyle)
+            // Current Recipe Summary + Clear button (high-contrast dark text on light cream glass card!)
+            GUIStyle sumSt = new GUIStyle(GirlPowerOrla3DUITheme.BodyDarkStyle)
             {
                 fontSize = Mathf.RoundToInt(13.5f * s),
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.UpperCenter,
                 wordWrap = true
             };
+            sumSt.normal.textColor = new Color(0.18f, 0.08f, 0.12f, 1f);
             string summaryText = selectedTreatType + (hasBase ? (" de " + selectedBaseFlavor) : " (escolha o sabor)")
                 + (selectedExtras.Count > 0 ? ("\n+ " + string.Join(", ", selectedExtras)) : "\n+ Sem adicionais");
             GUI.Label(new Rect(previewCard.x + 8f * s, prevArea.yMax + 4f * s, leftW - 16f * s, 64f * s), summaryText, sumSt);
@@ -2683,7 +2793,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                 if (audioController != null) audioController.PlayChime();
             }
 
-            // 3. RIGHT COLUMN: 3 Clean Rows (1. Tipo | 2. Sabor | 3. Adicionais livres!)
+            // 3. RIGHT COLUMN: 3 Clean Rows (1. Tipo | 2. Sabor / Suco | 3. Cobertura & Confeitos livres!)
             GUIStyle secHeadSt = new GUIStyle(GirlPowerOrla3DUITheme.BodyDarkStyle)
             {
                 fontSize = Mathf.RoundToInt(15f * s),
@@ -2696,33 +2806,54 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
             float rowHeadH = 22f * s;
             float rowBtnH = Mathf.Clamp((bodyH - rowHeadH * 3f - 20f * s) / 3f, 44f * s, 68f * s);
 
-            // Row 1: Tipo (Sorvete | Picolé | Açaí)
+            // Row 1: Tipo (Sorvete | Suco | Picolé | Açaí)
             GUI.Label(new Rect(rightX, bodyTop, rightW, rowHeadH),
-                GirlPowerOrla3DLocalization.T("1. O que servir:", "1. Treat type:", "1. Tipo:"), secHeadSt);
+                GirlPowerOrla3DLocalization.T("1. O que preparar:", "1. Treat type:", "1. Tipo:"), secHeadSt);
             float r1y = bodyTop + rowHeadH + 2f * s;
-            string[] treatTypes = { "Sorvete", "Picolé", "Açaí" };
-            float w3 = (rightW - gap * 2f) / 3f;
+            string[] treatTypes = isFreeMode ? new[] { "Sorvete", "Suco", "Picolé", "Açaí" } : new[] { "Sorvete", "Picolé", "Açaí" };
+            float wType = (rightW - gap * (treatTypes.Length - 1)) / treatTypes.Length;
             for (int i = 0; i < treatTypes.Length; i++)
             {
                 bool active = selectedTreatType == treatTypes[i];
-                Rect tr = new Rect(rightX + i * (w3 + gap), r1y, w3, rowBtnH);
-                GUIStyle st = new GUIStyle(active ? GirlPowerOrla3DUITheme.BtnPrimaryStyle : GirlPowerOrla3DUITheme.BtnTileStyle) { fontSize = Mathf.RoundToInt(15.5f * s) };
+                Rect tr = new Rect(rightX + i * (wType + gap), r1y, wType, rowBtnH);
+                GUIStyle st = new GUIStyle(active ? GirlPowerOrla3DUITheme.BtnPrimaryStyle : GirlPowerOrla3DUITheme.BtnTileStyle) { fontSize = Mathf.RoundToInt(15f * s) };
                 if (GUI.Button(tr, (active ? "✓ " : "") + treatTypes[i], st))
+                {
+                    string prevType = selectedTreatType;
                     SelectTreatType(treatTypes[i]);
+                    if ((prevType == "Suco") != (treatTypes[i] == "Suco"))
+                        selectedBaseFlavor = treatTypes[i] == "Suco" ? "Laranja" : "Limão";
+                }
             }
 
-            // Row 2: Sabores (Limão | Morango | Chocolate)
+            // Row 2: Sabores (Sucos da Horta OU Sorvetes!)
             float r2HeadY = r1y + rowBtnH + 8f * s;
-            GUI.Label(new Rect(rightX, r2HeadY, rightW, rowHeadH),
-                GirlPowerOrla3DLocalization.T("2. Escolha o sabor:", "2. Pick flavor:", "2. Sabor:"), secHeadSt);
             float r2y = r2HeadY + rowHeadH + 2f * s;
-            var bases = new (string key, string label, Color tint)[]
+            float w3 = (rightW - gap * 2f) / 3f;
+            if (selectedTreatType == "Suco")
             {
-                ("Limão",     "Limão",     new Color(0.86f, 0.96f, 0.44f)),
-                ("Morango",   "Morango",   new Color(0.98f, 0.50f, 0.70f)),
-                ("Chocolate", "Chocolate", new Color(0.62f, 0.42f, 0.28f))
-            };
-            DrawIngredientTileRow(bases, selectedBaseFlavor, rightX, r2y, w3, rowBtnH, gap, s, GirlPowerOrla3DUITheme.IconIceCreamLemonBasil, ToggleBaseIngredient);
+                GUI.Label(new Rect(rightX, r2HeadY, rightW, rowHeadH),
+                    GirlPowerOrla3DLocalization.T("2. Escolha o suco (usa colheita da Horta):", "2. Pick fresh juice:", "2. Elige el jugo:"), secHeadSt);
+                var juices = new (string key, string label, Color tint)[]
+                {
+                    ("Laranja",            "Laranja\n(1 Lar)",         new Color(1.0f, 0.72f, 0.24f)),
+                    ("Laranja c/ Hortelã", "Laranja+Hort.\n(1L+1H)",   new Color(0.74f, 0.90f, 0.36f)),
+                    ("Limão c/ Hortelã",   "Limão+Hort.\n(1Lim+1H)",   new Color(0.84f, 0.96f, 0.44f))
+                };
+                DrawIngredientTileRow(juices, selectedBaseFlavor, rightX, r2y, w3, rowBtnH, gap, s, GirlPowerOrla3DUITheme.IconIceCreamLemonBasil, ToggleBaseIngredient);
+            }
+            else
+            {
+                GUI.Label(new Rect(rightX, r2HeadY, rightW, rowHeadH),
+                    GirlPowerOrla3DLocalization.T("2. Escolha o sabor:", "2. Pick flavor:", "2. Sabor:"), secHeadSt);
+                var bases = new (string key, string label, Color tint)[]
+                {
+                    ("Limão",     "Limão",     new Color(0.86f, 0.96f, 0.44f)),
+                    ("Morango",   "Morango",   new Color(0.98f, 0.50f, 0.70f)),
+                    ("Chocolate", "Chocolate", new Color(0.62f, 0.42f, 0.28f))
+                };
+                DrawIngredientTileRow(bases, selectedBaseFlavor, rightX, r2y, w3, rowBtnH, gap, s, GirlPowerOrla3DUITheme.IconIceCreamLemonBasil, ToggleBaseIngredient);
+            }
 
             // Row 3: Adicionais & Decoração Livre (múltipla escolha: Confete | Chocolate | Kit Kat | Manjericão)
             float r3HeadY = r2y + rowBtnH + 8f * s;
@@ -2961,21 +3092,36 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         bool onScreen = sp.z > 0f && sp.x > 60f && sp.x < Screen.width - 60f && sp.y > 90f && sp.y < Screen.height - 90f;
         if (onScreen) return;
 
-        Vector3 dir = target.position - player.position;
-        float distMeters = new Vector2(dir.x, dir.z).magnitude;
-        string arrow = Mathf.Abs(dir.x) > Mathf.Abs(dir.z)
-            ? (dir.x > 0f ? "→" : "←")
-            : (dir.z > 0f ? "↑" : "↓");
+        // Project destination direction into CAMERA space so the arrow ALWAYS points accurately even after rotating the camera!
+        Vector3 worldDir = target.position - player.position;
+        worldDir.y = 0f;
+        float distMeters = worldDir.magnitude;
+        Vector3 camRight = sceneCamera.transform.right; camRight.y = 0f;
+        if (camRight.sqrMagnitude > 0.0001f) camRight.Normalize(); else camRight = Vector3.right;
+        Vector3 camFwd = sceneCamera.transform.forward; camFwd.y = 0f;
+        if (camFwd.sqrMagnitude > 0.0001f) camFwd.Normalize(); else camFwd = Vector3.forward;
 
-        float pw = 132f * s;
-        float ph = 34f * s;
-        float px = dir.x > 0f ? Screen.width - pw - 22f * s : 22f * s;
-        float py = Screen.height * 0.46f;
+        float screenX = Vector3.Dot(worldDir, camRight);
+        float screenY = Vector3.Dot(worldDir, camFwd);
+        string arrow = Mathf.Abs(screenX) >= Mathf.Abs(screenY)
+            ? (screenX >= 0f ? "→" : "←")
+            : (screenY >= 0f ? "↑" : "↓");
+
+        string destName = target == sisterMarina ? "Marina"
+            : (target == florist ? "Luna"
+            : (target == cart ? "Carrinho"
+            : (target == pavilion ? "Pavilhão" : "Destino")));
+
+        Rect safe = GetGuiSafeArea();
+        float pw = 152f * s;
+        float ph = 36f * s;
+        float px = screenX >= 0f ? (safe.xMax - pw - 16f * s) : (safe.x + 16f * s);
+        float py = safe.y + safe.height * 0.46f;
 
         Rect ind = new Rect(px, py, pw, ph);
         GUI.Box(ind, GUIContent.none, GirlPowerOrla3DUITheme.PillCoralStyle);
-        GUIStyle st = new GUIStyle(GirlPowerOrla3DUITheme.BadgeTextStyle) { fontSize = Mathf.RoundToInt(13f * s) };
-        GUI.Label(ind, arrow + "  Destino " + Mathf.RoundToInt(distMeters) + "m", st);
+        GUIStyle st = new GUIStyle(GirlPowerOrla3DUITheme.BadgeTextStyle) { fontSize = Mathf.RoundToInt(13.5f * s) };
+        GUI.Label(ind, arrow + " " + destName + " • " + Mathf.RoundToInt(distMeters) + "m", st);
     }
 
     // ------------------------------------------------------------------

@@ -621,12 +621,12 @@ def build_character(
         # Cute sculpted chibi mitten hand (palm turned gently inward + soft little thumb!)
         hx, hy, hz = ax + sx * 0.031, -0.036, 0.576
         bucket.append(add_sphere(
-            f"HandPalm_{sx}", 0.045, skin, col,
+            f"HandPalm_{sx}", 0.043 if is_protag else 0.045, skin, col,
             loc=(hx, hy, hz), scale=(0.82, 1.04, 1.14), rot=(0.12, -sx * 0.14, 0.0), u=16, v=12
         ))
         bucket.append(add_sphere(
-            f"HandThumb_{sx}", 0.023, skin, col,
-            loc=(hx - sx * 0.022, hy - 0.022, hz + 0.012), scale=(0.88, 1.12, 1.04), rot=(0.25, 0.0, sx * 0.28), u=12, v=10
+            f"HandThumb_{sx}", 0.017 if is_protag else 0.023, skin, col,
+            loc=(hx - sx * 0.022, hy - (0.011 if is_protag else 0.022), hz + 0.012), scale=(0.88, 1.12, 1.04), rot=(0.25, 0.0, sx * 0.28), u=12, v=10
         ))
 
     # LEGS & CLEARLY VISIBLE FLAT-SOLED SHOES (grounded strictly at Z = 0.000!)

@@ -37,6 +37,7 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
         public string customerName;
         public string drinkName;
         public int needOranges;
+        public int needLemons;
         public int needMint;
         public int rewardCoins;
     }
@@ -56,6 +57,7 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
         public string customerName;
         public string itemType;   // Brinco | Pulseira | Sandália
         public string colorName;  // Rosa | Turquesa | Lilás | Dourado
+        public string beadName;   // Pérola | Turquesa | Coral | Dourada
         public string charmName;  // Concha | Estrela | Flor | Pérola
         public int rewardCoins;
     }
@@ -75,6 +77,8 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
     public GameObject orangeTreePrimaryFruitGroup;
     public Transform orangeTreeSecond;
     public GameObject orangeTreeSecondFruitGroup;
+    public Transform lemonTree;
+    public GameObject lemonTreeFruitGroup;
     public Transform mintPlanter;
     public Transform juiceStall;
     public Transform candyStall;
@@ -97,11 +101,13 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
 
     // Live Ingredient Stock & Progress
     public int OrangesStock { get; private set; } = 1;
+    public int LemonsStock { get; private set; } = 1;
     public int MintStock { get; private set; } = 1;
     public int CandyStock { get; private set; } = 6;
     public int CraftMaterialsStock { get; private set; } = 6;
     public int FairOrdersCompleted { get; private set; }
     public bool OrangesReady { get; private set; } = true;
+    public bool LemonsReady { get; private set; } = true;
     public bool MintReady { get; private set; } = true;
 
     // Unlocked Visible Upgrades
@@ -123,10 +129,15 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
     public bool IsModalOpen => ActiveModal != BusinessModal.None;
 
     private float orangeRegrowTimer;
+    private float lemonRegrowTimer;
     private float mintRegrowTimer;
     private float ninaAutoTimer = 11f;
     private float biaAutoTimer = 14f;
     private float lowStockAlertCooldown;
+    private string ninaStatusBadge = "Nina: Doces";
+    private string biaStatusBadge = "Bia: Artesanato";
+    private float ninaBadgeFlashTimer;
+    private float biaBadgeFlashTimer;
     private string teamBannerMessage = "";
     private float teamBannerTimer;
     private Vector3 ninaHomePos;
@@ -139,6 +150,7 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
     private int preparedSweetCount;
     private string selectedCraftItem = "Pulseira";
     private string selectedCraftColor = "Turquesa";
+    private string selectedCraftBead = "Pérola";
     private string selectedCraftCharm = "Concha";
 
     private int juiceOrderSeq;
@@ -184,8 +196,10 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
         float dt = Time.deltaTime;
         if (teamBannerTimer > 0f) teamBannerTimer = Mathf.Max(0f, teamBannerTimer - dt);
         if (lowStockAlertCooldown > 0f) lowStockAlertCooldown = Mathf.Max(0f, lowStockAlertCooldown - dt);
+        if (ninaBadgeFlashTimer > 0f) ninaBadgeFlashTimer = Mathf.Max(0f, ninaBadgeFlashTimer - dt);
+        if (biaBadgeFlashTimer > 0f) biaBadgeFlashTimer = Mathf.Max(0f, biaBadgeFlashTimer - dt);
 
-        // Regrow Oranges & Mint visibly
+        // Regrow Oranges, Lemons & Mint visibly
         if (!OrangesReady)
         {
             orangeRegrowTimer -= dt;
@@ -195,6 +209,17 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
                 SyncFruitVisuals();
                 if (orangeTreePrimary != null)
                     GirlPowerOrla3DUITheme.SpawnFloatingFeedback(orangeTreePrimary.position + Vector3.up * 2.2f, "Laranjas maduras!", new Color(1f, 0.72f, 0.24f), 2.0f);
+            }
+        }
+        if (!LemonsReady)
+        {
+            lemonRegrowTimer -= dt;
+            if (lemonRegrowTimer <= 0f)
+            {
+                LemonsReady = true;
+                SyncFruitVisuals();
+                if (lemonTree != null)
+                    GirlPowerOrla3DUITheme.SpawnFloatingFeedback(lemonTree.position + Vector3.up * 2.1f, "Limões maduros!", new Color(0.96f, 0.90f, 0.24f), 2.0f);
             }
         }
         if (!MintReady)
@@ -208,8 +233,9 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
             }
         }
 
-        UpdateFriendHelper(friendNina, ninaHomePos, NinaAssignment, "Nina", ref ninaAutoTimer, dt);
-        UpdateFriendHelper(friendBia, biaHomePos, BiaAssignment, "Bia", ref biaAutoTimer, dt);
+        // Nina & Bia ALWAYS stay visibly active & working at their stalls (never frozen statues!)
+        UpdateFriendHelper(friendNina, ninaHomePos, NinaAssignment, "Nina", ref ninaAutoTimer, ref ninaStatusBadge, ref ninaBadgeFlashTimer, dt);
+        UpdateFriendHelper(friendBia, biaHomePos, BiaAssignment, "Bia", ref biaAutoTimer, ref biaStatusBadge, ref biaBadgeFlashTimer, dt);
 
         Keyboard keys = Keyboard.current;
         if (keys != null)
@@ -260,6 +286,26 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
                 isPrimaryMission = OrangesReady && OrangesStock == 0,
                 onExecute = () => TryHarvestOranges()
             });
+        }
+
+        // 1b. Lemon Tree (Limoeiro) beside the Orchard!
+        if (lemonTree != null && lemonTree.gameObject.activeInHierarchy)
+        {
+            float d = DistXZ(player.position, lemonTree.position);
+            if (d <= 3.2f)
+            {
+                hub.SubmitCandidate(new GirlPowerOrla3DInteractionHub.Candidate
+                {
+                    id = "fair_lemon_tree",
+                    target = lemonTree,
+                    buttonLabel = LemonsReady ? "Colher Limões" : "Limoeiro (crescendo...)",
+                    targetBadgeLabel = LemonsReady ? "Limões prontos" : "Limoeiro",
+                    distance = d,
+                    markerHeight = 2.55f,
+                    isPrimaryMission = false,
+                    onExecute = () => TryHarvestLemons()
+                });
+            }
         }
 
         // 2. Mint Planter (Hortelã)
@@ -395,6 +441,27 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
         return true;
     }
 
+    public bool TryHarvestLemons()
+    {
+        if (!LemonsReady)
+        {
+            ShowTeamAlert("Os limões ainda estão amadurecendo (" + Mathf.CeilToInt(lemonRegrowTimer) + "s).", 2.0f);
+            return false;
+        }
+        int yield = HasSecondOrangeTreeUpgrade ? 4 : 3;
+        LemonsStock += yield;
+        LemonsReady = false;
+        lemonRegrowTimer = 20f;
+        SyncFruitVisuals();
+        SaveState();
+
+        if (audioController != null) audioController.PlayChime();
+        if (characterAnimator != null && lemonTree != null) characterAnimator.SpawnLeafBurst(lemonTree.position + Vector3.up * 1.4f);
+        Vector3 pop = lemonTree != null ? lemonTree.position + Vector3.up * 2.1f : Vector3.zero;
+        GirlPowerOrla3DUITheme.SpawnFloatingFeedback(pop, "+" + yield + " Limões frescos!", new Color(0.95f, 0.90f, 0.24f), 2.2f);
+        return true;
+    }
+
     public bool TryHarvestMint()
     {
         if (!MintReady)
@@ -420,6 +487,8 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
             orangeTreePrimaryFruitGroup.SetActive(OrangesReady);
         if (orangeTreeSecondFruitGroup != null)
             orangeTreeSecondFruitGroup.SetActive(HasSecondOrangeTreeUpgrade && OrangesReady);
+        if (lemonTreeFruitGroup != null)
+            lemonTreeFruitGroup.SetActive(LemonsReady);
     }
 
     // ------------------------------------------------------------------
@@ -440,6 +509,12 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
             ShowTeamAlert("Sem Laranjas! Colha na Laranjeira perto da Horta.", 2.8f);
             return false;
         }
+        if (LemonsStock < CurrentJuiceOrder.needLemons)
+        {
+            if (audioController != null) audioController.PlayFailChime();
+            ShowTeamAlert("Sem Limões! Colha no Limoeiro perto da Horta.", 2.8f);
+            return false;
+        }
         if (MintStock < CurrentJuiceOrder.needMint)
         {
             if (audioController != null) audioController.PlayFailChime();
@@ -448,6 +523,7 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
         }
 
         OrangesStock -= CurrentJuiceOrder.needOranges;
+        LemonsStock -= CurrentJuiceOrder.needLemons;
         MintStock -= CurrentJuiceOrder.needMint;
         int bonus = (!servedByFriend ? 4 : 0) + (HasPinkAwningsUpgrade ? 4 : 0) + (HasMeetingCornerUpgrade ? 5 : 0);
         int earned = CurrentJuiceOrder.rewardCoins + bonus;
@@ -498,7 +574,7 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
         return true;
     }
 
-    public bool TryServeCraftOrder(string itemType, string colorName, string charmName, bool servedByFriend = false, string friendWhoServed = "")
+    public bool TryServeCraftOrder(string itemType, string colorName, string charmName, bool servedByFriend = false, string friendWhoServed = "", string beadName = null)
     {
         if (CurrentCraftOrder == null) return false;
         if (CraftMaterialsStock < 1)
@@ -507,10 +583,11 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
             ShowTeamAlert("Sem contas/pingentes! Clique em Repor Materiais.", 2.6f);
             return false;
         }
-        if (itemType != CurrentCraftOrder.itemType || colorName != CurrentCraftOrder.colorName || charmName != CurrentCraftOrder.charmName)
+        bool beadOk = string.IsNullOrEmpty(beadName) || string.IsNullOrEmpty(CurrentCraftOrder.beadName) || beadName == CurrentCraftOrder.beadName;
+        if (itemType != CurrentCraftOrder.itemType || colorName != CurrentCraftOrder.colorName || !beadOk || charmName != CurrentCraftOrder.charmName)
         {
             if (audioController != null) audioController.PlayFailChime();
-            ShowTeamAlert("Confira o pedido: " + CurrentCraftOrder.itemType + " • " + CurrentCraftOrder.colorName + " • " + CurrentCraftOrder.charmName, 2.8f);
+            ShowTeamAlert("Confira o pedido: " + CurrentCraftOrder.itemType + " • " + CurrentCraftOrder.colorName + " • Contas " + CurrentCraftOrder.beadName + " • " + CurrentCraftOrder.charmName, 2.8f);
             return false;
         }
 
@@ -524,6 +601,31 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
         FairOrdersCompleted++;
         CurrentCraftOrder = CreateNextCraftOrder();
         if (!servedByFriend) ActiveModal = BusinessModal.None;
+        SaveState();
+        return true;
+    }
+
+    public bool TryConsumeCartIngredients(int needOranges, int needLemons, int needMint, out string missingMessage)
+    {
+        missingMessage = "";
+        if (OrangesStock < needOranges)
+        {
+            missingMessage = "Sem Laranjas! Colha na Laranjeira perto da Horta.";
+            return false;
+        }
+        if (LemonsStock < needLemons)
+        {
+            missingMessage = "Sem Limões! Colha no Limoeiro perto da Horta.";
+            return false;
+        }
+        if (MintStock < needMint)
+        {
+            missingMessage = "Sem Hortelã! Colha no canteiro da Horta.";
+            return false;
+        }
+        OrangesStock -= needOranges;
+        LemonsStock -= needLemons;
+        MintStock -= needMint;
         SaveState();
         return true;
     }
@@ -553,18 +655,20 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
         {
             NinaAssignment = stall;
             ninaAutoTimer = 9f;
+            ninaStatusBadge = "Nina: " + StallDisplayName(stall);
         }
         else if (friendName == "Bia")
         {
             BiaAssignment = stall;
             biaAutoTimer = 9f;
+            biaStatusBadge = "Bia: " + StallDisplayName(stall);
         }
         if (audioController != null) audioController.PlayChime();
         ShowTeamAlert(friendName + " agora está em: " + StallDisplayName(stall), 2.2f);
         SaveState();
     }
 
-    private void UpdateFriendHelper(Transform friend, Vector3 homePos, StallKind assignment, string friendName, ref float autoTimer, float dt)
+    private void UpdateFriendHelper(Transform friend, Vector3 homePos, StallKind assignment, string friendName, ref float autoTimer, ref string statusBadge, ref float flashTimer, float dt)
     {
         if (friend == null) return;
         Transform stallTarget = GetStallTransform(assignment);
@@ -580,46 +684,102 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
             friend.position = new Vector3(cur.x + step.x, cur.y, cur.z + step.y);
             if (GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(new Vector3(step.x, 0f, step.y), 1f, 0.0001f, out Quaternion rot))
                 friend.rotation = Quaternion.Slerp(friend.rotation, rot, dt * 8f);
+            statusBadge = friendName + ": Indo ao balcão...";
             return;
         }
 
         // Face customer/camera when stationed at a counter
         friend.rotation = Quaternion.Slerp(friend.rotation, Quaternion.Euler(0f, 186f, 0f), dt * 6f);
-        if (assignment == StallKind.None || ActiveModal != BusinessModal.None) return;
+        if (assignment == StallKind.None)
+        {
+            if (flashTimer <= 0f) statusBadge = friendName + ": Na Orla";
+            return;
+        }
+        if (ActiveModal != BusinessModal.None) return;
 
         autoTimer -= dt;
+        if (flashTimer <= 0f)
+        {
+            statusBadge = autoTimer < 4.0f
+                ? (friendName + ": Preparando pedido...")
+                : (friendName + ": Atendendo " + StallShortName(assignment));
+        }
         if (autoTimer > 0f) return;
         autoTimer = 15f;
 
         if (assignment == StallKind.Juice && CurrentJuiceOrder != null)
         {
-            if (OrangesStock >= CurrentJuiceOrder.needOranges && MintStock >= CurrentJuiceOrder.needMint)
-                TryServeJuiceOrder(CurrentJuiceOrder.drinkName, true, friendName);
-            else if (lowStockAlertCooldown <= 0f)
+            if (OrangesStock >= CurrentJuiceOrder.needOranges && LemonsStock >= CurrentJuiceOrder.needLemons && MintStock >= CurrentJuiceOrder.needMint)
             {
-                lowStockAlertCooldown = 14f;
-                ShowTeamAlert("⚠ " + friendName + " (Sucos): Falta ingrediente! Colha na Laranjeira/Horta.", 3.4f);
+                if (TryServeJuiceOrder(CurrentJuiceOrder.drinkName, true, friendName))
+                {
+                    statusBadge = "✓ " + friendName + ": Entregou suco!";
+                    flashTimer = 3.2f;
+                }
+            }
+            else
+            {
+                statusBadge = "⚠ " + friendName + ": Sem frutas!";
+                flashTimer = 4.0f;
+                if (lowStockAlertCooldown <= 0f)
+                {
+                    lowStockAlertCooldown = 14f;
+                    ShowTeamAlert("⚠ " + friendName + " (Sucos): Falta ingrediente! Colha na Laranjeira/Limoeiro/Horta.", 3.4f);
+                }
             }
         }
         else if (assignment == StallKind.Candy && CurrentCandyOrder != null)
         {
             if (CandyStock >= CurrentCandyOrder.quantity)
-                TryServeCandyOrder(CurrentCandyOrder.sweetName, CurrentCandyOrder.quantity, true, friendName);
-            else if (lowStockAlertCooldown <= 0f)
             {
-                lowStockAlertCooldown = 14f;
-                ShowTeamAlert("⚠ " + friendName + " (Doces): Estoque baixo! Passe na Loja de Doces.", 3.4f);
+                if (TryServeCandyOrder(CurrentCandyOrder.sweetName, CurrentCandyOrder.quantity, true, friendName))
+                {
+                    statusBadge = "✓ " + friendName + ": Entregou doces!";
+                    flashTimer = 3.2f;
+                }
+            }
+            else
+            {
+                statusBadge = "⚠ " + friendName + ": Estoque baixo!";
+                flashTimer = 4.0f;
+                if (lowStockAlertCooldown <= 0f)
+                {
+                    lowStockAlertCooldown = 14f;
+                    ShowTeamAlert("⚠ " + friendName + " (Doces): Estoque baixo! Passe na Loja de Doces.", 3.4f);
+                }
             }
         }
         else if (assignment == StallKind.Craft && CurrentCraftOrder != null)
         {
             if (CraftMaterialsStock >= 1)
-                TryServeCraftOrder(CurrentCraftOrder.itemType, CurrentCraftOrder.colorName, CurrentCraftOrder.charmName, true, friendName);
-            else if (lowStockAlertCooldown <= 0f)
             {
-                lowStockAlertCooldown = 14f;
-                ShowTeamAlert("⚠ " + friendName + " (Artesanato): Faltam contas e pingentes!", 3.4f);
+                if (TryServeCraftOrder(CurrentCraftOrder.itemType, CurrentCraftOrder.colorName, CurrentCraftOrder.charmName, true, friendName, CurrentCraftOrder.beadName))
+                {
+                    statusBadge = "✓ " + friendName + ": Peça entregue!";
+                    flashTimer = 3.2f;
+                }
             }
+            else
+            {
+                statusBadge = "⚠ " + friendName + ": Sem contas!";
+                flashTimer = 4.0f;
+                if (lowStockAlertCooldown <= 0f)
+                {
+                    lowStockAlertCooldown = 14f;
+                    ShowTeamAlert("⚠ " + friendName + " (Artesanato): Faltam contas e pingentes!", 3.4f);
+                }
+            }
+        }
+    }
+
+    private static string StallShortName(StallKind kind)
+    {
+        switch (kind)
+        {
+            case StallKind.Juice: return "Sucos";
+            case StallKind.Candy: return "Doces";
+            case StallKind.Craft: return "Artesanato";
+            default: return "Orla";
         }
     }
 
@@ -807,6 +967,7 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
     private void SaveState()
     {
         PlayerPrefs.SetInt(SavePrefix + "Oranges", OrangesStock);
+        PlayerPrefs.SetInt(SavePrefix + "Lemons", LemonsStock);
         PlayerPrefs.SetInt(SavePrefix + "Mint", MintStock);
         PlayerPrefs.SetInt(SavePrefix + "Candy", CandyStock);
         PlayerPrefs.SetInt(SavePrefix + "Craft", CraftMaterialsStock);
@@ -823,6 +984,7 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
     private void LoadState()
     {
         OrangesStock = PlayerPrefs.GetInt(SavePrefix + "Oranges", 1);
+        LemonsStock = PlayerPrefs.GetInt(SavePrefix + "Lemons", 1);
         MintStock = PlayerPrefs.GetInt(SavePrefix + "Mint", 1);
         CandyStock = PlayerPrefs.GetInt(SavePrefix + "Candy", 6);
         CraftMaterialsStock = PlayerPrefs.GetInt(SavePrefix + "Craft", 6);
@@ -852,12 +1014,12 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
             ? new Rect(0f, 0f, Screen.width, Screen.height)
             : new Rect(sa.x, Screen.height - (sa.y + sa.height), sa.width, sa.height);
 
-        // 1. Discreet "Feira & Amigas" quick pill tucked cleanly below top-right coin bar
+        // 1. Discreet "Feira & Amigas" quick pill tucked cleanly below top-right coin + camera bars
         if (ActiveModal == BusinessModal.None && !IsOtherModalBlocking())
         {
-            float bw = 148f * s;
+            float bw = 152f * s;
             float bh = 32f * s;
-            Rect teamBtn = new Rect(safe.xMax - bw - 14f * s, safe.y + 58f * s, bw, bh);
+            Rect teamBtn = new Rect(safe.xMax - bw - 12f * s, safe.y + 104f * s, bw, bh);
             if (GUI.Button(teamBtn, "★ Feira & Amigas", GirlPowerOrla3DUITheme.BtnPrimaryStyle))
             {
                 ActiveModal = BusinessModal.TeamAndUpgrades;
@@ -865,9 +1027,15 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
             }
 
             // World-space customer order chips over waiting customers when visible & nearby (< 14m)
-            DrawCustomerBubble(juiceCustomer, CurrentJuiceOrder != null ? ("Suco: " + CurrentJuiceOrder.drinkName) : "", s);
-            DrawCustomerBubble(candyCustomer, CurrentCandyOrder != null ? (CurrentCandyOrder.quantity + "× " + CurrentCandyOrder.sweetName) : "", s);
-            DrawCustomerBubble(craftCustomer, CurrentCraftOrder != null ? (CurrentCraftOrder.itemType + " • " + CurrentCraftOrder.colorName) : "", s);
+            DrawCustomerBubble(juiceCustomer, CurrentJuiceOrder != null ? ("Pedido: " + CurrentJuiceOrder.drinkName) : "", s);
+            DrawCustomerBubble(candyCustomer, CurrentCandyOrder != null ? ("Pedido: " + CurrentCandyOrder.quantity + "× " + CurrentCandyOrder.sweetName) : "", s);
+            DrawCustomerBubble(craftCustomer, CurrentCraftOrder != null ? ("Pedido: " + CurrentCraftOrder.itemType + " " + CurrentCraftOrder.colorName + " • " + CurrentCraftOrder.charmName) : "", s);
+
+            // Live world-space activity pills above Nina & Bia so player visibly sees their tasks & alerts!
+            if (NinaAssignment != StallKind.None || ninaBadgeFlashTimer > 0f)
+                DrawCustomerBubble(friendNina, ninaStatusBadge, s);
+            if (BiaAssignment != StallKind.None || biaBadgeFlashTimer > 0f)
+                DrawCustomerBubble(friendBia, biaStatusBadge, s);
         }
 
         // 2. Short temporary Friend / Low-Stock alert banner (bottom-center, disappears automatically)
@@ -928,18 +1096,20 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
 
         Rect hdr = new Rect(box.x + 14f * s, box.y + 10f * s, pw - 28f * s, 42f * s);
         GUI.Box(hdr, GUIContent.none, GirlPowerOrla3DUITheme.PillTealStyle);
-        string title = "BARRACA DE SUCOS  •  Laranjas: " + OrangesStock + "  |  Hortelã: " + MintStock;
-        GirlPowerOrla3DUITheme.DrawOutlinedLabel(hdr, title, new GUIStyle(GirlPowerOrla3DUITheme.BadgeTextStyle) { fontSize = Mathf.RoundToInt(15.5f * s) }, Color.white, new Color(0.08f, 0.16f, 0.18f, 0.9f), 1.1f);
+        string title = "BARRACA DE SUCOS  •  Laranjas: " + OrangesStock + "  |  Limões: " + LemonsStock + "  |  Hortelã: " + MintStock;
+        GirlPowerOrla3DUITheme.DrawOutlinedLabel(hdr, title, new GUIStyle(GirlPowerOrla3DUITheme.BadgeTextStyle) { fontSize = Mathf.RoundToInt(14.5f * s) }, Color.white, new Color(0.08f, 0.16f, 0.18f, 0.9f), 1.1f);
 
         float y = hdr.yMax + 12f * s;
         if (CurrentJuiceOrder != null)
         {
             Rect ord = new Rect(box.x + 14f * s, y, pw - 28f * s, 54f * s);
             GUI.Box(ord, GUIContent.none, GirlPowerOrla3DUITheme.CardGlassStyle);
+            List<string> reqParts = new List<string>();
+            if (CurrentJuiceOrder.needOranges > 0) reqParts.Add(CurrentJuiceOrder.needOranges + " Laranja");
+            if (CurrentJuiceOrder.needLemons > 0) reqParts.Add(CurrentJuiceOrder.needLemons + " Limão");
+            if (CurrentJuiceOrder.needMint > 0) reqParts.Add(CurrentJuiceOrder.needMint + " Hortelã");
             string req = "Pedido de " + CurrentJuiceOrder.customerName + ":  " + CurrentJuiceOrder.drinkName
-                + "  (" + (CurrentJuiceOrder.needOranges > 0 ? CurrentJuiceOrder.needOranges + " Laranja" : "")
-                + (CurrentJuiceOrder.needOranges > 0 && CurrentJuiceOrder.needMint > 0 ? " + " : "")
-                + (CurrentJuiceOrder.needMint > 0 ? CurrentJuiceOrder.needMint + " Hortelã" : "")
+                + "  (" + string.Join(" + ", reqParts)
                 + "  •  +" + CurrentJuiceOrder.rewardCoins + " moedas)";
             GUIStyle oSt = new GUIStyle(GirlPowerOrla3DUITheme.BodyDarkStyle) { fontSize = Mathf.RoundToInt(15f * s), fontStyle = FontStyle.Bold, wordWrap = true, alignment = TextAnchor.MiddleCenter };
             oSt.normal.textColor = new Color(0.20f, 0.08f, 0.14f, 1f);
@@ -954,7 +1124,7 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
         {
             ("Suco de Laranja", "1 Laranja", true),
             ("Suco de Laranja c/ Hortelã", "1 Laranja + 1 Hortelã", mintUnlocked),
-            ("Limonada de Hortelã", "1 Hortelã", lemUnlocked)
+            ("Limonada de Hortelã", "1 Limão + 1 Hortelã", lemUnlocked)
         };
         float gap = 10f * s;
         float cw = (pw - 28f * s - gap * 2f) / 3f;
@@ -1044,42 +1214,44 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
 
     private void DrawCraftModal(Rect safe, float s)
     {
-        float pw = Mathf.Min(700f * s, safe.width - 18f * s);
-        float ph = Mathf.Min(445f * s, safe.height - 20f * s);
+        float pw = Mathf.Min(720f * s, safe.width - 18f * s);
+        float ph = Mathf.Min(500f * s, safe.height - 16f * s);
         Rect box = new Rect(safe.x + (safe.width - pw) * 0.5f, safe.y + (safe.height - ph) * 0.5f, pw, ph);
         GUI.Box(box, GUIContent.none, GirlPowerOrla3DUITheme.CardCreamStyle);
 
-        Rect hdr = new Rect(box.x + 14f * s, box.y + 10f * s, pw - 28f * s, 40f * s);
+        Rect hdr = new Rect(box.x + 14f * s, box.y + 8f * s, pw - 28f * s, 38f * s);
         GUI.Box(hdr, GUIContent.none, GirlPowerOrla3DUITheme.PillCoralStyle);
-        GirlPowerOrla3DUITheme.DrawOutlinedLabel(hdr, "LOJA DE ARTESANATO  •  Materiais: " + CraftMaterialsStock, new GUIStyle(GirlPowerOrla3DUITheme.BadgeTextStyle) { fontSize = Mathf.RoundToInt(15.5f * s) }, Color.white, new Color(0.24f, 0.06f, 0.14f, 0.9f), 1.1f);
+        GirlPowerOrla3DUITheme.DrawOutlinedLabel(hdr, "LOJA DE ARTESANATO  •  Materiais: " + CraftMaterialsStock, new GUIStyle(GirlPowerOrla3DUITheme.BadgeTextStyle) { fontSize = Mathf.RoundToInt(15f * s) }, Color.white, new Color(0.24f, 0.06f, 0.14f, 0.9f), 1.1f);
 
-        float y = hdr.yMax + 10f * s;
+        float y = hdr.yMax + 8f * s;
         if (CurrentCraftOrder != null)
         {
             bool okItem = selectedCraftItem == CurrentCraftOrder.itemType;
             bool okCol = selectedCraftColor == CurrentCraftOrder.colorName;
+            bool okBead = selectedCraftBead == CurrentCraftOrder.beadName;
             bool okChm = selectedCraftCharm == CurrentCraftOrder.charmName;
             string checkLine = "Pedido de " + CurrentCraftOrder.customerName + ":  "
-                + (okItem ? "✓ " : "○ ") + CurrentCraftOrder.itemType + "   •   "
-                + (okCol ? "✓ " : "○ ") + CurrentCraftOrder.colorName + "   •   "
+                + (okItem ? "✓ " : "○ ") + CurrentCraftOrder.itemType + "  •  "
+                + (okCol ? "✓ " : "○ ") + CurrentCraftOrder.colorName + "  •  "
+                + (okBead ? "✓ Contas " : "○ Contas ") + CurrentCraftOrder.beadName + "  •  "
                 + (okChm ? "✓ " : "○ ") + CurrentCraftOrder.charmName
-                + (BiaAssignment == StallKind.Craft ? "   [+4★ Bia]" : "");
-            Rect ord = new Rect(box.x + 14f * s, y, pw - 28f * s, 44f * s);
+                + (BiaAssignment == StallKind.Craft ? "  [+4★ Bia]" : "");
+            Rect ord = new Rect(box.x + 14f * s, y, pw - 28f * s, 42f * s);
             GUI.Box(ord, GUIContent.none, GirlPowerOrla3DUITheme.CardGlassStyle);
-            GUIStyle oSt = new GUIStyle(GirlPowerOrla3DUITheme.BodyDarkStyle) { fontSize = Mathf.RoundToInt(14.5f * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            GUIStyle oSt = new GUIStyle(GirlPowerOrla3DUITheme.BodyDarkStyle) { fontSize = Mathf.RoundToInt(13.5f * s), fontStyle = FontStyle.Bold, wordWrap = true, alignment = TextAnchor.MiddleCenter };
             oSt.normal.textColor = new Color(0.20f, 0.08f, 0.14f, 1f);
             GUI.Label(ord, checkLine, oSt);
-            y = ord.yMax + 10f * s;
+            y = ord.yMax + 8f * s;
         }
 
-        float gap = 8f * s;
-        float rowH = 44f * s;
-        GUIStyle lblSt = new GUIStyle(GirlPowerOrla3DUITheme.BodyDarkStyle) { fontSize = Mathf.RoundToInt(13.5f * s), fontStyle = FontStyle.Bold };
+        float gap = 7f * s;
+        float rowH = 38f * s;
+        GUIStyle lblSt = new GUIStyle(GirlPowerOrla3DUITheme.BodyDarkStyle) { fontSize = Mathf.RoundToInt(13f * s), fontStyle = FontStyle.Bold };
         lblSt.normal.textColor = new Color(0.24f, 0.12f, 0.18f, 1f);
 
         // Row 1: Peça
-        GUI.Label(new Rect(box.x + 14f * s, y, pw - 28f * s, 20f * s), "1. Peça:", lblSt);
-        y += 21f * s;
+        GUI.Label(new Rect(box.x + 14f * s, y, pw - 28f * s, 18f * s), "1. Peça:", lblSt);
+        y += 19f * s;
         string[] items = { "Brinco", "Pulseira", "Sandália" };
         float w3 = (pw - 28f * s - gap * 2f) / 3f;
         for (int i = 0; i < items.Length; i++)
@@ -1093,11 +1265,11 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
                 if (audioController != null) audioController.PlayChime();
             }
         }
-        y += rowH + 8f * s;
+        y += rowH + 6f * s;
 
-        // Row 2: Cor / Contas
-        GUI.Label(new Rect(box.x + 14f * s, y, pw - 28f * s, 20f * s), "2. Cor e Contas:", lblSt);
-        y += 21f * s;
+        // Row 2: Cor
+        GUI.Label(new Rect(box.x + 14f * s, y, pw - 28f * s, 18f * s), "2. Cor:", lblSt);
+        y += 19f * s;
         string[] colors = { "Rosa", "Turquesa", "Lilás", "Dourado" };
         float w4 = (pw - 28f * s - gap * 3f) / 4f;
         for (int i = 0; i < colors.Length; i++)
@@ -1109,11 +1281,26 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
                 if (audioController != null) audioController.PlayChime();
             }
         }
-        y += rowH + 8f * s;
+        y += rowH + 6f * s;
 
-        // Row 3: Pingente
-        GUI.Label(new Rect(box.x + 14f * s, y, pw - 28f * s, 20f * s), "3. Pingente:", lblSt);
-        y += 21f * s;
+        // Row 3: Contas
+        GUI.Label(new Rect(box.x + 14f * s, y, pw - 28f * s, 18f * s), "3. Contas:", lblSt);
+        y += 19f * s;
+        string[] beads = { "Pérola", "Turquesa", "Coral", "Dourada" };
+        for (int i = 0; i < beads.Length; i++)
+        {
+            bool sel = selectedCraftBead == beads[i];
+            if (GUI.Button(new Rect(box.x + 14f * s + i * (w4 + gap), y, w4, rowH), (sel ? "✓ " : "") + beads[i], sel ? GirlPowerOrla3DUITheme.BtnPrimaryStyle : GirlPowerOrla3DUITheme.BtnTileStyle))
+            {
+                selectedCraftBead = beads[i];
+                if (audioController != null) audioController.PlayChime();
+            }
+        }
+        y += rowH + 6f * s;
+
+        // Row 4: Pingente
+        GUI.Label(new Rect(box.x + 14f * s, y, pw - 28f * s, 18f * s), "4. Pingente:", lblSt);
+        y += 19f * s;
         string[] charms = { "Concha", "Estrela", "Flor", "Pérola" };
         for (int i = 0; i < charms.Length; i++)
         {
@@ -1127,16 +1314,16 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
             }
         }
 
-        float footY = box.yMax - 54f * s;
+        float footY = box.yMax - 50f * s;
         float backW = 104f * s;
         float restockW = 152f * s;
-        if (GUI.Button(new Rect(box.x + 14f * s, footY, backW, 44f * s), "Voltar", GirlPowerOrla3DUITheme.BtnSecondaryStyle))
+        if (GUI.Button(new Rect(box.x + 14f * s, footY, backW, 42f * s), "Voltar", GirlPowerOrla3DUITheme.BtnSecondaryStyle))
             ActiveModal = BusinessModal.None;
-        if (GUI.Button(new Rect(box.x + 22f * s + backW, footY, restockW, 44f * s), "↻ Repor (+5)", GirlPowerOrla3DUITheme.BtnSecondaryStyle))
+        if (GUI.Button(new Rect(box.x + 22f * s + backW, footY, restockW, 42f * s), "↻ Repor (+5)", GirlPowerOrla3DUITheme.BtnSecondaryStyle))
             RestockCraftMaterials();
         float serveX = box.x + 30f * s + backW + restockW;
-        if (GUI.Button(new Rect(serveX, footY, box.xMax - 14f * s - serveX, 44f * s), "✓  ENTREGAR PEÇA", GirlPowerOrla3DUITheme.BtnPrimaryStyle))
-            TryServeCraftOrder(selectedCraftItem, selectedCraftColor, selectedCraftCharm);
+        if (GUI.Button(new Rect(serveX, footY, box.xMax - 14f * s - serveX, 42f * s), "✓  ENTREGAR PEÇA", GirlPowerOrla3DUITheme.BtnPrimaryStyle))
+            TryServeCraftOrder(selectedCraftItem, selectedCraftColor, selectedCraftCharm, false, "", selectedCraftBead);
     }
 
     private void DrawTeamAndUpgradesModal(Rect safe, float s)
@@ -1162,8 +1349,8 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
             // Stock Summary Line
             Rect stBar = new Rect(box.x + 14f * s, y, pw - 28f * s, 36f * s);
             GUI.Box(stBar, GUIContent.none, GirlPowerOrla3DUITheme.CardGlassStyle);
-            GUIStyle centSt = new GUIStyle(darkSt) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            GUI.Label(stBar, "Estoque  •  Laranjas: " + OrangesStock + "  |  Hortelã: " + MintStock + "  |  Doces: " + CandyStock + "  |  Artesanato: " + CraftMaterialsStock + "  |  Pedidos: " + FairOrdersCompleted, centSt);
+            GUIStyle centSt = new GUIStyle(darkSt) { fontSize = Mathf.RoundToInt(13f * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            GUI.Label(stBar, "Estoque • Laranja: " + OrangesStock + " | Limão: " + LemonsStock + " | Hortelã: " + MintStock + " | Doces: " + CandyStock + " | Artesanato: " + CraftMaterialsStock + " | Pedidos: " + FairOrdersCompleted, centSt);
             y += 46f * s;
 
             // Protagonist card (can work any station!)

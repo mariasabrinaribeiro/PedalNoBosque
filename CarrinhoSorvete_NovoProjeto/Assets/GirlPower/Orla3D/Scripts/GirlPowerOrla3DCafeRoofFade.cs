@@ -9,6 +9,9 @@ using UnityEngine;
 /// </summary>
 public sealed class GirlPowerOrla3DCafeRoofFade : MonoBehaviour
 {
+    /// <summary>Global Dollhouse toggle ("Ver Por Dentro" / [I] key): cleanly hides all roofs so player inspects every interior!</summary>
+    public static bool GlobalShowInteriors;
+
     public Transform player;
     public Transform roofObject;
     public Camera targetCamera;
@@ -133,7 +136,11 @@ public sealed class GirlPowerOrla3DCafeRoofFade : MonoBehaviour
             }
         }
 
-        float targetAlpha = isInsideInterior ? 0.0f : (blockingCameraView ? 0.14f : 1.0f);
+        bool lookingInFront = Mathf.Abs(p.x - buildingCenter.x) <= (halfBoundsXZ.x + 0.9f)
+                           && p.z >= (buildingCenter.z - halfBoundsXZ.y - 2.6f)
+                           && p.z <= (buildingCenter.z + halfBoundsXZ.y + 0.6f);
+
+        float targetAlpha = (GlobalShowInteriors || isInsideInterior || lookingInFront || blockingCameraView) ? 0f : 1f;
         float t = 1f - Mathf.Exp(-fadeSpeed * Time.deltaTime);
         currentAlpha = Mathf.Lerp(currentAlpha, targetAlpha, t);
         if (Mathf.Abs(currentAlpha - targetAlpha) < 0.01f)

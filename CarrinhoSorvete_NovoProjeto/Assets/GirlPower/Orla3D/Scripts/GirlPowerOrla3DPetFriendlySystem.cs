@@ -40,6 +40,7 @@ public sealed class GirlPowerOrla3DPetFriendlySystem : MonoBehaviour
     public Transform[] orchardTreePoints;
     public Transform kitchenDropoffPoint;
     public Transform[] fairyHelpers;
+    public Transform[] interiorWorkingStaff;
 
     [Header("Modular Archetype Guests & Pet-Friendly Tables")]
     public ArchetypeActorEntry[] archetypeGuests;
@@ -86,12 +87,51 @@ public sealed class GirlPowerOrla3DPetFriendlySystem : MonoBehaviour
         public float faceSign;
         public Vector3 prevWorldPos;
         public Quaternion lastValidRot;
+        public BowlRuntime drinkingBowl;
+        public float drinkTime;
+        public float waterCooldown;
+        public LineRenderer leash;
     }
 
     private readonly List<BowlRuntime> bowls = new List<BowlRuntime>();
     private readonly List<GuestRuntime> guests = new List<GuestRuntime>();
     private readonly Dictionary<string, Texture2D> orderIconCache = new Dictionary<string, Texture2D>();
     private MaterialPropertyBlock bowlMpb;
+    private Material leashMaterial;
+
+    private void OnDestroy()
+    {
+        if (leashMaterial != null) Destroy(leashMaterial);
+    }
+
+    private void UpdateLeash(GuestRuntime guest)
+    {
+        if (guest.leash == null)
+        {
+            if (leashMaterial == null)
+            {
+                Shader shader = Shader.Find("Sprites/Default");
+                if (shader == null) return;
+                leashMaterial = new Material(shader);
+            }
+
+            GameObject guide = new GameObject("Guia do pet");
+            guide.transform.SetParent(guest.cfg.actor, false);
+            guest.leash = guide.AddComponent<LineRenderer>();
+            guest.leash.sharedMaterial = leashMaterial;
+            guest.leash.useWorldSpace = true;
+            guest.leash.positionCount = 3;
+            guest.leash.widthMultiplier = 0.025f;
+            guest.leash.startColor = guest.leash.endColor = new Color(0.23f, 0.13f, 0.2f);
+        }
+
+        bool bird = guest.cfg.petKind == GirlPowerOrla3DArchetypeConfig.PetKind.Calopsita;
+        Vector3 hand = guest.cfg.actor.position + guest.cfg.actor.right * 0.22f + Vector3.up * 0.73f;
+        Vector3 harness = guest.cfg.petCompanion.position + Vector3.up * (bird ? 0.04f : 0.24f);
+        guest.leash.SetPosition(0, hand);
+        guest.leash.SetPosition(1, (hand + harness) * 0.5f - Vector3.up * 0.12f);
+        guest.leash.SetPosition(2, harness);
+    }
 
     // Camponesa harvest cycle state
     private int orchardIdx;
@@ -196,6 +236,7 @@ public sealed class GirlPowerOrla3DPetFriendlySystem : MonoBehaviour
         UpdateCamponesaHarvester(dt, t);
         UpdateWaterBowls(dt, t);
         UpdateArchetypeGuestsAndPets(dt, t);
+        UpdateInteriorWorkingStaff(t);
         SubmitPetFriendlyCandidates();
 
         Keyboard keys = Keyboard.current;
@@ -455,12 +496,61 @@ public sealed class GirlPowerOrla3DPetFriendlySystem : MonoBehaviour
         }
     }
 
+    private void UpdateGuestWaterStop(GuestRuntime guest, float dt)
+    {
+        if (guest.profile.isStaff || guest.cfg.petCompanion == null || guest.assignedTable >= 0)
+        {
+            guest.drinkingBowl = null;
+            return;
+        }
+
+        if (guest.drinkingBowl != null)
+        {
+            guest.drinkTime -= dt;
+            if (guest.drinkTime > 0f) return;
+            guest.drinkingBowl.level = Mathf.Max(0f, guest.drinkingBowl.level - 0.12f);
+            guest.drinkingBowl = null;
+            return;
+        }
+
+        guest.waterCooldown -= dt;
+        if (guest.waterCooldown > 0f) return;
+        foreach (BowlRuntime bowl in bowls)
+        {
+            if (bowl.cfg.bowlRoot == null || bowl.level < 0.15f) continue;
+            Vector3 offset = bowl.cfg.bowlRoot.position - guest.cfg.actor.position;
+            offset.y = 0f;
+            if (offset.sqrMagnitude > 14.44f) continue; // 3.8m radius so strolling owners regularly pause for their pets to drink!
+            guest.drinkingBowl = bowl;
+            guest.drinkTime = 3.2f;
+            guest.waterCooldown = 22f;
+            GirlPowerOrla3DUITheme.SpawnFloatingFeedback(bowl.cfg.bowlRoot.position + Vector3.up * 0.85f, "💧 Pet bebendo água!", new Color(0.42f, 0.92f, 1f), 1.8f);
+            break;
+        }
+    }
+
+    private void UpdateInteriorWorkingStaff(float t)
+    {
+        if (interiorWorkingStaff == null) return;
+        for (int i = 0; i < interiorWorkingStaff.Length; i++)
+        {
+            Transform st = interiorWorkingStaff[i];
+            if (st == null) continue;
+            Vector3 p = st.position;
+            float workBob = Mathf.Abs(Mathf.Sin(t * 4.2f + i * 1.7f)) * 0.055f;
+            float workYaw = 180f + Mathf.Sin(t * 1.4f + i * 2.1f) * 24f;
+            st.position = new Vector3(p.x, 0.15f + workBob, p.z);
+            st.rotation = Quaternion.Euler(0f, workYaw, 0f);
+        }
+    }
+
     private void UpdateArchetypeGuestsAndPets(float dt, float t)
     {
         for (int i = 0; i < guests.Count; i++)
         {
             GuestRuntime g = guests[i];
             if (g.cfg.actor == null) continue;
+            UpdateGuestWaterStop(g, dt);
 
             if (g.assignedTable >= 0)
             {
@@ -488,7 +578,7 @@ public sealed class GirlPowerOrla3DPetFriendlySystem : MonoBehaviour
                     g.cfg.actor.position = new Vector3(p.x, Mathf.Max(0f, waitBob), p.z);
                 }
             }
-            else
+            else if (g.drinkingBowl == null)
             {
                 // Zone-coherent strolling (Promenade tourists stay on promenade; Beach/Sports stay on sand!)
                 Vector3 cur = g.cfg.actor.position;
@@ -499,9 +589,9 @@ public sealed class GirlPowerOrla3DPetFriendlySystem : MonoBehaviour
                     g.stateTimer -= dt;
                     if (g.stateTimer <= 0f)
                     {
-                        g.stateTimer = 4.5f + (i % 3) * 1.2f;
-                        float offset = (Mathf.Abs(cur.x - g.homePos.x) < 1.2f) ? ((i % 2 == 0) ? 4.2f : -4.2f) : 0f;
-                        g.patrolTarget = g.homePos + new Vector3(offset, 0f, 0f);
+                        g.stateTimer = 2.4f + (i % 3) * 0.9f;
+                        float offset = (Mathf.Abs(cur.x - g.homePos.x) < 1.5f) ? ((i % 2 == 0) ? 8.5f : -8.5f) : 0f;
+                        g.patrolTarget = new Vector3(Mathf.Clamp(g.homePos.x + offset, -23.0f, 32.0f), g.homePos.y, g.homePos.z);
                     }
                 }
                 else
@@ -524,12 +614,15 @@ public sealed class GirlPowerOrla3DPetFriendlySystem : MonoBehaviour
             // Animate owner's Pet Companion (Cachorro, Gato, or flying/perched Calopsita!)
             if (g.cfg.petCompanion != null)
             {
+                if (!g.profile.isStaff) UpdateLeash(g);
                 Vector3 ownerPos = g.cfg.actor.position;
                 if (g.cfg.petKind == GirlPowerOrla3DArchetypeConfig.PetKind.Calopsita)
                 {
                     // Calopsita flutters beside owner's shoulder or hovers gently!
                     float hoverY = 1.28f + Mathf.Sin(t * 4.5f + i) * 0.14f;
                     Vector3 birdGoal = ownerPos + new Vector3(0.42f, hoverY, -0.18f);
+                    if (g.drinkingBowl != null)
+                        birdGoal = g.drinkingBowl.cfg.bowlRoot.position + new Vector3(0.16f, 0.28f, 0f);
                     g.cfg.petCompanion.position = Vector3.Lerp(g.cfg.petCompanion.position, birdGoal, dt * 6f);
                     g.cfg.petCompanion.rotation = Quaternion.Slerp(g.cfg.petCompanion.rotation, g.cfg.actor.rotation, dt * 6f);
                     float flap = Mathf.Sin(t * 22f + i) * 32f;
@@ -540,10 +633,17 @@ public sealed class GirlPowerOrla3DPetFriendlySystem : MonoBehaviour
                 {
                     // Dog or Cat sits/trots cleanly beside owner (outside table collider!) with sniffing & varied gait rhythm!
                     float sniffWave = Mathf.Sin(t * 0.9f + i * 2.3f);
-                    bool sniffingGround = sniffWave > 0.55f;
+                    bool sniffingGround = g.drinkingBowl != null || sniffWave > 0.55f;
                     float paceMult = sniffingGround ? 0.45f : (sniffWave < -0.3f ? 1.28f : 0.95f);
                     Vector3 petGoal = ownerPos + new Vector3(-0.55f, 0f, 0.85f);
                     petGoal.y = Mathf.Max(0f, g.homePos.y) + (sniffingGround ? 0.01f : Mathf.Abs(Mathf.Sin(t * (6.2f * paceMult) + i)) * 0.06f);
+                    if (g.drinkingBowl != null)
+                    {
+                        Vector3 bowlPos = g.drinkingBowl.cfg.bowlRoot.position;
+                        Vector3 towardOwner = ownerPos - bowlPos;
+                        towardOwner.y = 0f;
+                        petGoal = bowlPos + towardOwner.normalized * 0.36f;
+                    }
                     g.cfg.petCompanion.position = Vector3.Lerp(g.cfg.petCompanion.position, petGoal, dt * (4.5f * paceMult));
                     Quaternion flatOwnerRot = Quaternion.Euler(0f, g.cfg.actor.eulerAngles.y, 0f);
                     g.cfg.petCompanion.rotation = Quaternion.Slerp(g.cfg.petCompanion.rotation, flatOwnerRot, dt * 6f);
