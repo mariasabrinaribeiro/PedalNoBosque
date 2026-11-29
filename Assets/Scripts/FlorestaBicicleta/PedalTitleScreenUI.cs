@@ -140,63 +140,65 @@ namespace FlorestaBicicleta
             menuContent = content;
             content.SetParent(root, false);
             content.anchorMin = content.anchorMax = new Vector2(0.25f, 0.49f);
-            content.sizeDelta = new Vector2(490f, 460f);
+            content.sizeDelta = new Vector2(560f, 560f);
             var cream = new Color32(255, 246, 217, 255);
             var pine = new Color32(24, 65, 49, 255);
 
-            brandTitleTMP = CreateTMP(content, "BrandTitle", "", 58, new Vector2(0, 148), new Vector2(480, 140), cream);
-            brandTitleTMP.lineSpacing = -15;
+            brandTitleTMP = CreateTMP(content, "BrandTitle", "", 76, new Vector2(0, 186), new Vector2(550, 168), cream);
+            brandTitleTMP.lineSpacing = -14;
             brandTitleTMP.outlineColor = new Color32(22, 52, 40, 255);
-            brandTitleTMP.outlineWidth = 0.14f;
+            brandTitleTMP.outlineWidth = 0.16f;
 
-            sloganTMP = CreateTMP(content, "Slogan", "", 20, new Vector2(0, 56), new Vector2(470, 38), cream);
-            sloganTMP.fontStyle = FontStyles.Italic;
+            sloganTMP = CreateTMP(content, "Slogan", "", 25, new Vector2(0, 82), new Vector2(540, 46), cream);
+            sloganTMP.fontStyle = FontStyles.Bold | FontStyles.Italic;
             sloganTMP.outlineColor = new Color32(22, 52, 40, 255);
-            sloganTMP.outlineWidth = 0.25f;
+            sloganTMP.outlineWidth = 0.24f;
 
             // Botão Jogar (preserva contrato com VerticalSliceValidator: BtnJogar + filho Play)
-            var play = CreatePillButton(content, "BtnJogar", "", new Vector2(0, -4), new Vector2(248, 56),
-                new Color32(255, 204, 111, 255), 23, OnClickPlayNewOrStart);
+            var play = CreatePillButton(content, "BtnJogar", "", new Vector2(0, 12), new Vector2(288, 66),
+                new Color32(255, 204, 111, 255), 28, OnClickPlayNewOrStart);
             playBtnTMP = play.GetComponentInChildren<TextMeshProUGUI>();
             playBtnTMP.color = pine;
-            playBtnTMP.rectTransform.anchoredPosition = new Vector2(14, 0);
+            playBtnTMP.rectTransform.anchoredPosition = new Vector2(16, 0);
             var glyph = new GameObject("Play", typeof(RectTransform), typeof(Image));
             glyph.transform.SetParent(play.transform, false);
             var glyphRect = (RectTransform)glyph.transform;
-            glyphRect.anchoredPosition = new Vector2(-62, 0);
-            glyphRect.sizeDelta = new Vector2(28, 28);
+            glyphRect.anchoredPosition = new Vector2(-82, 0);
+            glyphRect.sizeDelta = new Vector2(32, 32);
             var playIcon = glyph.GetComponent<Image>();
             playIcon.sprite = StorybookUISpriteFactory.GetIcon(StorybookUISpriteFactory.UIIconKind.Play);
             playIcon.color = pine;
             playIcon.raycastTarget = false;
 
             // Botão Continuar (disponível somente quando houver progresso salvo!)
-            continueBtnObj = CreatePillButton(content, "BtnContinuar", "Continuar", new Vector2(0, -68), new Vector2(248, 50),
-                new Color32(104, 194, 136, 255), 21, OnClickContinueGame);
+            continueBtnObj = CreatePillButton(content, "BtnContinuar", "Continuar", new Vector2(0, -64), new Vector2(288, 56),
+                new Color32(104, 194, 136, 255), 24, OnClickContinueGame);
             continueBtnTMP = continueBtnObj.GetComponentInChildren<TextMeshProUGUI>();
             continueBtnTMP.color = pine;
 
             // Botões Configurações e Sair lado a lado
-            var settingsBtn = CreatePillButton(content, "BtnConfiguracoes", "Configuracoes", new Vector2(-72, -126), new Vector2(156, 40),
-                new Color32(52, 108, 86, 245), 15, () => OpenSettings(GameFlowState.TitleScreen));
+            var settingsBtn = CreatePillButton(content, "BtnConfiguracoes", "Configuracoes", new Vector2(-86, -132), new Vector2(188, 48),
+                new Color32(52, 108, 86, 245), 18, () => OpenSettings(GameFlowState.TitleScreen));
             settingsBtnTMP = settingsBtn.GetComponentInChildren<TextMeshProUGUI>();
 
-            var exitBtn = CreatePillButton(content, "BtnSair", "Sair", new Vector2(88, -126), new Vector2(128, 40),
-                new Color32(158, 76, 76, 245), 15, () => OpenExitConfirm(GameFlowState.TitleScreen));
+            var exitBtn = CreatePillButton(content, "BtnSair", "Sair", new Vector2(96, -132), new Vector2(146, 48),
+                new Color32(158, 76, 76, 245), 18, () => OpenExitConfirm(GameFlowState.TitleScreen));
             exitBtnTMP = exitBtn.GetComponentInChildren<TextMeshProUGUI>();
 
-            CreatePillButton(content, "LangPT", "PT", new Vector2(-62, -174), new Vector2(54, 30), pine, 14,
+            CreatePillButton(content, "LangPT", "PT", new Vector2(-74, -190), new Vector2(64, 38), pine, 17,
                 () => LocalizationManager.SetLanguage(GameLanguage.PT));
-            CreatePillButton(content, "LangEN", "EN", new Vector2(0, -174), new Vector2(54, 30), pine, 14,
+            CreatePillButton(content, "LangEN", "EN", new Vector2(0, -190), new Vector2(64, 38), pine, 17,
                 () => LocalizationManager.SetLanguage(GameLanguage.EN));
-            CreatePillButton(content, "LangES", "ES", new Vector2(62, -174), new Vector2(54, 30), pine, 14,
+            CreatePillButton(content, "LangES", "ES", new Vector2(74, -190), new Vector2(64, 38), pine, 17,
                 () => LocalizationManager.SetLanguage(GameLanguage.ES));
 
-            var parents = CreatePillButton(content, "BtnPais", "", new Vector2(0, -214), new Vector2(205, 32),
-                pine, 14, OpenParentalGate);
+            var parents = CreatePillButton(content, "BtnPais", "", new Vector2(0, -238), new Vector2(242, 40),
+                pine, 17, OpenParentalGate);
             parentsBtnTMP = parents.GetComponentInChildren<TextMeshProUGUI>();
 
-            progressBadgeTMP = CreateTMP(content, "ProgressBadge", "", 14, new Vector2(0, -252), new Vector2(470, 28), cream);
+            progressBadgeTMP = CreateTMP(content, "ProgressBadge", "", 17, new Vector2(0, -280), new Vector2(540, 34), cream);
+            progressBadgeTMP.outlineColor = new Color32(22, 52, 40, 255);
+            progressBadgeTMP.outlineWidth = 0.22f;
 
             AdaptCover();
             BuildLoadingPanel(canvasParent);
@@ -744,9 +746,9 @@ namespace FlorestaBicicleta
             float h = Mathf.Min(1f, artAspect / aspect);
             coverPainting.uvRect = new Rect((1f - w) * 0.86f, (1f - h) * 0.5f, w, h);
             bool narrow = aspect < 1.2f;
-            menuContent.anchorMin = menuContent.anchorMax = narrow ? new Vector2(0.5f, 0.47f) : new Vector2(0.25f, 0.49f);
-            float width = narrow ? size.x * 0.92f : size.x * 0.46f;
-            menuContent.localScale = Vector3.one * Mathf.Min(1f, width / 490f, size.y / 540f);
+            menuContent.anchorMin = menuContent.anchorMax = narrow ? new Vector2(0.5f, 0.48f) : new Vector2(0.25f, 0.49f);
+            float width = narrow ? size.x * 0.94f : size.x * 0.48f;
+            menuContent.localScale = Vector3.one * Mathf.Clamp(Mathf.Min(width / 560f, size.y / 610f), 0.55f, 1.18f);
             coverPainting.color = narrow ? new Color(0.42f, 0.53f, 0.48f) : Color.white;
         }
 

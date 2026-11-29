@@ -134,11 +134,10 @@ namespace FlorestaBicicleta
         }
 
         /// <summary>
-        /// Extrai a faixa da estrada e margens imediatas de bg_floresta.png (linhas 0..164 de 768) e pinta
-        /// sobre a faixa reta de concreto/asfalto uma TRILHA DE BOSQUE COZY STORYBOOK artesanal:
-        /// terra dourada/canela aquecida pelo sol, margens onduladas com musgo e tufinhos de grama,
-        /// rastros suaves de bicicleta, poças de luz filtrada pelas copas, pedras chatas de calçamento
-        /// artesanal, seixos e pétalas caídas — 100% contínuo (harmônicos de cosseno C1) sem emendas!
+        /// Extrai a faixa da trilha de bosque e margens floridas diretamente da arte 2D Cartoon/Storybook
+        /// unificada de bg_floresta.png (linhas 0..21.6%), preservando integralmente o traço limpo,
+        /// contornos escuros e densidade de pixels da ilustração — com suavização de 5px nas bordas
+        /// para emenda espelhada (flipX) invisível e transição alfa suave no topo.
         /// </summary>
         public static Sprite LoadForestRoadStripSprite(float cameraWorldHeight)
         {
@@ -154,7 +153,21 @@ namespace FlorestaBicicleta
             stripTex.wrapMode = TextureWrapMode.Clamp;
 
             Color[] srcPixels = src.GetPixels(0, 0, w, stripH);
-            PaintCozyForestTrailOntoStrip(srcPixels, w, stripH, src.height);
+
+            // Suavização espelhada nos 5px extremos para emenda flipX 100% contínua
+            const int edgeSmooth = 5;
+            for (int y = 0; y < stripH; y++)
+            {
+                int row = y * w;
+                Color leftAnchor = srcPixels[row + edgeSmooth];
+                Color rightAnchor = srcPixels[row + (w - 1 - edgeSmooth)];
+                for (int dx = 0; dx < edgeSmooth; dx++)
+                {
+                    float t = dx / (float)edgeSmooth;
+                    srcPixels[row + dx] = Color.Lerp(leftAnchor, srcPixels[row + dx], t * 0.5f + 0.5f);
+                    srcPixels[row + (w - 1 - dx)] = Color.Lerp(rightAnchor, srcPixels[row + (w - 1 - dx)], t * 0.5f + 0.5f);
+                }
+            }
 
             // Transição alfa suave no topo da borda gramada superior (sem corte duro com a campina distante)
             for (int y = stripH - featherRows; y < stripH; y++)

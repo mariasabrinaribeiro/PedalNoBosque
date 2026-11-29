@@ -558,22 +558,78 @@ namespace FlorestaBicicleta
             }
         }
 
+        /// <summary>
+        /// Nuvem 2D Cartoon/Storybook nítida em cel-shading (320x144, 68 PPU) com contorno suave
+        /// azul-ardósia (#6EA5D4) harmonizado com as nuvens ilustradas de bg_floresta.png.
+        /// </summary>
         private static Sprite CreateCloudSprite()
         {
-            int w = 160, h = 72;
+            int w = 320, h = 144;
             Texture2D tex = Blank(w, h);
-            Color shade = new Color(0.88f, 0.94f, 1f, 0.82f);
-            Color white = new Color(1f, 1f, 1f, 0.95f);
+            Color outline = new Color(0.43f, 0.65f, 0.83f, 0.90f);
+            Color shade   = new Color(0.84f, 0.93f, 1.00f, 0.98f);
+            Color white   = new Color(0.99f, 0.995f, 1.00f, 1.00f);
 
-            SoftCircle(tex, 42, 26, 22, shade);
-            SoftCircle(tex, 80, 28, 28, shade);
-            SoftCircle(tex, 118, 25, 21, shade);
-            SoftCircle(tex, 54, 38, 22, white);
-            SoftCircle(tex, 86, 42, 26, white);
-            SoftCircle(tex, 112, 34, 18, white);
+            // Puffs da nuvem: (cx, cy, rx, ry)
+            int[,] puffs =
+            {
+                {  78, 52, 46, 30 },
+                { 140, 74, 58, 44 },
+                { 204, 64, 48, 36 },
+                { 252, 48, 38, 24 },
+                { 164, 42, 96, 22 }
+            };
 
+            Color[] px = new Color[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float minD = 999f;
+                    float minDInner = 999f;
+                    for (int p = 0; p < puffs.GetLength(0); p++)
+                    {
+                        float dx = (x - puffs[p, 0]) / (float)puffs[p, 2];
+                        float dy = (y - puffs[p, 1]) / (float)puffs[p, 3];
+                        float d = Mathf.Sqrt(dx * dx + dy * dy);
+                        if (d < minD) minD = d;
+
+                        float dxI = (x - puffs[p, 0]) / (float)(puffs[p, 2] - 4);
+                        float dyI = (y - (puffs[p, 1] + 5)) / (float)(puffs[p, 3] - 4);
+                        float dI = Mathf.Sqrt(dxI * dxI + dyI * dyI);
+                        if (dI < minDInner) minDInner = dI;
+                    }
+
+                    // Corte suave reto na base da nuvem estilo storybook
+                    if (y < 24) continue;
+                    if (y < 28 && minD <= 1.04f)
+                    {
+                        px[y * w + x] = outline;
+                        continue;
+                    }
+
+                    if (minD <= 1.05f)
+                    {
+                        if (minD > 0.95f)
+                        {
+                            float edgeA = Mathf.Clamp01((1.05f - minD) / 0.10f);
+                            px[y * w + x] = new Color(outline.r, outline.g, outline.b, outline.a * edgeA);
+                        }
+                        else if (minDInner <= 0.96f && y > 44)
+                        {
+                            px[y * w + x] = white;
+                        }
+                        else
+                        {
+                            px[y * w + x] = shade;
+                        }
+                    }
+                }
+            }
+
+            tex.SetPixels(px);
             tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 34f);
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 68f);
         }
 
         private static Sprite CreateBirdSprite()

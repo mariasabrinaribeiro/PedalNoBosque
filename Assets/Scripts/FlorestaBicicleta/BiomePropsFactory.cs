@@ -1403,55 +1403,59 @@ namespace FlorestaBicicleta
         }
 
         /// <summary>
-        /// Placa de madeira esculpida de marco de distância (km) estilo Cozy Storybook (180x200, 95 PPU).
+        /// Placa de madeira esculpida de marco de distância (km) estilo 2D Cartoon/Storybook unificado
+        /// (360x400, 190 PPU — contorno #2B1812 com espessura de mundo padronizada em ~0.02u igual à protagonista).
         /// </summary>
         public static Sprite CreateDistanceSignSprite()
         {
             if (cachedSign != null) return cachedSign;
-            int w = 180, h = 200;
+            const int S = 2;
+            int w = 180 * S, h = 200 * S;
             Texture2D tex = CreateBlankTex(w, h);
 
-            Color ink = new Color(0.23f, 0.11f, 0.08f, 1f);
-            Color postDark = new Color(0.48f, 0.25f, 0.12f, 1f);
-            Color postMid = new Color(0.68f, 0.40f, 0.19f, 1f);
-            Color boardDark = new Color(0.76f, 0.50f, 0.25f, 1f);
-            Color boardMid = new Color(0.89f, 0.66f, 0.38f, 1f);
-            Color boardLight = new Color(0.96f, 0.79f, 0.52f, 1f);
+            Color ink = new Color(0.17f, 0.095f, 0.07f, 1f);
+            Color postDark = new Color(0.50f, 0.28f, 0.14f, 1f);
+            Color postMid = new Color(0.69f, 0.43f, 0.22f, 1f);
+            Color boardDark = new Color(0.75f, 0.51f, 0.27f, 1f);
+            Color boardMid = new Color(0.88f, 0.67f, 0.41f, 1f);
+            Color boardLight = new Color(0.95f, 0.80f, 0.55f, 1f);
             Color iron = new Color(0.24f, 0.22f, 0.28f, 1f);
-            Color grassDark = new Color(0.26f, 0.48f, 0.16f, 1f);
-            Color grassLight = new Color(0.48f, 0.72f, 0.24f, 1f);
+            Color grassDark = new Color(0.24f, 0.48f, 0.18f, 1f);
+            Color grassLight = new Color(0.48f, 0.74f, 0.26f, 1f);
 
             int cx = w / 2;
+            int o = 4; // 4px @ 190 PPU ≈ 0.021 world units (mesma espessura de traço de girl_bike.png!)
 
             // Tufos de grama e florzinha na base do poste
-            FillEllipse(tex, cx, 16, 30, 10, ink);
-            FillEllipse(tex, cx, 16, 27, 8, grassDark);
-            FillEllipse(tex, cx - 4, 18, 18, 5, grassLight);
-            FillCircle(tex, cx + 14, 20, 4, new Color(1f, 0.88f, 0.26f, 1f));
+            FillEllipse(tex, cx, 16 * S, 27 * S + o, 8 * S + o, ink);
+            FillEllipse(tex, cx, 16 * S, 27 * S, 8 * S, grassDark);
+            FillEllipse(tex, cx - 4 * S, 18 * S, 18 * S, 5 * S, grassLight);
+            FillCircle(tex, cx + 14 * S, 20 * S, 4 * S + 2, ink);
+            FillCircle(tex, cx + 14 * S, 20 * S, 4 * S, new Color(1f, 0.88f, 0.26f, 1f));
 
             // Poste central de carvalho
-            FillRect(tex, cx - 12, 16, cx + 12, 184, ink);
-            FillRect(tex, cx - 9, 18, cx + 9, 181, postDark);
-            FillRect(tex, cx - 6, 18, cx + 4, 181, postMid);
-            FillCircle(tex, cx, 184, 11, ink);
-            FillCircle(tex, cx, 184, 8, boardMid);
+            FillRect(tex, cx - 9 * S - o, 16 * S, cx + 9 * S + o, 181 * S + o, ink);
+            FillRect(tex, cx - 9 * S, 18 * S, cx + 9 * S, 181 * S, postDark);
+            FillRect(tex, cx - 6 * S, 18 * S, cx + 4 * S, 181 * S, postMid);
+            FillCircle(tex, cx, 184 * S, 8 * S + o, ink);
+            FillCircle(tex, cx, 184 * S, 8 * S, boardMid);
 
-            // Tabuleta principal chanfrada com contorno escuro e veios suaves
-            int bx0 = 18, bx1 = w - 18, by0 = 96, by1 = 168;
-            FillRect(tex, bx0 - 4, by0 - 4, bx1 + 4, by1 + 4, ink);
+            // Tabuleta principal chanfrada com contorno #2B1812 e veios suaves
+            int bx0 = 18 * S, bx1 = w - 18 * S, by0 = 96 * S, by1 = 168 * S;
+            FillRect(tex, bx0 - o, by0 - o, bx1 + o, by1 + o, ink);
             FillRect(tex, bx0, by0, bx1, by1, boardDark);
-            FillRect(tex, bx0 + 5, by0 + 5, bx1 - 5, by1 - 5, boardMid);
-            FillRect(tex, bx0 + 8, by0 + 10, bx1 - 8, by1 - 8, boardLight);
-            FillRect(tex, bx0 + 6, (by0 + by1) / 2, bx1 - 6, (by0 + by1) / 2 + 1, boardDark);
+            FillRect(tex, bx0 + 5 * S, by0 + 5 * S, bx1 - 5 * S, by1 - 5 * S, boardMid);
+            FillRect(tex, bx0 + 8 * S, by0 + 10 * S, bx1 - 8 * S, by1 - 8 * S, boardLight);
+            FillRect(tex, bx0 + 6 * S, (by0 + by1) / 2, bx1 - 6 * S, (by0 + by1) / 2 + 2, boardDark);
 
             // Cantoneiras de ferro forjado
-            FillRect(tex, bx0 + 2, by1 - 10, bx0 + 14, by1 - 2, ink);
-            FillRect(tex, bx1 - 14, by1 - 10, bx1 - 2, by1 - 2, ink);
-            FillRect(tex, bx0 + 4, by1 - 8, bx0 + 12, by1 - 4, iron);
-            FillRect(tex, bx1 - 12, by1 - 8, bx1 - 4, by1 - 4, iron);
+            FillRect(tex, bx0 + 2 * S, by1 - 10 * S, bx0 + 14 * S, by1 - 2 * S, ink);
+            FillRect(tex, bx1 - 14 * S, by1 - 10 * S, bx1 - 2 * S, by1 - 2 * S, ink);
+            FillRect(tex, bx0 + 4 * S, by1 - 8 * S, bx0 + 12 * S, by1 - 4 * S, iron);
+            FillRect(tex, bx1 - 12 * S, by1 - 8 * S, bx1 - 4 * S, by1 - 4 * S, iron);
 
             tex.Apply();
-            cachedSign = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 14f / (float)h), 95f);
+            cachedSign = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, (14f * S) / (float)h), 95f * S);
             return cachedSign;
         }
 
@@ -1547,103 +1551,150 @@ namespace FlorestaBicicleta
         // ─── Plano 2 (Fundo Intermediário) e Plano 4 (Primeiro Plano) ─
 
         /// <summary>Bosque intermediário de pinheiros e árvores com tom atmosférico de profundidade.</summary>
+        /// <summary>
+        /// Aplica um contorno uniforme estilo 2D Cartoon/Storybook ao redor de sprites procedurais de árvores/props.
+        /// </summary>
+        private static void ApplyStorybookOutline(Texture2D tex, Color outlineCol, int thickness)
+        {
+            int w = tex.width, h = tex.height;
+            Color[] src = tex.GetPixels();
+            Color[] dst = (Color[])src.Clone();
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    int idx = y * w + x;
+                    if (src[idx].a > 0.35f) continue;
+
+                    float maxNeighbor = 0f;
+                    for (int dy = -thickness; dy <= thickness; dy++)
+                    {
+                        int ny = y + dy;
+                        if (ny < 0 || ny >= h) continue;
+                        for (int dx = -thickness; dx <= thickness; dx++)
+                        {
+                            int nx = x + dx;
+                            if (nx < 0 || nx >= w) continue;
+                            if (dx * dx + dy * dy > thickness * thickness + 1) continue;
+                            float na = src[ny * w + nx].a;
+                            if (na > maxNeighbor) maxNeighbor = na;
+                        }
+                    }
+
+                    if (maxNeighbor > 0.35f)
+                    {
+                        dst[idx] = new Color(outlineCol.r, outlineCol.g, outlineCol.b, outlineCol.a * maxNeighbor);
+                    }
+                }
+            }
+            tex.SetPixels(dst);
+        }
+
         public static Sprite CreateMidgroundTreeClusterSprite(int variant)
         {
             int key = Mathf.Abs(variant) % 4;
             if (midTreeCache.TryGetValue(key, out Sprite cached) && cached != null) return cached;
 
-            int w = 180, h = 150;
+            // Resolução dobrada (360x300 @ 52 PPU) com contornos limpos estilo 2D Cartoon/Storybook
+            const int S = 2;
+            int w = 180 * S, h = 150 * S;
             Texture2D tex = CreateBlankTex(w, h);
-            Color trunkDark = new Color(0.28f, 0.20f, 0.15f, 0.95f);
-            Color trunkMid = new Color(0.40f, 0.28f, 0.20f, 0.95f);
+            Color trunkDark = new Color(0.36f, 0.22f, 0.13f, 0.98f);
+            Color trunkMid  = new Color(0.54f, 0.34f, 0.19f, 0.98f);
+            Color outlineCol = (key == 3)
+                ? new Color(0.10f, 0.14f, 0.30f, 0.92f)
+                : new Color(0.14f, 0.24f, 0.15f, 0.92f);
 
             if (key == 0)
             {
-                // Dois Pinheiros Orgânicos com galhos jagged e agulhas em camadas
-                Color pineDark1 = new Color(0.12f, 0.36f, 0.28f, 0.95f);
-                Color pineMid1 = new Color(0.18f, 0.48f, 0.34f, 0.95f);
-                Color pineLight1 = new Color(0.26f, 0.58f, 0.40f, 0.95f);
-                FillRect(tex, 46, 6, 52, 54, trunkDark);
-                DrawPineBranchTier(tex, 49, 44, 38, 22, pineDark1, pineMid1, pineLight1);
-                DrawPineBranchTier(tex, 49, 64, 32, 20, pineDark1, pineMid1, pineLight1);
-                DrawPineBranchTier(tex, 49, 82, 24, 18, pineDark1, pineMid1, pineLight1);
-                DrawPineBranchTier(tex, 49, 98, 16, 16, pineDark1, pineMid1, pineLight1);
-                DrawPineBranchTier(tex, 49, 112, 10, 14, pineDark1, pineMid1, pineLight1);
+                // Dois Pinheiros 2D Cartoon/Storybook harmonizados com bg_floresta.png
+                Color pineDark1  = new Color(0.14f, 0.40f, 0.25f, 0.98f);
+                Color pineMid1   = new Color(0.22f, 0.54f, 0.31f, 0.98f);
+                Color pineLight1 = new Color(0.36f, 0.68f, 0.36f, 0.98f);
+                FillRect(tex, 46 * S, 6 * S, 52 * S, 54 * S, trunkDark);
+                DrawPineBranchTier(tex, 49 * S, 44 * S, 38 * S, 22 * S, pineDark1, pineMid1, pineLight1);
+                DrawPineBranchTier(tex, 49 * S, 64 * S, 32 * S, 20 * S, pineDark1, pineMid1, pineLight1);
+                DrawPineBranchTier(tex, 49 * S, 82 * S, 24 * S, 18 * S, pineDark1, pineMid1, pineLight1);
+                DrawPineBranchTier(tex, 49 * S, 98 * S, 16 * S, 16 * S, pineDark1, pineMid1, pineLight1);
+                DrawPineBranchTier(tex, 49 * S, 112 * S, 10 * S, 14 * S, pineDark1, pineMid1, pineLight1);
 
-                Color pineDark2 = new Color(0.15f, 0.42f, 0.30f, 0.98f);
-                Color pineMid2 = new Color(0.22f, 0.54f, 0.38f, 0.98f);
-                Color pineLight2 = new Color(0.32f, 0.68f, 0.46f, 0.98f);
-                FillRect(tex, 116, 6, 124, 60, trunkMid);
-                DrawPineBranchTier(tex, 120, 50, 46, 26, pineDark2, pineMid2, pineLight2);
-                DrawPineBranchTier(tex, 120, 74, 38, 24, pineDark2, pineMid2, pineLight2);
-                DrawPineBranchTier(tex, 120, 96, 28, 22, pineDark2, pineMid2, pineLight2);
-                DrawPineBranchTier(tex, 120, 116, 20, 18, pineDark2, pineMid2, pineLight2);
-                DrawPineBranchTier(tex, 120, 132, 12, 15, pineDark2, pineMid2, pineLight2);
+                Color pineDark2  = new Color(0.17f, 0.46f, 0.28f, 0.98f);
+                Color pineMid2   = new Color(0.27f, 0.60f, 0.34f, 0.98f);
+                Color pineLight2 = new Color(0.44f, 0.75f, 0.38f, 0.98f);
+                FillRect(tex, 116 * S, 6 * S, 124 * S, 60 * S, trunkMid);
+                DrawPineBranchTier(tex, 120 * S, 50 * S, 46 * S, 26 * S, pineDark2, pineMid2, pineLight2);
+                DrawPineBranchTier(tex, 120 * S, 74 * S, 38 * S, 24 * S, pineDark2, pineMid2, pineLight2);
+                DrawPineBranchTier(tex, 120 * S, 96 * S, 28 * S, 22 * S, pineDark2, pineMid2, pineLight2);
+                DrawPineBranchTier(tex, 120 * S, 116 * S, 20 * S, 18 * S, pineDark2, pineMid2, pineLight2);
+                DrawPineBranchTier(tex, 120 * S, 132 * S, 12 * S, 15 * S, pineDark2, pineMid2, pineLight2);
             }
             else if (key == 1)
             {
-                // Duas Árvores Frondosas de Bosque (Carvalho e Bétula agrupados)
-                Color leafDark1 = new Color(0.16f, 0.40f, 0.22f, 0.95f);
-                Color leafMid1 = new Color(0.26f, 0.56f, 0.30f, 0.95f);
-                Color leafLight1 = new Color(0.42f, 0.72f, 0.36f, 0.95f);
+                // Duas Árvores Frondosas de Bosque estilo carvalho_bosque.png
+                Color leafDark1  = new Color(0.18f, 0.44f, 0.22f, 0.98f);
+                Color leafMid1   = new Color(0.31f, 0.64f, 0.26f, 0.98f);
+                Color leafLight1 = new Color(0.55f, 0.82f, 0.30f, 0.98f);
 
-                Color leafDark2 = new Color(0.35f, 0.48f, 0.18f, 0.98f);
-                Color leafMid2 = new Color(0.56f, 0.68f, 0.22f, 0.98f);
-                Color leafLight2 = new Color(0.78f, 0.84f, 0.32f, 0.98f);
+                Color leafDark2  = new Color(0.28f, 0.52f, 0.20f, 0.98f);
+                Color leafMid2   = new Color(0.48f, 0.72f, 0.25f, 0.98f);
+                Color leafLight2 = new Color(0.72f, 0.86f, 0.34f, 0.98f);
 
-                FillRect(tex, 52, 6, 62, 65, trunkDark);
-                DrawOrganicFoliageLobe(tex, 36, 75, 26, 20, leafMid1, leafLight1, leafDark1);
-                DrawOrganicFoliageLobe(tex, 76, 78, 28, 22, leafMid1, leafLight1, leafDark1);
-                DrawOrganicFoliageLobe(tex, 56, 98, 32, 26, leafMid1, leafLight1, leafDark1);
+                FillRect(tex, 52 * S, 6 * S, 62 * S, 65 * S, trunkDark);
+                DrawOrganicFoliageLobe(tex, 36 * S, 75 * S, 26 * S, 20 * S, leafMid1, leafLight1, leafDark1);
+                DrawOrganicFoliageLobe(tex, 76 * S, 78 * S, 28 * S, 22 * S, leafMid1, leafLight1, leafDark1);
+                DrawOrganicFoliageLobe(tex, 56 * S, 98 * S, 32 * S, 26 * S, leafMid1, leafLight1, leafDark1);
 
-                FillRect(tex, 124, 6, 132, 58, new Color(0.88f, 0.88f, 0.84f, 0.95f));
-                DrawOrganicFoliageLobe(tex, 104, 70, 24, 20, leafMid2, leafLight2, leafDark2);
-                DrawOrganicFoliageLobe(tex, 146, 72, 26, 22, leafMid2, leafLight2, leafDark2);
-                DrawOrganicFoliageLobe(tex, 125, 92, 34, 26, leafMid2, leafLight2, leafDark2);
-                DrawOrganicFoliageLobe(tex, 122, 114, 26, 18, leafLight2, new Color(0.92f, 0.90f, 0.46f, 1f), leafMid2);
+                FillRect(tex, 124 * S, 6 * S, 132 * S, 58 * S, trunkMid);
+                DrawOrganicFoliageLobe(tex, 104 * S, 70 * S, 24 * S, 20 * S, leafMid2, leafLight2, leafDark2);
+                DrawOrganicFoliageLobe(tex, 146 * S, 72 * S, 26 * S, 22 * S, leafMid2, leafLight2, leafDark2);
+                DrawOrganicFoliageLobe(tex, 125 * S, 92 * S, 34 * S, 26 * S, leafMid2, leafLight2, leafDark2);
+                DrawOrganicFoliageLobe(tex, 122 * S, 114 * S, 26 * S, 18 * S, leafLight2, new Color(0.86f, 0.92f, 0.44f, 1f), leafMid2);
             }
             else if (key == 2)
             {
-                // Bosque de Salgueiros Ribeirinhos
-                Color sTrunk = new Color(0.38f, 0.26f, 0.16f, 0.95f);
-                Color wDark = new Color(0.16f, 0.44f, 0.24f, 0.92f);
-                Color wMid = new Color(0.24f, 0.58f, 0.30f, 0.92f);
-                Color wLight = new Color(0.38f, 0.72f, 0.34f, 0.92f);
+                // Bosque de Salgueiros Ribeirinhos em cel-shading limpo
+                Color sTrunk = new Color(0.46f, 0.30f, 0.17f, 0.98f);
+                Color wDark  = new Color(0.18f, 0.46f, 0.24f, 0.96f);
+                Color wMid   = new Color(0.28f, 0.62f, 0.30f, 0.96f);
+                Color wLight = new Color(0.48f, 0.78f, 0.34f, 0.96f);
 
-                FillRect(tex, 58, 6, 66, 60, sTrunk);
-                DrawOrganicFoliageLobe(tex, 62, 85, 34, 26, wMid, wLight, wDark);
-                FillRect(tex, 120, 6, 127, 52, sTrunk);
-                DrawOrganicFoliageLobe(tex, 123, 76, 28, 22, wMid, wLight, wDark);
+                FillRect(tex, 58 * S, 6 * S, 66 * S, 60 * S, sTrunk);
+                DrawOrganicFoliageLobe(tex, 62 * S, 85 * S, 34 * S, 26 * S, wMid, wLight, wDark);
+                FillRect(tex, 120 * S, 6 * S, 127 * S, 52 * S, sTrunk);
+                DrawOrganicFoliageLobe(tex, 123 * S, 76 * S, 28 * S, 22 * S, wMid, wLight, wDark);
 
-                // Ramos pendentes
                 int[] wx = { 38, 48, 76, 86, 104, 114, 136, 144 };
                 int[] wy = { 35, 42, 38, 32, 36, 40, 34, 38 };
                 for (int i = 0; i < wx.Length; i++)
                 {
-                    DrawCurvedBranch(tex, new Vector2(wx[i], 80), new Vector2(wx[i] + (i % 2 == 0 ? -4 : 4), 60), new Vector2(wx[i], wy[i]), 2f, 1f, wDark, wLight);
+                    DrawCurvedBranch(tex, new Vector2(wx[i] * S, 80 * S), new Vector2((wx[i] + (i % 2 == 0 ? -4 : 4)) * S, 60 * S), new Vector2(wx[i] * S, wy[i] * S), 4f, 2f, wDark, wLight);
                 }
             }
             else
             {
                 // Bosque Lunar Noturno com árvores místicas azul-violeta
-                Color lTrunk = new Color(0.28f, 0.24f, 0.42f, 0.95f);
-                Color mDark = new Color(0.12f, 0.22f, 0.46f, 0.95f);
-                Color mMid = new Color(0.18f, 0.52f, 0.66f, 0.95f);
+                Color lTrunk = new Color(0.28f, 0.24f, 0.42f, 0.98f);
+                Color mDark  = new Color(0.14f, 0.24f, 0.48f, 0.98f);
+                Color mMid   = new Color(0.20f, 0.54f, 0.68f, 0.98f);
                 Color mLight = new Color(0.52f, 0.88f, 0.92f, 0.98f);
 
-                FillRect(tex, 54, 6, 62, 58, lTrunk);
-                DrawOrganicFoliageLobe(tex, 58, 86, 32, 26, mMid, mLight, mDark);
-                FillRect(tex, 118, 6, 125, 66, lTrunk);
-                DrawOrganicFoliageLobe(tex, 122, 94, 36, 28, mMid, mLight, mDark);
-                ScatterCanopyHighlights(tex, 90, 88, 72, 38, 59, mLight, mDark);
+                FillRect(tex, 54 * S, 6 * S, 62 * S, 58 * S, lTrunk);
+                DrawOrganicFoliageLobe(tex, 58 * S, 86 * S, 32 * S, 26 * S, mMid, mLight, mDark);
+                FillRect(tex, 118 * S, 6 * S, 125 * S, 66 * S, lTrunk);
+                DrawOrganicFoliageLobe(tex, 122 * S, 94 * S, 36 * S, 28 * S, mMid, mLight, mDark);
+                ScatterCanopyHighlights(tex, 90 * S, 88 * S, 72 * S, 38 * S, 59, mLight, mDark);
             }
 
+            // Contorno limpo de livro ilustrado ao redor da silhueta do bosque
+            ApplyStorybookOutline(tex, outlineCol, 3);
+
             // Névoa suave na base do bosque para fusão atmosférica
-            Color mistCol = (key == 3) ? new Color(0.24f, 0.32f, 0.54f, 0.32f) : new Color(0.72f, 0.84f, 0.78f, 0.28f);
-            for (int y = 6; y <= 24; y++)
+            Color mistCol = (key == 3) ? new Color(0.24f, 0.32f, 0.54f, 0.30f) : new Color(0.76f, 0.88f, 0.80f, 0.24f);
+            for (int y = 6 * S; y <= 24 * S; y++)
             {
-                float a = (1f - (y - 6f) / 18f) * mistCol.a;
-                for (int x = 12; x < w - 12; x++)
+                float a = (1f - (y - 6f * S) / (18f * S)) * mistCol.a;
+                for (int x = 12 * S; x < w - 12 * S; x++)
                 {
                     Color cur = tex.GetPixel(x, y);
                     if (cur.a > 0.05f)
@@ -1656,7 +1707,7 @@ namespace FlorestaBicicleta
             }
 
             tex.Apply();
-            Sprite sp = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.04f), 26f);
+            Sprite sp = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.04f), 26f * S);
             midTreeCache[key] = sp;
             return sp;
         }
@@ -2640,79 +2691,79 @@ namespace FlorestaBicicleta
         }
 
         /// <summary>
-        /// Placa direcional de madeira com setas de caminhos e símbolos esculpidos (170x200, 100 PPU, contorno #381A12).
+        /// Placa direcional de madeira com setas de caminhos e símbolos esculpidos estilo 2D Cartoon/Storybook
+        /// (340x400, 210 PPU — contorno #2B1812 padronizado em ~0.019u igual à protagonista).
         /// </summary>
         public static Sprite CreateDirectionalTrailSignSprite(int variant)
         {
             int key = Mathf.Abs(variant) % 3;
             if (directionalSignCache.TryGetValue(key, out Sprite cached) && cached != null) return cached;
 
-            int w = 170, h = 200;
+            const int S = 2;
+            int w = 170 * S, h = 200 * S;
             Texture2D tex = CreateBlankTex(w, h);
 
-            Color ink = new Color(0.22f, 0.10f, 0.07f, 1f);
-            Color woodDark = new Color(0.46f, 0.25f, 0.12f, 1f);
-            Color woodMid = new Color(0.68f, 0.42f, 0.21f, 1f);
-            Color woodLight = new Color(0.86f, 0.62f, 0.36f, 1f);
+            Color ink = new Color(0.17f, 0.095f, 0.07f, 1f);
+            Color woodDark = new Color(0.49f, 0.28f, 0.14f, 1f);
+            Color woodMid = new Color(0.69f, 0.44f, 0.23f, 1f);
+            Color woodLight = new Color(0.87f, 0.64f, 0.39f, 1f);
             Color symbolCol = new Color(0.98f, 0.92f, 0.74f, 1f);
             Color moss = new Color(0.36f, 0.66f, 0.24f, 1f);
+            int o = 4; // 4px @ 210 PPU ≈ 0.019 world units (igual a girl_bike.png!)
 
             // Base de pedras e flores no pé do poste
-            FillEllipse(tex, 68, 16, 22, 10, ink);
-            FillEllipse(tex, 68, 16, 20, 8, new Color(0.62f, 0.58f, 0.54f, 1f));
-            FillEllipse(tex, 100, 14, 18, 9, ink);
-            FillEllipse(tex, 100, 14, 16, 7, new Color(0.72f, 0.68f, 0.64f, 1f));
+            FillEllipse(tex, 68 * S, 16 * S, 20 * S + o, 8 * S + o, ink);
+            FillEllipse(tex, 68 * S, 16 * S, 20 * S, 8 * S, new Color(0.64f, 0.60f, 0.56f, 1f));
+            FillEllipse(tex, 100 * S, 14 * S, 16 * S + o, 7 * S + o, ink);
+            FillEllipse(tex, 100 * S, 14 * S, 16 * S, 7 * S, new Color(0.74f, 0.70f, 0.65f, 1f));
 
             // Poste vertical de carvalho
-            FillRect(tex, 76, 12, 94, 174, ink);
-            FillRect(tex, 78, 14, 92, 172, woodMid);
-            FillRect(tex, 78, 14, 82, 172, woodDark);
-            FillRect(tex, 88, 14, 91, 172, woodLight);
-            FillCircle(tex, 85, 176, 10, ink);
-            FillCircle(tex, 85, 176, 8, woodLight);
+            FillRect(tex, 78 * S - o, 14 * S - o, 92 * S + o, 172 * S + o, ink);
+            FillRect(tex, 78 * S, 14 * S, 92 * S, 172 * S, woodMid);
+            FillRect(tex, 78 * S, 14 * S, 82 * S, 172 * S, woodDark);
+            FillRect(tex, 88 * S, 14 * S, 91 * S, 172 * S, woodLight);
+            FillCircle(tex, 85 * S, 176 * S, 8 * S + o, ink);
+            FillCircle(tex, 85 * S, 176 * S, 8 * S, woodLight);
 
             // Tábua direcional superior apontando para a direita
-            FillRect(tex, 34, 128, 134, 156, ink);
-            FillTriangle(tex, 134, 124, 134, 160, 156, 142, ink);
-            FillRect(tex, 36, 130, 134, 154, woodLight);
-            FillTriangle(tex, 134, 127, 134, 157, 153, 142, woodLight);
-            FillRect(tex, 36, 130, 132, 135, woodMid);
+            FillRect(tex, 36 * S - o, 130 * S - o, 134 * S, 154 * S + o, ink);
+            FillTriangle(tex, 134 * S - 2, 127 * S - o, 134 * S - 2, 157 * S + o, 153 * S + o + 2, 142 * S, ink);
+            FillRect(tex, 36 * S, 130 * S, 134 * S, 154 * S, woodLight);
+            FillTriangle(tex, 134 * S, 127 * S, 134 * S, 157 * S, 153 * S, 142 * S, woodLight);
+            FillRect(tex, 36 * S, 130 * S, 132 * S, 135 * S, woodMid);
 
             // Tábua direcional inferior apontando para a esquerda
-            FillRect(tex, 36, 92, 136, 118, ink);
-            FillTriangle(tex, 36, 88, 36, 122, 16, 105, ink);
-            FillRect(tex, 36, 94, 134, 116, woodMid);
-            FillTriangle(tex, 36, 91, 36, 119, 19, 105, woodMid);
-            FillRect(tex, 38, 111, 134, 116, woodLight);
+            FillRect(tex, 36 * S, 94 * S - o, 134 * S + o, 116 * S + o, ink);
+            FillTriangle(tex, 36 * S + 2, 91 * S - o, 36 * S + 2, 119 * S + o, 19 * S - o - 2, 105 * S, ink);
+            FillRect(tex, 36 * S, 94 * S, 134 * S, 116 * S, woodMid);
+            FillTriangle(tex, 36 * S, 91 * S, 36 * S, 119 * S, 19 * S, 105 * S, woodMid);
+            FillRect(tex, 38 * S, 111 * S, 134 * S, 116 * S, woodLight);
 
             // Símbolos pintados nas placas (estrela/pegada/flor conforme variante)
             if (key == 0)
             {
-                // Símbolo de patinha e linhas de trilha
-                FillCircle(tex, 56, 141, 5, ink);
-                FillCircle(tex, 56, 141, 4, symbolCol);
-                FillCircle(tex, 50, 148, 2, symbolCol);
-                FillCircle(tex, 56, 150, 2, symbolCol);
-                FillCircle(tex, 62, 148, 2, symbolCol);
+                FillCircle(tex, 56 * S, 141 * S, 4 * S + 2, ink);
+                FillCircle(tex, 56 * S, 141 * S, 4 * S, symbolCol);
+                FillCircle(tex, 50 * S, 148 * S, 2 * S, symbolCol);
+                FillCircle(tex, 56 * S, 150 * S, 2 * S, symbolCol);
+                FillCircle(tex, 62 * S, 148 * S, 2 * S, symbolCol);
             }
             else if (key == 1)
             {
-                // Símbolo de flor/estrela do bosque
-                FillCircle(tex, 56, 142, 6, ink);
-                FillCircle(tex, 56, 142, 5, new Color(1f, 0.84f, 0.26f, 1f));
+                FillCircle(tex, 56 * S, 142 * S, 5 * S + 2, ink);
+                FillCircle(tex, 56 * S, 142 * S, 5 * S, new Color(1f, 0.84f, 0.26f, 1f));
             }
             else
             {
-                // Símbolo de pinheiro/montanha
-                FillTriangle(tex, 48, 134, 64, 134, 56, 151, ink);
-                FillTriangle(tex, 50, 135, 62, 135, 56, 149, moss);
+                FillTriangle(tex, 48 * S, 134 * S, 64 * S, 134 * S, 56 * S, 151 * S, ink);
+                FillTriangle(tex, 50 * S, 135 * S, 62 * S, 135 * S, 56 * S, 149 * S, moss);
             }
-            FillRect(tex, 72, 143, 124, 146, woodDark);
-            FillRect(tex, 72, 137, 112, 140, woodDark);
-            FillRect(tex, 48, 104, 114, 107, symbolCol);
+            FillRect(tex, 72 * S, 143 * S, 124 * S, 146 * S, woodDark);
+            FillRect(tex, 72 * S, 137 * S, 112 * S, 140 * S, woodDark);
+            FillRect(tex, 48 * S, 104 * S, 114 * S, 107 * S, symbolCol);
 
             tex.Apply();
-            Sprite sp = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.05f), 105f);
+            Sprite sp = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.05f), 105f * S);
             directionalSignCache[key] = sp;
             return sp;
         }
