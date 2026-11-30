@@ -24,7 +24,14 @@ namespace FlorestaTopDown
             Passarinhos,
             Castor,
             Sapo,
-            CorujaNoturna
+            CorujaNoturna,
+            // Novos animais renderizados via Blender (Campo, Fazenda e Floresta Tropical)
+            Boi,
+            Vaca,
+            Porco,
+            Chimpanze,
+            Tigre,
+            Onca
         }
 
         private static Sprite LoadRes(string path, float targetHeight, float pivotY = 0.5f)
@@ -53,6 +60,12 @@ namespace FlorestaTopDown
                 AnimalKind.Quati   => "animal_quati",
                 AnimalKind.Raposa  => "animal_raposa",
                 AnimalKind.Cervo   => "animal_cervo",
+                AnimalKind.Boi     => "animal_boi",
+                AnimalKind.Vaca    => "animal_vaca",
+                AnimalKind.Porco   => "animal_porco",
+                AnimalKind.Chimpanze => "animal_chimpanze",
+                AnimalKind.Tigre   => "animal_tigre",
+                AnimalKind.Onca    => "animal_onca",
                 _ => "animal_esquilo"
             };
             return LoadRes($"Floresta/{file}", 1.85f, 0.5f);

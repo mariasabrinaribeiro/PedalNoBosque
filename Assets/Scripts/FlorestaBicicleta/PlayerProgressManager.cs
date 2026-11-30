@@ -237,6 +237,60 @@ namespace FlorestaBicicleta
                 nativeRegion = "Bosque da Lua / Floresta dos Segredos",
                 curiosity = "Seus grandes olhos dourados brilham sob o luar enquanto vigia os vaga-lumes."
             });
+            AnimalCatalog.Add(new AnimalBookEntry
+            {
+                kind = ParkSpriteFactory.AnimalKind.Boi,
+                displayName = "Boi",
+                personality = "Forte, calmo e acolhedor",
+                favoriteFood = "Cenoura, Maçã e Pão",
+                nativeRegion = "Vale das Flores / Montanhas do Vento",
+                curiosity = "Seu sininho dourado toca suavemente quando ele abana a cabeça para cumprimentar os viajantes!"
+            });
+            AnimalCatalog.Add(new AnimalBookEntry
+            {
+                kind = ParkSpriteFactory.AnimalKind.Vaca,
+                displayName = "Vaca",
+                personality = "Meiga e tranquila",
+                favoriteFood = "Maçã, Cenoura e Salada",
+                nativeRegion = "Vale das Flores / Vila dos Viajantes",
+                curiosity = "Adora pastar perto das flores silvestres e ouvir o som da campainha da bicicleta."
+            });
+            AnimalCatalog.Add(new AnimalBookEntry
+            {
+                kind = ParkSpriteFactory.AnimalKind.Porco,
+                displayName = "Porco",
+                personality = "Alegre e comilão",
+                favoriteFood = "Maçã, Pipoca e Cenoura",
+                nativeRegion = "Vila dos Viajantes / Vale das Flores",
+                curiosity = "Balança o rabinho enrolado de felicidade toda vez que sente cheiro de lanche fresquinho!"
+            });
+            AnimalCatalog.Add(new AnimalBookEntry
+            {
+                kind = ParkSpriteFactory.AnimalKind.Chimpanze,
+                displayName = "Chimpanzé",
+                personality = "Esperto, curioso e brincalhão",
+                favoriteFood = "Frutas Silvestres, Maçã e Suco",
+                nativeRegion = "Floresta dos Segredos / Vale das Águas",
+                curiosity = "Adora bater palmas e dar pulinhos simpáticos quando recebe frutas frescas da cesta!"
+            });
+            AnimalCatalog.Add(new AnimalBookEntry
+            {
+                kind = ParkSpriteFactory.AnimalKind.Tigre,
+                displayName = "Tigre",
+                personality = "Majestoso e amigável",
+                favoriteFood = "Sanduíche, Hot Dog e Mel",
+                nativeRegion = "Floresta dos Segredos / Montanhas do Vento",
+                curiosity = "Suas listras douradas e escuras brilham ao sol da tarde enquanto ele descansa na beira da trilha."
+            });
+            AnimalCatalog.Add(new AnimalBookEntry
+            {
+                kind = ParkSpriteFactory.AnimalKind.Onca,
+                displayName = "Onça-Pintada",
+                personality = "Ágil, serena e observadora",
+                favoriteFood = "Sanduíche, Coxinha e Hot Dog",
+                nativeRegion = "Vale das Águas / Bosque da Lua",
+                curiosity = "Rainha das matas e margens dos rios, adora observar os peixes saltando na água cristalina!"
+            });
         }
 
         private void BuildAchievements()

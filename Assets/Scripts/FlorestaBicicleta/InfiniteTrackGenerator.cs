@@ -528,13 +528,10 @@ namespace FlorestaBicicleta
             SpawnSwayingProp(p, BiomePropsFactory.CreateForestBushSprite(), new Vector3(s + 45.0f, -2.38f, 0f), 0.88f, -1, 1.2f);
 
             SpawnKitchenStation(p, s + 8f, blocked);
-            SpawnBench(p, s + 13f);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Esquilo, "Esquilo", 6, s + 18.0f, blocked);
-            SpawnWaterColumn(p, s + 25f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Cachorrinho da Trilha", 2, s + 29.2f, blocked);
-            SpawnRampWithStars(seg, p, s + 33.5f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.FilhoteUrso, "Família de Ursos", 3, s + 39.2f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Coelho, "Coelho", 2, s + 44.5f, blocked);
+            SpawnBench(p, s + 13.5f);
+            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Esquilo, "Esquilo", 6, s + 20.0f, blocked);
+            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Vaca, "Vaca", 3, s + 33.0f, blocked);
+            SpawnWaterColumn(p, s + 44.5f, blocked);
 
             hasWater = true;
             hasKitchen = true;
@@ -609,23 +606,20 @@ namespace FlorestaBicicleta
             SpawnProp(p, BiomePropsFactory.CreateAnimalBurrowSprite(), new Vector3(s + 39.8f, -2.39f, 0f), 0.92f, 1);
             SpawnSwayingProp(p, BiomePropsFactory.CreateForestBushSprite(), new Vector3(s + 44.0f, -2.38f, 0f), 0.90f, -1, 1.2f);
 
-            // Bastante animais variados no Campo Florido: Gato, Cachorrinho, Coelho, Esquilo, Passarinhos, Raposa e Família de Ursos!
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Gatinho do Campo", 2, s + 6.5f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Cachorrinho do Bosque", 2, s + 15.2f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Coelho, "Coelho", 2, s + 19.5f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Passarinhos, "Passarinhos", 2, s + 21.8f, blocked);
-
-            // Rampa suave no meio do campo
-            SpawnRampWithStars(seg, p, s + 24f, blocked);
-
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Esquilo, "Esquilo", 3, s + 31.5f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.FilhoteUrso, "Família de Ursos", 3, s + 37.5f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Raposa, "Raposa", 3, s + 42.2f, blocked);
-
-            if (seg.index % 2 == 1)
-                SpawnResident(seg, VillageResident.ResidentKind.FamiliaPiquenique, s + 45.8f, blocked);
+            // Animais bem espaçados (mínimo ~14m entre gatilhos, incluindo Vaca, Boi e Porco renderizados via Blender!)
+            bool variantEven = (seg.index % 2 == 0);
+            if (variantEven)
+            {
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Vaca, "Vaca", 3, s + 9.0f, blocked);
+                SpawnRampWithStars(seg, p, s + 23.0f, blocked);
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Porco, "Porco", 2, s + 39.5f, blocked);
+            }
             else
-                TrySpawnSafeObstacle(p, TrailObstacle.ObstacleKind.Pedra, s + 46f, blocked, obstacles);
+            {
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Boi, "Boi", 3, s + 8.5f, blocked);
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Coelho, "Coelho", 2, s + 24.0f, blocked);
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Esquilo, "Esquilo", 3, s + 39.0f, blocked);
+            }
         }
 
         private void BuildColinas(
@@ -663,26 +657,24 @@ namespace FlorestaBicicleta
             SpawnSwayingProp(p, BiomePropsFactory.CreateForestBushSprite(), new Vector3(s + 42.2f, WorldDepth.UpperVergeY + 0.04f, 0f), 0.90f, WorldDepth.WorldBushesBehind, 1.2f);
             SpawnMeadowFlowers(seg, p, s, seg.index + 1);
 
-            // Subida longa (s+6..s+18) seguida de descida embalada (s+18..s+30) + rampa de salto!
+            // Subida longa (s+6..s+18) seguida de descida embalada (s+18..s+30)
             CreateSlope(p, SlopeZone.SlopeType.Subida, s + 12f, 12f);
             CreateSlope(p, SlopeZone.SlopeType.Descida, s + 24f, 12f);
-            blocked.Add((s + 5f, s + 31f));
 
-            SpawnRampWithStars(seg, p, s + 34f, blocked);
+            // Animais bem espaçados na montanha (Boi, Cervo, Tigre e Família de Ursos) sem sobrepor rampa nem coluna de água!
+            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Boi, "Boi", 3, s + 5.5f, blocked);
+            SpawnAnimal(seg, (seg.index % 2 == 0) ? ParkSpriteFactory.AnimalKind.Cervo : ParkSpriteFactory.AnimalKind.FilhoteUrso,
+                (seg.index % 2 == 0) ? "Cervo" : "Família de Ursos", 3, s + 18.5f, blocked);
 
-            // Animais na base, subida, topo e descida da montanha (Família de Ursos, Cervo, Raposa, Esquilo, Gato e Cachorrinho!)
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Cachorrinho da Trilha", 2, s + 4.2f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Cervo, "Cervo", 4, s + 13.0f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.FilhoteUrso, "Família de Ursos", 4, s + 18.5f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Raposa, "Raposa", 3, s + 25.0f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Esquilo, "Esquilo", 3, s + 28.4f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Gatinho da Colina", 2, s + 39.8f, blocked);
-
-            // Água opcional no pé da colina
-            if (segmentsSinceLastWater >= 1)
+            if (segmentsSinceLastWater >= 2)
             {
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Tigre, "Tigre", 3, s + 33.0f, blocked);
                 SpawnWaterColumn(p, s + 44.5f, blocked);
                 hasWater = true;
+            }
+            else
+            {
+                SpawnRampWithStars(seg, p, s + 34.0f, blocked);
             }
         }
 
@@ -741,18 +733,21 @@ namespace FlorestaBicicleta
             // Bloqueia obstáculos sobre a ponte e nas cabeceiras (segurança)
             blocked.Add((bridgeCenterX - 8.5f, bridgeCenterX + 8.5f));
 
-            // Coluna de água garantida na Região do Rio!
-            SpawnWaterColumn(p, s + 9f, blocked);
+            // Coluna de água garantida na Região do Rio (s + 8.5f, bem antes da ponte em s + 22f)!
+            SpawnWaterColumn(p, s + 8.5f, blocked);
             hasWater = true;
 
-            // Bastante animais nas duas margens do rio: Quati, Castor, Sapo, Gato, Cachorrinho, Cervo e Família de Ursos!
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Cachorrinho do Rio", 2, s + 4.5f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Quati, "Quati", 3, s + 12.2f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Castor, "Castor", 3, s + 15.4f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Sapo, "Sapo", 2, s + 28.6f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Gatinho", 2, s + 31.8f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.FilhoteUrso, "Família de Ursos", 3, s + 37.5f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Cervo, "Cervo", 4, s + 43.5f, blocked);
+            // Animais espaçados após a ponte (Onça-Pintada, Chimpanzé, Castor e Quati) com >12m de respiro!
+            if (seg.index % 2 == 1)
+            {
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Onca, "Onça-Pintada", 3, s + 32.5f, blocked);
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Chimpanze, "Chimpanzé", 3, s + 44.0f, blocked);
+            }
+            else
+            {
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Castor, "Castor", 3, s + 32.5f, blocked);
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Quati, "Quati", 3, s + 44.0f, blocked);
+            }
         }
 
         private void BuildTrilhaDaFloresta(
@@ -779,19 +774,22 @@ namespace FlorestaBicicleta
             SpawnProp(p, BiomePropsFactory.CreateMossyStonesClusterSprite(), new Vector3(s + 43.4f, -2.39f, 0f), 0.92f, 1);
             SpawnMeadowFlowers(seg, p, s, seg.index + 3);
 
-            // Muitos animais na Trilha da Floresta: Família de Ursos, Lobo, Quati, Ouriço, Gato, Cachorrinho, Raposa e Esquilo!
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Gatinho do Bosque", 2, s + 4.5f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Ourico, "Ouriço", 2, s + 7.2f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.FilhoteUrso, "Família de Ursos", 4, s + 13.5f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Lobo, "Lobo", 4, s + 19.5f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Cachorrinho", 2, s + 24.0f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Quati, "Quati", 3, s + 34.0f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Esquilo, "Esquilo", 4, s + 41.0f, blocked);
+            // Animais espaçados na Trilha da Floresta (Chimpanzé, Tigre, Onça-Pintada, Lobo e Esquilo) com amplo respiro!
+            if (seg.index % 2 == 0)
+            {
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Chimpanze, "Chimpanzé", 3, s + 9.0f, blocked);
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Tigre, "Tigre", 3, s + 24.5f, blocked);
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Esquilo, "Esquilo", 4, s + 40.5f, blocked);
+            }
+            else
+            {
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Onca, "Onça-Pintada", 3, s + 9.0f, blocked);
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Lobo, "Lobo", 4, s + 24.5f, blocked);
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Ourico, "Ouriço", 2, s + 40.5f, blocked);
+            }
 
-            // Obstáculos naturais bem espaçados com espaço seguro para saltar
-            TrySpawnSafeObstacle(p, TrailObstacle.ObstacleKind.Raiz, s + 8.5f, blocked, obstacles);
-            TrySpawnSafeObstacle(p, TrailObstacle.ObstacleKind.Tronco, s + 28.5f, blocked, obstacles);
-            TrySpawnSafeObstacle(p, TrailObstacle.ObstacleKind.Pedra, s + 45.8f, blocked, obstacles);
+            // Apenas 1 obstáculo natural seguro e distante dos animais
+            TrySpawnSafeObstacle(p, TrailObstacle.ObstacleKind.Tronco, s + 32.5f, blocked, obstacles);
         }
 
         private void BuildPequenaVila(
@@ -848,14 +846,13 @@ namespace FlorestaBicicleta
                 VillageResident.ResidentKind.Feirante
             };
             VillageResident.ResidentKind r1 = residentPool[seg.index % residentPool.Length];
-            VillageResident.ResidentKind r2 = residentPool[(seg.index + 2) % residentPool.Length];
-            SpawnResident(seg, r1, s + 20.2f, blocked);
-            SpawnResident(seg, r2, s + 35.0f, blocked);
+            SpawnResident(seg, r1, s + 28.0f, blocked);
 
-            // Animais variados e bem distribuídos na vila (sem duplicações agrupadas!)
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Cachorrinho da Vila", 2, s + 11.2f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Esquilo, "Esquilo da Praça", 2, s + 28.4f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Gato da Praça", 2, s + 44.5f, blocked);
+            // Animais da fazenda/vila bem espaçados (Porco, Vaca, Boi e Gato) sem sobrepor cozinha nem morador!
+            SpawnAnimal(seg, (seg.index % 2 == 0) ? ParkSpriteFactory.AnimalKind.Porco : ParkSpriteFactory.AnimalKind.Vaca,
+                (seg.index % 2 == 0) ? "Porco" : "Vaca", 2, s + 5.5f, blocked);
+            SpawnAnimal(seg, (seg.index % 2 == 0) ? ParkSpriteFactory.AnimalKind.Boi : ParkSpriteFactory.AnimalKind.Gato,
+                (seg.index % 2 == 0) ? "Boi" : "Gato da Praça", 2, s + 42.5f, blocked);
         }
 
         private void BuildBosqueDaLua(
@@ -880,20 +877,11 @@ namespace FlorestaBicicleta
             SpawnProp(p, BiomePropsFactory.CreateGlowingMushroomSprite(), new Vector3(s + 41.2f, -2.40f, 0f), 0.92f, 1);
             SpawnSwayingProp(p, BiomePropsFactory.CreateForestBushSprite(), new Vector3(s + 44.2f, -2.38f, 0f), 0.90f, -1, 1.2f);
 
-            // Bastante animais no Bosque da Lua: Gato, Cachorrinho, Coruja, Família de Ursos, Cervo e Raposa!
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Gato", 2, s + 6.5f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Cachorrinho", 2, s + 12.5f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.CorujaNoturna, "Coruja", 3, s + 17.5f, blocked);
-
-            // Rampa iluminada com estrelas bônus
-            SpawnRampWithStars(seg, p, s + 25f, blocked);
-
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.FilhoteUrso, "Família de Ursos", 3, s + 33.5f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Cervo, "Cervo", 4, s + 39.2f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Raposa, "Raposa", 3, s + 42.8f, blocked);
-
-            // Obstáculo natural seguro no final do segmento
-            TrySpawnSafeObstacle(p, TrailObstacle.ObstacleKind.Raiz, s + 45.8f, blocked, obstacles);
+            // Animais noturnos e felinos espaçados no Bosque da Lua (Coruja, Onça-Pintada e Tigre)
+            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.CorujaNoturna, "Coruja", 3, s + 9.5f, blocked);
+            SpawnRampWithStars(seg, p, s + 23.5f, blocked);
+            SpawnAnimal(seg, (seg.index % 2 == 0) ? ParkSpriteFactory.AnimalKind.Onca : ParkSpriteFactory.AnimalKind.Tigre,
+                (seg.index % 2 == 0) ? "Onça-Pintada" : "Tigre", 3, s + 40.0f, blocked);
         }
 
         // ─── Helpers de Spawn + Regras de Segurança ──────────────────
@@ -920,6 +908,11 @@ namespace FlorestaBicicleta
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sp;
             sr.sortingOrder = sortOrder;
+            // Contraste atmosférico: árvores e arbustos decorativos atrás da trilha (sortOrder <= 0) recebem véu suave
+            if (sortOrder <= 0)
+            {
+                sr.color = new Color(0.84f, 0.90f, 0.86f, 0.85f);
+            }
             GentleSway sway = go.AddComponent<GentleSway>();
             sway.maxAngleDeg = maxAngleDeg;
             sway.speed = Random.Range(1.3f, 2.0f);
@@ -991,30 +984,32 @@ namespace FlorestaBicicleta
             float xPos,
             List<(float min, float max)> blocked)
         {
-            // Garante espaçamento orgânico mínimo de 4.2m de qualquer animal e 16m da MESMA espécie/aparência,
-            // impedindo duas raposas, dois quatis/guaxinins ou dois grupos de ursos lado a lado na mesma tela!
+            // Evita sobreposição com rampas, colunas de água, pontes, barracas da cozinha ou eventos já posicionados
+            for (int i = 0; i < blocked.Count; i++)
+            {
+                if (xPos >= blocked[i].min - 2.0f && xPos <= blocked[i].max + 2.0f)
+                {
+                    return;
+                }
+            }
+
+            // Garante espaçamento amplo mínimo de 11.5m entre quaisquer animais na trilha (zero sobreposição de gatilhos!)
             for (int i = 0; i < ActiveAnimals.Count; i++)
             {
                 ForestAnimal existing = ActiveAnimals[i];
                 if (existing == null) continue;
                 float dist = Mathf.Abs(existing.transform.position.x - xPos);
-                bool sameVisualSpecies = existing.kind == kind
-                    || ((existing.kind == ParkSpriteFactory.AnimalKind.Quati || existing.kind == ParkSpriteFactory.AnimalKind.Guaxinim)
-                        && (kind == ParkSpriteFactory.AnimalKind.Quati || kind == ParkSpriteFactory.AnimalKind.Guaxinim));
-                if (sameVisualSpecies && dist < 16.0f)
+                if (dist < 11.5f)
                 {
                     return;
-                }
-                if (dist < 4.2f)
-                {
-                    xPos += (xPos >= existing.transform.position.x ? 1f : -1f) * (4.3f - dist);
                 }
             }
 
             float hillElev = (seg.biome == BiomeType.Colinas) ? ComputeSegmentElevationAtX(seg, xPos, out _) : 0f;
             GameObject obj = new GameObject($"Animal_{displayName}_{seg.index}");
             obj.transform.SetParent(seg.root.transform, false);
-            obj.transform.position = new Vector3(xPos, -2.42f + hillElev, 0f);
+            // Posicionado no recuo acolhedor da margem superior (-2.30f), fora da linha direta dos pneus da bicicleta (-3.45f)
+            obj.transform.position = new Vector3(xPos, -2.30f + hillElev, 0f);
 
             // Variação natural de tamanho para diferenciar os animais ambientais
             float scaleVar = 0.90f + ((Mathf.Abs(Mathf.RoundToInt(xPos * 10f)) + seg.index) % 4) * 0.055f;
@@ -1028,7 +1023,7 @@ namespace FlorestaBicicleta
             if (a.isSquirrelSpecial && PrimarySquirrel == null)
                 PrimarySquirrel = a;
 
-            blocked.Add((xPos - 4.5f, xPos + 4.5f));
+            blocked.Add((xPos - 6.5f, xPos + 6.5f));
         }
 
         private void SpawnResident(
@@ -1114,9 +1109,11 @@ namespace FlorestaBicicleta
 
         private void SpawnContextualAdventureEvent(TrackSegment seg, BiomeType biome, float startX, List<(float min, float max)> blocked)
         {
-            if (seg.index != 0 && TrySpawnHedgehogStoryEvent(seg, biome, startX, blocked)) return;
+            // Não sobrecarrega os 3 primeiros segmentos introdutórios nem segmentos já densos
+            if (seg.index < 3) return;
+            if (TrySpawnHedgehogStoryEvent(seg, biome, startX, blocked)) return;
             // Nem todo trecho precisa de uma missão: intervalos sem eventos deixam o passeio respirar.
-            if (seg.index != 0 && Random.value > 0.72f) return;
+            if (Random.value > 0.48f) return;
 
             TrailAdventureEvent.EventKind[] candidates;
             switch (biome)
@@ -1182,8 +1179,14 @@ namespace FlorestaBicicleta
                 ? TrailAdventureEvent.EventKind.FloresMurchas
                 : ChooseWeightedAdventureEvent(candidates);
 
-            float rawEx = (seg.index == 0) ? startX + 27.5f : startX + 35f;
-            float ex = FindSafeUnblockedX(seg, rawEx, blocked, 3.0f);
+            float rawEx = startX + 31f;
+            float ex = FindSafeUnblockedX(seg, rawEx, blocked, 6.5f);
+            // Se mesmo após a busca o ponto ainda colidir com zona bloqueada (rampa, animal, ponte, água), pula o evento neste segmento!
+            for (int i = 0; i < blocked.Count; i++)
+            {
+                if (ex >= blocked[i].min - 2.5f && ex <= blocked[i].max + 2.5f)
+                    return;
+            }
             float elev = ComputeSegmentElevationAtX(seg, ex, out _);
             GameObject evObj = new GameObject($"EventoAventura_{kind}_{seg.index}");
             evObj.transform.SetParent(seg.root.transform, false);
@@ -1192,7 +1195,7 @@ namespace FlorestaBicicleta
             ev.Setup(kind);
             seg.events.Add(ev);
             ActiveEvents.Add(ev);
-            blocked.Add((ex - 3.5f, ex + 3.5f));
+            blocked.Add((ex - 6.5f, ex + 6.5f));
         }
 
         private bool TrySpawnHedgehogStoryEvent(TrackSegment seg, BiomeType biome, float startX, List<(float min, float max)> blocked)
@@ -1307,6 +1310,12 @@ namespace FlorestaBicicleta
                 case ParkSpriteFactory.AnimalKind.Castor:        return "Castor";
                 case ParkSpriteFactory.AnimalKind.Sapo:          return "Sapo";
                 case ParkSpriteFactory.AnimalKind.CorujaNoturna: return "Coruja";
+                case ParkSpriteFactory.AnimalKind.Boi:           return "Boi";
+                case ParkSpriteFactory.AnimalKind.Vaca:          return "Vaca";
+                case ParkSpriteFactory.AnimalKind.Porco:         return "Porco";
+                case ParkSpriteFactory.AnimalKind.Chimpanze:     return "Chimpanzé";
+                case ParkSpriteFactory.AnimalKind.Tigre:         return "Tigre";
+                case ParkSpriteFactory.AnimalKind.Onca:          return "Onça-Pintada";
                 default:                                         return "Bichinho";
             }
         }
@@ -1329,6 +1338,12 @@ namespace FlorestaBicicleta
                 case ParkSpriteFactory.AnimalKind.Castor:        return 3;
                 case ParkSpriteFactory.AnimalKind.Sapo:          return 2;
                 case ParkSpriteFactory.AnimalKind.CorujaNoturna: return 3;
+                case ParkSpriteFactory.AnimalKind.Boi:           return 3;
+                case ParkSpriteFactory.AnimalKind.Vaca:          return 3;
+                case ParkSpriteFactory.AnimalKind.Porco:         return 2;
+                case ParkSpriteFactory.AnimalKind.Chimpanze:     return 3;
+                case ParkSpriteFactory.AnimalKind.Tigre:         return 3;
+                case ParkSpriteFactory.AnimalKind.Onca:          return 3;
                 default:                                         return 3;
             }
         }

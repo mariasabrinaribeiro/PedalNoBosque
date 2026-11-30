@@ -83,6 +83,12 @@ namespace FlorestaBicicleta
         private AudioClip clipBeaverSlap;
         private AudioClip clipFrogRibbit;
         private AudioClip clipOwlHoot;
+        private AudioClip clipOxMoo;
+        private AudioClip clipCowMoo;
+        private AudioClip clipPigOink;
+        private AudioClip clipChimpCall;
+        private AudioClip clipTigerChuff;
+        private AudioClip clipJaguarGrowl;
 
         // Efeitos de aventura e interface
         private AudioClip clipBell;
@@ -190,6 +196,12 @@ namespace FlorestaBicicleta
             clipBeaverSlap     = MakeDoubleBark(260f, 190f, 150f, 0.08f, 0.06f);
             clipFrogRibbit     = MakeDoubleBark(280f, 440f, 240f, 0.08f, 0.09f);
             clipOwlHoot        = MakeCurveTone(new[] { 440f, 410f, 340f, 320f }, 0.56f, 0.44f);
+            clipOxMoo          = MakeCurveTone(new[] { 155f, 185f, 165f, 130f }, 0.58f, 0.48f);
+            clipCowMoo         = MakeCurveTone(new[] { 195f, 245f, 220f, 175f }, 0.52f, 0.46f);
+            clipPigOink        = MakeDoubleBark(310f, 420f, 260f, 0.075f, 0.055f);
+            clipChimpCall      = MakeArpeggio(new[] { 580f, 760f, 640f, 920f }, 0.055f);
+            clipTigerChuff     = MakeCurveTone(new[] { 180f, 240f, 195f, 145f }, 0.42f, 0.46f);
+            clipJaguarGrowl    = MakeCurveTone(new[] { 165f, 225f, 180f, 135f }, 0.44f, 0.46f);
 
             // Efeitos da aventura (preserva sino real se carregado)
             if (clipBell == null)
@@ -556,6 +568,12 @@ namespace FlorestaBicicleta
                 ParkSpriteFactory.AnimalKind.Castor        => clipBeaverSlap,
                 ParkSpriteFactory.AnimalKind.Sapo          => clipFrogRibbit,
                 ParkSpriteFactory.AnimalKind.CorujaNoturna => clipOwlHoot,
+                ParkSpriteFactory.AnimalKind.Boi           => clipOxMoo,
+                ParkSpriteFactory.AnimalKind.Vaca          => clipCowMoo,
+                ParkSpriteFactory.AnimalKind.Porco         => clipPigOink,
+                ParkSpriteFactory.AnimalKind.Chimpanze     => clipChimpCall,
+                ParkSpriteFactory.AnimalKind.Tigre         => clipTigerChuff,
+                ParkSpriteFactory.AnimalKind.Onca          => clipJaguarGrowl,
                 _ => clipDogBark
             };
             source.PlayOneShot(c);

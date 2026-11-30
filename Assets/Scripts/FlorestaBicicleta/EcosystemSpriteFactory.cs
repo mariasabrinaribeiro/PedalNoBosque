@@ -53,6 +53,24 @@ namespace FlorestaBicicleta
                 case ParkSpriteFactory.AnimalKind.Coelho:
                     illustrated = PedalIllustrations.Load("Coelho", 1.65f, 0.19f);
                     break;
+                case ParkSpriteFactory.AnimalKind.Boi:
+                    illustrated = PedalIllustrations.Load("Boi", 2.35f, 0.16f);
+                    break;
+                case ParkSpriteFactory.AnimalKind.Vaca:
+                    illustrated = PedalIllustrations.Load("Vaca", 2.25f, 0.16f);
+                    break;
+                case ParkSpriteFactory.AnimalKind.Porco:
+                    illustrated = PedalIllustrations.Load("Porco", 1.68f, 0.18f);
+                    break;
+                case ParkSpriteFactory.AnimalKind.Chimpanze:
+                    illustrated = PedalIllustrations.Load("Chimpanze", 1.85f, 0.18f);
+                    break;
+                case ParkSpriteFactory.AnimalKind.Tigre:
+                    illustrated = PedalIllustrations.Load("Tigre", 2.15f, 0.17f);
+                    break;
+                case ParkSpriteFactory.AnimalKind.Onca:
+                    illustrated = PedalIllustrations.Load("Onca", 2.10f, 0.17f);
+                    break;
             }
             if (illustrated != null)
             {
@@ -83,6 +101,12 @@ namespace FlorestaBicicleta
                 case ParkSpriteFactory.AnimalKind.Castor:        return "animal_castor";
                 case ParkSpriteFactory.AnimalKind.Sapo:          return "animal_sapo";
                 case ParkSpriteFactory.AnimalKind.CorujaNoturna: return "animal_coruja";
+                case ParkSpriteFactory.AnimalKind.Boi:           return "animal_boi";
+                case ParkSpriteFactory.AnimalKind.Vaca:          return "animal_vaca";
+                case ParkSpriteFactory.AnimalKind.Porco:         return "animal_porco";
+                case ParkSpriteFactory.AnimalKind.Chimpanze:     return "animal_chimpanze";
+                case ParkSpriteFactory.AnimalKind.Tigre:         return "animal_tigre";
+                case ParkSpriteFactory.AnimalKind.Onca:          return "animal_onca";
                 default:                                         return "animal_esquilo";
             }
         }
@@ -98,6 +122,12 @@ namespace FlorestaBicicleta
                 case ParkSpriteFactory.AnimalKind.Quati:   return new Vector2(0.53f, 0.0928f);
                 case ParkSpriteFactory.AnimalKind.Raposa:  return new Vector2(0.55f, 0.1338f);
                 case ParkSpriteFactory.AnimalKind.Cervo:   return new Vector2(0.48f, 0.1553f);
+                case ParkSpriteFactory.AnimalKind.Boi:
+                case ParkSpriteFactory.AnimalKind.Vaca:
+                case ParkSpriteFactory.AnimalKind.Porco:
+                case ParkSpriteFactory.AnimalKind.Chimpanze:
+                case ParkSpriteFactory.AnimalKind.Tigre:
+                case ParkSpriteFactory.AnimalKind.Onca:    return new Vector2(0.50f, 0.08f);
                 default:                                   return new Vector2(0.50f, 0.0947f);
             }
         }
@@ -120,6 +150,18 @@ namespace FlorestaBicicleta
                 case ParkSpriteFactory.AnimalKind.FilhoteUrso:   return 2.00f;
                 case ParkSpriteFactory.AnimalKind.Lobo:          return 2.25f;
                 case ParkSpriteFactory.AnimalKind.Cervo:         return 2.75f; // ~1.80m visível
+                case ParkSpriteFactory.AnimalKind.Boi:           return 2.45f;
+                case ParkSpriteFactory.AnimalKind.Vaca:           return 2.35f;
+                case ParkSpriteFactory.AnimalKind.Porco:          return 1.85f;
+                case ParkSpriteFactory.AnimalKind.Chimpanze:      return 2.25f;
+                case ParkSpriteFactory.AnimalKind.Tigre:          return 2.35f;
+                case ParkSpriteFactory.AnimalKind.Onca:           return 2.25f;
+                case ParkSpriteFactory.AnimalKind.Boi:           return 2.35f;
+                case ParkSpriteFactory.AnimalKind.Vaca:          return 2.25f;
+                case ParkSpriteFactory.AnimalKind.Porco:         return 1.68f;
+                case ParkSpriteFactory.AnimalKind.Chimpanze:     return 1.85f;
+                case ParkSpriteFactory.AnimalKind.Tigre:         return 2.15f;
+                case ParkSpriteFactory.AnimalKind.Onca:          return 2.10f;
                 default:                                         return 1.48f;
             }
         }

@@ -203,7 +203,7 @@ namespace FlorestaBicicleta
                     ? BiomePropsFactory.CreateMidgroundTreeClusterSprite(i)
                     : BiomePropsFactory.CreateOrganicTreeSprite(i + 1);
                 sr.sortingOrder = WorldDepth.MidgroundTrees;
-                sr.color = new Color(0.96f, 0.97f, 0.94f, 0.94f);
+                sr.color = GetTreeColorForBiome(activeBiome, WorldDepth.ParallaxMidgroundTrees);
                 float y = -2.42f + 0.18f * (i % 3);
                 float scale = (i % 2 == 1) ? 0.38f + (i % 3) * 0.05f : 0.34f + (i % 4) * 0.055f;
                 go.transform.localScale = new Vector3(scale, scale * (0.94f + (i % 2) * 0.08f), 1f);
@@ -236,7 +236,7 @@ namespace FlorestaBicicleta
                 sr.sprite = BiomePropsFactory.LoadOakTreeSprite();
                 sr.flipX = (i % 2 == 1);
                 sr.sortingOrder = WorldDepth.NearParallaxTrees;
-                sr.color = (i % 2 == 0) ? Color.white : new Color(0.96f, 0.99f, 0.95f, 1f);
+                sr.color = GetTreeColorForBiome(activeBiome, WorldDepth.ParallaxNearTrees);
 
                 float sc = 0.64f + (i % 3) * 0.07f;
                 go.transform.localScale = new Vector3(sc, sc * (0.95f + (i % 2) * 0.06f), 1f);
@@ -510,22 +510,25 @@ namespace FlorestaBicicleta
 
         private static Color GetTreeColorForBiome(BiomeType biome, float parallax)
         {
+            // Contraste Atmosférico (Figura vs. Fundo):
+            // Árvores de plano médio e próximo recebem véu atmosférico suave e transparência calibrada,
+            // mantendo a protagonista, os animais e os elementos interativos em destaque absoluto!
             bool isNear = parallax > 0.6f;
             if (biome == BiomeType.BosqueDaLua)
             {
                 return isNear
-                    ? new Color(0.85f, 0.90f, 1f, 1f)
-                    : new Color(0.68f, 0.76f, 0.92f, 0.85f);
+                    ? new Color(0.76f, 0.84f, 0.95f, 0.84f)
+                    : new Color(0.64f, 0.74f, 0.88f, 0.68f);
             }
             if (biome == BiomeType.Colinas)
             {
                 return isNear
-                    ? new Color(0.96f, 0.99f, 0.94f, 1f)
-                    : new Color(0.92f, 0.95f, 0.94f, 0.94f);
+                    ? new Color(0.84f, 0.90f, 0.86f, 0.85f)
+                    : new Color(0.78f, 0.86f, 0.84f, 0.72f);
             }
             return isNear
-                ? Color.white
-                : new Color(0.94f, 0.95f, 0.92f, 0.94f);
+                ? new Color(0.85f, 0.91f, 0.86f, 0.86f)
+                : new Color(0.78f, 0.86f, 0.82f, 0.72f);
         }
 
         private static Color GetBiomeParticleColor(BiomeType biome)

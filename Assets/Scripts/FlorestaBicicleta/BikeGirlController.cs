@@ -1334,11 +1334,6 @@ namespace FlorestaBicicleta
                 slopeMultiplier = slope.SpeedMultiplier;
                 currentSlopeLabel = slope.DisplayLabel;
                 slopeTiltDeg = slope.slopeType == SlopeZone.SlopeType.Subida ? 9f : -9f;
-                if (slope.slopeType == SlopeZone.SlopeType.Descida)
-                {
-                    FlorestaSoundFX.Instance?.PlayDogBark();
-                    onInfoMessage?.Invoke("Au-au! O cachorrinho esta adorando embalar na descida!");
-                }
                 return;
             }
 
@@ -1391,15 +1386,8 @@ namespace FlorestaBicicleta
             ForestAnimal animal = other.GetComponent<ForestAnimal>();
             if (animal != null)
             {
-                // Só atropela se passar RÁPIDO por cima do animal! Passando devagar, respeita o bichinho.
-                if (Mathf.Abs(currentSpeed) > 4.2f && animal.OnRunOver())
-                {
-                    score = Mathf.Max(0, score - 50);
-                    happyCombo = 0;
-                    FlorestaSoundFX.Instance?.PlayCry();
-                    SpawnGirlTears();
-                    onAnimalRunOver?.Invoke(animal);
-                }
+                // Proposta Cozy: animais ficam na margem com antecipação; passar por eles nunca causa atropelamento nem perda de pontos.
+                return;
             }
         }
 
@@ -1410,7 +1398,6 @@ namespace FlorestaBicicleta
 
             float speedBoost = Mathf.Clamp(Mathf.Abs(currentSpeed) * 0.25f, 0f, 2.2f);
             TriggerJump(ramp.launchVelocity + speedBoost);
-            onInfoMessage?.Invoke("Uhuu! Salto na rampa!");
         }
 
         private void OnTriggerStay2D(Collider2D other)

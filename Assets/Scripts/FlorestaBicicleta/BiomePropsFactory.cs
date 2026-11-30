@@ -939,12 +939,13 @@ namespace FlorestaBicicleta
             int w = 180, h = 116;
             Texture2D tex = CreateBlankTex(w, h);
 
-            Color ink = new Color(0.22f, 0.10f, 0.07f, 1f);
-            Color leafDeep = new Color(0.14f, 0.34f, 0.14f, 1f);
-            Color leafDark = new Color(0.22f, 0.48f, 0.18f, 1f);
-            Color leafMid = new Color(0.34f, 0.62f, 0.24f, 1f);
-            Color leafLight = new Color(0.50f, 0.78f, 0.28f, 1f);
-            Color leafSun = new Color(0.68f, 0.88f, 0.38f, 1f);
+            // Perspectiva atmosférica: contorno musgo-sálvia suave (sem contorno escuro que compete com animais/menina)
+            Color ink = new Color(0.28f, 0.44f, 0.30f, 0.86f);
+            Color leafDeep = new Color(0.24f, 0.42f, 0.26f, 0.94f);
+            Color leafDark = new Color(0.32f, 0.52f, 0.32f, 0.94f);
+            Color leafMid = new Color(0.44f, 0.64f, 0.40f, 0.94f);
+            Color leafLight = new Color(0.56f, 0.74f, 0.48f, 0.94f);
+            Color leafSun = new Color(0.68f, 0.82f, 0.56f, 0.94f);
 
             // Folhas de samambaia nas laterais da base
             int[] fernAngles = { -32, -20, 20, 32 };
@@ -1686,11 +1687,25 @@ namespace FlorestaBicicleta
                 ScatterCanopyHighlights(tex, 90 * S, 88 * S, 72 * S, 38 * S, 59, mLight, mDark);
             }
 
-            // Contorno limpo de livro ilustrado ao redor da silhueta do bosque
-            ApplyStorybookOutline(tex, outlineCol, 3);
+            // Perspectiva atmosférica no plano médio: sem contorno escuro, com dessaturação e névoa suave para destacar figura vs. fundo
+            Color hazeCol = (key == 3)
+                ? new Color(0.46f, 0.56f, 0.74f, 1f)
+                : new Color(0.74f, 0.84f, 0.78f, 1f);
+            Color[] rawPixels = tex.GetPixels();
+            for (int i = 0; i < rawPixels.Length; i++)
+            {
+                Color c = rawPixels[i];
+                if (c.a <= 0.02f) continue;
+                float lum = c.r * 0.299f + c.g * 0.587f + c.b * 0.114f;
+                Color desat = Color.Lerp(c, new Color(lum, lum, lum, c.a), 0.36f);
+                Color softened = Color.Lerp(desat, new Color(hazeCol.r, hazeCol.g, hazeCol.b, c.a), 0.28f);
+                softened.a = c.a * 0.90f;
+                rawPixels[i] = softened;
+            }
+            tex.SetPixels(rawPixels);
 
             // Névoa suave na base do bosque para fusão atmosférica
-            Color mistCol = (key == 3) ? new Color(0.24f, 0.32f, 0.54f, 0.30f) : new Color(0.76f, 0.88f, 0.80f, 0.24f);
+            Color mistCol = (key == 3) ? new Color(0.24f, 0.32f, 0.54f, 0.36f) : new Color(0.76f, 0.88f, 0.80f, 0.34f);
             for (int y = 6 * S; y <= 24 * S; y++)
             {
                 float a = (1f - (y - 6f * S) / (18f * S)) * mistCol.a;
@@ -2194,24 +2209,44 @@ namespace FlorestaBicicleta
             return cachedGlowMushroom;
         }
 
-        /// <summary>Carrega o carvalho ilustrado clássico (Resources/Floresta/carvalho_bosque) diretamente como Sprite com fallback seguro.</summary>
+        /// <summary>
+        /// Carrega o carvalho ilustrado (Resources/Floresta/carvalho_bosque) aplicando perspectiva atmosférica:
+        /// suaviza contornos escuros e reduz saturação para que as árvores de plano médio nunca compitam
+        /// visualmente com a protagonista, animais e elementos interativos da trilha.
+        /// </summary>
         public static Sprite LoadOakTreeSprite()
         {
             if (cachedOakTree != null) return cachedOakTree;
-            Sprite sp = Resources.Load<Sprite>("Floresta/carvalho_bosque");
-            if (sp != null)
-            {
-                cachedOakTree = sp;
-                return cachedOakTree;
-            }
             Texture2D tex = Resources.Load<Texture2D>("Floresta/carvalho_bosque");
+            if (tex == null)
+            {
+                Sprite rawSp = Resources.Load<Sprite>("Floresta/carvalho_bosque");
+                if (rawSp != null) tex = rawSp.texture;
+            }
             if (tex != null)
             {
-                Texture2D solidTex = (tex.isReadable) ? RepairAlphaHolesInMemory(tex) : tex;
+                Texture2D readable = MakeTextureReadableCopy(tex);
+                Texture2D solidTex = RepairAlphaHolesInMemory(readable);
                 cachedOakTree = Sprite.Create(solidTex, new Rect(0, 0, solidTex.width, solidTex.height), new Vector2(0.5f, 0.012f), 205f);
                 return cachedOakTree;
             }
             return null;
+        }
+
+        private static Texture2D MakeTextureReadableCopy(Texture2D source)
+        {
+            if (source == null) return null;
+            if (source.isReadable) return source;
+            RenderTexture rt = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32);
+            Graphics.Blit(source, rt);
+            RenderTexture prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            Texture2D copy = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false);
+            copy.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0);
+            copy.Apply();
+            RenderTexture.active = prev;
+            RenderTexture.ReleaseTemporary(rt);
+            return copy;
         }
 
         private static Texture2D RepairAlphaHolesInMemory(Texture2D source)
@@ -2223,8 +2258,9 @@ namespace FlorestaBicicleta
                 int h = source.height;
                 Texture2D result = new Texture2D(w, h, TextureFormat.RGBA32, false);
                 Color[] pixels = source.GetPixels();
-                Color barkFill = new Color(0.36f, 0.22f, 0.12f, 1f);
-                Color canopyFill = new Color(0.22f, 0.46f, 0.20f, 1f);
+                Color barkFill = new Color(0.46f, 0.34f, 0.24f, 1f);
+                Color canopyFill = new Color(0.36f, 0.56f, 0.34f, 1f);
+                Color atmosphericHaze = new Color(0.76f, 0.85f, 0.78f, 1f);
 
                 int[] leftBound = new int[h];
                 int[] rightBound = new int[h];
@@ -2256,6 +2292,36 @@ namespace FlorestaBicicleta
                             Color fill = (y < h * 0.42f) ? barkFill : canopyFill;
                             pixels[idx] = fill;
                         }
+                    }
+                }
+
+                // Suaviza contornos escuros e aplica perspectiva atmosférica (dessaturação + névoa suave)
+                for (int y = 0; y < h; y++)
+                {
+                    bool isTrunkRegion = y < h * 0.42f;
+                    Color softOutlineTarget = isTrunkRegion
+                        ? new Color(0.48f, 0.38f, 0.30f, 1f)
+                        : new Color(0.38f, 0.56f, 0.38f, 1f);
+                    for (int x = 0; x < w; x++)
+                    {
+                        int idx = y * w + x;
+                        Color c = pixels[idx];
+                        if (c.a <= 0.02f) continue;
+
+                        float lum = c.r * 0.299f + c.g * 0.587f + c.b * 0.114f;
+                        // Clareia pixels de contorno escuro (#2B1812) para não competirem com a protagonista e animais
+                        if (lum < 0.32f)
+                        {
+                            float lift = Mathf.Clamp01((0.32f - lum) / 0.32f) * 0.72f;
+                            c = Color.Lerp(c, new Color(softOutlineTarget.r, softOutlineTarget.g, softOutlineTarget.b, c.a), lift);
+                            lum = c.r * 0.299f + c.g * 0.587f + c.b * 0.114f;
+                        }
+
+                        // Reduz saturação em 34% e mistura 22% com névoa atmosférica do bosque
+                        Color desat = Color.Lerp(c, new Color(lum, lum, lum, c.a), 0.34f);
+                        Color finalCol = Color.Lerp(desat, new Color(atmosphericHaze.r, atmosphericHaze.g, atmosphericHaze.b, c.a), 0.22f);
+                        finalCol.a = c.a;
+                        pixels[idx] = finalCol;
                     }
                 }
 

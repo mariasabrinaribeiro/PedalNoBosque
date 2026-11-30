@@ -280,14 +280,7 @@ namespace FlorestaBicicleta
 
         private void OnDayPeriodChanged(DayPeriod period)
         {
-            string msg = DayNightCycleController.GetPeriodNotification(period);
-            if (!string.IsNullOrEmpty(msg))
-            {
-                Color tint = (period == DayPeriod.Noite || period == DayPeriod.Madrugada)
-                    ? new Color(0.76f, 0.88f, 1f, 1f)
-                    : new Color(1f, 0.94f, 0.68f, 1f);
-                ShowMessage(msg, 4.2f, tint);
-            }
+            // O período do dia já é exibido de forma limpa na TopBar ("Região | Período"), sem poluir as copas das árvores com banners
             if (period == DayPeriod.Noite)
                 FlorestaSoundFX.Instance?.PlayAnimalVoice(ParkSpriteFactory.AnimalKind.CorujaNoturna);
             FlorestaSoundFX.Instance?.SetDayPeriod(period);
@@ -382,12 +375,12 @@ namespace FlorestaBicicleta
 
         private void OnAnimalRunOver(ForestAnimal animal)
         {
-            ShowMessage($"Ai! Você passou rápido e atropelou o {animal.animalName}! Ele está chorando... (-50 pts)", 3.5f, new Color(1f, 0.60f, 0.60f, 1f));
+            // Proposta Cozy: sem punição de atropelamento nem banner punitivo.
         }
 
         private void OnWaterRefilled()
         {
-            ShowMessage("Au-au! O cachorrinho bebeu água fresquinha na coluna! Sede 100%!", 2.8f, new Color(0.65f, 0.92f, 1f, 1f));
+            // A barra de água no topo já reflete 100% com efeito sonoro suave, sem poluir o centro da tela.
         }
 
         private void OnDiamondsVictory()
@@ -669,11 +662,12 @@ namespace FlorestaBicicleta
 
         private void ShowMessage(string msg, float duration, Color? color = null)
         {
-            if (messageText == null) return;
+            if (messageText == null || string.IsNullOrEmpty(msg)) return;
             messageText.text = msg;
-            messageText.color = color ?? new Color(1f, 0.98f, 0.78f, 1f);
+            // Paleta única creme-pergaminho acolhedora: elimina piscadas constantes de cores no HUD
+            messageText.color = new Color(0.98f, 0.95f, 0.86f, 0.98f);
             if (messagePlate != null) messagePlate.SetActive(true);
-            messageExpireTime = Time.time + duration;
+            messageExpireTime = Time.time + Mathf.Min(duration, 2.5f);
         }
 
         private void LateUpdate()
@@ -738,10 +732,6 @@ namespace FlorestaBicicleta
                     progressManager?.RecordBiomeVisited(currentBiome);
                     FlorestaSoundFX.Instance?.SetBiome(currentBiome);
                     FlorestaSoundFX.Instance?.PlayBiomeCue(currentBiome);
-                    ShowMessage(
-                        InfiniteTrackGenerator.GetBiomeArrivalTip(currentBiome),
-                        4.2f,
-                        InfiniteTrackGenerator.GetBiomeAccentColor(currentBiome));
                 }
             }
 
@@ -1223,17 +1213,18 @@ namespace FlorestaBicicleta
             BuildSecondaryOptionsPanel(hudRoot, sideMargin, topActionY - 46f);
             BuildLastDeliveryPanel(hudRoot, sideMargin, topActionY - 46f);
 
-            // Mensagem de feedback centralizada com largura segura (nunca sobrepõe botões laterais)
+            // Pílula discreta de feedback posicionada na parte inferior (acima da bandeja da cesta),
+            // deixando as copas das árvores e o topo da tela 100% livres de poluição visual!
             messagePlate = CreateRoundedPanel(hudRoot, "MessagePlate",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, topActionY - 19f), new Vector2(540f, 38f),
-                new Color(0.10f, 0.20f, 0.15f, 0.94f));
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 128f), new Vector2(440f, 30f),
+                new Color(0.11f, 0.20f, 0.16f, 0.84f));
             messageText = CreateTMP(messagePlate.transform, "MessageText", "",
-                16, Vector2.zero, new Vector2(512f, 32f), TextAlignmentOptions.Center);
+                14, Vector2.zero, new Vector2(416f, 26f), TextAlignmentOptions.Center);
             messageText.enableWordWrapping = false;
             messageText.overflowMode = TextOverflowModes.Ellipsis;
-            messageText.outlineColor = new Color32(20, 38, 30, 255);
-            messageText.outlineWidth = 0.20f;
+            messageText.outlineColor = new Color32(18, 32, 24, 220);
+            messageText.outlineWidth = 0.16f;
             messagePlate.SetActive(false);
 
             // Painel da Cozinha (alinhado à margem esquerda logo abaixo da SubBar)

@@ -51,7 +51,7 @@ scene.display.shading.show_shadows = False
 scene.display.shading.show_cavity = False
 scene.display.shading.show_specular_highlight = False
 scene.render.film_transparent = True
-scene.render.resolution_x = scene.render.resolution_y = 128
+scene.render.resolution_x = scene.render.resolution_y = 256
 scene.render.resolution_percentage = 100
 scene.view_settings.view_transform = 'Standard'
 scene.render.image_settings.color_mode = 'RGBA'
@@ -208,3 +208,182 @@ shape(.45,-.37,.17,.19,"ac7041",.27)
 oval(.43,-.25,.17,.079,"754c30",.27)
 shape(.26,-.40,.15,.085,"d3a071",.43)
 save("Esquilo")
+
+# ─── Boi (Touro acolhedor do campo com chifres curvos e sininho dourado) ───
+for lx in [-.50, -.20, .18, .42]:
+    shape(lx, -.58, .095, .32, "7a4429", -.06)
+    oval(lx+.01, -.84, .11, .06, ink)
+shape(-.76, -.18, .24, .07, "7a4429", .55)
+oval(-.92, -.34, .11, .08, "4a2718", .4)
+shape(-.16, -.24, .64, .40, "965534")
+oval(-.12, -.20, .48, .28, "ad6844")
+shape(.22, -.08, .32, .36, "854a2c", -.22)
+# Sininho dourado no pescoço
+line((.12, -.28), (.34, -.02), .035, "c94a38")
+shape(.28, -.36, .09, .10, "f2c14e")
+# Chifres curvos marfim bem separados nas laterais do topo da cabeça
+shape(.12, .58, .18, .085, "f7ecd5", .52)
+shape(.56, .57, .18, .085, "f7ecd5", -.52)
+# Orelhas laterais
+shape(.08, .38, .16, .09, "7a4429", .35)
+shape(.56, .36, .16, .09, "7a4429", -.35)
+# Cabeça e focinho largo
+shape(.35, .24, .37, .32, "965534")
+oval(.35, .32, .24, .18, "b36e48")
+shape(.48, .08, .28, .19, "e8b89a")
+oval(.42, .10, .045, .035, ink)
+oval(.58, .10, .045, .035, ink)
+eyes(.38, .30, False)
+oval(.33, .14, .065, .032, "e28d7b")
+save("Boi")
+
+# ─── Vaca (Vaquinha malhada estilo storybook com manchas chocolate e focinho rosado) ───
+for lx in [-.48, -.18, .18, .40]:
+    shape(lx, -.58, .088, .32, "f7f1e3", -.05)
+    oval(lx+.01, -.84, .105, .058, ink)
+shape(-.74, -.20, .22, .065, "f7f1e3", .52)
+oval(-.89, -.34, .10, .075, "593a2e", .4)
+# Úbere rosado discreto
+oval(-.18, -.54, .18, .11, "f4b6c2")
+shape(-.16, -.25, .60, .38, "fffaf0")
+# Manchas orgânicas chocolate
+oval(-.38, -.15, .22, .16, "593a2e", .25)
+oval(-.02, -.28, .19, .15, "593a2e", -.30)
+oval(-.22, -.02, .14, .10, "593a2e", .10)
+# Sininho no pescoço
+line((.12, -.28), (.32, -.04), .032, "5aa9e6")
+shape(.26, -.35, .085, .095, "f2c14e")
+# Chifrinhos curtos e orelhas
+shape(.18, .56, .11, .07, "f5deb3", .45)
+shape(.48, .55, .11, .07, "f5deb3", -.45)
+shape(.08, .38, .16, .09, "593a2e", .38)
+oval(.08, .38, .09, .045, "f4b6c2", .38)
+shape(.55, .36, .16, .09, "fffaf0", -.35)
+# Cabeça e focinho rosa
+shape(.35, .24, .35, .30, "fffaf0")
+oval(.24, .34, .15, .13, "593a2e", .20)
+shape(.48, .09, .27, .18, "f7bac5")
+oval(.42, .11, .042, .032, "8c4a58")
+oval(.57, .11, .042, .032, "8c4a58")
+eyes(.38, .30, False)
+oval(.32, .16, .065, .032, "f28da0")
+save("Vaca")
+
+# ─── Porco (Porquinho rosado roliço e simpático com focinho redondo e rabinho enrolado) ───
+for lx in [-.42, -.16, .16, .38]:
+    shape(lx, -.60, .085, .24, "f29bab", -.05)
+    oval(lx+.01, -.80, .095, .052, "8c4654")
+# Rabinho enrolado
+oval(-.74, -.16, .12, .10, "f29bab", .45)
+oval(-.74, -.16, .05, .04, "ffe3e8", .45)
+# Corpo roliço rosado
+shape(-.14, -.30, .58, .40, "f7b2c0")
+oval(-.10, -.26, .44, .29, "fcd2da")
+# Cabeça e orelhas caidinhas fofas
+shape(.32, .14, .38, .33, "f7b2c0")
+oval(.30, .20, .26, .22, "fcd2da")
+shape(.16, .44, .15, .18, "f29bab", .48)
+oval(.16, .44, .08, .11, "e07b8e", .48)
+shape(.44, .45, .15, .18, "f29bab", -.35)
+oval(.44, .45, .08, .11, "e07b8e", -.35)
+# Focinho saliente característico do porquinho
+shape(.58, .08, .18, .15, "ff8fa3")
+oval(.54, .08, .038, .052, "7a2e3d")
+oval(.63, .08, .038, .052, "7a2e3d")
+eyes(.38, .22, False)
+oval(.34, .04, .075, .038, "ef6f86")
+save("Porco")
+
+# ─── Chimpanzé (Macaquinho sorridente do bosque com orelhas grandes e máscara pêssego) ───
+# Cauda/apoio e perninhas flexionadas
+shape(-.36, -.64, .18, .22, "593728", .25)
+shape(.12, -.64, .18, .22, "593728", -.20)
+shape(-.34, -.80, .18, .09, "d99b78")
+shape(.16, -.80, .18, .09, "d99b78")
+# Tronco e barriguinha clara
+shape(-.10, -.32, .44, .38, "633d2c")
+oval(-.04, -.34, .28, .26, "8a5a42")
+# Braços longos acolhedores
+shape(-.38, -.26, .14, .34, "593728", .32)
+shape(.26, -.28, .14, .34, "593728", -.38)
+shape(.38, -.52, .13, .10, "e3a884")
+# Orelhas redondas grandes nas laterais da cabeça
+shape(-.12, .28, .18, .20, "e3a884", .15)
+oval(-.12, .28, .10, .12, "c48360", .15)
+shape(.54, .28, .18, .20, "e3a884", -.15)
+oval(.54, .28, .10, .12, "c48360", -.15)
+# Cabeça de pelagem cacau e rosto expressivo claro
+shape(.22, .26, .37, .33, "633d2c")
+oval(.24, .30, .25, .20, "e8b290")
+shape(.30, .10, .26, .17, "f2c4a6")
+oval(.32, .14, .048, .034, ink)
+line((.18, .04), (.42, .05), .024, "7a4232")
+eyes(.20, .30, False)
+eyes(.38, .30, False)
+oval(.12, .16, .062, .032, "eb8f7a")
+oval(.44, .16, .062, .032, "eb8f7a")
+save("Chimpanze")
+
+# ─── Tigre (Tigre dourado amigável com listras escuras e barriguinha creme) ───
+for lx in [-.46, -.16, .18, .42]:
+    shape(lx, -.58, .092, .30, "e88b2e", -.08)
+    oval(lx+.02, -.82, .115, .065, "fff1d6")
+# Cauda longa listrada (inclinada para cima/esquerda: ang = -0.35)
+shape(-.72, -.14, .34, .085, "e88b2e", -.35)
+oval(-.64, -.17, .048, .078, ink, -.35)
+oval(-.78, -.12, .048, .078, ink, -.35)
+oval(-.93, -.06, .075, .078, ink, -.35)
+# Corpo dourado e peito creme
+shape(-.14, -.26, .58, .35, "f29638")
+oval(-.08, -.34, .42, .20, "fff1d6")
+# Listras do dorso
+for sx, sy, ang in [(-.42, -.12, .18), (-.26, -.08, .12), (-.10, -.10, .08), (.06, -.12, -.05)]:
+    oval(sx, sy, .042, .18, ink, ang)
+# Orelhas arredondadas de felino
+shape(.14, .54, .13, .14, "d97c24", .25)
+oval(.14, .54, .07, .08, "fff1d6", .25)
+shape(.48, .53, .13, .14, "d97c24", -.25)
+oval(.48, .53, .07, .08, "fff1d6", -.25)
+# Cabeça de tigre com bochechas fofas creme e listras laterais
+shape(.34, .25, .38, .31, "f29638")
+oval(.20, .20, .18, .16, "fff1d6")
+oval(.48, .18, .22, .16, "fff1d6")
+oval(.15, .26, .07, .025, ink, .2)
+oval(.16, .20, .07, .025, ink, -.1)
+oval(.33, .45, .035, .09, ink)
+oval(.46, .14, .18, .12, "fff6e5")
+oval(.58, .20, .075, .055, "d96b70")
+eyes(.38, .32, False)
+oval(.34, .16, .065, .032, "eb8f7a")
+save("Tigre")
+
+# ─── Onça (Onça-pintada brasileira dourada com rosetas características) ───
+for lx in [-.46, -.16, .18, .42]:
+    shape(lx, -.58, .088, .30, "dfa03b", -.08)
+    oval(lx+.02, -.82, .11, .062, "faeccf")
+# Cauda pintada (inclinada para cima/esquerda: ang = -0.35)
+shape(-.72, -.14, .34, .082, "dfa03b", -.35)
+for tx, ty in [(-.64, -.17), (-.78, -.12), (-.93, -.06)]:
+    oval(tx, ty, .052, .052, ink)
+# Corpo amarelo-ocre e barriga clara
+shape(-.14, -.26, .57, .34, "eab046")
+oval(-.08, -.35, .40, .18, "faeccf")
+# Rosetas típicas da onça-pintada (anel escuro com centro caramelo)
+for rx, ry in [(-.42, -.18), (-.24, -.14), (-.06, -.20), (-.32, -.30), (.10, -.16)]:
+    oval(rx, ry, .078, .068, ink)
+    oval(rx, ry, .042, .035, "b87324")
+# Orelhas redondas
+shape(.15, .52, .12, .13, "c98d2e", .25)
+oval(.15, .52, .065, .07, "faeccf", .25)
+shape(.47, .51, .12, .13, "c98d2e", -.25)
+oval(.47, .51, .065, .07, "faeccf", -.25)
+# Cabeça e focinho
+shape(.34, .24, .36, .29, "eab046")
+oval(.22, .36, .048, .042, ink)
+oval(.30, .42, .045, .038, ink)
+oval(.48, .15, .21, .14, "faeccf")
+oval(.59, .20, .072, .052, "c9656a")
+eyes(.38, .31, False)
+oval(.34, .16, .062, .030, "e58c78")
+save("Onca")
+

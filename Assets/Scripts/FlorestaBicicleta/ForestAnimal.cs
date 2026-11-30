@@ -56,6 +56,7 @@ namespace FlorestaBicicleta
         private float picnicAttractionTime = 0f;
         private float picnicTargetX = 0f;
         private float bubbleBaseY = 1.55f;
+        private float anticipationStepBackY = 0f;
 
         public void Setup(
             ParkSpriteFactory.AnimalKind animalKind,
@@ -82,10 +83,11 @@ namespace FlorestaBicicleta
             bodyRenderer = gameObject.AddComponent<SpriteRenderer>();
             bodyRenderer.sprite = LoadSideAnimalSprite(kind);
             bodyRenderer.flipX = (Mathf.Abs(Mathf.RoundToInt(basePosition.x * 10f)) % 2 == 1);
-            bodyRenderer.sortingOrder = 6;
+            // Camada da margem segura atrás da linha de rodagem da bicicleta (evita colisão visual de atropelamento)
+            bodyRenderer.sortingOrder = 5;
 
             // Sombra de contato suave diretamente sob as patinhas
-            BiomePropsFactory.AddContactShadow(transform, new Vector3(0f, 0.01f, 0f), new Vector2(0.88f, 0.20f), 5);
+            BiomePropsFactory.AddContactShadow(transform, new Vector3(0f, 0.01f, 0f), new Vector2(0.88f, 0.20f), 4);
 
             GameObject iconObj = new GameObject("OrderBubble");
             iconObj.transform.SetParent(transform);
@@ -160,6 +162,17 @@ namespace FlorestaBicicleta
                     return new[] { FoodType.Suco, FoodType.Sanduiche, FoodType.HotDog, FoodType.Doces };
                 case ParkSpriteFactory.AnimalKind.Lobo:
                     return new[] { FoodType.HotDog, FoodType.Sanduiche, FoodType.Coxinha, FoodType.Mel };
+                case ParkSpriteFactory.AnimalKind.Boi:
+                    return new[] { FoodType.Cenoura, FoodType.Maca, FoodType.Pao, FoodType.Sementes };
+                case ParkSpriteFactory.AnimalKind.Vaca:
+                    return new[] { FoodType.Maca, FoodType.Cenoura, FoodType.Sementes };
+                case ParkSpriteFactory.AnimalKind.Porco:
+                    return new[] { FoodType.Maca, FoodType.Cenoura, FoodType.Pipoca, FoodType.Pao };
+                case ParkSpriteFactory.AnimalKind.Chimpanze:
+                    return new[] { FoodType.FrutasSilvestres, FoodType.Maca, FoodType.Nozes, FoodType.Suco };
+                case ParkSpriteFactory.AnimalKind.Tigre:
+                case ParkSpriteFactory.AnimalKind.Onca:
+                    return new[] { FoodType.Maca, FoodType.FrutasSilvestres, FoodType.Mel };
                 default:
                     return new[] { FoodType.Maca, FoodType.Nozes, FoodType.Pipoca };
             }
@@ -248,16 +261,38 @@ namespace FlorestaBicicleta
             }
             else if (emotion != EmotionState.Comendo && emotion != EmotionState.Chorando && emotion != EmotionState.Cavando)
             {
+                // Área de antecipação acolhedora: se a bicicleta se aproxima rápido, o bichinho dá um passinho suave
+                // para trás na grama da margem e olha para a protagonista (zero atropelamento!)
+                float targetStepBack = 0f;
+                if (trackedPlayer != null)
+                {
+                    float dx = trackedPlayer.position.x - basePosition.x;
+                    float absDx = Mathf.Abs(dx);
+                    if (absDx < 9.5f && bodyRenderer != null && Mathf.Abs(dx) > 0.25f)
+                    {
+                        bodyRenderer.flipX = dx < 0f;
+                    }
+                    if (absDx < 6.0f)
+                    {
+                        targetStepBack = Mathf.SmoothStep(0f, 0.22f, 1f - (absDx / 6.0f));
+                    }
+                }
+                anticipationStepBackY = Mathf.MoveTowards(anticipationStepBackY, targetStepBack, 1.4f * Time.deltaTime);
+
                 // Animações naturais por espécie (pulinhos do sapo, bater de asas de passarinhos/coruja)
                 if (kind == ParkSpriteFactory.AnimalKind.Sapo)
                 {
                     float hop = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(Time.time * 2.1f + bobPhase)), 6f) * 0.42f;
-                    transform.position = basePosition + new Vector3(0f, hop, 0f);
+                    transform.position = basePosition + new Vector3(0f, anticipationStepBackY + hop, 0f);
                 }
                 else if (kind == ParkSpriteFactory.AnimalKind.Passarinhos || kind == ParkSpriteFactory.AnimalKind.CorujaNoturna)
                 {
                     float flutter = Mathf.Sin(Time.time * 4.5f + bobPhase) * 0.09f;
-                    transform.position = basePosition + new Vector3(0f, flutter, 0f);
+                    transform.position = basePosition + new Vector3(0f, anticipationStepBackY + flutter, 0f);
+                }
+                else
+                {
+                    transform.position = basePosition + new Vector3(0f, anticipationStepBackY, 0f);
                 }
             }
 
@@ -379,14 +414,8 @@ namespace FlorestaBicicleta
 
         public bool OnRunOver()
         {
-            if (emotion == EmotionState.Cavando) return false;
-            if (Time.time - lastRunOverTime < 2.4f) return false;
-            lastRunOverTime = Time.time;
-
-            emotion = EmotionState.Chorando;
-            UpdateBubble();
-            StartCoroutine(CryRoutine());
-            return true;
+            // Proposta 100% Cozy: os animais ficam na margem segura com área de antecipação e nunca são atropelados.
+            return false;
         }
 
         public void MoveToDigSpot(Vector3 digPos)
@@ -403,7 +432,9 @@ namespace FlorestaBicicleta
             bool isNocturnal = (kind == ParkSpriteFactory.AnimalKind.CorujaNoturna
                              || kind == ParkSpriteFactory.AnimalKind.Lobo
                              || kind == ParkSpriteFactory.AnimalKind.Raposa
-                             || kind == ParkSpriteFactory.AnimalKind.Guaxinim);
+                             || kind == ParkSpriteFactory.AnimalKind.Guaxinim
+                             || kind == ParkSpriteFactory.AnimalKind.Tigre
+                             || kind == ParkSpriteFactory.AnimalKind.Onca);
 
             if (period == DayPeriod.Manha)
             {
