@@ -89,12 +89,12 @@ namespace FlorestaBicicleta
 
             GameObject iconObj = new GameObject("OrderBubble");
             iconObj.transform.SetParent(transform);
-            float heightStep = (Mathf.Abs(Mathf.RoundToInt(basePosition.x)) % 3) * 0.14f;
+            float heightStep = (Mathf.Abs(Mathf.RoundToInt(basePosition.x)) % 3) * 0.12f;
             bubbleBaseY = ((kind == ParkSpriteFactory.AnimalKind.Esquilo || kind == ParkSpriteFactory.AnimalKind.Coelho
                 || kind == ParkSpriteFactory.AnimalKind.Ourico || kind == ParkSpriteFactory.AnimalKind.Sapo
-                || kind == ParkSpriteFactory.AnimalKind.Passarinhos) ? 1.48f : 1.95f) + heightStep;
+                || kind == ParkSpriteFactory.AnimalKind.Passarinhos) ? 1.82f : 2.18f) + heightStep;
             iconObj.transform.localPosition = new Vector3(0f, bubbleBaseY, 0f);
-            iconObj.transform.localScale = new Vector3(0.76f, 0.76f, 1f);
+            iconObj.transform.localScale = new Vector3(0.68f, 0.68f, 1f);
             statusIconTransform = iconObj.transform;
 
             statusIconRenderer = iconObj.AddComponent<SpriteRenderer>();
@@ -113,7 +113,8 @@ namespace FlorestaBicicleta
             if (!string.IsNullOrEmpty(animalName) && (animalName.Contains("Cachorr") || animalName.Contains("Cão")))
             {
                 int variant = Mathf.Abs(Mathf.RoundToInt(basePosition.x));
-                Sprite dogSp = EcosystemSpriteFactory.LoadOrCreateAmbientForestDogSprite(variant);
+                Sprite dogSp = EcosystemSpriteFactory.LoadOrCreateAmbientForestDogSprite(variant)
+                    ?? PedalIllustrations.Load("ForestDog", 1.8f, 0.18f);
                 if (dogSp != null) return dogSp;
             }
             return EcosystemSpriteFactory.LoadOrCreateAnimalSprite(k);

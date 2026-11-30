@@ -104,6 +104,25 @@ namespace FlorestaBicicleta
         public void SetBiome(BiomeType biome)
         {
             activeBiome = biome;
+            RefreshTreeLayers();
+        }
+
+        private void RefreshTreeLayers()
+        {
+            RefreshTreeLayer(midgroundProps);
+            RefreshTreeLayer(nearTreeProps);
+        }
+
+        private void RefreshTreeLayer(List<ParallaxProp> list)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                ParallaxProp item = list[i];
+                if (item.sr == null) continue;
+
+                item.sr.sprite = BiomePropsFactory.GetTreeForBiome(activeBiome, item.variantIndex);
+                item.sr.color = GetTreeColorForBiome(activeBiome, item.parallax);
+            }
         }
 
         private void BuildSkyClouds()
@@ -150,7 +169,7 @@ namespace FlorestaBicicleta
                 sr.flipX = (i % 2 == 1);
                 sr.sortingOrder = WorldDepth.DistantForest; // Entre montanhas distantes (-20) e árvores intermediárias (-10)
                 // Névoa atmosférica azul-esverdeada suave para profundidade natural sem competir com as montanhas
-                sr.color = new Color(0.58f, 0.76f, 0.74f, 0.56f);
+                sr.color = new Color(0.88f, 0.92f, 0.98f, 0.34f);
                 float y = -2.15f + (i % 3) * 0.22f;
                 float scale = 0.28f + (i % 3) * 0.04f;
                 go.transform.localScale = new Vector3(scale * 1.15f, scale, 1f);
@@ -184,7 +203,7 @@ namespace FlorestaBicicleta
                     ? BiomePropsFactory.CreateMidgroundTreeClusterSprite(i)
                     : BiomePropsFactory.CreateOrganicTreeSprite(i + 1);
                 sr.sortingOrder = WorldDepth.MidgroundTrees;
-                sr.color = new Color(0.78f, 0.87f, 0.83f, 0.76f);
+                sr.color = new Color(0.96f, 0.97f, 0.94f, 0.94f);
                 float y = -2.42f + 0.18f * (i % 3);
                 float scale = (i % 2 == 1) ? 0.38f + (i % 3) * 0.05f : 0.34f + (i % 4) * 0.055f;
                 go.transform.localScale = new Vector3(scale, scale * (0.94f + (i % 2) * 0.08f), 1f);
@@ -265,9 +284,9 @@ namespace FlorestaBicicleta
                 else
                     sr.sprite = BiomePropsFactory.CreateFlowerPatchSprite(i);
 
-                float sc = (i % 3 == 0) ? (0.48f + (i % 2) * 0.08f) : (0.90f + (i % 3) * 0.09f);
+                float sc = (i % 3 == 0) ? (0.36f + (i % 2) * 0.06f) : (0.68f + (i % 3) * 0.07f);
                 go.transform.localScale = new Vector3(sc, sc, 1f);
-                sr.color = new Color(0.94f, 0.98f, 0.90f, 0.96f);
+                sr.color = new Color(0.94f, 0.98f, 0.90f, 0.92f);
 
                 GentleSway sway = go.AddComponent<GentleSway>();
                 sway.maxAngleDeg = 2.4f;
@@ -502,11 +521,11 @@ namespace FlorestaBicicleta
             {
                 return isNear
                     ? new Color(0.96f, 0.99f, 0.94f, 1f)
-                    : new Color(0.82f, 0.90f, 0.85f, 0.85f);
+                    : new Color(0.92f, 0.95f, 0.94f, 0.94f);
             }
             return isNear
                 ? Color.white
-                : new Color(0.78f, 0.87f, 0.83f, 0.85f);
+                : new Color(0.94f, 0.95f, 0.92f, 0.94f);
         }
 
         private static Color GetBiomeParticleColor(BiomeType biome)

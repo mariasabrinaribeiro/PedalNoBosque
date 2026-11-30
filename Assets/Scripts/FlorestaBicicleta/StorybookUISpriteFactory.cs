@@ -28,6 +28,7 @@ namespace FlorestaBicicleta
 
         private static Sprite cachedRoundedPill;
         private static Sprite cachedRoundedCard;
+        private static Sprite cachedRoundedDock;
         private static readonly Dictionary<UIIconKind, Sprite> iconCache = new Dictionary<UIIconKind, Sprite>();
 
         private static Texture2D Blank(int w, int h)
@@ -83,11 +84,11 @@ namespace FlorestaBicicleta
             tex.SetPixel(x, y, outC);
         }
 
-        /// <summary>Botão / barra arredondada 9-slice com borda delicada e brilho superior suave.</summary>
+        /// <summary>Botão / barra arredondada 9-slice com borda nítida e brilho superior suave (sem distorção em alturas 36-56px).</summary>
         public static Sprite GetRoundedPillSprite()
         {
             if (cachedRoundedPill != null) return cachedRoundedPill;
-            int w = 64, h = 64, r = 20;
+            int w = 64, h = 64, r = 16;
             Texture2D tex = Blank(w, h);
 
             for (int y = 0; y < h; y++)
@@ -99,22 +100,22 @@ namespace FlorestaBicicleta
                     float dist = Mathf.Sqrt(dx * dx + dy * dy);
                     if (dist <= r)
                     {
-                        float aa = Mathf.Clamp01((r - dist) * 1.4f);
-                        bool isBorder = dist >= r - 2.2f;
-                        float grad = Mathf.Lerp(0.88f, 1.0f, y / (float)h);
+                        float aa = Mathf.Clamp01((r - dist) * 1.5f);
+                        bool isBorder = dist >= r - 1.9f;
+                        float grad = Mathf.Lerp(0.90f, 1.0f, y / (float)h);
                         Color c = isBorder
-                            ? new Color(1f, 0.98f, 0.90f, 0.95f * aa)
+                            ? new Color(1f, 0.98f, 0.91f, 0.90f * aa)
                             : new Color(grad, grad, grad, aa);
                         tex.SetPixel(x, y, c);
                     }
                 }
             }
             tex.Apply();
-            cachedRoundedPill = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(22, 22, 22, 22));
+            cachedRoundedPill = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(18, 18, 18, 18));
             return cachedRoundedPill;
         }
 
-        /// <summary>Cartão de livro ilustrado arredondado 9-slice com moldura suave.</summary>
+        /// <summary>Cartão de livro ilustrado arredondado 9-slice com moldura uniforme e contraste suave.</summary>
         public static Sprite GetRoundedCardSprite()
         {
             if (cachedRoundedCard != null) return cachedRoundedCard;
@@ -130,11 +131,12 @@ namespace FlorestaBicicleta
                     float dist = Mathf.Sqrt(dx * dx + dy * dy);
                     if (dist <= r)
                     {
-                        float aa = Mathf.Clamp01((r - dist) * 1.4f);
-                        bool isBorder = dist >= r - 2.4f;
+                        float aa = Mathf.Clamp01((r - dist) * 1.5f);
+                        bool isBorder = dist >= r - 2.1f;
+                        float grad = Mathf.Lerp(0.96f, 1.0f, y / (float)h);
                         Color c = isBorder
-                            ? new Color(0.82f, 0.74f, 0.58f, 0.96f * aa)
-                            : new Color(1f, 1f, 1f, aa);
+                            ? new Color(0.76f, 0.67f, 0.52f, 0.96f * aa)
+                            : new Color(grad, grad, grad, aa);
                         tex.SetPixel(x, y, c);
                     }
                 }
@@ -142,6 +144,36 @@ namespace FlorestaBicicleta
             tex.Apply();
             cachedRoundedCard = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(16, 16, 16, 16));
             return cachedRoundedCard;
+        }
+
+        /// <summary>Bandeja (dock) arredondada 9-slice para agrupar blocos de botões e indicadores com borda discreta.</summary>
+        public static Sprite GetRoundedDockSprite()
+        {
+            if (cachedRoundedDock != null) return cachedRoundedDock;
+            int w = 64, h = 64, r = 18;
+            Texture2D tex = Blank(w, h);
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = Mathf.Max(0f, Mathf.Abs(x - (w - 1) * 0.5f) - (w * 0.5f - r - 2));
+                    float dy = Mathf.Max(0f, Mathf.Abs(y - (h - 1) * 0.5f) - (h * 0.5f - r - 2));
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (dist <= r)
+                    {
+                        float aa = Mathf.Clamp01((r - dist) * 1.5f);
+                        bool isBorder = dist >= r - 1.5f;
+                        Color c = isBorder
+                            ? new Color(0.95f, 0.93f, 0.84f, 0.42f * aa)
+                            : new Color(1f, 1f, 1f, aa);
+                        tex.SetPixel(x, y, c);
+                    }
+                }
+            }
+            tex.Apply();
+            cachedRoundedDock = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(20, 20, 20, 20));
+            return cachedRoundedDock;
         }
 
         /// <summary>Ícones ilustrados reais (substituem símbolos Unicode quebrados).</summary>

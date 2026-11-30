@@ -265,9 +265,9 @@ namespace FlorestaBicicleta
                 else
                     sr.sprite = BiomePropsFactory.CreateFlowerPatchSprite(i);
 
-                float sc = (i % 3 == 0) ? (0.48f + (i % 2) * 0.08f) : (0.90f + (i % 3) * 0.09f);
+                float sc = (i % 3 == 0) ? (0.36f + (i % 2) * 0.06f) : (0.68f + (i % 3) * 0.07f);
                 go.transform.localScale = new Vector3(sc, sc, 1f);
-                sr.color = new Color(0.94f, 0.98f, 0.90f, 0.96f);
+                sr.color = new Color(0.94f, 0.98f, 0.90f, 0.92f);
 
                 GentleSway sway = go.AddComponent<GentleSway>();
                 sway.maxAngleDeg = 2.4f;

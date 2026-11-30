@@ -93,6 +93,7 @@ namespace FlorestaBicicleta
 
         private void Update()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (Keyboard.current != null && Keyboard.current.f7Key.wasPressedThisFrame)
             {
                 SetOverlayActive(!ShowOverlay);
@@ -101,6 +102,7 @@ namespace FlorestaBicicleta
                     : "Diagnóstico de Geometria (F7): DESLIGADO.",
                     new Color(0.56f, 0.96f, 1f, 1f));
             }
+#endif
         }
 
         private void LateUpdate()

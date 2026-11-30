@@ -64,10 +64,10 @@ namespace FlorestaBicicleta
         {
             musicModal = CreateCard(parent, "MusicaFlorestaModal", new Vector2(540f, 330f), new Color(0.97f, 0.94f, 0.87f, 0.98f));
 
-            CreateTMP(musicModal.transform, "MTitle", "Musica da Floresta", 24, new Vector2(0f, 126f), new Vector2(480f, 36f), new Color(0.22f, 0.44f, 0.34f, 1f));
-            musicHintTMP = CreateTMP(musicModal.transform, "MHint", "Ouca a melodia e repita nos instrumentos naturais!", 16, new Vector2(0f, 84f), new Vector2(490f, 32f), new Color(0.32f, 0.28f, 0.22f, 1f));
+            CreateTMP(musicModal.transform, "MTitle", "Música da Floresta", 24, new Vector2(0f, 126f), new Vector2(480f, 36f), new Color(0.22f, 0.44f, 0.34f, 1f));
+            musicHintTMP = CreateTMP(musicModal.transform, "MHint", "Ouça a melodia e repita nos instrumentos naturais!", 16, new Vector2(0f, 84f), new Vector2(490f, 32f), new Color(0.32f, 0.28f, 0.22f, 1f));
 
-            string[] names = { "Flauta de Bambu", "Tronco Oco", "Gotas d'Agua", "Sino de Flor" };
+            string[] names = { "Flauta de Bambu", "Tronco Oco", "Gotas d'Água", "Sino de Flor" };
             Vector2[] positions =
             {
                 new Vector2(-124f, 14f),
@@ -101,7 +101,7 @@ namespace FlorestaBicicleta
         private IEnumerator PlayDemoRoutine()
         {
             isPlayingDemo = true;
-            musicHintTMP.text = "Escute com atencao os sons da floresta...";
+            musicHintTMP.text = "Escute com atenção os sons da floresta...";
             yield return new WaitForSeconds(0.35f);
 
             for (int i = 0; i < targetSequence.Length; i++)
@@ -212,13 +212,13 @@ namespace FlorestaBicicleta
         {
             owlModal = CreateCard(parent, "EnigmaCorujaModal", new Vector2(560f, 320f), new Color(0.95f, 0.93f, 0.98f, 0.98f));
 
-            CreateTMP(owlModal.transform, "OTitle", "Enigma da Coruja Sabia", 23, new Vector2(0f, 122f), new Vector2(500f, 34f), new Color(0.34f, 0.26f, 0.54f, 1f));
+            CreateTMP(owlModal.transform, "OTitle", "Enigma da Coruja Sábia", 23, new Vector2(0f, 122f), new Vector2(500f, 34f), new Color(0.34f, 0.26f, 0.54f, 1f));
             owlQuestionTMP = CreateTMP(owlModal.transform, "OQuestion", "", 17, new Vector2(0f, 64f), new Vector2(510f, 68f), new Color(0.24f, 0.22f, 0.30f, 1f));
 
             for (int i = 0; i < 3; i++)
             {
                 int slot = i;
-                GameObject opt = CreatePillButton(owlModal.transform, $"OwlOpt_{i}", "Opcao", new Vector2(0f, -4f - i * 44f), new Vector2(380f, 38f), new Color(0.46f, 0.42f, 0.72f, 0.95f), 16, () => OnAnswerOwl(slot));
+                GameObject opt = CreatePillButton(owlModal.transform, $"OwlOpt_{i}", "Opção", new Vector2(0f, -4f - i * 44f), new Vector2(380f, 38f), new Color(0.46f, 0.42f, 0.72f, 0.95f), 16, () => OnAnswerOwl(slot));
                 owlOptLabels[i] = opt.GetComponentInChildren<TextMeshProUGUI>();
             }
 
@@ -231,9 +231,9 @@ namespace FlorestaBicicleta
             onActivityCompleted = completedCb;
             var riddles = new (string q, string a, string b, string c, int correct)[]
             {
-                ("Brilho suavemente na noite do bosque e danco entre as flores. Quem sou eu?", "O Vaga-lume", "A Pedra", "O Tronco", 0),
-                ("Construo pontes e barragens de madeira perto da agua. Quem sou eu?", "O Coelho", "O Castor", "O Sapo", 1),
-                ("Guardo nozes na terra fofa e conheco o segredo dos diamantes. Quem sou eu?", "O Peixe", "A Borboleta", "O Esquilo", 2)
+                ("Brilho suavemente na noite do bosque e danço entre as flores. Quem sou eu?", "O Vaga-lume", "A Pedra", "O Tronco", 0),
+                ("Construo pontes e barragens de madeira perto da água. Quem sou eu?", "O Coelho", "O Castor", "O Sapo", 1),
+                ("Guardo nozes na terra fofa e conheço o segredo dos diamantes. Quem sou eu?", "O Peixe", "A Borboleta", "O Esquilo", 2)
             };
 
             var chosen = riddles[Random.Range(0, riddles.Length)];
@@ -256,7 +256,7 @@ namespace FlorestaBicicleta
             else
             {
                 FlorestaSoundFX.Instance?.PlayWrong();
-                owlHintTMP.text = "Huu-huu! Tente outra resposta, voce consegue!";
+                owlHintTMP.text = "Huu-huu! Tente outra resposta, você consegue!";
             }
         }
 
@@ -286,7 +286,8 @@ namespace FlorestaBicicleta
             img.sprite = StorybookUISpriteFactory.GetRoundedPillSprite();
             img.type = Image.Type.Sliced;
             img.color = col;
-            CreateTMP(go.transform, "Lbl", label, fontSize, Vector2.zero, size, Color.white);
+            CreateTMP(go.transform, "Lbl", label, fontSize, Vector2.zero,
+                new Vector2(Mathf.Max(24f, size.x - 16f), Mathf.Max(18f, size.y - 8f)), Color.white);
             Button btn = go.AddComponent<Button>();
             btn.onClick.AddListener(() => onClick());
             return go;

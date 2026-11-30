@@ -778,7 +778,18 @@ namespace FlorestaBicicleta
                 return frames;
 
             Texture2D src = GetReadableGirlBikeTexture();
-            if (src == null) return null;
+            if (src == null)
+            {
+                bool happy = state == PuppyAnimState.Feliz || state == PuppyAnimState.RecebendoCarinho;
+                bool resting = state == PuppyAnimState.Descansando;
+                Sprite open = PedalIllustrations.Load(happy ? "PuppyHappy" : "PuppyCalm", 0.95f, 0.20f);
+                Sprite closed = PedalIllustrations.Load(happy ? "PuppyJoy" : "PuppyBlink", 0.95f, 0.20f);
+                if (open == null || closed == null) return null;
+
+                frames = new[] { resting ? closed : open, closed };
+                cachedBasketPuppyStateFrames[key] = frames;
+                return frames;
+            }
 
             frames = new Sprite[2]
             {

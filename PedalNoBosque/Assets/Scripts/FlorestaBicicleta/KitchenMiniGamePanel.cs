@@ -41,26 +41,42 @@ namespace FlorestaBicicleta
             RectTransform rt = panelRoot.AddComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.5f, 0.5f);
             rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = new Vector2(180f, 15f);
-            rt.sizeDelta = new Vector2(400f, 340f);
-            panelRoot.AddComponent<Image>().color = new Color(0.16f, 0.11f, 0.24f, 0.96f);
+            rt.anchoredPosition = new Vector2(210f, 18f);
+            rt.sizeDelta = new Vector2(416f, 352f);
+            Image panelImg = panelRoot.AddComponent<Image>();
+            panelImg.sprite = StorybookUISpriteFactory.GetRoundedCardSprite();
+            panelImg.type = Image.Type.Sliced;
+            panelImg.color = new Color(0.97f, 0.94f, 0.88f, 0.98f);
 
-            titleText = MakeTMP(panelRoot.transform, "MTitle", "MINI-PREPARO GOURMET", 22, new Vector2(0f, 138f), new Vector2(370f, 34f));
-            titleText.color = new Color(1f, 0.86f, 0.38f, 1f);
+            // Cabeçalho verde-bosque padronizado com a Cozinha do Bosque
+            GameObject headerObj = new GameObject("MiniPrepHeader");
+            headerObj.transform.SetParent(panelRoot.transform, false);
+            RectTransform hrt = headerObj.AddComponent<RectTransform>();
+            hrt.anchorMin = new Vector2(0.5f, 1f);
+            hrt.anchorMax = new Vector2(0.5f, 1f);
+            hrt.anchoredPosition = new Vector2(0f, -26f);
+            hrt.sizeDelta = new Vector2(404f, 40f);
+            Image hImg = headerObj.AddComponent<Image>();
+            hImg.sprite = StorybookUISpriteFactory.GetRoundedCardSprite();
+            hImg.type = Image.Type.Sliced;
+            hImg.color = new Color(0.22f, 0.43f, 0.33f, 1f);
 
-            stepHintText = MakeTMP(panelRoot.transform, "MHint", "Toque nos ingredientes na ordem!", 17, new Vector2(0f, 102f), new Vector2(370f, 28f));
-            stepHintText.color = new Color(0.84f, 0.98f, 1f, 1f);
+            titleText = MakeTMP(headerObj.transform, "MTitle", "MINI-PREPARO GOURMET", 17, Vector2.zero, new Vector2(384f, 32f));
+            titleText.color = new Color(1f, 0.96f, 0.84f, 1f);
 
-            progressLayersText = MakeTMP(panelRoot.transform, "MLayers", "", 16, new Vector2(0f, 66f), new Vector2(370f, 36f));
-            progressLayersText.color = new Color(0.70f, 1f, 0.74f, 1f);
+            stepHintText = MakeTMP(panelRoot.transform, "MHint", "Toque nos ingredientes na ordem!", 15, new Vector2(0f, 106f), new Vector2(384f, 28f));
+            stepHintText.color = new Color(0.20f, 0.38f, 0.28f, 1f);
 
-            // 4 botões de ingredientes em grade 2x2
+            progressLayersText = MakeTMP(panelRoot.transform, "MLayers", "", 14, new Vector2(0f, 72f), new Vector2(384f, 28f));
+            progressLayersText.color = new Color(0.32f, 0.26f, 0.18f, 1f);
+
+            // 4 botões de ingredientes em grade 2x2 padronizada com pílulas arredondadas
             Vector2[] gridPos =
             {
-                new Vector2(-92f, 4f),
-                new Vector2( 92f, 4f),
-                new Vector2(-92f, -54f),
-                new Vector2( 92f, -54f)
+                new Vector2(-94f, 16f),
+                new Vector2( 94f, 16f),
+                new Vector2(-94f, -40f),
+                new Vector2( 94f, -40f)
             };
 
             for (int i = 0; i < 4; i++)
@@ -70,13 +86,17 @@ namespace FlorestaBicicleta
                 btnObj.transform.SetParent(panelRoot.transform, false);
                 RectTransform brt = btnObj.AddComponent<RectTransform>();
                 brt.anchoredPosition = gridPos[i];
-                brt.sizeDelta = new Vector2(170f, 46f);
+                brt.sizeDelta = new Vector2(176f, 44f);
                 Image img = btnObj.AddComponent<Image>();
-                img.color = new Color(0.28f, 0.56f, 0.84f, 0.96f);
+                img.sprite = StorybookUISpriteFactory.GetRoundedPillSprite();
+                img.type = Image.Type.Sliced;
+                img.color = new Color(0.24f, 0.52f, 0.72f, 0.98f);
                 Button btn = btnObj.AddComponent<Button>();
                 btn.onClick.AddListener(() => OnClickIngredient(slot));
 
-                TextMeshProUGUI lbl = MakeTMP(btnObj.transform, "Lbl", "Ingrediente", 18, Vector2.zero, new Vector2(162f, 42f));
+                TextMeshProUGUI lbl = MakeTMP(btnObj.transform, "Lbl", "Ingrediente", 15, Vector2.zero, new Vector2(160f, 36f));
+                lbl.outlineColor = new Color32(18, 28, 22, 180);
+                lbl.outlineWidth = 0.14f;
                 ingredientButtons[i] = btn;
                 ingredientLabels[i] = lbl;
                 ingredientBg[i] = img;
@@ -84,8 +104,8 @@ namespace FlorestaBicicleta
 
             // Botão de Preparo Automático (100% opcional pular o mini-jogo!)
             MakeActionButton(panelRoot.transform, "BtnAutoPrep", "Preparo Automático (Sem Mini-Jogo)",
-                new Vector2(0f, -112f), new Vector2(354f, 36f),
-                new Color(0.76f, 0.46f, 0.16f, 0.94f), 16,
+                new Vector2(0f, -102f), new Vector2(364f, 38f),
+                new Color(0.76f, 0.48f, 0.18f, 0.98f), 14,
                 () =>
                 {
                     FoodType ft = activeFood;
@@ -95,8 +115,8 @@ namespace FlorestaBicicleta
 
             // Botão Fechar / Cancelar
             MakeActionButton(panelRoot.transform, "BtnCancel", "Cancelar",
-                new Vector2(0f, -150f), new Vector2(140f, 30f),
-                new Color(0.55f, 0.24f, 0.28f, 0.90f), 15,
+                new Vector2(0f, -146f), new Vector2(150f, 34f),
+                new Color(0.72f, 0.34f, 0.38f, 0.96f), 14,
                 Close);
 
             panelRoot.SetActive(false);
@@ -122,12 +142,12 @@ namespace FlorestaBicicleta
             if (foodType == FoodType.SaladaFrutasBosque)
             {
                 titleText.text = "SALADA DO BOSQUE (+60 pts)";
-                currentRecipe = new[] { "1. Maca", "2. Cenoura", "3. Sementes", "4. Mel" };
+                currentRecipe = new[] { "1. Maçã", "2. Cenoura", "3. Sementes", "4. Mel" };
             }
             else if (foodType == FoodType.CestaDaLua)
             {
                 titleText.text = "CESTA DA LUA (+60 pts)";
-                currentRecipe = new[] { "1. Nozes", "2. Maca", "3. Sementes", "4. Mel" };
+                currentRecipe = new[] { "1. Nozes", "2. Maçã", "3. Sementes", "4. Mel" };
             }
             else if (foodType == FoodType.TortinhaDeMaca)
             {
@@ -197,14 +217,14 @@ namespace FlorestaBicicleta
             {
                 FlorestaSoundFX.Instance?.PlayWrong();
                 stepHintText.text = $"Ops! Coloque agora: {currentRecipe[currentStep]}";
-                stepHintText.color = new Color(1f, 0.72f, 0.45f, 1f);
+                stepHintText.color = new Color(0.76f, 0.28f, 0.16f, 1f);
             }
         }
 
         private void RefreshStepUI()
         {
             stepHintText.text = $"Próximo ingrediente: {currentRecipe[currentStep]}";
-            stepHintText.color = new Color(0.84f, 0.98f, 1f, 1f);
+            stepHintText.color = new Color(0.20f, 0.38f, 0.28f, 1f);
 
             string built = "";
             for (int i = 0; i < currentStep; i++)
@@ -223,15 +243,16 @@ namespace FlorestaBicicleta
             rt.anchoredPosition = pos;
             rt.sizeDelta = size;
             TextMeshProUGUI tmp = go.AddComponent<TextMeshProUGUI>();
-            float boosted = Mathf.Round(fontSize * 1.26f);
             tmp.text = txt;
-            tmp.fontSize = boosted;
+            tmp.fontSize = fontSize;
             tmp.fontStyle = FontStyles.Bold;
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.color = Color.white;
+            tmp.enableWordWrapping = false;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
             tmp.enableAutoSizing = true;
-            tmp.fontSizeMax = boosted;
-            tmp.fontSizeMin = Mathf.Max(14f, Mathf.Round(boosted * 0.72f));
+            tmp.fontSizeMax = fontSize;
+            tmp.fontSizeMin = Mathf.Max(11f, Mathf.Round(fontSize * 0.72f));
             tmp.extraPadding = true;
             return tmp;
         }
@@ -243,10 +264,15 @@ namespace FlorestaBicicleta
             RectTransform rt = go.AddComponent<RectTransform>();
             rt.anchoredPosition = pos;
             rt.sizeDelta = size;
-            go.AddComponent<Image>().color = col;
+            Image img = go.AddComponent<Image>();
+            img.sprite = StorybookUISpriteFactory.GetRoundedPillSprite();
+            img.type = Image.Type.Sliced;
+            img.color = col;
             Button btn = go.AddComponent<Button>();
             btn.onClick.AddListener(() => onClick());
-            MakeTMP(go.transform, "Lbl", label, fontSize, Vector2.zero, size);
+            TextMeshProUGUI lbl = MakeTMP(go.transform, "Lbl", label, fontSize, Vector2.zero, new Vector2(Mathf.Max(24f, size.x - 16f), Mathf.Max(18f, size.y - 8f)));
+            lbl.outlineColor = new Color32(18, 28, 22, 180);
+            lbl.outlineWidth = 0.14f;
         }
     }
 }

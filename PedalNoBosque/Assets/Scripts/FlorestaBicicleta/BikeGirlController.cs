@@ -214,10 +214,52 @@ namespace FlorestaBicicleta
 
         public string GetBasketSummary()
         {
-            if (foodBasket.Count == 0) return "Cesta vazia (passe na Barraca da Cozinha!)";
-            List<string> names = new List<string>();
-            foreach (var f in foodBasket) names.Add(FoodInfo.GetDisplayName(f));
-            return $"Cesta ({foodBasket.Count}/{maxBasketSize}): " + string.Join(", ", names);
+            if (foodBasket.Count == 0)
+                return $"Cesta 0/{maxBasketSize} | Vazia (use a Cozinha)";
+
+            List<FoodType> uniqueOrder = new List<FoodType>();
+            Dictionary<FoodType, int> counts = new Dictionary<FoodType, int>();
+            for (int i = 0; i < foodBasket.Count; i++)
+            {
+                FoodType ft = foodBasket[i];
+                if (!counts.ContainsKey(ft))
+                {
+                    uniqueOrder.Add(ft);
+                    counts[ft] = 1;
+                }
+                else
+                {
+                    counts[ft]++;
+                }
+            }
+
+            const int maxVisibleTypes = 3;
+            List<string> parts = new List<string>();
+            int visible = Mathf.Min(maxVisibleTypes, uniqueOrder.Count);
+            for (int i = 0; i < visible; i++)
+            {
+                FoodType ft = uniqueOrder[i];
+                int qty = counts[ft];
+                string shortName = GetCompactFoodName(ft);
+                parts.Add(qty > 1 ? $"{qty}x {shortName}" : shortName);
+            }
+
+            int extraTypes = uniqueOrder.Count - visible;
+            string suffix = extraTypes > 0 ? $" (+{extraTypes})" : "";
+            return $"Cesta {foodBasket.Count}/{maxBasketSize}: {string.Join(", ", parts)}{suffix}";
+        }
+
+        private static string GetCompactFoodName(FoodType type)
+        {
+            switch (type)
+            {
+                case FoodType.FrutasSilvestres:   return "Frutas";
+                case FoodType.SaladaFrutasBosque: return "Salada";
+                case FoodType.TortinhaDeMaca:     return "Tortinha";
+                case FoodType.GeleiaSilvestre:    return "Geleia";
+                case FoodType.Refrigerante:       return "Refri";
+                default:                          return FoodInfo.GetDisplayName(type);
+            }
         }
 
         public void SetTrackGenerator(InfiniteTrackGenerator generator) => trackGeneratorRef = generator;

@@ -25,7 +25,7 @@ public sealed class VerticalSliceValidator : MonoBehaviour
         string directory = Path.Combine(Path.GetTempPath(), "PedalValidation", profile);
         if (!Reopening && Directory.Exists(directory)) throw new IOException("Test profile already exists");
         SessionState.SetString(ProfileKey, directory);
-        EditorSceneManager.OpenScene("Assets/Scenes/FlorestaBicicleta.unity");
+        EditorSceneManager.OpenScene("Assets/Scenes/pedalnobosque.unity");
         EditorApplication.EnterPlaymode();
     }
 
@@ -35,9 +35,9 @@ public sealed class VerticalSliceValidator : MonoBehaviour
     private static void RunInOpenEditor()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode ||
-            UnityEngine.SceneManagement.SceneManager.GetActiveScene().path != "Assets/Scenes/FlorestaBicicleta.unity")
+            UnityEngine.SceneManagement.SceneManager.GetActiveScene().path != "Assets/Scenes/pedalnobosque.unity")
         {
-            Debug.LogWarning("Abra a cena FlorestaBicicleta em modo de edição para validar.");
+            Debug.LogWarning("Abra a cena pedalnobosque em modo de edição para validar.");
             return;
         }
         string profile = Path.Combine(Path.GetTempPath(), "PedalValidation", Guid.NewGuid().ToString("N"));

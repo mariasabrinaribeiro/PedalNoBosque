@@ -379,23 +379,31 @@ namespace FlorestaBicicleta
                     new Vector2(x, y), new Vector2(256f, 88f), cardBg);
                 spawnedItemCards.Add(card);
 
-                // Amostra de cor do item
-                CreatePanel(card.transform, "Swatch",
+                GameObject preview = CreatePanel(card.transform, "ItemPreview",
                     new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2(-100f, 0f), new Vector2(36f, 54f), item.tintColor);
+                    new Vector2(-91f, 0f), new Vector2(66f, 68f), new Color(0.91f, 0.85f, 0.74f));
+                Image illustration = CreatePanel(preview.transform, "Illustration",
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(64f, 64f), Color.white).GetComponent<Image>();
+                illustration.sprite = PedalIllustrations.ForItem(item);
+                illustration.type = Image.Type.Simple;
+                illustration.preserveAspect = true;
+                illustration.color = Color.Lerp(Color.white, item.tintColor, 0.63f);
+                illustration.enabled = illustration.sprite != null;
+                illustration.raycastTarget = false;
 
                 CreateTMP(card.transform, "IName", item.displayName,
-                    16, new Vector2(22f, 18f), new Vector2(185f, 28f), TextAlignmentOptions.Left,
+                    16, new Vector2(35f, 19f), new Vector2(175f, 28f), TextAlignmentOptions.Left,
                     new Color(0.22f, 0.20f, 0.24f, 1f));
 
-                string btnText = equipped ? "Equipado (Retirar)" : (unlocked ? "Equipar" : $"Desbloquear ({item.starCost} Estrelas)");
+                string btnText = equipped ? "Equipado (Retirar)" : (unlocked ? "Equipar" : $"Desbloquear · {item.starCost} estrelas");
                 Color btnCol = equipped
                     ? new Color(0.26f, 0.60f, 0.36f, 0.96f)
-                    : (unlocked ? new Color(0.32f, 0.56f, 0.78f, 0.96f) : new Color(0.82f, 0.52f, 0.24f, 0.96f));
+                    : (unlocked ? new Color(0.32f, 0.56f, 0.78f, 0.96f) : new Color(0.59f, 0.34f, 0.20f, 1f));
 
                 string itemId = item.id;
                 CreateButton(card.transform, "ActionBtn", btnText,
-                    new Vector2(22f, -18f), new Vector2(180f, 32f), btnCol, 14, () =>
+                    new Vector2(35f, -18f), new Vector2(174f, 32f), btnCol, 14, () =>
                     {
                         pm.TryUnlockOrToggleEquip(itemId, out string fb);
                         if (footerFeedbackText != null) footerFeedbackText.text = fb;

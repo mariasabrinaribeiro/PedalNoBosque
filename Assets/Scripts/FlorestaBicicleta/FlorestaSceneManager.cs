@@ -43,6 +43,7 @@ namespace FlorestaBicicleta
         private TextMeshProUGUI biomeSlopeText;
         private TextMeshProUGUI distanceKmText;
         private TextMeshProUGUI basketText;
+        private readonly Image[] basketIcons = new Image[6];
         private TextMeshProUGUI nearbyOrderText;
         private TextMeshProUGUI messageText;
         private Slider waterSlider;
@@ -56,7 +57,15 @@ namespace FlorestaBicicleta
         // Painel da Cozinha e Mini-Preparo Opcional (Etapa 4)
         private GameObject kitchenPanel;
         private GameObject openKitchenButtonObj;
-        private GameObject skillsPanel;
+        private GameObject secondaryOptionsPanel;
+        private GameObject lastDeliveryPanel;
+        private TextMeshProUGUI lastDeliveryText;
+        private TextMeshProUGUI toggleLastDeliveryLabel;
+        private string savedLastDeliverySummary = "";
+        private Color savedLastDeliveryColor = new Color(0.76f, 1f, 0.84f, 1f);
+        private bool showLastDeliveryConfirmation = false;
+        private float camVelX = 0f;
+        private float camVelY = 0f;
         private TextMeshProUGUI kitchenPrepStatus;
         private KitchenMiniGamePanel miniPrepPanel;
         private Button saladRecipeButton;
@@ -76,9 +85,6 @@ namespace FlorestaBicicleta
         private TextMeshProUGUI digButtonLabel;
         private GameObject adventureEventButtonObj;
         private TextMeshProUGUI adventureEventButtonLabel;
-        private GameObject exploreModeButtonObj;
-        private TextMeshProUGUI exploreModeButtonLabel;
-        private GameObject petPuppyButtonObj;
         private TrailAdventureEvent nearbyAdventureEvent;
 
         // Tela de Vitória
@@ -125,7 +131,10 @@ namespace FlorestaBicicleta
         private static void TrySpawnInActiveScene()
         {
             string sceneName = SceneManager.GetActiveScene().name;
-            if (sceneName != "FlorestaBicicleta" && sceneName != "FlorestaBicicletaTopDown") return;
+            if (sceneName != "pedalnobosque" &&
+                sceneName != "pedalnobosqueTopDown" &&
+                sceneName != "FlorestaBicicleta" &&
+                sceneName != "FlorestaBicicletaTopDown") return;
             if (FindObjectOfType<FlorestaSceneManager>() != null) return;
 
             GameObject go = new GameObject("FlorestaSceneManager");
@@ -215,9 +224,9 @@ namespace FlorestaBicicleta
                 mainCam = camObj.AddComponent<Camera>();
             }
             mainCam.orthographic = true;
-            mainCam.orthographicSize = 5.5f;
-            mainCam.backgroundColor = new Color32(54, 81, 48, 255);
-            mainCam.transform.position = new Vector3(2f, 0.65f, -10f);
+            mainCam.orthographicSize = 5.10f;
+            mainCam.backgroundColor = new Color32(173, 202, 218, 255);
+            mainCam.transform.position = new Vector3(3.35f, 0.28f, -10f);
         }
 
         private void EnsureEventSystem()
@@ -338,6 +347,9 @@ namespace FlorestaBicicleta
                 || res == ForestAnimal.FeedResult.AlreadyFull)
             {
                 RecordAnimalFedOnRoad(animal);
+                savedLastDeliverySummary = $"Última entrega: {givenName} para {animal.animalName} ({animal.mealsEaten}/{animal.requiredMeals})";
+                savedLastDeliveryColor = new Color(0.84f, 1f, 0.88f, 1f);
+                RefreshLastDeliveryBanner(autoShow: false);
             }
 
             if (res == ForestAnimal.FeedResult.AteNeedsMore
@@ -693,11 +705,18 @@ namespace FlorestaBicicleta
             if (mainCam != null)
             {
                 Vector3 camPos = mainCam.transform.position;
-                float targetX = Mathf.Max(2f, player.transform.position.x + 2.8f);
-                float hillLift = Mathf.Clamp(player.transform.position.y - (-3.45f), 0f, 1.5f) * 0.22f;
-                float targetY = 0.65f + hillLift;
-                camPos.x = Mathf.Lerp(camPos.x, targetX, 5.5f * Time.deltaTime);
-                camPos.y = Mathf.Lerp(camPos.y, targetY, 4.5f * Time.deltaTime);
+                float facing = player.currentSpeed < -0.25f ? -1f : 1f;
+                float lookAhead = facing > 0f ? 3.35f : -1.65f;
+                float targetX = Mathf.Max(2.2f, player.transform.position.x + lookAhead);
+
+                // Separa elevação do terreno da altura do salto para evitar solavancos bruscos na câmera
+                float groundY = player.transform.position.y - player.jumpHeight;
+                float terrainLift = Mathf.Clamp(groundY - WorldDepth.PlayableGroundY, -0.5f, 2.2f) * 0.58f;
+                float jumpLift = Mathf.Clamp(player.jumpHeight, 0f, 2.5f) * 0.16f;
+                float targetY = 0.28f + terrainLift + jumpLift;
+
+                camPos.x = Mathf.SmoothDamp(camPos.x, targetX, ref camVelX, 0.16f, Mathf.Infinity, Time.deltaTime);
+                camPos.y = Mathf.SmoothDamp(camPos.y, targetY, ref camVelY, 0.20f, Mathf.Infinity, Time.deltaTime);
                 mainCam.transform.position = camPos;
             }
 
@@ -1013,8 +1032,10 @@ namespace FlorestaBicicleta
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280, 720);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            scaler.referenceResolution = new Vector2(1280f, 720f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0.5f;
+            scaler.referencePixelsPerUnit = 100f;
             canvasObj.AddComponent<GraphicRaycaster>();
 
             // Filtro de pôr do sol suave (tela cheia, inclusive sob o notch do iPhone)
@@ -1037,46 +1058,72 @@ namespace FlorestaBicicleta
             safeRootObj.AddComponent<MobileSafeAreaFitter>();
             Transform hudRoot = safeRootObj.transform;
 
-            // Barra Superior Orgânica Arredondada (letras grandes e margens seguras em qualquer proporção de tela)
-            GameObject topBar = CreateRoundedPanel(hudRoot, "TopBar",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -28f), new Vector2(1180f, 48f),
-                new Color(0.14f, 0.28f, 0.22f, 0.88f));
+            const float sideMargin = 20f;
+            const float topMargin = 12f;
+            const float topBarHeight = 44f;
+            const float subBarHeight = 32f;
+            const float barGap = 6f;
+            const float topActionY = -(topMargin + topBarHeight + barGap + subBarHeight + 8f); // -102px
 
-            // Ícone real de Estrela + contador de estrelas e pontuação
-            CreateUIIcon(topBar.transform, "StarIcon", StorybookUISpriteFactory.UIIconKind.Star,
-                new Vector2(-548f, 0f), new Vector2(30f, 30f));
-            scoreText = CreateTMP(topBar.transform, "ScoreText", "0  (0 pts)",
-                21, new Vector2(-436f, 0f), new Vector2(186f, 38f), TextAlignmentOptions.Left);
-            scoreText.color = new Color(1f, 0.96f, 0.80f, 1f);
+            // ── 1. Barra Superior Principal (responsiva com margens laterais seguras e alinhamento automático) ──
+            GameObject topBar = CreateStretchRoundedPanel(hudRoot, "TopBar",
+                sideMargin, -topMargin, sideMargin, topMargin + topBarHeight,
+                new Color(0.12f, 0.25f, 0.20f, 0.90f));
+            HorizontalLayoutGroup topLayout = topBar.AddComponent<HorizontalLayoutGroup>();
+            topLayout.padding = new RectOffset(14, 14, 4, 4);
+            topLayout.spacing = 10f;
+            topLayout.childAlignment = TextAnchor.MiddleCenter;
+            topLayout.childControlWidth = true;
+            topLayout.childControlHeight = true;
+            topLayout.childForceExpandWidth = false;
+            topLayout.childForceExpandHeight = false;
 
-            // Esquilo / Progresso discreto
-            squirrelText = CreateTMP(topBar.transform, "SquirrelText", "Esquilo 0/6",
-                19, new Vector2(-274f, 0f), new Vector2(140f, 36f), TextAlignmentOptions.Center);
-            squirrelText.color = new Color(1f, 0.90f, 0.58f, 0.98f);
+            // Grupo Estrelas + Pontos
+            GameObject scoreGroup = CreateLayoutGroupContainer(topBar.transform, "ScoreGroup", 6f);
+            AddLayoutElement(scoreGroup, minW: 150f, prefW: 176f, prefH: 34f);
+            GameObject starIconObj = CreateUIIcon(scoreGroup.transform, "StarIcon", StorybookUISpriteFactory.UIIconKind.Star,
+                Vector2.zero, new Vector2(22f, 22f));
+            AddLayoutElement(starIconObj, minW: 22f, prefW: 22f, prefH: 22f);
+            scoreText = CreateSingleLineTMP(scoreGroup.transform, "ScoreText", "0 (0 pts)",
+                17, TextAlignmentOptions.Left, new Color(1f, 0.96f, 0.80f, 1f));
+            AddLayoutElement(scoreText.gameObject, minW: 118f, prefW: 146f, flexW: 1f, prefH: 32f);
 
-            // Região Atual + Período do Dia (Centro)
-            biomeSlopeText = CreateTMP(topBar.transform, "BiomeSlopeText", "Vale das Flores - Manha",
-                21, new Vector2(0f, 0f), new Vector2(368f, 38f), TextAlignmentOptions.Center);
-            biomeSlopeText.color = InfiniteTrackGenerator.GetBiomeAccentColor(BiomeType.CampoFlorido);
+            CreateTopBarDivider(topBar.transform, 20f);
+
+            // Esquilo / Progresso
+            squirrelText = CreateSingleLineTMP(topBar.transform, "SquirrelText", "Esquilo 0/6",
+                16, TextAlignmentOptions.Center, new Color(1f, 0.90f, 0.58f, 0.98f));
+            AddLayoutElement(squirrelText.gameObject, minW: 108f, prefW: 126f, prefH: 32f);
+
+            CreateTopBarDivider(topBar.transform, 20f);
+
+            // Região Atual + Período do Dia (Centro flexível)
+            biomeSlopeText = CreateSingleLineTMP(topBar.transform, "BiomeSlopeText", "Vale das Flores | Manhã",
+                17, TextAlignmentOptions.Center, InfiniteTrackGenerator.GetBiomeAccentColor(BiomeType.CampoFlorido));
+            AddLayoutElement(biomeSlopeText.gameObject, minW: 190f, prefW: 280f, flexW: 1f, prefH: 32f);
+
+            CreateTopBarDivider(topBar.transform, 20f);
 
             // Distância (km)
-            distanceKmText = CreateTMP(topBar.transform, "DistanceKmText", "0.00 km",
-                21, new Vector2(270f, 0f), new Vector2(130f, 38f), TextAlignmentOptions.Center);
-            distanceKmText.color = new Color(1f, 0.96f, 0.72f, 1f);
+            distanceKmText = CreateSingleLineTMP(topBar.transform, "DistanceKmText", "0.00 km",
+                17, TextAlignmentOptions.Center, new Color(1f, 0.96f, 0.72f, 1f));
+            AddLayoutElement(distanceKmText.gameObject, minW: 86f, prefW: 102f, prefH: 32f);
 
-            // Ícone real de Gota d'Água + Barra visual
-            CreateUIIcon(topBar.transform, "WaterDropIcon", StorybookUISpriteFactory.UIIconKind.WaterDrop,
-                new Vector2(368f, 0f), new Vector2(28f, 28f));
+            CreateTopBarDivider(topBar.transform, 20f);
 
-            waterLabel = CreateTMP(topBar.transform, "WaterLabel", "100%",
-                19, new Vector2(544f, 0f), new Vector2(68f, 34f), TextAlignmentOptions.Left);
-            waterLabel.color = new Color(0.76f, 0.96f, 1f, 1f);
+            // Grupo Água (Gota + Barra + %)
+            GameObject waterGroup = CreateLayoutGroupContainer(topBar.transform, "WaterGroup", 7f);
+            AddLayoutElement(waterGroup, minW: 176f, prefW: 192f, prefH: 34f);
 
-            GameObject sliderObj = CreateRoundedPanel(topBar.transform, "WaterSlider",
+            GameObject dropIconObj = CreateUIIcon(waterGroup.transform, "WaterDropIcon", StorybookUISpriteFactory.UIIconKind.WaterDrop,
+                Vector2.zero, new Vector2(22f, 22f));
+            AddLayoutElement(dropIconObj, minW: 22f, prefW: 22f, prefH: 22f);
+
+            GameObject sliderObj = CreateRoundedPanel(waterGroup.transform, "WaterSlider",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(448f, 0f), new Vector2(114f, 16f),
-                new Color(0.12f, 0.22f, 0.28f, 0.92f));
+                Vector2.zero, new Vector2(102f, 14f),
+                new Color(0.10f, 0.20f, 0.26f, 0.94f));
+            AddLayoutElement(sliderObj, minW: 88f, prefW: 102f, prefH: 14f);
             waterSlider = sliderObj.AddComponent<Slider>();
             waterSlider.minValue = 0f; waterSlider.maxValue = 100f; waterSlider.value = 100f;
 
@@ -1095,142 +1142,166 @@ namespace FlorestaBicicleta
             fillImg.color = new Color(0.32f, 0.84f, 0.98f, 0.98f);
             waterSlider.fillRect = fRT;
 
-            // Sub-barra secundária arredondada (Cesta + Pedido próximo com margens seguras)
-            GameObject subBar = CreateRoundedPanel(hudRoot, "SubBar",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -72f), new Vector2(1180f, 34f),
-                new Color(0.12f, 0.18f, 0.16f, 0.76f));
+            waterLabel = CreateSingleLineTMP(waterGroup.transform, "WaterLabel", "100%",
+                16, TextAlignmentOptions.Right, new Color(0.76f, 0.96f, 1f, 1f));
+            AddLayoutElement(waterLabel.gameObject, minW: 48f, prefW: 52f, prefH: 30f);
 
-            basketText = CreateTMP(subBar.transform, "BasketText", "Cesta: ...",
-                18, new Vector2(-292f, 0f), new Vector2(548f, 30f), TextAlignmentOptions.Left);
-            basketText.color = new Color(1f, 0.96f, 0.84f, 0.98f);
+            // ── 2. Sub-barra Secundária Compacta (Cesta condensada | Objetivo atual) ──
+            float subTop = topMargin + topBarHeight + barGap;
+            GameObject subBar = CreateStretchRoundedPanel(hudRoot, "SubBar",
+                sideMargin, -subTop, sideMargin, subTop + subBarHeight,
+                new Color(0.10f, 0.17f, 0.15f, 0.82f));
+            HorizontalLayoutGroup subLayout = subBar.AddComponent<HorizontalLayoutGroup>();
+            subLayout.padding = new RectOffset(14, 14, 3, 3);
+            subLayout.spacing = 12f;
+            subLayout.childAlignment = TextAnchor.MiddleCenter;
+            subLayout.childControlWidth = true;
+            subLayout.childControlHeight = true;
+            subLayout.childForceExpandWidth = false;
+            subLayout.childForceExpandHeight = false;
 
-            nearbyOrderText = CreateTMP(subBar.transform, "NearbyOrder", "",
-                18, new Vector2(292f, 0f), new Vector2(548f, 30f), TextAlignmentOptions.Right);
-            nearbyOrderText.color = new Color(0.84f, 1f, 0.88f, 0.98f);
+            basketText = CreateSingleLineTMP(subBar.transform, "BasketText", "Cesta 0/6 | Vazia",
+                15, TextAlignmentOptions.Left, new Color(1f, 0.96f, 0.84f, 0.98f));
+            AddLayoutElement(basketText.gameObject, minW: 96f, prefW: 110f, prefH: 26f);
+            GameObject basketTray = CreateRoundedDock(hudRoot, "BasketTray",
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 78f), 44f, 5, 4f, new Color(0.36f, 0.23f, 0.15f, 0.94f));
+            for (int i = 0; i < basketIcons.Length; i++)
+            {
+                GameObject slot = CreateRoundedCardPanel(basketTray.transform, $"BasketSlot{i}",
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
+                    new Vector2(34f, 34f), new Color(0.94f, 0.85f, 0.69f));
+                AddLayoutElement(slot, minW: 34f, prefW: 34f, prefH: 34f);
+                slot.GetComponent<Image>().raycastTarget = false;
+                GameObject icon = new GameObject("Food", typeof(RectTransform), typeof(Image));
+                icon.transform.SetParent(slot.transform, false);
+                icon.GetComponent<RectTransform>().sizeDelta = new Vector2(29f, 29f);
+                Image image = icon.GetComponent<Image>();
+                image.preserveAspect = true;
+                image.raycastTarget = false;
+                basketIcons[i] = image;
+            }
+            basketTray.GetComponent<Image>().raycastTarget = false;
 
-            CreateRoundedClickButton(hudRoot, "BtnPausa", "Pausa",
-                new Vector2(1f, 1f), new Vector2(-216f, -114f), new Vector2(110f, 40f),
-                new Color(0.32f, 0.46f, 0.56f, 0.96f), 18,
-                () => titleScreenUI?.OpenPauseMenu());
+            CreateTopBarDivider(subBar.transform, 15f);
 
-            CreateRoundedClickButton(hudRoot, "BtnHabilidades", "Habilidades",
-                new Vector2(1f, 1f), new Vector2(-84f, -114f), new Vector2(142f, 40f),
-                new Color(0.27f, 0.43f, 0.34f, 0.96f), 18, ToggleSkillsPanel);
-            BuildSkillsPanel(hudRoot);
+            nearbyOrderText = CreateSingleLineTMP(subBar.transform, "NearbyOrder", "Objetivo: aproxime-se de um animal",
+                15, TextAlignmentOptions.Right, new Color(0.84f, 1f, 0.88f, 0.98f));
+            AddLayoutElement(nearbyOrderText.gameObject, minW: 180f, prefW: 480f, flexW: 0.52f, prefH: 26f);
 
-            // Mensagem de feedback com moldura acolhedora arredondada (alta legibilidade mobile)
-            messagePlate = CreateRoundedPanel(hudRoot, "MessagePlate",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -116f), new Vector2(640f, 44f),
-                new Color(0.10f, 0.20f, 0.15f, 0.93f));
-            messageText = CreateTMP(messagePlate.transform, "MessageText", "",
-                19, Vector2.zero, new Vector2(616f, 38f), TextAlignmentOptions.Center);
-            messageText.outlineColor = new Color32(28, 49, 40, 255);
-            messageText.outlineWidth = 0.25f;
-            messagePlate.SetActive(false);
-
-            // Botão para abrir a Cozinha do Bosque (alvo de toque confortável sem vazar na lateral)
-            openKitchenButtonObj = CreateRoundedClickButton(hudRoot, "BtnAbrirCozinha", "Cozinha do Bosque",
-                new Vector2(0f, 1f), new Vector2(108f, -114f), new Vector2(192f, 40f),
-                new Color(0.27f, 0.43f, 0.34f, 0.96f), 18,
+            // ── 3. Linha de Ações Superiores (alinhada exatamente às margens da barra superior) ──
+            // Esquerda: Cozinha do Bosque (com ícone de cesta)
+            openKitchenButtonObj = CreateIconClickButton(hudRoot, "BtnAbrirCozinha", "Cozinha do Bosque",
+                StorybookUISpriteFactory.UIIconKind.Basket,
+                new Vector2(0f, 1f), new Vector2(sideMargin, topActionY), new Vector2(198f, 38f),
+                new Color(0.24f, 0.45f, 0.35f, 0.96f), 15,
                 () =>
                 {
                     kitchenManuallyClosed = false;
                     if (kitchenPanel != null) kitchenPanel.SetActive(true);
                 });
+            SetRectPivotTopLeft(openKitchenButtonObj, new Vector2(sideMargin, topActionY));
             openKitchenButtonObj.SetActive(false);
 
-            // Painel da Cozinha (canto superior esquerdo — cartões grandes e legíveis no toque)
+            // Direita: Grupo compacto (Opções secundárias agrupadas + Pausa)
+            GameObject topRightGroup = CreateRoundedDock(hudRoot, "TopRightActionsDock",
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-sideMargin, topActionY + 4f), 46f, 5, 6f,
+                new Color(0.10f, 0.19f, 0.15f, 0.62f));
+
+            GameObject optionsBtn = CreateRoundedClickButton(topRightGroup.transform, "BtnOpcoes", "Opções",
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(98f, 36f),
+                new Color(0.26f, 0.45f, 0.35f, 0.96f), 15, ToggleSecondaryOptionsPanel);
+            AddLayoutElement(optionsBtn, minW: 98f, prefW: 98f, prefH: 36f);
+
+            GameObject pauseBtn = CreateRoundedClickButton(topRightGroup.transform, "BtnPausa", "Pausa",
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(88f, 36f),
+                new Color(0.30f, 0.46f, 0.58f, 0.96f), 15,
+                () => titleScreenUI?.OpenPauseMenu());
+            AddLayoutElement(pauseBtn, minW: 88f, prefW: 88f, prefH: 36f);
+
+            BuildSecondaryOptionsPanel(hudRoot, sideMargin, topActionY - 46f);
+            BuildLastDeliveryPanel(hudRoot, sideMargin, topActionY - 46f);
+
+            // Mensagem de feedback centralizada com largura segura (nunca sobrepõe botões laterais)
+            messagePlate = CreateRoundedPanel(hudRoot, "MessagePlate",
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, topActionY - 19f), new Vector2(540f, 38f),
+                new Color(0.10f, 0.20f, 0.15f, 0.94f));
+            messageText = CreateTMP(messagePlate.transform, "MessageText", "",
+                16, Vector2.zero, new Vector2(512f, 32f), TextAlignmentOptions.Center);
+            messageText.enableWordWrapping = false;
+            messageText.overflowMode = TextOverflowModes.Ellipsis;
+            messageText.outlineColor = new Color32(20, 38, 30, 255);
+            messageText.outlineWidth = 0.20f;
+            messagePlate.SetActive(false);
+
+            // Painel da Cozinha (alinhado à margem esquerda logo abaixo da SubBar)
             BuildKitchenPanel(hudRoot);
 
-            // Botão especial de Cavar com o Esquilo (linha superior contextual: nunca sobrepõe Descer/Carinho)
+            // ── 4. Prompts Contextuais Centralizados (acima dos docks inferiores, sem colagem solta) ──
             digButtonObj = CreateIconClickButton(hudRoot, "BtnCavar", "Cavar Junto",
                 StorybookUISpriteFactory.UIIconKind.Star,
-                new Vector2(0.5f, 0f), new Vector2(0f, 134f), new Vector2(256f, 44f),
-                new Color(0.24f, 0.62f, 0.78f, 0.95f), 19,
+                new Vector2(0.5f, 0f), new Vector2(0f, 152f), new Vector2(248f, 40f),
+                new Color(0.22f, 0.58f, 0.76f, 0.96f), 16,
                 () => digSite.HelpDig());
             digButtonLabel = digButtonObj.GetComponentInChildren<TextMeshProUGUI>();
             digButtonObj.SetActive(false);
 
-            // Botão contextual de Evento de Aventura (linha superior contextual: sem sobreposição)
             adventureEventButtonObj = CreateIconClickButton(hudRoot, "BtnEventoAventura", "Interagir",
                 StorybookUISpriteFactory.UIIconKind.Star,
-                new Vector2(0.5f, 0f), new Vector2(0f, 134f), new Vector2(292f, 44f),
-                new Color(0.28f, 0.62f, 0.44f, 0.95f), 19,
+                new Vector2(0.5f, 0f), new Vector2(0f, 152f), new Vector2(276f, 40f),
+                new Color(0.26f, 0.58f, 0.42f, 0.96f), 16,
                 () => player.TryInteractNearbyEvent());
             adventureEventButtonLabel = adventureEventButtonObj.GetComponentInChildren<TextMeshProUGUI>();
             adventureEventButtonObj.SetActive(false);
 
-            exploreModeButtonObj = CreateIconClickButton(hudRoot, "BtnExplorarAPe", "Descer e explorar",
-                StorybookUISpriteFactory.UIIconKind.Stroll,
-                new Vector2(0.5f, 0f), new Vector2(-104f, 84f), new Vector2(252f, 40f),
-                new Color(0.42f, 0.50f, 0.34f, 0.95f), 18,
-                () => player.ToggleExploreMode());
-            exploreModeButtonLabel = exploreModeButtonObj.GetComponentInChildren<TextMeshProUGUI>();
-            exploreModeButtonObj.SetActive(false);
+            // ── 5. Três Grupos (Docks) Inferiores Padronizados com Margens Reais ──
+            const float bottomMargin = 14f;
+            const float dockHeight = 58f;
+            const float btnHeight = 46f;
+            Color dockBg = new Color(0.09f, 0.17f, 0.14f, 0.66f);
 
-            petPuppyButtonObj = CreateIconClickButton(hudRoot, "BtnCarinhoCachorro", "Carinho",
-                StorybookUISpriteFactory.UIIconKind.Star,
-                new Vector2(0.5f, 0f), new Vector2(118f, 84f), new Vector2(160f, 40f),
-                new Color(0.84f, 0.44f, 0.56f, 0.95f), 18,
-                () =>
-                {
-                    player.PetPuppy();
-                    puppyCompanion?.TriggerHappy(3.2f);
-                });
-            petPuppyButtonObj.SetActive(false);
+            // Dock Esquerdo: Condução (Voltar, Pedalar)
+            GameObject driveDock = CreateRoundedDock(hudRoot, "BottomDriveDock",
+                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(sideMargin, bottomMargin), dockHeight, 6, 8f, dockBg);
 
-            // Controles inferiores grandes para polegar em celular, tablet e iPhone (margens seguras, sem cortar!)
-            CreateIconHoldButton(hudRoot, "BtnVoltar", "Voltar",
+            GameObject btnVoltar = CreateIconHoldButton(driveDock.transform, "BtnVoltar", "Voltar",
                 StorybookUISpriteFactory.UIIconKind.BackArrow,
-                Vector2.zero, new Vector2(72f, 30f), new Vector2(120f, 48f),
-                new Color(0.50f, 0.35f, 0.25f, 0.88f), 19,
-                () => player.SetUIReverse(true), () => player.SetUIReverse(false));
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(114f, btnHeight),
+                new Color(0.49f, 0.34f, 0.25f, 0.94f), 16,
+                () => { kitchenManuallyClosed = true; player.SetUIReverse(true); },
+                () => player.SetUIReverse(false));
+            AddLayoutElement(btnVoltar, minW: 114f, prefW: 114f, prefH: btnHeight);
 
-            CreateIconHoldButton(hudRoot, "BtnDevagar", "Passear",
-                StorybookUISpriteFactory.UIIconKind.Stroll,
-                Vector2.zero, new Vector2(202f, 30f), new Vector2(128f, 48f),
-                new Color(0.24f, 0.52f, 0.36f, 0.90f), 19,
-                () => player.SetUISlow(true), () => player.SetUISlow(false));
-
-            CreateIconHoldButton(hudRoot, "BtnRapido", "Pedalar",
+            GameObject btnPedalar = CreateIconHoldButton(driveDock.transform, "BtnRapido", "Pedalar",
                 StorybookUISpriteFactory.UIIconKind.Pedal,
-                Vector2.zero, new Vector2(340f, 30f), new Vector2(136f, 48f),
-                new Color(0.78f, 0.54f, 0.22f, 0.92f), 19,
-                () => player.SetUIFast(true), () => player.SetUIFast(false));
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(124f, btnHeight),
+                new Color(0.76f, 0.51f, 0.20f, 0.96f), 16,
+                () => { kitchenManuallyClosed = true; player.SetUIFast(true); },
+                () => player.SetUIFast(false));
+            AddLayoutElement(btnPedalar, minW: 124f, prefW: 124f, prefH: btnHeight);
 
-            CreateIconClickButton(hudRoot, "BtnPular", "Pular",
+            // Dock Direito: Ações Principais (Pular, Entregar) — centro livre para destacar a bicicleta e o cachorro!
+            GameObject actionDock = CreateRoundedDock(hudRoot, "BottomActionDock",
+                new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-sideMargin, bottomMargin), dockHeight, 6, 8f, dockBg);
+
+            GameObject btnPular = CreateIconClickButton(actionDock.transform, "BtnPular", "Pular",
                 StorybookUISpriteFactory.UIIconKind.Jump,
-                new Vector2(1f, 0f), new Vector2(-262f, 30f), new Vector2(122f, 48f),
-                new Color(0.26f, 0.56f, 0.68f, 0.92f), 19,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(114f, btnHeight),
+                new Color(0.24f, 0.54f, 0.68f, 0.95f), 16,
                 () => player.TriggerJump());
+            AddLayoutElement(btnPular, minW: 114f, prefW: 114f, prefH: btnHeight);
 
-            GameObject comidaBtnObj = CreateIconClickButton(hudRoot, "BtnComida", "Entregar",
+            GameObject comidaBtnObj = CreateIconClickButton(actionDock.transform, "BtnComida", "Entregar",
                 StorybookUISpriteFactory.UIIconKind.Basket,
-                new Vector2(1f, 0f), new Vector2(-100f, 30f), new Vector2(176f, 48f),
-                new Color(0.80f, 0.40f, 0.48f, 0.94f), 21,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(148f, btnHeight),
+                new Color(0.80f, 0.39f, 0.46f, 0.96f), 17,
                 () => player.ThrowFood());
+            AddLayoutElement(comidaBtnObj, minW: 148f, prefW: 148f, prefH: btnHeight);
             comidaButtonImage = comidaBtnObj.GetComponent<Image>();
-
-            // Botões centrais maiores para Diário de Descobertas, Oficina e Campainha
-            CreateIconClickButton(hudRoot, "BtnDiario", "Livro",
-                StorybookUISpriteFactory.UIIconKind.Book,
-                new Vector2(0.5f, 0f), new Vector2(-120f, 30f), new Vector2(110f, 44f),
-                new Color(0.30f, 0.56f, 0.44f, 0.90f), 18,
-                () => discoveryUI?.Open(0));
-
-            CreateIconClickButton(hudRoot, "BtnOficina", "Oficina",
-                StorybookUISpriteFactory.UIIconKind.Workshop,
-                new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(118f, 44f),
-                new Color(0.58f, 0.44f, 0.74f, 0.90f), 18,
-                () => discoveryUI?.Open(2));
-
-            CreateIconClickButton(hudRoot, "BtnSino", "Sino",
-                StorybookUISpriteFactory.UIIconKind.Star,
-                new Vector2(0.5f, 0f), new Vector2(114f, 30f), new Vector2(100f, 44f),
-                new Color(0.82f, 0.62f, 0.24f, 0.90f), 18,
-                () => player.RingBell());
 
             discoveryUI = gameObject.AddComponent<DiscoveryBookAndWorkshopUI>();
             discoveryUI.Build(hudRoot);
@@ -1270,168 +1341,257 @@ namespace FlorestaBicicleta
             });
 
             // Painel de Vitória dos Diamantes
-            victoryPanel = CreatePanel(canvasObj.transform, "VictoryPanel",
+            victoryPanel = CreateRoundedCardPanel(canvasObj.transform, "VictoryPanel",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(680f, 340f),
-                new Color(0.08f, 0.22f, 0.30f, 0.96f));
+                Vector2.zero, new Vector2(640f, 320f),
+                new Color(0.10f, 0.24f, 0.30f, 0.97f));
 
             CreateTMP(victoryPanel.transform, "VTitle", "DIAMANTES ENCONTRADOS!",
-                38, new Vector2(0f, 102f), new Vector2(620f, 56f), TextAlignmentOptions.Center)
+                32, new Vector2(0f, 96f), new Vector2(580f, 50f), TextAlignmentOptions.Center)
                 .color = new Color(0.52f, 0.95f, 1f, 1f);
 
             victoryScoreText = CreateTMP(victoryPanel.transform, "VSub",
                 "Você e o Esquilo cavaram fundo e encontraram vários diamantes brilhantes!",
-                24, new Vector2(0f, 18f), new Vector2(600f, 96f), TextAlignmentOptions.Center);
+                20, new Vector2(0f, 16f), new Vector2(560f, 84f), TextAlignmentOptions.Center);
 
             CreateClickButton(victoryPanel.transform, "VContinue", "Continuar Pedalando!",
-                new Vector2(0.5f, 0.5f), new Vector2(-155f, -105f), new Vector2(275f, 64f),
-                new Color(0.20f, 0.66f, 0.94f, 1f), 23,
+                new Vector2(0.5f, 0.5f), new Vector2(-144f, -98f), new Vector2(260f, 54f),
+                new Color(0.20f, 0.64f, 0.88f, 1f), 19,
                 () => victoryPanel.SetActive(false));
 
             CreateClickButton(victoryPanel.transform, "VReplay", "Jogar Novamente",
-                new Vector2(0.5f, 0.5f), new Vector2(155f, -105f), new Vector2(260f, 64f),
-                new Color(0.28f, 0.78f, 0.46f, 1f), 23,
+                new Vector2(0.5f, 0.5f), new Vector2(144f, -98f), new Vector2(240f, 54f),
+                new Color(0.26f, 0.72f, 0.44f, 1f), 19,
                 () => SceneManager.LoadScene(SceneManager.GetActiveScene().name));
 
             victoryPanel.SetActive(false);
         }
 
-        private void BuildSkillsPanel(Transform parent)
+        private void BuildSecondaryOptionsPanel(Transform parent, float sideMargin, float topY)
         {
-            skillsPanel = CreateRoundedPanel(parent, "SkillsPanel",
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560f, 400f),
-                new Color(0.95f, 0.91f, 0.79f, 0.98f));
-            CreateTMP(skillsPanel.transform, "SkillsTitle", "Habilidades da aventura", 28,
-                new Vector2(0f, 158f), new Vector2(500f, 44f), TextAlignmentOptions.Center).color = new Color(0.20f, 0.31f, 0.24f, 1f);
-            TextMeshProUGUI body = CreateTMP(skillsPanel.transform, "SkillsBody",
-                "Cada habilidade evolui quando você a utiliza. Suba de nível para perceber melhorias no passeio.", 21,
-                new Vector2(0f, -4f), new Vector2(500f, 240f), TextAlignmentOptions.Left);
-            body.color = new Color(0.24f, 0.27f, 0.22f, 1f);
-            body.lineSpacing = 8f;
-            CreateRoundedClickButton(skillsPanel.transform, "BtnCloseSkills", "Voltar ao passeio",
-                new Vector2(0.5f, 0.5f), new Vector2(0f, -156f), new Vector2(230f, 48f),
-                new Color(0.26f, 0.49f, 0.36f, 1f), 20, ToggleSkillsPanel);
-            skillsPanel.SetActive(false);
+            secondaryOptionsPanel = CreateRoundedCardPanel(parent, "SecondaryOptionsPanel",
+                new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-sideMargin, topY), new Vector2(220f, 140f),
+                new Color(0.11f, 0.21f, 0.17f, 0.95f));
+            RectTransform rt = secondaryOptionsPanel.GetComponent<RectTransform>();
+            rt.pivot = new Vector2(1f, 1f);
+            rt.anchoredPosition = new Vector2(-sideMargin, topY);
+
+            CreateIconClickButton(secondaryOptionsPanel.transform, "BtnDiario", "Livro",
+                StorybookUISpriteFactory.UIIconKind.Book,
+                new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(196f, 36f),
+                new Color(0.28f, 0.54f, 0.42f, 0.96f), 15,
+                () => { secondaryOptionsPanel.SetActive(false); discoveryUI?.Open(0); });
+
+            CreateIconClickButton(secondaryOptionsPanel.transform, "BtnOficina", "Oficina",
+                StorybookUISpriteFactory.UIIconKind.Workshop,
+                new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(196f, 36f),
+                new Color(0.54f, 0.40f, 0.70f, 0.96f), 15,
+                () => { secondaryOptionsPanel.SetActive(false); discoveryUI?.Open(2); });
+
+            GameObject lastDelBtn = CreateRoundedClickButton(secondaryOptionsPanel.transform, "BtnUltimaEntrega", "Última entrega: Oculta",
+                new Vector2(0.5f, 1f), new Vector2(0f, -112f), new Vector2(196f, 36f),
+                new Color(0.32f, 0.52f, 0.62f, 0.96f), 14,
+                ToggleLastDeliveryConfirmation);
+            toggleLastDeliveryLabel = lastDelBtn.GetComponentInChildren<TextMeshProUGUI>();
+
+            secondaryOptionsPanel.SetActive(false);
         }
 
-        private void ToggleSkillsPanel()
+        private void BuildLastDeliveryPanel(Transform parent, float sideMargin, float topY)
         {
-            if (skillsPanel == null) return;
-            bool show = !skillsPanel.activeSelf;
-            skillsPanel.SetActive(show);
-            if (!show) return;
-            TextMeshProUGUI body = skillsPanel.transform.Find("SkillsBody")?.GetComponent<TextMeshProUGUI>();
-            if (body != null && progressManager != null)
-                body.text = progressManager.GetSkillsSummary() + "\n\nEquilíbrio reduz tropeços; pedalada facilita subidas; exploração amplia a caminhada; faro aumenta o alcance; jardinagem rende mais frutas; culinária libera receitas.\nPróximo nível: 3, 8 e 15 usos.";
+            lastDeliveryPanel = CreateRoundedCardPanel(parent, "LastDeliveryPanel",
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, topY - 4f), new Vector2(540f, 44f),
+                new Color(0.14f, 0.29f, 0.22f, 0.95f));
+            lastDeliveryText = CreateSingleLineTMP(lastDeliveryPanel.transform, "LastDeliveryText",
+                "Nenhuma entrega registrada ainda nesta partida.",
+                15, TextAlignmentOptions.Center, new Color(0.92f, 1f, 0.88f, 1f));
+            lastDeliveryText.rectTransform.sizeDelta = new Vector2(468f, 32f);
+            lastDeliveryText.rectTransform.anchoredPosition = new Vector2(-14f, 0f);
+
+            CreateIconClickButton(lastDeliveryPanel.transform, "BtnFecharUltimaEntrega", "",
+                StorybookUISpriteFactory.UIIconKind.CloseX,
+                new Vector2(1f, 0.5f), new Vector2(-20f, 0f), new Vector2(26f, 26f),
+                new Color(0.76f, 0.34f, 0.40f, 0.95f), 14,
+                () =>
+                {
+                    showLastDeliveryConfirmation = false;
+                    RefreshLastDeliveryBanner(autoShow: false);
+                });
+
+            lastDeliveryPanel.SetActive(false);
+        }
+
+        private void ToggleSecondaryOptionsPanel()
+        {
+            if (secondaryOptionsPanel == null) return;
+            secondaryOptionsPanel.SetActive(!secondaryOptionsPanel.activeSelf);
+        }
+
+        private void ToggleLastDeliveryConfirmation()
+        {
+            showLastDeliveryConfirmation = !showLastDeliveryConfirmation;
+            RefreshLastDeliveryBanner(autoShow: false);
+        }
+
+        private void RefreshLastDeliveryBanner(bool autoShow)
+        {
+            if (autoShow) showLastDeliveryConfirmation = true;
+            if (lastDeliveryText != null)
+            {
+                lastDeliveryText.text = string.IsNullOrEmpty(savedLastDeliverySummary)
+                    ? "Nenhuma entrega registrada ainda nesta partida."
+                    : savedLastDeliverySummary;
+                lastDeliveryText.color = savedLastDeliveryColor;
+            }
+            if (lastDeliveryPanel != null)
+                lastDeliveryPanel.SetActive(showLastDeliveryConfirmation);
+            if (toggleLastDeliveryLabel != null)
+                toggleLastDeliveryLabel.text = showLastDeliveryConfirmation ? "Última entrega: Visível" : "Última entrega: Oculta";
         }
 
         private void BuildKitchenPanel(Transform canvasT)
         {
-            // Painel da Cozinha com cartões e letras maiores para toque confortável em celular, tablet e iPhone
+            // Painel padronizado da Cozinha do Bosque alinhado à margem esquerda logo abaixo da SubBar
             kitchenPanel = CreateRoundedCardPanel(canvasT, "KitchenPanel",
                 new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(262f, -264f), new Vector2(496f, 348f),
-                new Color(0.98f, 0.96f, 0.91f, 0.93f));
+                new Vector2(20f, -102f), new Vector2(544f, 352f),
+                new Color(0.97f, 0.94f, 0.88f, 0.97f));
+            SetRectPivotTopLeft(kitchenPanel, new Vector2(20f, -102f));
 
-            CreateTMP(kitchenPanel.transform, "KTitle", "Cozinha do Bosque",
-                22, new Vector2(-30f, 148f), new Vector2(340f, 32f), TextAlignmentOptions.Left)
-                .color = new Color(0.24f, 0.44f, 0.32f, 1f);
+            // Cabeçalho em verde-bosque padronizado com título à esquerda e botão Fechar alinhado à direita
+            GameObject header = CreateRoundedCardPanel(kitchenPanel.transform, "KitchenHeader",
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -26f), new Vector2(532f, 40f),
+                new Color(0.22f, 0.43f, 0.33f, 1f));
 
-            // Botão Fechar grande e fácil de tocar
-            CreateIconClickButton(kitchenPanel.transform, "BtnFecharCozinha", "",
+            TextMeshProUGUI kTitle = CreateSingleLineTMP(header.transform, "KTitle", "Cozinha do Bosque",
+                18, TextAlignmentOptions.Left, new Color(1f, 0.97f, 0.88f, 1f));
+            kTitle.rectTransform.anchoredPosition = new Vector2(-24f, 0f);
+            kTitle.rectTransform.sizeDelta = new Vector2(444f, 32f);
+
+            CreateIconClickButton(header.transform, "BtnFecharCozinha", "",
                 StorybookUISpriteFactory.UIIconKind.CloseX,
-                new Vector2(1f, 1f), new Vector2(-26f, -24f), new Vector2(38f, 38f),
-                new Color(0.76f, 0.36f, 0.42f, 0.95f), 18,
+                new Vector2(1f, 0.5f), new Vector2(-22f, 0f), new Vector2(30f, 30f),
+                new Color(0.76f, 0.34f, 0.40f, 0.98f), 15,
                 () =>
                 {
                     kitchenManuallyClosed = true;
                     kitchenPanel.SetActive(false);
                 });
 
-            // 12 cartões com ícones e legendas maiores (2 linhas x 6 colunas)
+            // 12 cartões uniformes (2 linhas x 6 colunas, 80x66 com espaçamento exato de 6px)
             FoodType[] gridFoods =
             {
                 FoodType.Nozes, FoodType.Cenoura, FoodType.Maca, FoodType.Mel, FoodType.Sementes, FoodType.FrutasSilvestres,
                 FoodType.Pao, FoodType.Suco, FoodType.Pipoca, FoodType.Coxinha, FoodType.Doces, FoodType.Refrigerante
             };
 
+            const float cardW = 80f;
+            const float cardH = 66f;
+            const float colStep = 86f; // 80 + 6px de espaçamento
+            const float rowStep = 72f; // 66 + 6px de espaçamento
+            const float firstColX = -215f; // Centralizado: -215 .. +215 (largura total = 510px dentro de 544px)
+            const float firstRowY = 87f;
+
             for (int i = 0; i < gridFoods.Length; i++)
             {
                 FoodType ft = gridFoods[i];
                 int col = i % 6;
                 int row = i / 6;
-                float x = -190f + col * 76f;
-                float y = 78f - row * 68f;
+                float x = firstColX + col * colStep;
+                float y = firstRowY - row * rowStep;
 
                 GameObject card = CreateRoundedCardPanel(kitchenPanel.transform, $"FoodCard_{ft}",
                     new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2(x, y), new Vector2(70f, 62f),
-                    row == 0 ? new Color(0.88f, 0.96f, 0.88f, 0.95f) : new Color(0.98f, 0.94f, 0.86f, 0.95f));
+                    new Vector2(x, y), new Vector2(cardW, cardH),
+                    row == 0 ? new Color(0.89f, 0.96f, 0.89f, 0.98f) : new Color(0.99f, 0.95f, 0.87f, 0.98f));
 
                 if (foodSprites.TryGetValue(ft, out Sprite fsp) && fsp != null)
                 {
                     GameObject imgObj = new GameObject("Icon");
                     imgObj.transform.SetParent(card.transform, false);
                     RectTransform irt = imgObj.AddComponent<RectTransform>();
-                    irt.anchoredPosition = new Vector2(0f, 9f);
-                    irt.sizeDelta = new Vector2(34f, 34f);
+                    irt.anchoredPosition = new Vector2(0f, 10f);
+                    irt.sizeDelta = new Vector2(32f, 32f);
                     Image im = imgObj.AddComponent<Image>();
                     im.sprite = fsp;
                     im.preserveAspect = true;
+                    im.raycastTarget = false;
                 }
 
-                TextMeshProUGUI lbl = CreateTMP(card.transform, "Lbl", FoodInfo.GetDisplayName(ft),
-                    14, new Vector2(0f, -20f), new Vector2(66f, 20f), TextAlignmentOptions.Center);
-                lbl.color = new Color(0.22f, 0.20f, 0.18f, 1f);
+                TextMeshProUGUI lbl = CreateTMP(card.transform, "Lbl", GetKitchenCardLabel(ft),
+                    12, new Vector2(0f, -19f), new Vector2(cardW - 8f, 20f), TextAlignmentOptions.Center);
+                lbl.color = new Color(0.18f, 0.17f, 0.15f, 1f);
+                lbl.enableWordWrapping = false;
+                lbl.overflowMode = TextOverflowModes.Ellipsis;
                 lbl.enableAutoSizing = true;
-                lbl.fontSizeMin = 10f;
-                lbl.fontSizeMax = 14f;
+                lbl.fontSizeMin = 9.5f;
+                lbl.fontSizeMax = 12.5f;
 
                 Button btn = card.AddComponent<Button>();
                 btn.onClick.AddListener(() => OnClickKitchenFood(ft));
             }
 
-            // Pratos especiais com botões maiores e texto legível no celular
-            GameObject sandwichRecipe = CreateRoundedClickButton(kitchenPanel.transform, "BtnPrepSanduiche", "Sanduiche",
-                new Vector2(0.5f, 0.5f), new Vector2(-174f, -58f), new Vector2(110f, 36f),
-                new Color(0.84f, 0.54f, 0.22f, 0.96f), 15,
+            // Divisor sutil entre Ingredientes e Receitas & Ações
+            GameObject kitchenDivider = CreatePanel(kitchenPanel.transform, "KitchenDivider",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -29f), new Vector2(510f, 2f),
+                new Color(0.76f, 0.69f, 0.56f, 0.65f));
+            kitchenDivider.GetComponent<Image>().raycastTarget = false;
+
+            // Pratos especiais e ações rápidas padronizados (2 linhas x 4 colunas, 122x36, espaçamento 7px)
+            const float recipeW = 122f;
+            const float recipeH = 36f;
+            const float rCol0 = -193.5f;
+            const float rColStep = 129f; // 122 + 7px
+            const float rRow0Y = -58f;
+            const float rRow1Y = -102f;
+
+            GameObject sandwichRecipe = CreateRoundedClickButton(kitchenPanel.transform, "BtnPrepSanduiche", "Sanduíche",
+                new Vector2(0.5f, 0.5f), new Vector2(rCol0 + 0 * rColStep, rRow0Y), new Vector2(recipeW, recipeH),
+                new Color(0.80f, 0.50f, 0.20f, 0.98f), 14,
                 () => OnClickKitchenFood(FoodType.Sanduiche));
             GameObject hotDogRecipe = CreateRoundedClickButton(kitchenPanel.transform, "BtnPrepHotDog", "Hot Dog",
-                new Vector2(0.5f, 0.5f), new Vector2(-58f, -58f), new Vector2(110f, 36f),
-                new Color(0.82f, 0.36f, 0.46f, 0.96f), 15,
+                new Vector2(0.5f, 0.5f), new Vector2(rCol0 + 1 * rColStep, rRow0Y), new Vector2(recipeW, recipeH),
+                new Color(0.78f, 0.34f, 0.44f, 0.98f), 14,
                 () => OnClickKitchenFood(FoodType.HotDog));
             GameObject saladRecipe = CreateRoundedClickButton(kitchenPanel.transform, "BtnPrepSalada", "Salada (3)",
-                new Vector2(0.5f, 0.5f), new Vector2(58f, -58f), new Vector2(110f, 36f),
-                new Color(0.38f, 0.66f, 0.38f, 0.96f), 15,
+                new Vector2(0.5f, 0.5f), new Vector2(rCol0 + 2 * rColStep, rRow0Y), new Vector2(recipeW, recipeH),
+                new Color(0.32f, 0.60f, 0.36f, 0.98f), 14,
                 () => OnClickKitchenFood(FoodType.SaladaFrutasBosque));
             GameObject moonBasketRecipe = CreateRoundedClickButton(kitchenPanel.transform, "BtnPrepCestaLua", "Cesta Lua (8)",
-                new Vector2(0.5f, 0.5f), new Vector2(174f, -58f), new Vector2(110f, 36f),
-                new Color(0.48f, 0.42f, 0.72f, 0.96f), 15,
+                new Vector2(0.5f, 0.5f), new Vector2(rCol0 + 3 * rColStep, rRow0Y), new Vector2(recipeW, recipeH),
+                new Color(0.45f, 0.39f, 0.68f, 0.98f), 14,
                 () => OnClickKitchenFood(FoodType.CestaDaLua));
             GameObject tartRecipe = CreateRoundedClickButton(kitchenPanel.transform, "BtnTortinha", "Tortinha (3)",
-                new Vector2(0.5f, 0.5f), new Vector2(-174f, -100f), new Vector2(110f, 36f),
-                new Color(0.82f, 0.52f, 0.30f, 0.96f), 15,
+                new Vector2(0.5f, 0.5f), new Vector2(rCol0 + 0 * rColStep, rRow1Y), new Vector2(recipeW, recipeH),
+                new Color(0.78f, 0.48f, 0.28f, 0.98f), 14,
                 () => OnClickKitchenFood(FoodType.TortinhaDeMaca));
             GameObject jamRecipe = CreateRoundedClickButton(kitchenPanel.transform, "BtnGeleia", "Geleia (5)",
-                new Vector2(0.5f, 0.5f), new Vector2(-58f, -100f), new Vector2(110f, 36f),
-                new Color(0.58f, 0.34f, 0.68f, 0.96f), 15,
+                new Vector2(0.5f, 0.5f), new Vector2(rCol0 + 1 * rColStep, rRow1Y), new Vector2(recipeW, recipeH),
+                new Color(0.55f, 0.32f, 0.64f, 0.98f), 14,
                 () => OnClickKitchenFood(FoodType.GeleiaSilvestre));
-            GameObject quickKit = CreateRoundedClickButton(kitchenPanel.transform, "BtnKitRapido", "Kit Rapido",
-                new Vector2(0.5f, 0.5f), new Vector2(58f, -100f), new Vector2(110f, 36f),
-                new Color(0.28f, 0.58f, 0.46f, 0.96f), 15,
+            GameObject quickKit = CreateRoundedClickButton(kitchenPanel.transform, "BtnKitRapido", "Kit Rápido",
+                new Vector2(0.5f, 0.5f), new Vector2(rCol0 + 2 * rColStep, rRow1Y), new Vector2(recipeW, recipeH),
+                new Color(0.24f, 0.54f, 0.44f, 0.98f), 14,
                 OnClickQuickRestockBasket);
             GameObject plantButton = CreateRoundedClickButton(kitchenPanel.transform, "BtnPlantarSementes", "Plantar",
-                new Vector2(0.5f, 0.5f), new Vector2(174f, -100f), new Vector2(110f, 36f),
-                new Color(0.30f, 0.62f, 0.34f, 0.96f), 15,
+                new Vector2(0.5f, 0.5f), new Vector2(rCol0 + 3 * rColStep, rRow1Y), new Vector2(recipeW, recipeH),
+                new Color(0.28f, 0.58f, 0.32f, 0.98f), 14,
                 OnClickPlantSeeds);
+
             foreach (GameObject recipeButton in new[] { sandwichRecipe, hotDogRecipe, saladRecipe, moonBasketRecipe, tartRecipe, jamRecipe, quickKit, plantButton })
             {
                 TextMeshProUGUI label = recipeButton.GetComponentInChildren<TextMeshProUGUI>();
                 if (label != null)
                 {
+                    label.enableWordWrapping = false;
+                    label.overflowMode = TextOverflowModes.Ellipsis;
                     label.enableAutoSizing = true;
-                    label.fontSizeMin = 12f;
-                    label.fontSizeMax = 16f;
+                    label.fontSizeMin = 11f;
+                    label.fontSizeMax = 14f;
                 }
             }
             saladRecipeButton = saladRecipe.GetComponent<Button>();
@@ -1443,9 +1603,18 @@ namespace FlorestaBicicleta
             tartRecipeLabel = tartRecipe.GetComponentInChildren<TextMeshProUGUI>();
             jamRecipeLabel = jamRecipe.GetComponentInChildren<TextMeshProUGUI>();
 
-            kitchenPrepStatus = CreateTMP(kitchenPanel.transform, "PrepStatus", "Toque em um cartao para pegar na cesta!",
-                16, new Vector2(0f, -142f), new Vector2(468f, 28f), TextAlignmentOptions.Center);
-            kitchenPrepStatus.color = new Color(0.28f, 0.24f, 0.18f, 1f);
+            // Faixa de rodapé com bom contraste
+            GameObject statusStrip = CreateRoundedCardPanel(kitchenPanel.transform, "PrepStatusBar",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -146f), new Vector2(510f, 32f),
+                new Color(0.91f, 0.87f, 0.78f, 0.96f));
+            statusStrip.GetComponent<Image>().raycastTarget = false;
+
+            kitchenPrepStatus = CreateTMP(statusStrip.transform, "PrepStatus", "Toque em um cartão para colocar na cesta!",
+                14, Vector2.zero, new Vector2(490f, 24f), TextAlignmentOptions.Center);
+            kitchenPrepStatus.color = new Color(0.22f, 0.20f, 0.16f, 1f);
+            kitchenPrepStatus.enableWordWrapping = false;
+            kitchenPrepStatus.overflowMode = TextOverflowModes.Ellipsis;
 
             miniPrepPanel = gameObject.AddComponent<KitchenMiniGamePanel>();
             miniPrepPanel.Build(canvasT, OnMiniPrepCompleted, ft => StartCoroutine(PrepareFoodRoutine(ft)));
@@ -1477,7 +1646,7 @@ namespace FlorestaBicicleta
             {
                 string biomeName = InfiniteTrackGenerator.GetBiomeDisplayName(currentBiome);
                 string periodName = dayNightCycle != null ? DayNightCycleController.GetPeriodDisplayName(dayNightCycle.CurrentPeriod) : "Dia";
-                biomeSlopeText.text = $"{biomeName} - {periodName}";
+                biomeSlopeText.text = $"{biomeName} | {periodName}";
                 biomeSlopeText.color = InfiniteTrackGenerator.GetBiomeAccentColor(currentBiome);
             }
 
@@ -1485,7 +1654,15 @@ namespace FlorestaBicicleta
             {
                 distanceKmText.text = $"{player.distanceKm:0.00} km";
             }
-            if (basketText != null) basketText.text = player.GetBasketSummary();
+            if (basketText != null) basketText.text = $"Cesta {player.foodBasket.Count}/{player.maxBasketSize}";
+            for (int i = 0; i < basketIcons.Length; i++)
+            {
+                Image icon = basketIcons[i];
+                if (icon == null) continue;
+                icon.sprite = i < player.foodBasket.Count &&
+                    foodSprites.TryGetValue(player.foodBasket[i], out Sprite food) ? food : null;
+                icon.enabled = icon.sprite != null;
+            }
 
             if (nearbyOrderText != null)
             {
@@ -1494,7 +1671,7 @@ namespace FlorestaBicicleta
                 if (isSpecialChallengeActive)
                 {
                     string targetOrder = nearest != null ? $"{nearest.animalName} ({FoodInfo.GetDisplayName(nearest.wantedFood)})" : "um amigo do bosque";
-                    nearbyOrderText.text = $"DESAFIO ({Mathf.CeilToInt(specialChallengeTimer)}s): Entregue a {targetOrder}!";
+                    nearbyOrderText.text = $"Desafio ({Mathf.CeilToInt(specialChallengeTimer)}s): {targetOrder}";
                 }
                 else if (nearbyAdventureEvent != null && !nearbyAdventureEvent.isCompleted)
                 {
@@ -1503,25 +1680,25 @@ namespace FlorestaBicicleta
                 else if (showResident)
                 {
                     if (nearestResident.isHelped)
-                        nearbyOrderText.text = $"{nearestResident.residentName}: Missão concluída com alegria!";
+                        nearbyOrderText.text = $"{nearestResident.residentName}: Missão concluída!";
                     else
-                        nearbyOrderText.text = $"{nearestResident.residentName} ({nearestResident.missionTitle}): {FoodInfo.GetDisplayName(nearestResident.wantedFood)} (+{nearestResident.starReward} Estrelas)";
+                        nearbyOrderText.text = $"{nearestResident.residentName}: {FoodInfo.GetDisplayName(nearestResident.wantedFood)} (+{nearestResident.starReward} est.)";
                 }
                 else if (nearest != null)
                 {
                     if (nearest.isCatFollowing)
-                        nearbyOrderText.text = "Gato está te acompanhando feliz pela floresta!";
+                        nearbyOrderText.text = "Gato acompanhando você pelo bosque";
                     else if (nearest.isWolfCautious)
-                        nearbyOrderText.text = "Lobo assustado! Pedale devagar para acalmá-lo!";
+                        nearbyOrderText.text = "Lobo assustado | Pedale devagar";
                     else if (nearest.emotion == ForestAnimal.EmotionState.Saciado)
                         nearbyOrderText.text = $"{nearest.animalName}: Saciado e feliz!";
                     else if (nearest.emotion == ForestAnimal.EmotionState.Cavando)
-                        nearbyOrderText.text = "Esquilo está cavando! Ajude a achar diamantes!";
+                        nearbyOrderText.text = "Esquilo cavando | Ajude a cavar!";
                     else
                     {
                         string foodName = FoodInfo.GetDisplayName(nearest.wantedFood);
-                        string prepTag = FoodInfo.NeedsPreparation(nearest.wantedFood) ? " (Preparar!)" : "";
-                        nearbyOrderText.text = $"{nearest.animalName} quer: {foodName}{prepTag} ({nearest.mealsEaten}/{nearest.requiredMeals})";
+                        string prepTag = FoodInfo.NeedsPreparation(nearest.wantedFood) ? " [Cozinha]" : "";
+                        nearbyOrderText.text = $"{nearest.animalName}: {foodName}{prepTag} ({nearest.mealsEaten}/{nearest.requiredMeals})";
                     }
                 }
                 else
@@ -1529,12 +1706,12 @@ namespace FlorestaBicicleta
                     if (hasStartedMovingOnRoad && (consecutiveMissedAnimals >= 10 || secondsSinceLastAnimalFed >= 2700f))
                     {
                         int minsLeft = Mathf.Max(1, Mathf.CeilToInt(Mathf.Max(0f, MaxSecondsWithoutFeedingOnRoad - secondsSinceLastAnimalFed) / 60f));
-                        nearbyOrderText.text = $"FOME NA ESTRADA! Alimente ({minsLeft} min | {roadAnimalsFed}/{roadAnimalsPassed} alimentados)";
+                        nearbyOrderText.text = $"Alerta: alimente um animal ({minsLeft} min | {roadAnimalsFed}/{roadAnimalsPassed})";
                         nearbyOrderText.color = new Color(1f, 0.72f, 0.44f, 1f);
                     }
                     else
                     {
-                        nearbyOrderText.text = "Aproxime-se de um animal para alimentar!";
+                        nearbyOrderText.text = "Objetivo: aproxime-se de um animal";
                         nearbyOrderText.color = new Color(0.84f, 1f, 0.88f, 0.98f);
                     }
                 }
@@ -1553,6 +1730,18 @@ namespace FlorestaBicicleta
             {
                 if (player.isNearKitchen) kitchenManuallyClosed = false;
                 else kitchenManuallyClosed = true;
+            }
+            else if (!kitchenManuallyClosed && player != null && !player.isOnFoot)
+            {
+                bool pedalingInput = UnityEngine.InputSystem.Keyboard.current != null &&
+                    (UnityEngine.InputSystem.Keyboard.current.dKey.isPressed
+                     || UnityEngine.InputSystem.Keyboard.current.rightArrowKey.isPressed
+                     || UnityEngine.InputSystem.Keyboard.current.aKey.isPressed
+                     || UnityEngine.InputSystem.Keyboard.current.leftArrowKey.isPressed);
+                if (pedalingInput || Mathf.Abs(player.currentSpeed) > 0.45f)
+                {
+                    kitchenManuallyClosed = true;
+                }
             }
             bool showFullKitchen = !kitchenManuallyClosed;
             if (kitchenPanel != null) kitchenPanel.SetActive(showFullKitchen);
@@ -1588,24 +1777,6 @@ namespace FlorestaBicicleta
                 adventureEventButtonObj.SetActive(showEvent);
                 if (showEvent && adventureEventButtonLabel != null)
                     adventureEventButtonLabel.text = nearbyAdventureEvent.ActionButtonLabel;
-            }
-
-            if (player != null)
-            {
-                bool isExplorationEvent = nearbyAdventureEvent != null && !nearbyAdventureEvent.isCompleted && nearbyAdventureEvent.AllowsOnFootExploration;
-                player.canDismountAtNearbyEvent = true;
-                if (exploreModeButtonObj != null)
-                {
-                    bool showExplore = player.isOnFoot || isExplorationEvent || Mathf.Abs(player.currentSpeed) < 0.8f;
-                    exploreModeButtonObj.SetActive(showExplore);
-                    if (showExplore && exploreModeButtonLabel != null)
-                        exploreModeButtonLabel.text = player.isOnFoot ? "Voltar à bicicleta (Q)" : "Descer e explorar (Q)";
-                }
-                if (petPuppyButtonObj != null)
-                {
-                    bool showPet = player.isOnFoot || Mathf.Abs(player.currentSpeed) < 0.8f;
-                    petPuppyButtonObj.SetActive(showPet);
-                }
             }
 
             if (comidaButtonImage != null)
@@ -1704,6 +1875,117 @@ namespace FlorestaBicicleta
             return go;
         }
 
+        private GameObject CreateStretchRoundedPanel(Transform parent, string name, float left, float topOffset, float right, float bottomFromTop, Color color)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.offsetMin = new Vector2(left, -bottomFromTop);
+            rt.offsetMax = new Vector2(-right, topOffset);
+            Image img = go.AddComponent<Image>();
+            img.sprite = StorybookUISpriteFactory.GetRoundedPillSprite();
+            img.type = Image.Type.Sliced;
+            img.color = color;
+            return go;
+        }
+
+        private GameObject CreateRoundedDock(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 pos, float height, int pad, float spacing, Color color)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.pivot = pivot;
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = new Vector2(0f, height);
+
+            Image img = go.AddComponent<Image>();
+            img.sprite = StorybookUISpriteFactory.GetRoundedDockSprite();
+            img.type = Image.Type.Sliced;
+            img.color = color;
+            img.raycastTarget = false;
+
+            HorizontalLayoutGroup layout = go.AddComponent<HorizontalLayoutGroup>();
+            layout.padding = new RectOffset(pad, pad, pad, pad);
+            layout.spacing = spacing;
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childControlWidth = false;
+            layout.childControlHeight = false;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = false;
+
+            ContentSizeFitter fitter = go.AddComponent<ContentSizeFitter>();
+            fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            fitter.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
+            return go;
+        }
+
+        private GameObject CreateLayoutGroupContainer(Transform parent, string name, float spacing)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            HorizontalLayoutGroup layout = go.AddComponent<HorizontalLayoutGroup>();
+            layout.spacing = spacing;
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childControlWidth = true;
+            layout.childControlHeight = false;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = false;
+            return go;
+        }
+
+        private void CreateTopBarDivider(Transform parent, float height)
+        {
+            GameObject div = new GameObject("Divider", typeof(RectTransform));
+            div.transform.SetParent(parent, false);
+            Image img = div.AddComponent<Image>();
+            img.color = new Color(1f, 0.96f, 0.84f, 0.22f);
+            img.raycastTarget = false;
+            AddLayoutElement(div, minW: 1.5f, prefW: 1.5f, prefH: height);
+        }
+
+        private static void AddLayoutElement(GameObject go, float minW = -1f, float prefW = -1f, float flexW = -1f, float prefH = -1f)
+        {
+            LayoutElement le = go.GetComponent<LayoutElement>() ?? go.AddComponent<LayoutElement>();
+            if (minW >= 0f) le.minWidth = minW;
+            if (prefW >= 0f) le.preferredWidth = prefW;
+            if (flexW >= 0f) le.flexibleWidth = flexW;
+            if (prefH >= 0f) le.preferredHeight = prefH;
+        }
+
+        private static void SetRectPivotTopLeft(GameObject go, Vector2 anchoredPos)
+        {
+            RectTransform rt = go.GetComponent<RectTransform>();
+            if (rt == null) return;
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = anchoredPos;
+        }
+
+        private static string GetKitchenCardLabel(FoodType ft)
+        {
+            switch (ft)
+            {
+                case FoodType.FrutasSilvestres: return "Frutas Silv.";
+                case FoodType.Refrigerante:     return "Refri";
+                default:                        return FoodInfo.GetDisplayName(ft);
+            }
+        }
+
+        private TextMeshProUGUI CreateSingleLineTMP(Transform parent, string name, string text, int fontSize, TextAlignmentOptions align, Color color)
+        {
+            TextMeshProUGUI tmp = CreateTMP(parent, name, text, fontSize, Vector2.zero, new Vector2(120f, 30f), align);
+            tmp.color = color;
+            tmp.enableWordWrapping = false;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
+            return tmp;
+        }
+
         private GameObject CreateRoundedCardPanel(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 pos, Vector2 size, Color color)
         {
             GameObject go = CreatePanel(parent, name, anchorMin, anchorMax, pos, size, color);
@@ -1713,7 +1995,7 @@ namespace FlorestaBicicleta
             return go;
         }
 
-        private void CreateUIIcon(Transform parent, string name, StorybookUISpriteFactory.UIIconKind iconKind, Vector2 pos, Vector2 size)
+        private GameObject CreateUIIcon(Transform parent, string name, StorybookUISpriteFactory.UIIconKind iconKind, Vector2 pos, Vector2 size)
         {
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -1724,12 +2006,17 @@ namespace FlorestaBicicleta
             img.sprite = StorybookUISpriteFactory.GetIcon(iconKind);
             img.preserveAspect = true;
             img.raycastTarget = false;
+            return go;
         }
 
         private GameObject CreateRoundedClickButton(Transform parent, string name, string label, Vector2 anchor, Vector2 pos, Vector2 size, Color color, int fontSize, System.Action onClick)
         {
             GameObject btnObj = CreateRoundedPanel(parent, name, anchor, anchor, pos, size, color);
-            CreateTMP(btnObj.transform, "Label", label, fontSize, Vector2.zero, new Vector2(Mathf.Max(24f, size.x - 14f), Mathf.Max(18f, size.y - 6f)), TextAlignmentOptions.Center);
+            TextMeshProUGUI tmp = CreateTMP(btnObj.transform, "Label", label, fontSize, Vector2.zero, new Vector2(Mathf.Max(24f, size.x - 16f), Mathf.Max(18f, size.y - 8f)), TextAlignmentOptions.Center);
+            tmp.enableWordWrapping = false;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
+            tmp.outlineColor = new Color32(18, 28, 22, 180);
+            tmp.outlineWidth = 0.14f;
             Button btn = btnObj.AddComponent<Button>();
             btn.onClick.AddListener(() => onClick());
             return btnObj;
@@ -1739,21 +2026,36 @@ namespace FlorestaBicicleta
         {
             GameObject btnObj = CreateRoundedPanel(parent, name, anchor, anchor, pos, size, color);
             bool hasLabel = !string.IsNullOrEmpty(label);
+            float iconSize = hasLabel ? 20f : Mathf.Min(20f, size.y - 10f);
             CreateUIIcon(btnObj.transform, "Icon", iconKind,
-                hasLabel ? new Vector2(-size.x * 0.5f + 22f, 0f) : Vector2.zero,
-                new Vector2(24f, 24f));
+                hasLabel ? new Vector2(-size.x * 0.5f + 20f, 0f) : Vector2.zero,
+                new Vector2(iconSize, iconSize));
             if (hasLabel)
-                CreateTMP(btnObj.transform, "Label", label, fontSize, new Vector2(12f, 0f), new Vector2(size.x - 30f, size.y), TextAlignmentOptions.Center);
+            {
+                TextMeshProUGUI tmp = CreateTMP(btnObj.transform, "Label", label, fontSize,
+                    new Vector2(12f, 0f), new Vector2(Mathf.Max(24f, size.x - 42f), Mathf.Max(18f, size.y - 8f)),
+                    TextAlignmentOptions.Center);
+                tmp.enableWordWrapping = false;
+                tmp.overflowMode = TextOverflowModes.Ellipsis;
+                tmp.outlineColor = new Color32(18, 28, 22, 180);
+                tmp.outlineWidth = 0.14f;
+            }
             Button btn = btnObj.AddComponent<Button>();
             btn.onClick.AddListener(() => onClick());
             return btnObj;
         }
 
-        private void CreateIconHoldButton(Transform parent, string name, string label, StorybookUISpriteFactory.UIIconKind iconKind, Vector2 anchor, Vector2 pos, Vector2 size, Color color, int fontSize, System.Action onDown, System.Action onUp)
+        private GameObject CreateIconHoldButton(Transform parent, string name, string label, StorybookUISpriteFactory.UIIconKind iconKind, Vector2 anchor, Vector2 pos, Vector2 size, Color color, int fontSize, System.Action onDown, System.Action onUp)
         {
             GameObject btnObj = CreateRoundedPanel(parent, name, anchor, anchor, pos, size, color);
-            CreateUIIcon(btnObj.transform, "Icon", iconKind, new Vector2(-size.x * 0.5f + 22f, 0f), new Vector2(24f, 24f));
-            CreateTMP(btnObj.transform, "Label", label, fontSize, new Vector2(12f, 0f), new Vector2(size.x - 30f, size.y), TextAlignmentOptions.Center);
+            CreateUIIcon(btnObj.transform, "Icon", iconKind, new Vector2(-size.x * 0.5f + 20f, 0f), new Vector2(20f, 20f));
+            TextMeshProUGUI tmp = CreateTMP(btnObj.transform, "Label", label, fontSize,
+                new Vector2(12f, 0f), new Vector2(Mathf.Max(24f, size.x - 42f), Mathf.Max(18f, size.y - 8f)),
+                TextAlignmentOptions.Center);
+            tmp.enableWordWrapping = false;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
+            tmp.outlineColor = new Color32(18, 28, 22, 180);
+            tmp.outlineWidth = 0.14f;
 
             EventTrigger trigger = btnObj.AddComponent<EventTrigger>();
             var d = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
@@ -1767,6 +2069,7 @@ namespace FlorestaBicicleta
             var e = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
             e.callback.AddListener(_ => onUp());
             trigger.triggers.Add(e);
+            return btnObj;
         }
     }
 

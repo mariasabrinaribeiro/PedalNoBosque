@@ -1,0 +1,67 @@
+====================================================================
+ROTEIRO DE VÍDEO PARA YOUTUBE — "PEDAL NO BOSQUE" (60 a 90 segundos)
+====================================================================
+
+1. VOCÊ JÁ TEM UM VÍDEO PRONTO NA PASTA RAIZ:
+   • Arquivo: Pedal_no_Bosque_Trailer_corrigido.mp4 (42,9 MB)
+   • Ele mostra o gameplay antigo (antes das melhorias de hoje na capa e no HUD).
+   • Se quiser gravar um vídeo NOVO mostrando a capa e o HUD atualizados,
+     siga o passo a passo abaixo!
+
+
+2. COMO GRAVAR NO WINDOWS EM 1 CLIQUE (SEM INSTALAR NADA):
+   • Abra o projeto PedalNoBosque no Unity.
+   • Clique em Play e maximize a janela Game (1920x1080 ou 16:9).
+   • Aperte Windows + Alt + R para começar a gravar (ou Windows + G para abrir a Barra de Jogos).
+   • Faça o roteiro abaixo sem pressa (~60 a 90 segundos).
+   • Aperte Windows + Alt + R novamente para parar. O MP4 vai direto para:
+     C:\Users\<seu_usuario>\Videos\Captures\
+
+
+3. ROTEIRO DO QUE MOSTRAR NA GRAVAÇÃO (EM ORDEM):
+   [0:00 - 0:08] Tela Inicial (Capa nova)
+     • Deixe 4 segundos na capa mostrando a música e a ilustração, depois clique em JOGAR.
+
+   [0:08 - 0:20] Pedalando pelo Vale das Flores
+     • Segure PEDALAR por alguns segundos, toque o SINO e pule uma pedra (PULAR).
+     • Mostre o cachorrinho na cesta e os animais aparecendo na trilha.
+
+   [0:20 - 0:35] Cozinha do Bosque
+     • Pare perto da barraca e clique em COZINHA DO BOSQUE (se estiver fechada).
+     • Pegue 2 alimentos para a cesta e faça 1 receita (ex: Sanduíche → Preparo Automático ou montando).
+
+   [0:35 - 0:50] Alimentando os Animais
+     • Aproxime-se de um esquilo/coelho/raposa e clique em ENTREGAR.
+     • Mostre os corações, estrelas ganhas e o objetivo atual na barra superior.
+
+   [0:50 - 1:05] Descer e Explorar (Q) + Carinho + Água
+     • Pare a bike, clique em DESCER E EXPLORAR (Q), caminhe com o cachorrinho e clique em CARINHO.
+     • Volte para a bicicleta e passe por uma Coluna de Água para encher a barrinha de água.
+
+   [1:05 - 1:20] Livro dos Animais & Oficina
+     • Abra o botão LIVRO (mostre uma página descoberta) e depois OFICINA (personalização).
+     • Feche e termine pedalando pela trilha!
+
+
+4. TÍTULO, DESCRIÇÃO E TAGS PRONTOS PARA O YOUTUBE
+--------------------------------------------------------------------
+TÍTULO:
+Pedal no Bosque — Gameplay Oficial | Jogo 2D Acolhedor de Bicicleta para Crianças e Família
+
+DESCRIÇÃO:
+Conheça Pedal no Bosque, uma aventura 2D ilustrada onde você pedala pela floresta com seu cachorrinho na cesta, alimenta animais amigáveis, prepara receitas na Cozinha do Bosque e descobre segredos por 6 regiões encantadas!
+
+O QUE VOCÊ PODE FAZER NO JOGO:
+• Pedalar por 6 biomas com ciclo de dia, pôr do sol e noite estrelada
+• Alimentar esquilos, coelhos, raposas, cervos, quatis, gatos e lobos
+• Preparar receitas especiais na Cozinha do Bosque
+• Descer da bicicleta para explorar a pé, fazer carinho no cachorrinho e procurar tesouros
+• Completar o Livro dos Animais e personalizar sua bike na Oficina
+
+100% offline • Seguro para crianças • Sem anúncios • Sem compras reais
+Disponível em breve na Google Play Store!
+
+Suporte: support@wisockistudios.com
+
+TAGS:
+pedal no bosque, jogo infantil, jogo de bicicleta, jogo 2d android, jogo educativo, jogo offline, jogo para familia, jogo de animais, aventura 2d, unity 2d

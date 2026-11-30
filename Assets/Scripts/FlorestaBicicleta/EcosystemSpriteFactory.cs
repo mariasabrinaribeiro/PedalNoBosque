@@ -38,6 +38,28 @@ namespace FlorestaBicicleta
                 }
             }
 
+            Sprite illustrated = null;
+            switch (kind)
+            {
+                case ParkSpriteFactory.AnimalKind.Esquilo:
+                    illustrated = PedalIllustrations.Load("Esquilo", 1.65f, 0.19f);
+                    break;
+                case ParkSpriteFactory.AnimalKind.Cervo:
+                    illustrated = PedalIllustrations.Load("Cervo", 2.4f, 0.16f);
+                    break;
+                case ParkSpriteFactory.AnimalKind.Raposa:
+                    illustrated = PedalIllustrations.Load("Raposa", 1.8f, 0.19f);
+                    break;
+                case ParkSpriteFactory.AnimalKind.Coelho:
+                    illustrated = PedalIllustrations.Load("Coelho", 1.65f, 0.19f);
+                    break;
+            }
+            if (illustrated != null)
+            {
+                spriteCache[kind] = illustrated;
+                return illustrated;
+            }
+
             Sprite generated = CreateProceduralAnimalSprite(kind, targetHeight);
             spriteCache[kind] = generated;
             return generated;

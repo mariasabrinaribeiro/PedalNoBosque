@@ -532,7 +532,7 @@ namespace FlorestaBicicleta
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Esquilo, "Esquilo", 6, s + 18.0f, blocked);
             SpawnWaterColumn(p, s + 25f, blocked);
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Cachorrinho da Trilha", 2, s + 29.2f, blocked);
-            SpawnRampWithStars(p, s + 33.5f, blocked);
+            SpawnRampWithStars(seg, p, s + 33.5f, blocked);
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.FilhoteUrso, "Família de Ursos", 3, s + 39.2f, blocked);
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Coelho, "Coelho", 2, s + 44.5f, blocked);
 
@@ -616,7 +616,7 @@ namespace FlorestaBicicleta
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Passarinhos, "Passarinhos", 2, s + 21.8f, blocked);
 
             // Rampa suave no meio do campo
-            SpawnRampWithStars(p, s + 24f, blocked);
+            SpawnRampWithStars(seg, p, s + 24f, blocked);
 
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Esquilo, "Esquilo", 3, s + 31.5f, blocked);
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.FilhoteUrso, "Família de Ursos", 3, s + 37.5f, blocked);
@@ -668,7 +668,7 @@ namespace FlorestaBicicleta
             CreateSlope(p, SlopeZone.SlopeType.Descida, s + 24f, 12f);
             blocked.Add((s + 5f, s + 31f));
 
-            SpawnRampWithStars(p, s + 34f, blocked);
+            SpawnRampWithStars(seg, p, s + 34f, blocked);
 
             // Animais na base, subida, topo e descida da montanha (Família de Ursos, Cervo, Raposa, Esquilo, Gato e Cachorrinho!)
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Cachorrinho da Trilha", 2, s + 4.2f, blocked);
@@ -886,7 +886,7 @@ namespace FlorestaBicicleta
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.CorujaNoturna, "Coruja", 3, s + 17.5f, blocked);
 
             // Rampa iluminada com estrelas bônus
-            SpawnRampWithStars(p, s + 25f, blocked);
+            SpawnRampWithStars(seg, p, s + 25f, blocked);
 
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.FilhoteUrso, "Família de Ursos", 3, s + 33.5f, blocked);
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Cervo, "Cervo", 4, s + 39.2f, blocked);
@@ -933,11 +933,11 @@ namespace FlorestaBicicleta
             obj.AddComponent<SlopeZone>().SetupSideTrail(type, new Vector2(length, 3.8f));
         }
 
-        private void SpawnRampWithStars(Transform parent, float rx, List<(float min, float max)> blocked)
+        private void SpawnRampWithStars(TrackSegment seg, Transform parent, float rx, List<(float min, float max)> blocked)
         {
             GameObject rObj = new GameObject($"RampaSalto_{rx:F0}");
             rObj.transform.SetParent(parent, false);
-            rObj.transform.position = new Vector3(rx, WorldDepth.PlayableGroundY, 0f);
+            rObj.transform.position = new Vector3(rx, WorldDepth.PlayableGroundY + ComputeSegmentElevationAtX(seg, rx, out _), 0f);
             rObj.AddComponent<JumpRamp>().Setup();
 
             // Bloqueia obstáculos antes da rampa e em toda a área de aterrissagem
@@ -948,7 +948,7 @@ namespace FlorestaBicicleta
                 GameObject stObj = new GameObject($"EstrelaAr_{rx:F0}_{i}");
                 stObj.transform.SetParent(parent, false);
                 float sx = rx + 2.2f + i * 1.6f;
-                float sy = -0.9f + (i == 1 ? 0.55f : 0f);
+                float sy = -0.9f + ComputeSegmentElevationAtX(seg, sx, out _) + (i == 1 ? 0.55f : 0f);
                 stObj.transform.position = new Vector3(sx, sy, 0f);
                 stObj.AddComponent<AerialCollectible>().Setup(50);
             }

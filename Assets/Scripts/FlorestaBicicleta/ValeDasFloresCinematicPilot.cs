@@ -260,7 +260,7 @@ namespace FlorestaBicicleta
                 sr.sprite = isVine ? cachedHangingVineSprite : cachedCanopyBoughSprite;
                 sr.flipX = (i % 3 == 0);
                 sr.sortingOrder = 17;
-                float sc = isVine ? (0.72f + (i % 2) * 0.14f) : (0.95f + (i % 3) * 0.12f);
+                float sc = isVine ? (0.56f + (i % 2) * 0.10f) : (0.76f + (i % 3) * 0.09f);
                 go.transform.localScale = new Vector3(sc, sc, 1f);
 
                 GentleSway sway = go.AddComponent<GentleSway>();
@@ -272,10 +272,10 @@ namespace FlorestaBicicleta
                     tr = go.transform,
                     sr = sr,
                     screenBaseX = -span * 0.5f + i * (span / count),
-                    baseY = isVine ? 5.95f : 5.75f,
+                    baseY = isVine ? 6.22f : 6.08f,
                     parallax = 1.22f,
                     screenSpan = span,
-                    baseColor = new Color(0.96f, 0.99f, 0.92f, 0.90f),
+                    baseColor = new Color(0.96f, 0.99f, 0.92f, 0.85f),
                     phase = i * 0.8f
                 });
             }
@@ -294,7 +294,7 @@ namespace FlorestaBicicleta
                 sr.sprite = cachedTropicalFernSprite;
                 sr.flipX = (i % 2 == 1);
                 sr.sortingOrder = 17;
-                float sc = 0.68f + (i % 3) * 0.12f;
+                float sc = 0.50f + (i % 3) * 0.08f;
                 go.transform.localScale = new Vector3(sc, sc, 1f);
 
                 GentleSway sway = go.AddComponent<GentleSway>();
@@ -306,10 +306,10 @@ namespace FlorestaBicicleta
                     tr = go.transform,
                     sr = sr,
                     screenBaseX = -span * 0.5f + i * (span / count) + 1.8f,
-                    baseY = -4.42f + (i % 2) * 0.06f,
+                    baseY = -4.58f + (i % 2) * 0.05f,
                     parallax = 1.22f,
                     screenSpan = span,
-                    baseColor = new Color(0.94f, 0.99f, 0.90f, 0.94f),
+                    baseColor = new Color(0.94f, 0.99f, 0.90f, 0.88f),
                     phase = i * 1.4f
                 });
             }
@@ -348,10 +348,12 @@ namespace FlorestaBicicleta
 
         private void Update()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (Keyboard.current != null && Keyboard.current.vKey.wasPressedThisFrame)
             {
                 TogglePilot();
             }
+#endif
         }
 
         private void LateUpdate()

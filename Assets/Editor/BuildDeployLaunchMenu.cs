@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
@@ -22,8 +23,13 @@ namespace FlorestaBicicleta.EditorTools
     public class BuildDeployLaunchMenu : EditorWindow
     {
         private const string MenuRoot = "Pedal no Bosque/Build, Deploy & Launch/";
-        private const string DefaultBundleId = "com.wisocki.pedalnobosque";
-        private const string MainScenePath = "Assets/Scenes/FlorestaBicicleta.unity";
+        public const string DefaultBundleId = "com.wisocki.pedalnobosque";
+        public const string AltBundleId = "com.wisocki.florestabicicleta";
+        public const string MainScenePath = "Assets/Scenes/pedalnobosque.unity";
+        private const string IconPath = "Assets/Icons/icone_pedal_no_bosque_1024.png";
+        private const string KeystoreRelativePath = "Publish/keystore/user.keystore";
+        private const string KeystoreAlias = "release_key";
+        private const string KeystorePassword = "5186Zx#1";
 
         private string productName = "Pedal no Bosque";
         private string companyName = "Wisocki";
@@ -180,6 +186,20 @@ namespace FlorestaBicicleta.EditorTools
             productName = EditorGUILayout.TextField("Nome do Jogo", productName);
             companyName = EditorGUILayout.TextField("Estúdio / Empresa", companyName);
             bundleId = EditorGUILayout.TextField("Package / Bundle ID", bundleId);
+
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.LabelField("Atalhos de Package ID:", GUILayout.Width(145f));
+            if (GUILayout.Button(DefaultBundleId, EditorStyles.miniButtonLeft))
+            {
+                bundleId = DefaultBundleId;
+                ApplyRecommendedMobileSettings(bundleId, productName, companyName, appVersion, androidVersionCode, iosBuildNumber);
+            }
+            if (GUILayout.Button(AltBundleId, EditorStyles.miniButtonRight))
+            {
+                bundleId = AltBundleId;
+                ApplyRecommendedMobileSettings(bundleId, productName, companyName, appVersion, androidVersionCode, iosBuildNumber);
+            }
+            EditorGUILayout.EndHorizontal();
 
             EditorGUILayout.BeginHorizontal();
             appVersion = EditorGUILayout.TextField("Versão (ex: 1.0.0)", appVersion);
@@ -385,6 +405,14 @@ namespace FlorestaBicicleta.EditorTools
 
         private void OnBuildSucceeded()
         {
+            if (PlayerSettings.Android.bundleVersionCode > androidVersionCode)
+            {
+                androidVersionCode = PlayerSettings.Android.bundleVersionCode;
+                appVersion = PlayerSettings.bundleVersion;
+                iosBuildNumber = androidVersionCode.ToString();
+                PlayerSettings.iOS.buildNumber = iosBuildNumber;
+                return;
+            }
             if (!autoIncrementBuildNumber) return;
             androidVersionCode++;
             iosBuildNumber = androidVersionCode.ToString();
@@ -453,34 +481,56 @@ namespace FlorestaBicicleta.EditorTools
 
             // Configurações recomendadas de loja para Android e iPhone/iPad
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
+            PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)35;
+            PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
             PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneAndiPad;
             PlayerSettings.iOS.targetOSVersionString = "13.0";
 
+            // Remove resquícios de splash screen antiga e garante o ícone quadrado 1024x1024 do Pedal no Bosque
+            PlayerSettings.SplashScreen.logos = Array.Empty<PlayerSettings.SplashScreenLogo>();
+            Texture2D iconTex = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath);
+            if (iconTex != null)
+            {
+                PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Unknown, new[] { iconTex });
+            }
+
+            ConfigureReleaseKeystore();
             EnsureMainSceneInBuildSettings();
             AssetDatabase.SaveAssets();
         }
 
-        private static string[] EnsureMainSceneInBuildSettings()
+        public static void ConfigureReleaseKeystore()
         {
-            List<EditorBuildSettingsScene> scenes = EditorBuildSettings.scenes != null
-                ? EditorBuildSettings.scenes.Where(s => s != null && !string.IsNullOrEmpty(s.path) && File.Exists(Path.Combine(GetProjectRootDirectory(), s.path))).ToList()
-                : new List<EditorBuildSettingsScene>();
+            string fullKeystorePath = Path.Combine(GetProjectRootDirectory(), KeystoreRelativePath);
+            if (!File.Exists(fullKeystorePath)) return;
 
-            bool hasMain = scenes.Any(s => string.Equals(s.path, MainScenePath, StringComparison.OrdinalIgnoreCase));
-            if (!hasMain && File.Exists(Path.Combine(GetProjectRootDirectory(), MainScenePath)))
+            PlayerSettings.Android.useCustomKeystore = true;
+            PlayerSettings.Android.keystoreName = KeystoreRelativePath;
+            PlayerSettings.Android.keystorePass = KeystorePassword;
+            PlayerSettings.Android.keyaliasName = KeystoreAlias;
+            PlayerSettings.Android.keyaliasPass = KeystorePassword;
+        }
+
+        public static string[] EnsureMainSceneInBuildSettings()
+        {
+            string root = GetProjectRootDirectory();
+            string mainFull = Path.Combine(root, MainScenePath);
+            string topDownPath = "Assets/Scenes/pedalnobosqueTopDown.unity";
+            string topDownFull = Path.Combine(root, topDownPath);
+
+            var cleanScenes = new List<EditorBuildSettingsScene>();
+            if (File.Exists(mainFull))
+                cleanScenes.Add(new EditorBuildSettingsScene(MainScenePath, true));
+            if (File.Exists(topDownFull))
+                cleanScenes.Add(new EditorBuildSettingsScene(topDownPath, false));
+
+            if (cleanScenes.Count > 0)
             {
-                scenes.Insert(0, new EditorBuildSettingsScene(MainScenePath, true));
-                EditorBuildSettings.scenes = scenes.ToArray();
+                EditorBuildSettings.scenes = cleanScenes.ToArray();
             }
 
-            string[] enabledPaths = scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
-            if (enabledPaths.Length == 0 && File.Exists(Path.Combine(GetProjectRootDirectory(), MainScenePath)))
-            {
-                EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(MainScenePath, true) };
-                enabledPaths = new[] { MainScenePath };
-            }
-            return enabledPaths;
+            return cleanScenes.Where(s => s.enabled).Select(s => s.path).ToArray();
         }
 
         private static bool BuildAndroid(bool buildAppBundle, bool development, bool deployAndLaunch, out string outputPath, out string message)
@@ -505,8 +555,10 @@ namespace FlorestaBicicleta.EditorTools
 
             string safeVer = SanitizeFilePart(PlayerSettings.bundleVersion);
             string ext = buildAppBundle ? ".aab" : ".apk";
-            outputPath = Path.Combine(dir, $"PedalNoBosque_v{safeVer}_b{PlayerSettings.Android.bundleVersionCode}{ext}");
+            string pkg = PlayerSettings.GetApplicationIdentifier(BuildTargetGroup.Android);
+            outputPath = Path.Combine(dir, $"{pkg}_v{safeVer}_b{PlayerSettings.Android.bundleVersionCode}{ext}");
 
+            ConfigureReleaseKeystore();
             EditorUserBuildSettings.buildAppBundle = buildAppBundle;
             BuildOptions opts = development ? BuildOptions.Development | BuildOptions.AllowDebugging : BuildOptions.None;
 
@@ -830,6 +882,72 @@ namespace FlorestaBicicleta.EditorTools
             if (bytes >= 1024UL * 1024UL) return $"{bytes / (1024.0 * 1024.0):0.0} MB";
             if (bytes >= 1024UL) return $"{bytes / 1024.0:0.0} KB";
             return $"{bytes} B";
+        }
+    }
+
+    /// <summary>
+    /// Garante que mesmo quando o usuário clicar em "File > Build Settings > Build" direto pelo Unity:
+    /// 1) O Keystore de produção (Publish/keystore/user.keystore) esteja desbloqueado com a senha;
+    /// 2) Apenas a cena do Pedal no Bosque (Assets/Scenes/pedalnobosque.unity) seja empacotada;
+    /// 3) O Android Target SDK 35 (Android 15), IL2CPP e ARM64+ARMv7 estejam ativos;
+    /// 4) Após gerar um .aab com sucesso, o Bundle Version Code suba +1 automaticamente para o Google Play nunca rejeitar por código repetido.
+    /// </summary>
+    public class PedalNoBosqueBuildGuard : IPreprocessBuildWithReport, IPostprocessBuildWithReport
+    {
+        private const string AutoSyncKey = "PedalNoBosque.AutoSyncedSettings.v15";
+        public int callbackOrder => 0;
+
+        [InitializeOnLoadMethod]
+        private static void AutoSyncPlayerSettingsOnReload()
+        {
+            EditorApplication.delayCall += () =>
+            {
+                if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+                if (SessionState.GetBool(AutoSyncKey, false)) return;
+                SessionState.SetBool(AutoSyncKey, true);
+
+                int nextVersionCode = Mathf.Max(15, PlayerSettings.Android.bundleVersionCode);
+                string nextBundleVersion = $"1.{nextVersionCode}";
+                BuildDeployLaunchMenu.ApplyRecommendedMobileSettings(
+                    BuildDeployLaunchMenu.DefaultBundleId,
+                    "Pedal no Bosque",
+                    "Wisocki",
+                    nextBundleVersion,
+                    nextVersionCode,
+                    nextVersionCode.ToString());
+
+                Debug.Log($"[PedalNoBosqueBuildGuard] Configurações sincronizadas automaticamente no Unity: Package={BuildDeployLaunchMenu.DefaultBundleId}, Version={nextBundleVersion} (Code {nextVersionCode}), TargetSDK=35, Cena=Assets/Scenes/pedalnobosque.unity.");
+            };
+        }
+
+        public void OnPreprocessBuild(BuildReport report)
+        {
+            BuildDeployLaunchMenu.EnsureMainSceneInBuildSettings();
+            if (report.summary.platform == BuildTarget.Android)
+            {
+                BuildDeployLaunchMenu.ConfigureReleaseKeystore();
+                if (PlayerSettings.Android.minSdkVersion < AndroidSdkVersions.AndroidApiLevel24)
+                    PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
+                if ((int)PlayerSettings.Android.targetSdkVersion == 0 || (int)PlayerSettings.Android.targetSdkVersion > 35)
+                    PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)35;
+                PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
+                PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
+            }
+        }
+
+        public void OnPostprocessBuild(BuildReport report)
+        {
+            if (report.summary.platform == BuildTarget.Android &&
+                report.summary.result == BuildResult.Succeeded &&
+                EditorUserBuildSettings.buildAppBundle)
+            {
+                int builtCode = PlayerSettings.Android.bundleVersionCode;
+                int nextCode = builtCode + 1;
+                PlayerSettings.Android.bundleVersionCode = nextCode;
+                PlayerSettings.bundleVersion = $"1.{nextCode}";
+                AssetDatabase.SaveAssets();
+                Debug.Log($"[PedalNoBosqueBuildGuard] AAB gerado com Bundle Version Code {builtCode} (Package: {PlayerSettings.GetApplicationIdentifier(BuildTargetGroup.Android)}). Próximo Version Code preparado automaticamente para {nextCode}.");
+            }
         }
     }
 }

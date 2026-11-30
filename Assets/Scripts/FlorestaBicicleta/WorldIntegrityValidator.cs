@@ -26,10 +26,12 @@ namespace FlorestaBicicleta
 
         private void Update()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (Keyboard.current != null && Keyboard.current.f9Key.wasPressedThisFrame)
             {
                 RunFullAudit();
             }
+#endif
         }
 
         public bool RunFullAudit()

@@ -1,0 +1,66 @@
+====================================================================
+GOOGLE PLAY CONSOLE — TEXTOS PRONTOS PARA "PEDAL NO BOSQUE"
+====================================================================
+
+1. NOME DO APP (máx. 30 caracteres — 15 usados)
+--------------------------------------------------------------------
+Pedal no Bosque
+
+
+2. BREVE DESCRIÇÃO (máx. 80 caracteres — 77 usados)
+--------------------------------------------------------------------
+Pedale pelo bosque com seu cachorrinho, alimente animais e descubra segredos!
+
+
+3. DESCRIÇÃO COMPLETA (máx. 4000 caracteres — ~1.580 usados)
+--------------------------------------------------------------------
+Suba na sua bicicleta rosa, coloque seu cachorrinho na cesta e embarque em um passeio acolhedor pelas trilhas de Pedal no Bosque!
+
+Pedal no Bosque é uma aventura 2D ilustrada e relaxante, feita para crianças e famílias explorarem a natureza sem pressa. Pedale por seis regiões encantadas — do Vale das Flores ao misterioso Bosque da Lua — enquanto conhece animais amigáveis, prepara lanchinhos especiais e descobre segredos escondidos pela estrada.
+
+PRINCIPAIS DESTAQUES:
+• Passeio Livre e Acolhedor: pedale no seu ritmo, atravesse pontes de madeira, suba colinas, pule obstáculos e desça da bicicleta para explorar a pé com seu cachorrinho.
+• Amigos da Floresta: alimente e faça amizade com esquilos, coelhos, raposas, cervos, quatis, gatos e até lobos cautelosos que se acalmam quando você pedala devagar.
+• Cozinha do Bosque: abasteça sua cesta com frutas, mel, nozes, cenouras e sementes ou prepare receitas especiais como Sanduíche de Maçã e Mel, Hot Dog, Salada do Bosque, Tortinha de Maçã, Geleia Silvestre e Cesta da Lua.
+• Cuide do seu Cachorrinho: faça carinho, ative o modo faro para encontrar tesouros e passe pelas colunas de água para mantê-lo sempre hidratado e feliz.
+• Livro dos Animais e Oficina: registre espécies descobertas no seu diário, evolua suas habilidades de passeio, colete estrelas e personalize sua bicicleta, cesta e acessórios.
+• Ciclo de Dia e Noite: aprecie a manhã, a tarde, o pôr do sol e a noite estrelada com vaga-lumes e atividades criativas como a Música da Floresta e o Enigma da Coruja.
+
+FEITO PARA TODA A FAMÍLIA:
+• 100% offline — jogue em qualquer lugar sem precisar de internet.
+• Sem anúncios invasivos e sem compras com dinheiro real.
+• Sem coleta de dados pessoais (progresso salvo apenas no dispositivo).
+• Área dos Pais protegida por barreira parental e suporte aos idiomas Português, Inglês e Espanhol.
+
+Pequenas entregas. Grandes descobertas. Bom passeio!
+
+
+4. O QUE HÁ DE NOVO / NOTAS DA VERSÃO (máx. 500 caracteres)
+--------------------------------------------------------------------
+Lançamento inicial de Pedal no Bosque!
+• Explore 6 regiões ilustradas com ciclo de dia e noite.
+• Alimente animais da floresta e prepare receitas na Cozinha do Bosque.
+• Desça da bicicleta para explorar a pé, cuidar do seu cachorrinho e completar o Livro dos Animais.
+• Interface otimizada para celulares e tablets, 100% offline e segura para crianças.
+
+
+5. CONFIGURAÇÕES RECOMENDADAS NA GOOGLE PLAY CONSOLE
+--------------------------------------------------------------------
+• E-mail de suporte / contato: support@wisockistudios.com
+• Categoria: Jogos > Casual (ou Aventura)
+• Tags sugeridas: Casual, Aventura, Animais, Bicicleta, Offline, Um jogador, Estilizado
+• Público-alvo / Família: Adequado para crianças e famílias (possui Área dos Pais com barreira parental)
+• Segurança de dados: Não coleta nem compartilha dados do usuário (tudo salvo localmente no dispositivo)
+• Anúncios: Não contém anúncios
+• Compras no app: Não contém compras no app
+• Idiomas suportados no jogo: Português (Brasil), Inglês, Espanhol
+
+
+6. MAPA DOS ARQUIVOS DE IMAGEM NESTA PASTA (PlayStore_Kit)
+--------------------------------------------------------------------
+• 01_icone_app_512x512.png                 -> Enviar em: Ícone do app (512 x 512 px)
+• 02_grafico_de_recursos_1024x500.png      -> Enviar em: Gráfico de recursos / Feature Graphic (1024 x 500 px)
+• 03_tela_1_aventura_bosque_1920x1080.png  -> Enviar em: Capturas de tela (Celular / Tablet 7" e 10")
+• 04_tela_2_alimente_animais_1920x1080.png -> Enviar em: Capturas de tela (Celular / Tablet 7" e 10")
+• 05_tela_3_cozinha_do_bosque_1920x1080.png-> Enviar em: Capturas de tela (Celular / Tablet 7" e 10")
+• 06_tela_4_descubra_segredos_1920x1080.png-> Enviar em: Capturas de tela (Celular / Tablet 7" e 10")

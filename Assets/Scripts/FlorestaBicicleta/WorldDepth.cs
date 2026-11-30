@@ -24,7 +24,7 @@ namespace FlorestaBicicleta
         public const float WorldTreeY = -2.28f;
 
         /// <summary>Borda inferior mais próxima da câmera (vegetação ornamental de primeiro plano, abaixo da pista).</summary>
-        public const float ForegroundEdgeY = -4.34f;
+        public const float ForegroundEdgeY = -4.52f;
 
         // ─── Fatores de Parallax Oficiais (Referencial Único: camX) ──
         public const float ParallaxSkyClouds      = 0.06f; // Céu / Nuvens (6%)

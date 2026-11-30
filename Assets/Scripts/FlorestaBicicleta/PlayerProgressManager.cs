@@ -273,7 +273,7 @@ namespace FlorestaBicicleta
             Customizations.Add(new CustomizationItemDef { id = "basket_lua", category = CustomizationCategory.Cestas, displayName = "Cesta da Lua", badgeText = "Temática", starCost = 7, tintColor = new Color(0.74f, 0.68f, 1f, 1f) });
 
             // Acessórios
-            Customizations.Add(new CustomizationItemDef { id = "acc_default", category = CustomizationCategory.Acessorios, displayName = "Campainha Clássica", badgeText = "Trim!", starCost = 0, tintColor = Color.white });
+            Customizations.Add(new CustomizationItemDef { id = "acc_default", category = CustomizationCategory.Acessorios, displayName = "Sem acessório", badgeText = "Original", starCost = 0, tintColor = Color.white });
             Customizations.Add(new CustomizationItemDef { id = "acc_capacete", category = CustomizationCategory.Acessorios, displayName = "Capacete Florido", badgeText = "Flor", starCost = 3, tintColor = new Color(1f, 0.72f, 0.84f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "acc_lanterna", category = CustomizationCategory.Acessorios, displayName = "Lanterna Dourada", badgeText = "Brilho", starCost = 5, tintColor = new Color(1f, 0.90f, 0.42f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "acc_borboletas", category = CustomizationCategory.Acessorios, displayName = "Enfeite Borboletas", badgeText = "Voo", starCost = 6, tintColor = new Color(0.62f, 0.92f, 1f, 1f) });

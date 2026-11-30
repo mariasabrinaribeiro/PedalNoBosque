@@ -8,7 +8,7 @@ namespace FlorestaBicicleta
     public class JumpRamp : MonoBehaviour
     {
         public float launchVelocity = 9.2f;
-        private float lastTriggerTime = -2f;
+        private bool launchedDuringContact;
 
         public void Setup()
         {
@@ -22,13 +22,14 @@ namespace FlorestaBicicleta
             col.offset = new Vector2(0f, 0.3f);
         }
 
-        public bool CanTrigger()
+        public bool TryLaunch()
         {
-            if (Time.time - lastTriggerTime < 0.6f) return false;
-            lastTriggerTime = Time.time;
+            if (launchedDuringContact) return false;
+            launchedDuringContact = true;
             return true;
         }
 
+        public void EndContact() => launchedDuringContact = false;
         private static Sprite cachedSprite;
         private static Sprite CreateRampSprite()
         {

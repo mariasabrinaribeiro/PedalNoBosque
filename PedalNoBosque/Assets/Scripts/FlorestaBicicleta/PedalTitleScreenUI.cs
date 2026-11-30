@@ -103,6 +103,7 @@ namespace FlorestaBicicleta
         private TextMeshProUGUI parentsInfoTMP;
         private TextMeshProUGUI resetBtnTMP;
         private TextMeshProUGUI closeParentsTMP;
+        private GameObject progressBadgePlate;
 
         // Callbacks integrados ao FlorestaSceneManager
         private Action onPlayClicked;
@@ -140,9 +141,25 @@ namespace FlorestaBicicleta
             menuContent = content;
             content.SetParent(root, false);
             content.anchorMin = content.anchorMax = new Vector2(0.25f, 0.49f);
-            content.sizeDelta = new Vector2(560f, 560f);
+            content.sizeDelta = new Vector2(600f, 680f);
             var cream = new Color32(255, 246, 217, 255);
             var pine = new Color32(24, 65, 49, 255);
+
+            GameObject menuSurface = CreateCard(content, "MenuCardSurface",
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero,
+                new Color(0.055f, 0.17f, 0.13f, 0.92f));
+            menuSurface.transform.SetAsFirstSibling();
+            menuSurface.GetComponent<Image>().raycastTarget = false;
+
+            GameObject menuDivider = new GameObject("MenuDivider", typeof(RectTransform), typeof(Image));
+            menuDivider.transform.SetParent(content, false);
+            RectTransform dividerRect = (RectTransform)menuDivider.transform;
+            dividerRect.anchorMin = dividerRect.anchorMax = new Vector2(0.5f, 0.5f);
+            dividerRect.anchoredPosition = new Vector2(0f, -101f);
+            dividerRect.sizeDelta = new Vector2(440f, 2f);
+            Image dividerImage = menuDivider.GetComponent<Image>();
+            dividerImage.color = new Color32(255, 220, 158, 130);
+            dividerImage.raycastTarget = false;
 
             brandTitleTMP = CreateTMP(content, "BrandTitle", "", 76, new Vector2(0, 186), new Vector2(550, 168), cream);
             brandTitleTMP.lineSpacing = -14;
@@ -177,7 +194,7 @@ namespace FlorestaBicicleta
             continueBtnTMP.color = pine;
 
             // Botões Configurações e Sair lado a lado
-            var settingsBtn = CreatePillButton(content, "BtnConfiguracoes", "Configuracoes", new Vector2(-86, -132), new Vector2(188, 48),
+            var settingsBtn = CreatePillButton(content, "BtnConfiguracoes", "Configurações", new Vector2(-86, -132), new Vector2(188, 48),
                 new Color32(52, 108, 86, 245), 18, () => OpenSettings(GameFlowState.TitleScreen));
             settingsBtnTMP = settingsBtn.GetComponentInChildren<TextMeshProUGUI>();
 
@@ -196,7 +213,11 @@ namespace FlorestaBicicleta
                 pine, 17, OpenParentalGate);
             parentsBtnTMP = parents.GetComponentInChildren<TextMeshProUGUI>();
 
-            progressBadgeTMP = CreateTMP(content, "ProgressBadge", "", 17, new Vector2(0, -280), new Vector2(540, 34), cream);
+            progressBadgePlate = CreateCard(content, "ProgressBadgePlate",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -280f), new Vector2(550f, 42f),
+                new Color(0.10f, 0.25f, 0.19f, 0.94f));
+            progressBadgePlate.GetComponent<Image>().raycastTarget = false;
+            progressBadgeTMP = CreateTMP(content, "ProgressBadge", "", 17, new Vector2(0, -280), new Vector2(530, 34), cream);
             progressBadgeTMP.outlineColor = new Color32(22, 52, 40, 255);
             progressBadgeTMP.outlineWidth = 0.22f;
 
@@ -258,7 +279,12 @@ namespace FlorestaBicicleta
             if (progressBadgeTMP != null && pm != null && pm.Data != null)
             {
                 progressBadgeTMP.gameObject.SetActive(hasProgress);
+                if (progressBadgePlate != null) progressBadgePlate.SetActive(hasProgress);
                 progressBadgeTMP.text = $"Recorde: {pm.Data.bestDistanceKm:0.00} km  |  Entregas: {pm.Data.totalDeliveries}  |  Estrelas: {pm.Data.starsAvailable}";
+            }
+            else if (progressBadgePlate != null)
+            {
+                progressBadgePlate.SetActive(false);
             }
         }
 
@@ -748,7 +774,7 @@ namespace FlorestaBicicleta
             bool narrow = aspect < 1.2f;
             menuContent.anchorMin = menuContent.anchorMax = narrow ? new Vector2(0.5f, 0.48f) : new Vector2(0.25f, 0.49f);
             float width = narrow ? size.x * 0.94f : size.x * 0.48f;
-            menuContent.localScale = Vector3.one * Mathf.Clamp(Mathf.Min(width / 560f, size.y / 610f), 0.55f, 1.18f);
+            menuContent.localScale = Vector3.one * Mathf.Clamp(Mathf.Min(width / 600f, size.y / 680f), 0.55f, 1.16f);
             coverPainting.color = narrow ? new Color(0.42f, 0.53f, 0.48f) : Color.white;
         }
 
@@ -762,7 +788,7 @@ namespace FlorestaBicicleta
             gateTitleTMP = CreateTMP(gateModal.transform, "GTitle", LocalizationManager.Get("parent_gate"),
                 17, new Vector2(0f, 84f), new Vector2(440f, 32f), new Color(0.28f, 0.24f, 0.36f, 1f));
 
-            gateQuestionTMP = CreateTMP(gateModal.transform, "GQuestion", "Quanto e 7 + 5?",
+            gateQuestionTMP = CreateTMP(gateModal.transform, "GQuestion", "Quanto é 7 + 5?",
                 24, new Vector2(0f, 34f), new Vector2(420f, 38f), new Color(0.18f, 0.34f, 0.26f, 1f));
 
             for (int i = 0; i < 3; i++)
@@ -788,7 +814,7 @@ namespace FlorestaBicicleta
                 Vector2.zero, new Vector2(560f, 300f),
                 new Color(0.97f, 0.94f, 0.88f, 0.99f));
 
-            CreateTMP(parentsPanel.transform, "PTitle", "PEDAL NO BOSQUE - Seguranca & Privacidade",
+            CreateTMP(parentsPanel.transform, "PTitle", "PEDAL NO BOSQUE - Segurança & Privacidade",
                 18, new Vector2(0f, 114f), new Vector2(520f, 32f), new Color(0.22f, 0.42f, 0.34f, 1f));
 
             parentsInfoTMP = CreateTMP(parentsPanel.transform, "PBody", LocalizationManager.Get("parent_info"),

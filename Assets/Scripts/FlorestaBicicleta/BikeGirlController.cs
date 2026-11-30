@@ -66,6 +66,7 @@ namespace FlorestaBicicleta
         private SpriteRenderer bikeSR;
         private SpriteRenderer basketDecorSR;
         private SpriteRenderer basketPuppySR;
+        private SpriteRenderer customBasketRenderer;
         private SpriteRenderer walkingGirlSR;
         private SpriteRenderer walkingPuppySR;
         private SpriteRenderer parkedBikeSR;
@@ -165,6 +166,12 @@ namespace FlorestaBicicleta
             basketDecorSR.sortingOrder = WorldDepth.PlayerLocalBasket;
 
             // Cachorrinho expressivo na cestinha alinhado ao pixel exato (0.799, 1.357) de girl_bike.png (ZERO duplicação!)
+            GameObject basket = new GameObject("CestaDaOficina");
+            basket.transform.SetParent(visualRoot, false);
+            customBasketRenderer = basket.AddComponent<SpriteRenderer>();
+            customBasketRenderer.sprite = PedalIllustrations.Load("Basket");
+            customBasketRenderer.sortingOrder = WorldDepth.PlayerLocalBasket;
+
             GameObject basketPuppyObj = new GameObject("CachorrinhoNaCestaExpressivo");
             basketPuppyObj.transform.SetParent(visualRoot, false);
             basketPuppyObj.transform.localPosition = new Vector3(0.799f, 1.357f, 0f);
@@ -214,10 +221,52 @@ namespace FlorestaBicicleta
 
         public string GetBasketSummary()
         {
-            if (foodBasket.Count == 0) return "Cesta vazia (passe na Barraca da Cozinha!)";
-            List<string> names = new List<string>();
-            foreach (var f in foodBasket) names.Add(FoodInfo.GetDisplayName(f));
-            return $"Cesta ({foodBasket.Count}/{maxBasketSize}): " + string.Join(", ", names);
+            if (foodBasket.Count == 0)
+                return $"Cesta 0/{maxBasketSize} | Vazia (use a Cozinha)";
+
+            List<FoodType> uniqueOrder = new List<FoodType>();
+            Dictionary<FoodType, int> counts = new Dictionary<FoodType, int>();
+            for (int i = 0; i < foodBasket.Count; i++)
+            {
+                FoodType ft = foodBasket[i];
+                if (!counts.ContainsKey(ft))
+                {
+                    uniqueOrder.Add(ft);
+                    counts[ft] = 1;
+                }
+                else
+                {
+                    counts[ft]++;
+                }
+            }
+
+            const int maxVisibleTypes = 3;
+            List<string> parts = new List<string>();
+            int visible = Mathf.Min(maxVisibleTypes, uniqueOrder.Count);
+            for (int i = 0; i < visible; i++)
+            {
+                FoodType ft = uniqueOrder[i];
+                int qty = counts[ft];
+                string shortName = GetCompactFoodName(ft);
+                parts.Add(qty > 1 ? $"{qty}x {shortName}" : shortName);
+            }
+
+            int extraTypes = uniqueOrder.Count - visible;
+            string suffix = extraTypes > 0 ? $" (+{extraTypes})" : "";
+            return $"Cesta {foodBasket.Count}/{maxBasketSize}: {string.Join(", ", parts)}{suffix}";
+        }
+
+        private static string GetCompactFoodName(FoodType type)
+        {
+            switch (type)
+            {
+                case FoodType.FrutasSilvestres:   return "Frutas";
+                case FoodType.SaladaFrutasBosque: return "Salada";
+                case FoodType.TortinhaDeMaca:     return "Tortinha";
+                case FoodType.GeleiaSilvestre:    return "Geleia";
+                case FoodType.Refrigerante:       return "Refri";
+                default:                          return FoodInfo.GetDisplayName(type);
+            }
         }
 
         public void SetTrackGenerator(InfiniteTrackGenerator generator) => trackGeneratorRef = generator;
@@ -239,6 +288,15 @@ namespace FlorestaBicicleta
 
             var bikeDef = pm.GetEquippedDef(CustomizationCategory.Bicicletas);
             bikeSR.color = bikeDef != null ? bikeDef.tintColor : Color.white;
+
+            if (customBasketRenderer != null)
+            {
+                var basket = pm.GetEquippedDef(CustomizationCategory.Cestas);
+                customBasketRenderer.enabled = !isOnFoot && customBasketRenderer.sprite != null &&
+                    basket != null && basket.id != "basket_default";
+                if (customBasketRenderer.enabled)
+                    customBasketRenderer.color = Color.Lerp(Color.white, basket.tintColor, 0.72f);
+            }
 
             if (customAccentBadgeSR != null)
             {
@@ -315,6 +373,7 @@ namespace FlorestaBicicleta
                 if (bikeSR != null) bikeSR.enabled = false;
                 if (basketDecorSR != null) basketDecorSR.enabled = false;
                 if (basketPuppySR != null) basketPuppySR.enabled = false;
+                if (customBasketRenderer != null) customBasketRenderer.enabled = false;
                 if (customAccentBadgeSR != null) customAccentBadgeSR.enabled = false;
                 CreateFootVisuals();
                 CurrentPuppyAnimState = FlorestaSpriteFactory.PuppyAnimState.Feliz;
@@ -655,10 +714,8 @@ namespace FlorestaBicicleta
         {
             float baseTargetSpeed = 0f;
             bool actionPressed = false;
-            bool bellPressed = false;
             bool jumpPressed = false;
             bool faroPressed = false;
-            bool explorePressed = false;
 
             if (inputLocked)
             {
@@ -678,10 +735,7 @@ namespace FlorestaBicicleta
 
                 actionPressed = Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.eKey.wasPressedThisFrame;
                 jumpPressed = Keyboard.current.wKey.wasPressedThisFrame || Keyboard.current.upArrowKey.wasPressedThisFrame;
-                bellPressed = Keyboard.current.bKey.wasPressedThisFrame;
                 faroPressed = Keyboard.current.fKey.wasPressedThisFrame;
-                explorePressed = Keyboard.current.qKey.wasPressedThisFrame;
-                if (Keyboard.current.cKey.wasPressedThisFrame) PetPuppy();
             }
             else
             {
@@ -691,8 +745,6 @@ namespace FlorestaBicicleta
             }
 
             if (faroPressed) SetFaroMode(!isFaroMode);
-            if (explorePressed) ToggleExploreMode();
-            if (bellPressed) RingBell();
             if (jumpPressed) TriggerJump();
 
             if (stumbleTimer > 0f) stumbleTimer -= Time.deltaTime;
@@ -759,6 +811,12 @@ namespace FlorestaBicicleta
                 basketDecorSR.flipX = facingDir < 0f;
                 basketDecorSR.transform.localPosition = new Vector3(0.52f * facingDir, 1.05f, 0f);
             }
+            if (customBasketRenderer != null && customBasketRenderer.enabled)
+            {
+                customBasketRenderer.transform.localPosition = new Vector3(0.80f * facingDir, 1.23f, 0f);
+                customBasketRenderer.transform.localScale = new Vector3(1.03f, 0.76f, 1f);
+            }
+
             if (basketPuppySR != null && !isOnFoot)
             {
                 basketPuppySR.flipX = facingDir < 0f;
@@ -1265,6 +1323,11 @@ namespace FlorestaBicicleta
 
         private void OnTriggerEnter2D(Collider2D other)
         {
+            if (other.TryGetComponent(out JumpRamp ramp))
+            {
+                TryLaunchFromRamp(ramp);
+                return;
+            }
             SlopeZone slope = other.GetComponent<SlopeZone>();
             if (slope != null)
             {
@@ -1293,16 +1356,6 @@ namespace FlorestaBicicleta
                 {
                     AutoRestockBasketAtKitchen();
                 }
-                return;
-            }
-
-            // Rampa / Lombada de salto!
-            JumpRamp ramp = other.GetComponent<JumpRamp>();
-            if (ramp != null && Mathf.Abs(currentSpeed) > 2.2f && ramp.CanTrigger())
-            {
-                float boostVel = ramp.launchVelocity + Mathf.Clamp(Mathf.Abs(currentSpeed) * 0.25f, 0f, 2.2f);
-                TriggerJump(boostVel);
-                onInfoMessage?.Invoke("Uhuu! Salto na rampa!");
                 return;
             }
 
@@ -1350,14 +1403,32 @@ namespace FlorestaBicicleta
             }
         }
 
+        private void TryLaunchFromRamp(JumpRamp ramp)
+        {
+            if (inputLocked || isOnFoot || jumpHeight > 0.28f || verticalVelocity > 0f ||
+                Mathf.Abs(currentSpeed) < 1.5f || !ramp.TryLaunch()) return;
+
+            float speedBoost = Mathf.Clamp(Mathf.Abs(currentSpeed) * 0.25f, 0f, 2.2f);
+            TriggerJump(ramp.launchVelocity + speedBoost);
+            onInfoMessage?.Invoke("Uhuu! Salto na rampa!");
+        }
+
         private void OnTriggerStay2D(Collider2D other)
         {
+            if (other.TryGetComponent(out JumpRamp ramp))
+            {
+                TryLaunchFromRamp(ramp);
+                return;
+            }
             WaterColumn water = other.GetComponent<WaterColumn>();
             if (water != null && waterLevel < 98f) RefillWater(water.transform.position);
         }
 
         private void OnTriggerExit2D(Collider2D other)
         {
+            if (other.TryGetComponent(out JumpRamp ramp))
+                ramp.EndContact();
+
             if (other.GetComponent<SlopeZone>() != null)
             {
                 slopeMultiplier = 1f;
