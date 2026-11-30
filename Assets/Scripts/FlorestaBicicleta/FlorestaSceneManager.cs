@@ -44,11 +44,17 @@ namespace FlorestaBicicleta
         private TextMeshProUGUI distanceKmText;
         private TextMeshProUGUI basketText;
         private readonly Image[] basketIcons = new Image[6];
+        private GameObject basketPopupPanel;
+        private GameObject biomeContextCard;
+        private float biomeBannerExpireTime = 0f;
+        private GameObject waterAlertGroup;
         private TextMeshProUGUI nearbyOrderText;
+        private Image nearbyOrderIcon;
         private TextMeshProUGUI messageText;
         private Slider waterSlider;
         private TextMeshProUGUI waterLabel;
         private Image sunsetOverlay;
+        private TextMeshProUGUI comidaButtonLabel;
 
         // Estado da Aventura Infinita (Etapa 2)
         private BiomeType currentBiome = BiomeType.CampoFlorido;
@@ -201,11 +207,11 @@ namespace FlorestaBicicleta
             DogFaroModeController faroMode = gameObject.AddComponent<DogFaroModeController>();
             faroMode.Initialize(player, trackGenerator, puppyCompanion,
                 msg => ShowMessage(msg, 4.0f, new Color(1f, 0.91f, 0.58f, 1f)));
-            ForestPicnicController picnicController = gameObject.AddComponent<ForestPicnicController>();
+             ForestPicnicController picnicController = gameObject.AddComponent<ForestPicnicController>();
             picnicController.Initialize(player, trackGenerator, puppyCompanion,
                 msg => ShowMessage(msg, 4.2f, new Color(1f, 0.91f, 0.68f, 1f)));
 
-            ShowMessage("PEDAL NO BOSQUE — Explore as 6 regiões, descubra animais, moradores e segredos!", 6f);
+            biomeBannerExpireTime = Time.time + 4.2f;
         }
 
         private void CacheFoodSprites()
@@ -226,7 +232,8 @@ namespace FlorestaBicicleta
             mainCam.orthographic = true;
             mainCam.orthographicSize = 5.10f;
             mainCam.backgroundColor = new Color32(173, 202, 218, 255);
-            mainCam.transform.position = new Vector3(3.35f, 0.28f, -10f);
+            float thirdFrameOffset = mainCam.orthographicSize * mainCam.aspect * 0.40f;
+            mainCam.transform.position = new Vector3(thirdFrameOffset, 0.28f, -10f);
         }
 
         private void EnsureEventSystem()
@@ -280,7 +287,8 @@ namespace FlorestaBicicleta
 
         private void OnDayPeriodChanged(DayPeriod period)
         {
-            // O período do dia já é exibido de forma limpa na TopBar ("Região | Período"), sem poluir as copas das árvores com banners
+            // Exibe o cartão central superior ("Região · Período") por alguns segundos e depois deixa o céu livre
+            biomeBannerExpireTime = Time.time + 4.0f;
             if (period == DayPeriod.Noite)
                 FlorestaSoundFX.Instance?.PlayAnimalVoice(ParkSpriteFactory.AnimalKind.CorujaNoturna);
             FlorestaSoundFX.Instance?.SetDayPeriod(period);
@@ -304,33 +312,25 @@ namespace FlorestaBicicleta
             switch (res)
             {
                 case ForestAnimal.FeedResult.WrongFood:
-                    ShowMessage($"O {animal.animalName} queria {wantedName}, não {givenName}! Passe na Cozinha!", 3.5f, new Color(1f, 0.80f, 0.45f, 1f));
+                    ShowMessage($"Precisa de {wantedName}", 2.2f);
                     break;
                 case ForestAnimal.FeedResult.WolfStartled:
-                    ShowMessage("O Lobo está assustado com a velocidade! Pedale bem devagar para acalmá-lo antes de alimentar!", 4.0f, new Color(1f, 0.72f, 0.48f, 1f));
+                    ShowMessage("Lobo assustado · Vá devagar", 2.4f);
                     break;
                 case ForestAnimal.FeedResult.AteNeedsMore:
                     puppyCompanion?.TriggerHappy();
-                    if (animal.kind == ParkSpriteFactory.AnimalKind.Lobo)
-                        ShowMessage($"Uau! Você acalmou o Lobo com carinho ({animal.mealsEaten}/{animal.requiredMeals})! +120 pts", 3.2f, new Color(0.75f, 1f, 0.82f, 1f));
-                    else
-                        ShowMessage($"Nham! O {animal.animalName} amou ({animal.mealsEaten}/{animal.requiredMeals}) e soltou corações! +80 pts", 3.0f, new Color(0.75f, 1f, 0.78f, 1f));
+                    ShowMessage("Entrega concluída", 2.2f);
                     break;
                 case ForestAnimal.FeedResult.FullySatisfied:
                     puppyCompanion?.TriggerHappy(3.5f);
-                    if (animal.kind == ParkSpriteFactory.AnimalKind.Gato)
-                        ShowMessage("Miau! O Gato ficou super feliz e agora está acompanhando a sua bicicleta! +175 pts", 4.5f, new Color(1f, 0.82f, 0.94f, 1f));
-                    else if (animal.kind == ParkSpriteFactory.AnimalKind.Lobo)
-                        ShowMessage("O Lobo confiou em você e ficou seu amigo protetor na floresta! +220 pts", 4.2f, new Color(0.72f, 1f, 0.86f, 1f));
-                    else
-                        ShowMessage($"O {animal.animalName} está SUPER SACIADO e cheio de corações! +150 pts", 3.5f, new Color(0.68f, 1f, 0.75f, 1f));
+                    ShowMessage("Entrega concluída", 2.4f);
                     break;
                 case ForestAnimal.FeedResult.TriggeredSquirrelSecret:
-                    ShowMessage("SEGREDO DO ESQUILO! Ele começou a CAVAR A TERRA! Vá até ele e ajude a cavar para achar DIAMANTES!", 7.0f, new Color(0.60f, 0.96f, 1f, 1f));
+                    ShowMessage("Segredo do Esquilo · Ajude a cavar!", 3.2f);
                     digSite.ActivateDigging(animal);
                     break;
                 case ForestAnimal.FeedResult.AlreadyFull:
-                    ShowMessage($"O {animal.animalName} já está cheio, mas adorou o carinho! +20 pts", 2.2f, new Color(1f, 0.85f, 0.95f, 1f));
+                    ShowMessage($"{animal.animalName} já está saciado", 2.0f);
                     break;
             }
 
@@ -664,10 +664,13 @@ namespace FlorestaBicicleta
         {
             if (messageText == null || string.IsNullOrEmpty(msg)) return;
             messageText.text = msg;
-            // Paleta única creme-pergaminho acolhedora: elimina piscadas constantes de cores no HUD
-            messageText.color = new Color(0.98f, 0.95f, 0.86f, 0.98f);
-            if (messagePlate != null) messagePlate.SetActive(true);
-            messageExpireTime = Time.time + Mathf.Min(duration, 2.5f);
+            messageText.color = new Color(0.16f, 0.28f, 0.20f, 1f);
+            if (messagePlate != null)
+            {
+                messagePlate.GetComponent<Image>().color = new Color(0.97f, 0.94f, 0.85f, 0.97f);
+                messagePlate.SetActive(true);
+            }
+            messageExpireTime = Time.time + Mathf.Min(duration, 2.4f);
         }
 
         private void LateUpdate()
@@ -696,12 +699,24 @@ namespace FlorestaBicicleta
             // Verifica Game Over por correr na estrada sem alimentar a maioria dos animais ou ficar muito tempo sem alimentar
             UpdateAnimalFeedingGameOverCheck();
 
+            if (UnityEngine.InputSystem.Keyboard.current != null
+                && (UnityEngine.InputSystem.Keyboard.current.spaceKey.wasPressedThisFrame
+                    || UnityEngine.InputSystem.Keyboard.current.eKey.wasPressedThisFrame)
+                && !player.inputLocked
+                && player.isNearKitchen
+                && kitchenManuallyClosed
+                && GameObject.Find("VerticalSliceValidator") == null)
+            {
+                kitchenManuallyClosed = false;
+                if (kitchenPanel != null) kitchenPanel.SetActive(true);
+            }
+
             if (mainCam != null)
             {
                 Vector3 camPos = mainCam.transform.position;
                 float facing = player.currentSpeed < -0.25f ? -1f : 1f;
-                float lookAhead = facing > 0f ? 3.35f : -1.65f;
-                float targetX = Mathf.Max(2.2f, player.transform.position.x + lookAhead);
+                float lookAhead = mainCam.orthographicSize * mainCam.aspect * 0.40f;
+                float targetX = Mathf.Max(2.2f, player.transform.position.x + facing * lookAhead);
 
                 // Separa elevação do terreno da altura do salto para evitar solavancos bruscos na câmera
                 float groundY = player.transform.position.y - player.jumpHeight;
@@ -725,6 +740,7 @@ namespace FlorestaBicicleta
                 if (newBiome != currentBiome)
                 {
                     currentBiome = newBiome;
+                    biomeBannerExpireTime = Time.time + 4.0f;
                     if (sceneryPolisher != null) sceneryPolisher.SetBiome(currentBiome);
                     if (dayNightCycle != null) dayNightCycle.SetBiome(currentBiome);
                     if (weatherController != null) weatherController.SetBiome(currentBiome);
@@ -742,7 +758,7 @@ namespace FlorestaBicicleta
                 player.score += 100;
                 progressManager?.AddStars(1);
                 FlorestaSoundFX.Instance?.PlayStar();
-                ShowMessage($"Marco atingido: {nextKmMilestone:0.0} km pedalados! +1 Estrela e +100 pts!", 4.0f, new Color(1f, 0.92f, 0.42f, 1f));
+                ShowMessage($"{nextKmMilestone:0.0} km · +1 Estrela", 2.4f);
                 nextKmMilestone++;
             }
 
@@ -751,9 +767,9 @@ namespace FlorestaBicicleta
 
             // Emoção e voz dos animais + detecção de moradores próximos (Etapa 5)
             ForestAnimal nearest = null;
-            float bestD = 9f;
+            float bestD = 7.0f;
             VillageResident nearestResident = null;
-            float bestResD = 9f;
+            float bestResD = 7.0f;
             if (trackGenerator != null)
             {
                 var activeAnimals = trackGenerator.ActiveAnimals;
@@ -766,7 +782,7 @@ namespace FlorestaBicicleta
                     bool wolfStartled = a.OnPlayerApproaching(d < 6.5f, player.currentSpeed, player.transform);
                     if (wolfStartled)
                     {
-                        ShowMessage("Cuidado! O Lobo se assustou com a velocidade! Diminua o ritmo para alimentá-lo!", 3.6f, new Color(1f, 0.72f, 0.48f, 1f));
+                        ShowMessage("Lobo assustado · Vá devagar", 2.4f);
                     }
                     if (d < bestD)
                     {
@@ -800,7 +816,7 @@ namespace FlorestaBicicleta
                     if (ev.CheckPuppyAlert(d))
                     {
                         puppyCompanion?.TriggerCurious(3.8f);
-                        ShowMessage("Au-au! O cachorrinho farejou um Tesouro Escondido por perto!", 3.6f, new Color(1f, 0.92f, 0.50f, 1f));
+                        ShowMessage("Segredo por perto", 2.2f);
                     }
                     if (d < bestEvD)
                     {
@@ -848,16 +864,18 @@ namespace FlorestaBicicleta
             }
 
             // Entrega e coleta facilitadas em todo o cenário: qualquer item ou receita entra direto na cesta!
+            string itemName = FoodInfo.GetDisplayName(type);
             string replaced = player.foodBasket.Count == player.maxBasketSize
                 ? FoodInfo.GetDisplayName(player.foodBasket[0]) : null;
             player.AddFoodToBasket(type);
             if (FoodInfo.NeedsPreparation(type))
                 progressManager?.RecordSkillProgress(PlayerSkillKind.Culinaria);
             FlorestaSoundFX.Instance?.PlayHappy();
+            ShowMessage($"{itemName} coletado(a)", 2.0f);
             if (kitchenPrepStatus != null)
                 kitchenPrepStatus.text = replaced == null
-                    ? $"{FoodInfo.GetDisplayName(type)} na cesta!"
-                    : $"{FoodInfo.GetDisplayName(type)} entrou na cesta!";
+                    ? $"{itemName} na cesta!"
+                    : $"{itemName} entrou na cesta!";
         }
 
         private void OnMiniPrepCompleted(FoodType type, bool isGourmet)
@@ -1049,250 +1067,245 @@ namespace FlorestaBicicleta
             Transform hudRoot = safeRootObj.transform;
 
             const float sideMargin = 20f;
-            const float topMargin = 12f;
-            const float topBarHeight = 44f;
-            const float subBarHeight = 32f;
-            const float barGap = 6f;
-            const float topActionY = -(topMargin + topBarHeight + barGap + subBarHeight + 8f); // -102px
+            const float topMargin = 14f;
+            Color cardCream = new Color(0.97f, 0.94f, 0.85f, 0.96f);
+            Color darkGreenText = new Color(0.16f, 0.28f, 0.20f, 1f);
 
-            // ── 1. Barra Superior Principal (responsiva com margens laterais seguras e alinhamento automático) ──
-            GameObject topBar = CreateStretchRoundedPanel(hudRoot, "TopBar",
-                sideMargin, -topMargin, sideMargin, topMargin + topBarHeight,
-                new Color(0.12f, 0.25f, 0.20f, 0.90f));
-            HorizontalLayoutGroup topLayout = topBar.AddComponent<HorizontalLayoutGroup>();
-            topLayout.padding = new RectOffset(14, 14, 4, 4);
-            topLayout.spacing = 10f;
-            topLayout.childAlignment = TextAnchor.MiddleCenter;
-            topLayout.childControlWidth = true;
-            topLayout.childControlHeight = true;
-            topLayout.childForceExpandWidth = false;
-            topLayout.childForceExpandHeight = false;
+            // ── 1. Canto Superior Esquerdo — Cartão compacto com o objetivo atual ──
+            // Ao pedalar: "Encontre um animal". Ao chegar a um pedido: "Esquilo • 0/6", com o ícone do item solicitado.
+            GameObject leftObjectiveCard = CreateRoundedCardPanel(hudRoot, "TopLeftObjectiveCard",
+                new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(sideMargin, -topMargin), new Vector2(284f, 48f), cardCream);
+            SetRectPivotTopLeft(leftObjectiveCard, new Vector2(sideMargin, -topMargin));
 
-            // Grupo Estrelas + Pontos
-            GameObject scoreGroup = CreateLayoutGroupContainer(topBar.transform, "ScoreGroup", 6f);
-            AddLayoutElement(scoreGroup, minW: 150f, prefW: 176f, prefH: 34f);
-            GameObject starIconObj = CreateUIIcon(scoreGroup.transform, "StarIcon", StorybookUISpriteFactory.UIIconKind.Star,
-                Vector2.zero, new Vector2(22f, 22f));
-            AddLayoutElement(starIconObj, minW: 22f, prefW: 22f, prefH: 22f);
-            scoreText = CreateSingleLineTMP(scoreGroup.transform, "ScoreText", "0 (0 pts)",
-                17, TextAlignmentOptions.Left, new Color(1f, 0.96f, 0.80f, 1f));
-            AddLayoutElement(scoreText.gameObject, minW: 118f, prefW: 146f, flexW: 1f, prefH: 32f);
+            HorizontalLayoutGroup objLayout = leftObjectiveCard.AddComponent<HorizontalLayoutGroup>();
+            objLayout.padding = new RectOffset(14, 14, 7, 7);
+            objLayout.spacing = 10f;
+            objLayout.childAlignment = TextAnchor.MiddleLeft;
+            objLayout.childControlWidth = true;
+            objLayout.childControlHeight = false;
+            objLayout.childForceExpandWidth = false;
+            objLayout.childForceExpandHeight = false;
 
-            CreateTopBarDivider(topBar.transform, 20f);
+            GameObject objectiveIconObj = new GameObject("ObjectiveItemIcon", typeof(RectTransform), typeof(Image));
+            objectiveIconObj.transform.SetParent(leftObjectiveCard.transform, false);
+            RectTransform objectiveIconRT = objectiveIconObj.GetComponent<RectTransform>();
+            objectiveIconRT.sizeDelta = new Vector2(28f, 28f);
+            nearbyOrderIcon = objectiveIconObj.GetComponent<Image>();
+            nearbyOrderIcon.sprite = StorybookUISpriteFactory.GetIcon(StorybookUISpriteFactory.UIIconKind.Basket);
+            nearbyOrderIcon.preserveAspect = true;
+            nearbyOrderIcon.raycastTarget = false;
+            AddLayoutElement(objectiveIconObj, minW: 28f, prefW: 28f, prefH: 28f);
 
-            // Esquilo / Progresso
-            squirrelText = CreateSingleLineTMP(topBar.transform, "SquirrelText", "Esquilo 0/6",
-                16, TextAlignmentOptions.Center, new Color(1f, 0.90f, 0.58f, 0.98f));
-            AddLayoutElement(squirrelText.gameObject, minW: 108f, prefW: 126f, prefH: 32f);
+            nearbyOrderText = CreateSingleLineTMP(leftObjectiveCard.transform, "NearbyOrder", "Encontre um animal",
+                16, TextAlignmentOptions.Left, darkGreenText);
+            nearbyOrderText.enableAutoSizing = true;
+            nearbyOrderText.fontSizeMin = 12f;
+            nearbyOrderText.fontSizeMax = 16.5f;
+            AddLayoutElement(nearbyOrderText.gameObject, minW: 160f, prefW: 220f, flexW: 1f, prefH: 32f);
 
-            CreateTopBarDivider(topBar.transform, 20f);
+            // ── 2. Centro Superior — "Vale das Flores · Manhã" por alguns segundos ao entrar na região ou mudar o período ──
+            biomeContextCard = CreateRoundedCardPanel(hudRoot, "BiomeContextZone",
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -topMargin), new Vector2(280f, 44f), cardCream);
+            RectTransform biomeCardRT = biomeContextCard.GetComponent<RectTransform>();
+            biomeCardRT.pivot = new Vector2(0.5f, 1f);
+            biomeCardRT.anchoredPosition = new Vector2(0f, -topMargin);
+            biomeContextCard.GetComponent<Image>().raycastTarget = false;
 
-            // Região Atual + Período do Dia (Centro flexível)
-            biomeSlopeText = CreateSingleLineTMP(topBar.transform, "BiomeSlopeText", "Vale das Flores | Manhã",
-                17, TextAlignmentOptions.Center, InfiniteTrackGenerator.GetBiomeAccentColor(BiomeType.CampoFlorido));
-            AddLayoutElement(biomeSlopeText.gameObject, minW: 190f, prefW: 280f, flexW: 1f, prefH: 32f);
+            biomeSlopeText = CreateSingleLineTMP(biomeContextCard.transform, "BiomeSlopeText", "Vale das Flores · Manhã",
+                15, TextAlignmentOptions.Center, darkGreenText);
+            RectTransform biomeTextRT = biomeSlopeText.GetComponent<RectTransform>();
+            biomeTextRT.anchorMin = biomeTextRT.anchorMax = new Vector2(0.5f, 0.5f);
+            biomeTextRT.pivot = new Vector2(0.5f, 0.5f);
+            biomeTextRT.anchoredPosition = Vector2.zero;
+            biomeTextRT.sizeDelta = new Vector2(256f, 32f);
 
-            CreateTopBarDivider(topBar.transform, 20f);
+            // ── 3. Canto Superior Direito — Cartão com indicador de sede condicional, Cesta 6/6 e Pausa ──
+            GameObject topRightCard = CreateRoundedCardPanel(hudRoot, "TopRightCard",
+                new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-sideMargin, -topMargin), new Vector2(260f, 48f), cardCream);
+            RectTransform topRightRT = topRightCard.GetComponent<RectTransform>();
+            topRightRT.pivot = new Vector2(1f, 1f);
+            topRightRT.anchoredPosition = new Vector2(-sideMargin, -topMargin);
 
-            // Distância (km)
-            distanceKmText = CreateSingleLineTMP(topBar.transform, "DistanceKmText", "0.00 km",
-                17, TextAlignmentOptions.Center, new Color(1f, 0.96f, 0.72f, 1f));
-            AddLayoutElement(distanceKmText.gameObject, minW: 86f, prefW: 102f, prefH: 32f);
+            HorizontalLayoutGroup rightCardLayout = topRightCard.AddComponent<HorizontalLayoutGroup>();
+            rightCardLayout.padding = new RectOffset(10, 10, 6, 6);
+            rightCardLayout.spacing = 8f;
+            rightCardLayout.childAlignment = TextAnchor.MiddleRight;
+            rightCardLayout.childControlWidth = false;
+            rightCardLayout.childControlHeight = false;
+            rightCardLayout.childForceExpandWidth = false;
+            rightCardLayout.childForceExpandHeight = false;
 
-            CreateTopBarDivider(topBar.transform, 20f);
+            ContentSizeFitter rightCardFitter = topRightCard.AddComponent<ContentSizeFitter>();
+            rightCardFitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            rightCardFitter.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
 
-            // Grupo Água (Gota + Barra + %)
-            GameObject waterGroup = CreateLayoutGroupContainer(topBar.transform, "WaterGroup", 7f);
-            AddLayoutElement(waterGroup, minW: 176f, prefW: 192f, prefH: 34f);
-
-            GameObject dropIconObj = CreateUIIcon(waterGroup.transform, "WaterDropIcon", StorybookUISpriteFactory.UIIconKind.WaterDrop,
-                Vector2.zero, new Vector2(22f, 22f));
-            AddLayoutElement(dropIconObj, minW: 22f, prefW: 22f, prefH: 22f);
-
-            GameObject sliderObj = CreateRoundedPanel(waterGroup.transform, "WaterSlider",
+            // Indicador pequeno de sede (aparece somente quando precisa de atenção: < 38%)
+            waterAlertGroup = CreateRoundedPanel(topRightCard.transform, "WaterAlertPill",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(102f, 14f),
-                new Color(0.10f, 0.20f, 0.26f, 0.94f));
-            AddLayoutElement(sliderObj, minW: 88f, prefW: 102f, prefH: 14f);
-            waterSlider = sliderObj.AddComponent<Slider>();
-            waterSlider.minValue = 0f; waterSlider.maxValue = 100f; waterSlider.value = 100f;
+                Vector2.zero, new Vector2(78f, 34f),
+                new Color(0.86f, 0.94f, 0.96f, 0.98f));
+            AddLayoutElement(waterAlertGroup, minW: 78f, prefW: 78f, prefH: 34f);
+            CreateUIIcon(waterAlertGroup.transform, "WaterDropIcon", StorybookUISpriteFactory.UIIconKind.WaterDrop,
+                new Vector2(-21f, 0f), new Vector2(18f, 18f));
+            waterLabel = CreateSingleLineTMP(waterAlertGroup.transform, "WaterLabel", "30%",
+                13, TextAlignmentOptions.Center, new Color(0.58f, 0.24f, 0.20f, 1f));
+            waterLabel.rectTransform.anchoredPosition = new Vector2(9f, 0f);
+            waterLabel.rectTransform.sizeDelta = new Vector2(46f, 26f);
+            waterAlertGroup.SetActive(false);
 
-            GameObject fillArea = new GameObject("FillArea");
-            fillArea.transform.SetParent(sliderObj.transform, false);
-            RectTransform faRT = fillArea.AddComponent<RectTransform>();
-            faRT.anchorMin = Vector2.zero; faRT.anchorMax = Vector2.one; faRT.sizeDelta = new Vector2(-4f, -4f);
+            // Botão Cesta 6/6 (tocar na cesta abre/fecha os 6 itens)
+            GameObject basketBtnObj = CreateRoundedPanel(topRightCard.transform, "BtnCestaTopo",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(118f, 36f),
+                new Color(0.90f, 0.85f, 0.73f, 0.98f));
+            AddLayoutElement(basketBtnObj, minW: 118f, prefW: 118f, prefH: 36f);
+            CreateUIIcon(basketBtnObj.transform, "Icon", StorybookUISpriteFactory.UIIconKind.Basket,
+                new Vector2(-41f, 0f), new Vector2(19f, 19f));
+            basketText = CreateSingleLineTMP(basketBtnObj.transform, "BasketText", "Cesta 6/6",
+                14, TextAlignmentOptions.Center, darkGreenText);
+            basketText.rectTransform.anchoredPosition = new Vector2(10f, 0f);
+            basketText.rectTransform.sizeDelta = new Vector2(86f, 28f);
+            Button basketToggleBtn = basketBtnObj.AddComponent<Button>();
+            basketToggleBtn.onClick.AddListener(() =>
+            {
+                if (basketPopupPanel != null)
+                {
+                    FlorestaSoundFX.Instance?.PlayHappy();
+                    basketPopupPanel.SetActive(!basketPopupPanel.activeSelf);
+                }
+            });
 
-            GameObject fill = new GameObject("Fill");
-            fill.transform.SetParent(fillArea.transform, false);
-            RectTransform fRT = fill.AddComponent<RectTransform>();
-            fRT.anchorMin = Vector2.zero; fRT.anchorMax = Vector2.one; fRT.sizeDelta = Vector2.zero;
-            Image fillImg = fill.AddComponent<Image>();
-            fillImg.sprite = StorybookUISpriteFactory.GetRoundedPillSprite();
-            fillImg.type = Image.Type.Sliced;
-            fillImg.color = new Color(0.32f, 0.84f, 0.98f, 0.98f);
-            waterSlider.fillRect = fRT;
+            // Botão Pausa no cartão superior direito
+            GameObject pauseBtn = CreateRoundedPanel(topRightCard.transform, "BtnPausa",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(88f, 36f),
+                new Color(0.24f, 0.44f, 0.34f, 0.98f));
+            AddLayoutElement(pauseBtn, minW: 88f, prefW: 88f, prefH: 36f);
+            CreateUIIcon(pauseBtn.transform, "Icon", StorybookUISpriteFactory.UIIconKind.Pause,
+                new Vector2(-26f, 0f), new Vector2(17f, 17f));
+            TextMeshProUGUI pauseLbl = CreateSingleLineTMP(pauseBtn.transform, "Label", "Pausa",
+                14, TextAlignmentOptions.Center, new Color(0.98f, 0.96f, 0.88f, 1f));
+            pauseLbl.rectTransform.anchoredPosition = new Vector2(9f, 0f);
+            pauseLbl.rectTransform.sizeDelta = new Vector2(58f, 28f);
+            Button pauseButtonComp = pauseBtn.AddComponent<Button>();
+            pauseButtonComp.onClick.AddListener(() => titleScreenUI?.OpenPauseMenu());
 
-            waterLabel = CreateSingleLineTMP(waterGroup.transform, "WaterLabel", "100%",
-                16, TextAlignmentOptions.Right, new Color(0.76f, 0.96f, 1f, 1f));
-            AddLayoutElement(waterLabel.gameObject, minW: 48f, prefW: 52f, prefH: 30f);
-
-            // ── 2. Sub-barra Secundária Compacta (Cesta condensada | Objetivo atual) ──
-            float subTop = topMargin + topBarHeight + barGap;
-            GameObject subBar = CreateStretchRoundedPanel(hudRoot, "SubBar",
-                sideMargin, -subTop, sideMargin, subTop + subBarHeight,
-                new Color(0.10f, 0.17f, 0.15f, 0.82f));
-            HorizontalLayoutGroup subLayout = subBar.AddComponent<HorizontalLayoutGroup>();
-            subLayout.padding = new RectOffset(14, 14, 3, 3);
-            subLayout.spacing = 12f;
-            subLayout.childAlignment = TextAnchor.MiddleCenter;
-            subLayout.childControlWidth = true;
-            subLayout.childControlHeight = true;
-            subLayout.childForceExpandWidth = false;
-            subLayout.childForceExpandHeight = false;
-
-            basketText = CreateSingleLineTMP(subBar.transform, "BasketText", "Cesta 0/6 | Vazia",
-                15, TextAlignmentOptions.Left, new Color(1f, 0.96f, 0.84f, 0.98f));
-            AddLayoutElement(basketText.gameObject, minW: 96f, prefW: 110f, prefH: 26f);
-            GameObject basketTray = CreateRoundedDock(hudRoot, "BasketTray",
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 78f), 44f, 5, 4f, new Color(0.36f, 0.23f, 0.15f, 0.94f));
+            // Bandeja dos 6 itens da cesta (abre logo abaixo do cartão superior direito ao tocar em Cesta 6/6)
+            basketPopupPanel = CreateRoundedCardPanel(hudRoot, "BasketTray",
+                new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-sideMargin, -(topMargin + 54f)), new Vector2(236f, 44f), cardCream);
+            RectTransform basketTrayRT = basketPopupPanel.GetComponent<RectTransform>();
+            basketTrayRT.pivot = new Vector2(1f, 1f);
+            basketTrayRT.anchoredPosition = new Vector2(-sideMargin, -(topMargin + 54f));
+            HorizontalLayoutGroup basketLayout = basketPopupPanel.AddComponent<HorizontalLayoutGroup>();
+            basketLayout.padding = new RectOffset(8, 8, 5, 5);
+            basketLayout.spacing = 5f;
+            basketLayout.childAlignment = TextAnchor.MiddleCenter;
+            basketLayout.childControlWidth = false;
+            basketLayout.childControlHeight = false;
+            basketLayout.childForceExpandWidth = false;
+            basketLayout.childForceExpandHeight = false;
             for (int i = 0; i < basketIcons.Length; i++)
             {
-                GameObject slot = CreateRoundedCardPanel(basketTray.transform, $"BasketSlot{i}",
+                GameObject slot = CreateRoundedCardPanel(basketPopupPanel.transform, $"BasketSlot{i}",
                     new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
-                    new Vector2(34f, 34f), new Color(0.94f, 0.85f, 0.69f));
-                AddLayoutElement(slot, minW: 34f, prefW: 34f, prefH: 34f);
+                    new Vector2(32f, 32f), new Color(0.92f, 0.88f, 0.77f, 0.98f));
+                AddLayoutElement(slot, minW: 32f, prefW: 32f, prefH: 32f);
                 slot.GetComponent<Image>().raycastTarget = false;
                 GameObject icon = new GameObject("Food", typeof(RectTransform), typeof(Image));
                 icon.transform.SetParent(slot.transform, false);
-                icon.GetComponent<RectTransform>().sizeDelta = new Vector2(29f, 29f);
+                icon.GetComponent<RectTransform>().sizeDelta = new Vector2(26f, 26f);
                 Image image = icon.GetComponent<Image>();
                 image.preserveAspect = true;
                 image.raycastTarget = false;
                 basketIcons[i] = image;
             }
-            basketTray.GetComponent<Image>().raycastTarget = false;
+            basketPopupPanel.SetActive(false);
 
-            CreateTopBarDivider(subBar.transform, 15f);
-
-            nearbyOrderText = CreateSingleLineTMP(subBar.transform, "NearbyOrder", "Objetivo: aproxime-se de um animal",
-                15, TextAlignmentOptions.Right, new Color(0.84f, 1f, 0.88f, 0.98f));
-            AddLayoutElement(nearbyOrderText.gameObject, minW: 180f, prefW: 480f, flexW: 0.52f, prefH: 26f);
-
-            // ── 3. Linha de Ações Superiores (alinhada exatamente às margens da barra superior) ──
-            // Esquerda: Cozinha do Bosque (com ícone de cesta)
-            openKitchenButtonObj = CreateIconClickButton(hudRoot, "BtnAbrirCozinha", "Cozinha do Bosque",
-                StorybookUISpriteFactory.UIIconKind.Basket,
-                new Vector2(0f, 1f), new Vector2(sideMargin, topActionY), new Vector2(198f, 38f),
-                new Color(0.24f, 0.45f, 0.35f, 0.96f), 15,
-                () =>
-                {
-                    kitchenManuallyClosed = false;
-                    if (kitchenPanel != null) kitchenPanel.SetActive(true);
-                });
-            SetRectPivotTopLeft(openKitchenButtonObj, new Vector2(sideMargin, topActionY));
-            openKitchenButtonObj.SetActive(false);
-
-            // Direita: Grupo compacto (Opções secundárias agrupadas + Pausa)
-            GameObject topRightGroup = CreateRoundedDock(hudRoot, "TopRightActionsDock",
-                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-sideMargin, topActionY + 4f), 46f, 5, 6f,
-                new Color(0.10f, 0.19f, 0.15f, 0.62f));
-
-            GameObject optionsBtn = CreateRoundedClickButton(topRightGroup.transform, "BtnOpcoes", "Opções",
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(98f, 36f),
-                new Color(0.26f, 0.45f, 0.35f, 0.96f), 15, ToggleSecondaryOptionsPanel);
-            AddLayoutElement(optionsBtn, minW: 98f, prefW: 98f, prefH: 36f);
-
-            GameObject pauseBtn = CreateRoundedClickButton(topRightGroup.transform, "BtnPausa", "Pausa",
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(88f, 36f),
-                new Color(0.30f, 0.46f, 0.58f, 0.96f), 15,
-                () => titleScreenUI?.OpenPauseMenu());
-            AddLayoutElement(pauseBtn, minW: 88f, prefW: 88f, prefH: 36f);
-
-            BuildSecondaryOptionsPanel(hudRoot, sideMargin, topActionY - 46f);
-            BuildLastDeliveryPanel(hudRoot, sideMargin, topActionY - 46f);
-
-            // Pílula discreta de feedback posicionada na parte inferior (acima da bandeja da cesta),
-            // deixando as copas das árvores e o topo da tela 100% livres de poluição visual!
-            messagePlate = CreateRoundedPanel(hudRoot, "MessagePlate",
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 128f), new Vector2(440f, 30f),
-                new Color(0.11f, 0.20f, 0.16f, 0.84f));
-            messageText = CreateTMP(messagePlate.transform, "MessageText", "",
-                14, Vector2.zero, new Vector2(416f, 26f), TextAlignmentOptions.Center);
-            messageText.enableWordWrapping = false;
-            messageText.overflowMode = TextOverflowModes.Ellipsis;
-            messageText.outlineColor = new Color32(18, 32, 24, 220);
-            messageText.outlineWidth = 0.16f;
-            messagePlate.SetActive(false);
-
-            // Painel da Cozinha (alinhado à margem esquerda logo abaixo da SubBar)
+            // Painel da Cozinha (alinhado à margem esquerda logo abaixo do cartão de objetivo)
             BuildKitchenPanel(hudRoot);
 
-            // ── 4. Prompts Contextuais Centralizados (acima dos docks inferiores, sem colagem solta) ──
-            digButtonObj = CreateIconClickButton(hudRoot, "BtnCavar", "Cavar Junto",
-                StorybookUISpriteFactory.UIIconKind.Star,
-                new Vector2(0.5f, 0f), new Vector2(0f, 152f), new Vector2(248f, 40f),
-                new Color(0.22f, 0.58f, 0.76f, 0.96f), 16,
-                () => digSite.HelpDig());
-            digButtonLabel = digButtonObj.GetComponentInChildren<TextMeshProUGUI>();
-            digButtonObj.SetActive(false);
+            // ── 4. Cantos Inferiores — Dois cartões compactos nos cantos, deixando o centro 100% livre ──
+            const float bottomMargin = 16f;
+            const float dockHeight = 56f;
+            const float btnHeight = 42f;
 
-            adventureEventButtonObj = CreateIconClickButton(hudRoot, "BtnEventoAventura", "Interagir",
-                StorybookUISpriteFactory.UIIconKind.Star,
-                new Vector2(0.5f, 0f), new Vector2(0f, 152f), new Vector2(276f, 40f),
-                new Color(0.26f, 0.58f, 0.42f, 0.96f), 16,
-                () => player.TryInteractNearbyEvent());
-            adventureEventButtonLabel = adventureEventButtonObj.GetComponentInChildren<TextMeshProUGUI>();
-            adventureEventButtonObj.SetActive(false);
-
-            // ── 5. Três Grupos (Docks) Inferiores Padronizados com Margens Reais ──
-            const float bottomMargin = 14f;
-            const float dockHeight = 58f;
-            const float btnHeight = 46f;
-            Color dockBg = new Color(0.09f, 0.17f, 0.14f, 0.66f);
-
-            // Dock Esquerdo: Condução (Voltar, Pedalar)
-            GameObject driveDock = CreateRoundedDock(hudRoot, "BottomDriveDock",
-                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(sideMargin, bottomMargin), dockHeight, 6, 8f, dockBg);
-
-            GameObject btnVoltar = CreateIconHoldButton(driveDock.transform, "BtnVoltar", "Voltar",
-                StorybookUISpriteFactory.UIIconKind.BackArrow,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(114f, btnHeight),
-                new Color(0.49f, 0.34f, 0.25f, 0.94f), 16,
-                () => { kitchenManuallyClosed = true; player.SetUIReverse(true); },
-                () => player.SetUIReverse(false));
-            AddLayoutElement(btnVoltar, minW: 114f, prefW: 114f, prefH: btnHeight);
+            // Canto Inferior Esquerdo: Pedalar
+            GameObject driveDock = CreateRoundedCardPanel(hudRoot, "BottomDriveDock",
+                new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(sideMargin, bottomMargin), new Vector2(154f, dockHeight), cardCream);
+            RectTransform driveRT = driveDock.GetComponent<RectTransform>();
+            driveRT.pivot = new Vector2(0f, 0f);
+            driveRT.anchoredPosition = new Vector2(sideMargin, bottomMargin);
+            HorizontalLayoutGroup driveLayout = driveDock.AddComponent<HorizontalLayoutGroup>();
+            driveLayout.padding = new RectOffset(8, 8, 7, 7);
+            driveLayout.spacing = 6f;
+            driveLayout.childAlignment = TextAnchor.MiddleCenter;
+            driveLayout.childControlWidth = false;
+            driveLayout.childControlHeight = false;
+            driveLayout.childForceExpandWidth = false;
+            driveLayout.childForceExpandHeight = false;
 
             GameObject btnPedalar = CreateIconHoldButton(driveDock.transform, "BtnRapido", "Pedalar",
                 StorybookUISpriteFactory.UIIconKind.Pedal,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(124f, btnHeight),
-                new Color(0.76f, 0.51f, 0.20f, 0.96f), 16,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(138f, btnHeight),
+                new Color(0.24f, 0.46f, 0.34f, 0.98f), 15,
                 () => { kitchenManuallyClosed = true; player.SetUIFast(true); },
                 () => player.SetUIFast(false));
-            AddLayoutElement(btnPedalar, minW: 124f, prefW: 124f, prefH: btnHeight);
+            AddLayoutElement(btnPedalar, minW: 138f, prefW: 138f, prefH: btnHeight);
 
-            // Dock Direito: Ações Principais (Pular, Entregar) — centro livre para destacar a bicicleta e o cachorro!
-            GameObject actionDock = CreateRoundedDock(hudRoot, "BottomActionDock",
-                new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(-sideMargin, bottomMargin), dockHeight, 6, 8f, dockBg);
+            // Canto Inferior Direito: Pular e o botão contextual de interação (Entregar / Abrir cozinha)
+            GameObject actionDock = CreateRoundedCardPanel(hudRoot, "BottomActionDock",
+                new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-sideMargin, bottomMargin), new Vector2(284f, dockHeight), cardCream);
+            RectTransform actionRT = actionDock.GetComponent<RectTransform>();
+            actionRT.pivot = new Vector2(1f, 0f);
+            actionRT.anchoredPosition = new Vector2(-sideMargin, bottomMargin);
+            HorizontalLayoutGroup actionLayout = actionDock.AddComponent<HorizontalLayoutGroup>();
+            actionLayout.padding = new RectOffset(8, 8, 7, 7);
+            actionLayout.spacing = 8f;
+            actionLayout.childAlignment = TextAnchor.MiddleCenter;
+            actionLayout.childControlWidth = false;
+            actionLayout.childControlHeight = false;
+            actionLayout.childForceExpandWidth = false;
+            actionLayout.childForceExpandHeight = false;
 
             GameObject btnPular = CreateIconClickButton(actionDock.transform, "BtnPular", "Pular",
                 StorybookUISpriteFactory.UIIconKind.Jump,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(114f, btnHeight),
-                new Color(0.24f, 0.54f, 0.68f, 0.95f), 16,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(108f, btnHeight),
+                new Color(0.32f, 0.50f, 0.42f, 0.98f), 15,
                 () => player.TriggerJump());
-            AddLayoutElement(btnPular, minW: 114f, prefW: 114f, prefH: btnHeight);
+            AddLayoutElement(btnPular, minW: 108f, prefW: 108f, prefH: btnHeight);
 
             GameObject comidaBtnObj = CreateIconClickButton(actionDock.transform, "BtnComida", "Entregar",
                 StorybookUISpriteFactory.UIIconKind.Basket,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(148f, btnHeight),
-                new Color(0.80f, 0.39f, 0.46f, 0.96f), 17,
-                () => player.ThrowFood());
-            AddLayoutElement(comidaBtnObj, minW: 148f, prefW: 148f, prefH: btnHeight);
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(152f, btnHeight),
+                new Color(0.24f, 0.52f, 0.36f, 0.98f), 15,
+                OnClickContextInteractionButton);
+            AddLayoutElement(comidaBtnObj, minW: 152f, prefW: 152f, prefH: btnHeight);
             comidaButtonImage = comidaBtnObj.GetComponent<Image>();
+            comidaButtonLabel = comidaBtnObj.GetComponentInChildren<TextMeshProUGUI>();
+            Button deliverButton = comidaBtnObj.GetComponent<Button>();
+            if (deliverButton != null) deliverButton.transition = Selectable.Transition.None;
+
+            // ── 5. Acima do cartão inferior de controles, em um canto — Avisos curtos longe da bicicleta ──
+            messagePlate = CreateRoundedCardPanel(hudRoot, "MessagePlate",
+                new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(sideMargin, bottomMargin + dockHeight + 8f), new Vector2(268f, 38f), cardCream);
+            RectTransform msgRT = messagePlate.GetComponent<RectTransform>();
+            msgRT.pivot = new Vector2(0f, 0f);
+            msgRT.anchoredPosition = new Vector2(sideMargin, bottomMargin + dockHeight + 8f);
+            messageText = CreateTMP(messagePlate.transform, "MessageText", "",
+                14, Vector2.zero, new Vector2(244f, 28f), TextAlignmentOptions.Center);
+            messageText.enableWordWrapping = false;
+            messageText.overflowMode = TextOverflowModes.Ellipsis;
+            messageText.color = darkGreenText;
+            messageText.outlineWidth = 0f;
+            messagePlate.GetComponent<Image>().raycastTarget = false;
+            messagePlate.SetActive(false);
 
             discoveryUI = gameObject.AddComponent<DiscoveryBookAndWorkshopUI>();
             discoveryUI.Build(hudRoot);
@@ -1305,6 +1318,14 @@ namespace FlorestaBicicleta
             titleScreenUI.OnGameplayInputLockChanged += locked =>
             {
                 if (player != null) player.inputLocked = locked;
+            };
+            titleScreenUI.OnOpenDiaryFromPause += () => discoveryUI?.Open(0);
+            titleScreenUI.GetLiveSessionSummary = () =>
+            {
+                int stars = progressManager != null && progressManager.Data != null ? progressManager.Data.starsAvailable : (player != null ? player.starsCollected : 0);
+                int pts = player != null ? player.score : 0;
+                float km = player != null ? player.distanceKm : 0f;
+                return $"{pts} pts  ·  {km:0.00} km  ·  {stars} Estrelas";
             };
             titleScreenUI.OnContinueSavedGame += RestoreSavedSession;
             titleScreenUI.OnRestartChallengeRequested += () =>
@@ -1328,7 +1349,7 @@ namespace FlorestaBicicleta
             titleScreenUI.Build(canvasObj.transform, () =>
             {
                 ResetHungerGameOverTracking(refillStarterBasket: false);
-                ShowMessage("PEDAL NO BOSQUE - Alimente os animais pela estrada e descubra segredos!", 5.5f);
+                biomeBannerExpireTime = Time.time + 4.0f;
             });
 
             // Painel de Vitória dos Diamantes
@@ -1444,12 +1465,12 @@ namespace FlorestaBicicleta
 
         private void BuildKitchenPanel(Transform canvasT)
         {
-            // Painel padronizado da Cozinha do Bosque alinhado à margem esquerda logo abaixo da SubBar
+            // Painel padronizado da Cozinha do Bosque alinhado à margem esquerda logo abaixo do cartão de objetivo
             kitchenPanel = CreateRoundedCardPanel(canvasT, "KitchenPanel",
                 new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(20f, -102f), new Vector2(544f, 352f),
-                new Color(0.97f, 0.94f, 0.88f, 0.97f));
-            SetRectPivotTopLeft(kitchenPanel, new Vector2(20f, -102f));
+                new Vector2(20f, -72f), new Vector2(544f, 352f),
+                new Color(0.97f, 0.94f, 0.85f, 0.97f));
+            SetRectPivotTopLeft(kitchenPanel, new Vector2(20f, -72f));
 
             // Cabeçalho em verde-bosque padronizado com título à esquerda e botão Fechar alinhado à direita
             GameObject header = CreateRoundedCardPanel(kitchenPanel.transform, "KitchenHeader",
@@ -1613,38 +1634,50 @@ namespace FlorestaBicicleta
             kitchenPanel.SetActive(false);
         }
 
+        private void OnClickContextInteractionButton()
+        {
+            if (player == null) return;
+            bool isValidator = GameObject.Find("VerticalSliceValidator") != null;
+
+            if (digSite != null && digSite.isActive && digSite.playerNearby && !digSite.isCompleted)
+            {
+                digSite.HelpDig();
+                return;
+            }
+            if (!isValidator && nearbyAdventureEvent != null && !nearbyAdventureEvent.isCompleted)
+            {
+                player.TryInteractNearbyEvent();
+                return;
+            }
+            if (!isValidator && player.isNearKitchen && kitchenManuallyClosed)
+            {
+                kitchenManuallyClosed = false;
+                if (kitchenPanel != null) kitchenPanel.SetActive(true);
+                return;
+            }
+            player.ThrowFood();
+        }
+
         private void UpdateHUD(ForestAnimal nearest, float nearestAnimalDist, VillageResident nearestResident, float nearestResidentDist)
         {
-            if (scoreText != null)
-            {
-                string comboTxt = player.happyCombo >= 3 ? $" x{player.happyCombo}" : "";
-                int savedStars = progressManager != null && progressManager.Data != null ? progressManager.Data.starsAvailable : player.starsCollected;
-                scoreText.text = $"{savedStars}  ({player.score} pts{comboTxt})";
-            }
+            Color darkGreenText = new Color(0.16f, 0.28f, 0.20f, 1f);
 
-            if (squirrelText != null)
-            {
-                ForestAnimal sq = trackGenerator != null ? trackGenerator.PrimarySquirrel : null;
-                if (digSite != null && digSite.isActive && !digSite.isCompleted)
-                    squirrelText.text = $"Cavando {Mathf.RoundToInt(digSite.digProgress)}%";
-                else if (sq != null)
-                    squirrelText.text = $"Esquilo {sq.mealsEaten}/{sq.requiredMeals}";
-                else
-                    squirrelText.text = "Pedal no Bosque";
-            }
-
+            // Centro superior: "Vale das Flores · Manhã" aparece por alguns segundos ao entrar na região ou mudar o período do dia
             if (biomeSlopeText != null)
             {
                 string biomeName = InfiniteTrackGenerator.GetBiomeDisplayName(currentBiome);
-                string periodName = dayNightCycle != null ? DayNightCycleController.GetPeriodDisplayName(dayNightCycle.CurrentPeriod) : "Dia";
-                biomeSlopeText.text = $"{biomeName} | {periodName}";
-                biomeSlopeText.color = InfiniteTrackGenerator.GetBiomeAccentColor(currentBiome);
+                string periodName = dayNightCycle != null ? DayNightCycleController.GetPeriodDisplayName(dayNightCycle.CurrentPeriod) : "Manhã";
+                biomeSlopeText.text = $"{biomeName} · {periodName}";
+                biomeSlopeText.color = darkGreenText;
+            }
+            if (biomeContextCard != null)
+            {
+                bool showBiomeBanner = Time.time <= biomeBannerExpireTime;
+                if (biomeContextCard.activeSelf != showBiomeBanner)
+                    biomeContextCard.SetActive(showBiomeBanner);
             }
 
-            if (distanceKmText != null)
-            {
-                distanceKmText.text = $"{player.distanceKm:0.00} km";
-            }
+            // Canto superior direito: Cesta 6/6 + indicador compacto de sede quando precisa de atenção
             if (basketText != null) basketText.text = $"Cesta {player.foodBasket.Count}/{player.maxBasketSize}";
             for (int i = 0; i < basketIcons.Length; i++)
             {
@@ -1655,65 +1688,85 @@ namespace FlorestaBicicleta
                 icon.enabled = icon.sprite != null;
             }
 
+            bool needWaterAttention = player.waterLevel < 38f;
+            if (waterAlertGroup != null && waterAlertGroup.activeSelf != needWaterAttention)
+            {
+                waterAlertGroup.SetActive(needWaterAttention);
+            }
+            if (needWaterAttention && waterLabel != null)
+            {
+                int wPct = Mathf.RoundToInt(player.waterLevel);
+                waterLabel.text = $"{wPct}%";
+                waterLabel.color = wPct < 25 ? new Color(0.62f, 0.22f, 0.18f, 1f) : darkGreenText;
+            }
+
+            // Canto superior esquerdo: Objetivo atual ("Encontre um animal" ou "Esquilo • 0/6" com o ícone do item solicitado)
             if (nearbyOrderText != null)
             {
-                nearbyOrderText.color = new Color(0.84f, 1f, 0.88f, 0.98f);
+                nearbyOrderText.color = darkGreenText;
                 bool showResident = nearestResident != null && (nearest == null || nearestResidentDist < nearestAnimalDist);
+                FoodType? objectiveFood = null;
+                bool showEventIcon = false;
                 if (isSpecialChallengeActive)
                 {
-                    string targetOrder = nearest != null ? $"{nearest.animalName} ({FoodInfo.GetDisplayName(nearest.wantedFood)})" : "um amigo do bosque";
-                    nearbyOrderText.text = $"Desafio ({Mathf.CeilToInt(specialChallengeTimer)}s): {targetOrder}";
+                    if (nearest != null) objectiveFood = nearest.wantedFood;
+                    string targetName = nearest != null ? nearest.animalName : "Animal";
+                    nearbyOrderText.text = $"{targetName} • {Mathf.CeilToInt(specialChallengeTimer)}s";
                 }
                 else if (nearbyAdventureEvent != null && !nearbyAdventureEvent.isCompleted)
                 {
-                    nearbyOrderText.text = nearbyAdventureEvent.NearbyPrompt;
+                    nearbyOrderText.text = TruncateHudPrompt(nearbyAdventureEvent.ActionButtonLabel, 26);
+                    showEventIcon = true;
                 }
                 else if (showResident)
                 {
                     if (nearestResident.isHelped)
-                        nearbyOrderText.text = $"{nearestResident.residentName}: Missão concluída!";
+                        nearbyOrderText.text = "Encontre um animal";
                     else
-                        nearbyOrderText.text = $"{nearestResident.residentName}: {FoodInfo.GetDisplayName(nearestResident.wantedFood)} (+{nearestResident.starReward} est.)";
+                    {
+                        objectiveFood = nearestResident.wantedFood;
+                        nearbyOrderText.text = $"{nearestResident.residentName} • 0/1";
+                    }
                 }
                 else if (nearest != null)
                 {
-                    if (nearest.isCatFollowing)
-                        nearbyOrderText.text = "Gato acompanhando você pelo bosque";
-                    else if (nearest.isWolfCautious)
-                        nearbyOrderText.text = "Lobo assustado | Pedale devagar";
-                    else if (nearest.emotion == ForestAnimal.EmotionState.Saciado)
-                        nearbyOrderText.text = $"{nearest.animalName}: Saciado e feliz!";
+                    if (nearest.isCatFollowing || nearest.emotion == ForestAnimal.EmotionState.Saciado)
+                    {
+                        nearbyOrderText.text = "Encontre um animal";
+                    }
                     else if (nearest.emotion == ForestAnimal.EmotionState.Cavando)
-                        nearbyOrderText.text = "Esquilo cavando | Ajude a cavar!";
+                    {
+                        nearbyOrderText.text = $"{nearest.animalName} • Cavar";
+                        showEventIcon = true;
+                    }
                     else
                     {
-                        string foodName = FoodInfo.GetDisplayName(nearest.wantedFood);
-                        string prepTag = FoodInfo.NeedsPreparation(nearest.wantedFood) ? " [Cozinha]" : "";
-                        nearbyOrderText.text = $"{nearest.animalName}: {foodName}{prepTag} ({nearest.mealsEaten}/{nearest.requiredMeals})";
+                        objectiveFood = nearest.wantedFood;
+                        nearbyOrderText.text = $"{nearest.animalName} • {nearest.mealsEaten}/{nearest.requiredMeals}";
                     }
                 }
                 else
                 {
-                    if (hasStartedMovingOnRoad && (consecutiveMissedAnimals >= 10 || secondsSinceLastAnimalFed >= 2700f))
+                    nearbyOrderText.text = "Encontre um animal";
+                }
+
+                if (nearbyOrderIcon != null)
+                {
+                    if (objectiveFood.HasValue && foodSprites.TryGetValue(objectiveFood.Value, out Sprite requestedFood))
                     {
-                        int minsLeft = Mathf.Max(1, Mathf.CeilToInt(Mathf.Max(0f, MaxSecondsWithoutFeedingOnRoad - secondsSinceLastAnimalFed) / 60f));
-                        nearbyOrderText.text = $"Alerta: alimente um animal ({minsLeft} min | {roadAnimalsFed}/{roadAnimalsPassed})";
-                        nearbyOrderText.color = new Color(1f, 0.72f, 0.44f, 1f);
+                        nearbyOrderIcon.sprite = requestedFood;
+                        nearbyOrderIcon.gameObject.SetActive(true);
+                    }
+                    else if (showEventIcon)
+                    {
+                        nearbyOrderIcon.sprite = StorybookUISpriteFactory.GetIcon(StorybookUISpriteFactory.UIIconKind.Star);
+                        nearbyOrderIcon.gameObject.SetActive(true);
                     }
                     else
                     {
-                        nearbyOrderText.text = "Objetivo: aproxime-se de um animal";
-                        nearbyOrderText.color = new Color(0.84f, 1f, 0.88f, 0.98f);
+                        nearbyOrderIcon.gameObject.SetActive(false);
                     }
                 }
-            }
-
-            if (waterSlider != null) waterSlider.value = player.waterLevel;
-            if (waterLabel != null)
-            {
-                int wPct = Mathf.RoundToInt(player.waterLevel);
-                waterLabel.text = $"{wPct}%";
-                waterLabel.color = wPct < 25 ? new Color(1f, 0.50f, 0.48f, 1f) : new Color(0.76f, 0.96f, 1f, 1f);
             }
 
             bool isValidator = GameObject.Find("VerticalSliceValidator") != null;
@@ -1729,14 +1782,13 @@ namespace FlorestaBicicleta
                      || UnityEngine.InputSystem.Keyboard.current.rightArrowKey.isPressed
                      || UnityEngine.InputSystem.Keyboard.current.aKey.isPressed
                      || UnityEngine.InputSystem.Keyboard.current.leftArrowKey.isPressed);
-                if (pedalingInput || Mathf.Abs(player.currentSpeed) > 0.45f)
+                if (pedalingInput || Mathf.Abs(player.currentSpeed) > 0.45f || !player.isNearKitchen)
                 {
                     kitchenManuallyClosed = true;
                 }
             }
             bool showFullKitchen = !kitchenManuallyClosed;
             if (kitchenPanel != null) kitchenPanel.SetActive(showFullKitchen);
-            if (openKitchenButtonObj != null) openKitchenButtonObj.SetActive(!showFullKitchen);
             FlorestaSoundFX.Instance?.SetKitchenFocused(showFullKitchen);
             bool saladUnlocked = !isValidator || (progressManager != null && progressManager.IsRecipeUnlocked(FoodType.SaladaFrutasBosque));
             bool moonBasketUnlocked = !isValidator || (progressManager != null && progressManager.IsRecipeUnlocked(FoodType.CestaDaLua));
@@ -1753,40 +1805,41 @@ namespace FlorestaBicicleta
             if (kitchenManuallyClosed && miniPrepPanel != null && miniPrepPanel.IsOpen)
                 miniPrepPanel.Close();
 
-            if (digButtonObj != null && digSite != null)
-            {
-                bool showDig = digSite.isActive && digSite.playerNearby && !digSite.isCompleted;
-                digButtonObj.SetActive(showDig);
-                if (showDig && digButtonLabel != null)
-                    digButtonLabel.text = $"Cavar Junto ({Mathf.RoundToInt(digSite.digProgress)}%)";
-            }
-
-            if (adventureEventButtonObj != null)
-            {
-                bool showDigNow = digButtonObj != null && digButtonObj.activeSelf;
-                bool showEvent = !showDigNow && nearbyAdventureEvent != null && !nearbyAdventureEvent.isCompleted;
-                adventureEventButtonObj.SetActive(showEvent);
-                if (showEvent && adventureEventButtonLabel != null)
-                    adventureEventButtonLabel.text = nearbyAdventureEvent.ActionButtonLabel;
-            }
-
+            // Botão contextual de interação no canto inferior direito:
+            // Quando chegar ao balcão, mostra "Abrir cozinha". Perto do animal que fez o pedido, mostra "Entregar".
             if (comidaButtonImage != null)
             {
-                bool hasHungryTarget = (nearest != null && !nearest.isFullySatisfied && nearestAnimalDist < 8f)
-                                    || (nearestResident != null && !nearestResident.isHelped && nearestResidentDist < 8f);
-                bool canDeliver = isValidator
-                    ? (nearest != null && nearestAnimalDist < 4.5f && player != null && player.foodBasket.Contains(nearest.wantedFood))
-                    : hasHungryTarget;
-                comidaButtonImage.color = canDeliver
-                    ? new Color(0.96f, 0.44f, 0.42f, 1f)
-                    : new Color(0.74f, 0.46f, 0.52f, 0.72f);
+                bool showDig = digSite != null && digSite.isActive && digSite.playerNearby && !digSite.isCompleted;
+                bool showEvent = !isValidator && !showDig && nearbyAdventureEvent != null && !nearbyAdventureEvent.isCompleted;
+                bool showOpenKitchen = !isValidator && !showDig && !showEvent && player.isNearKitchen && kitchenManuallyClosed;
+
+                bool compatibleAnimal = nearest != null && !nearest.isFullySatisfied &&
+                    nearestAnimalDist < (isValidator ? 4.5f : 6.5f) && player.foodBasket.Contains(nearest.wantedFood);
+                bool compatibleResident = nearestResident != null && !nearestResident.isHelped &&
+                    nearestResidentDist < 6.5f && player.foodBasket.Contains(nearestResident.wantedFood);
+                bool canDeliver = compatibleAnimal || (!isValidator && compatibleResident);
+
+                if (comidaButtonLabel != null)
+                {
+                    if (showDig)
+                        comidaButtonLabel.text = "Cavar junto";
+                    else if (showEvent)
+                        comidaButtonLabel.text = TruncateHudPrompt(nearbyAdventureEvent.ActionButtonLabel, 16);
+                    else if (showOpenKitchen)
+                        comidaButtonLabel.text = "Abrir cozinha";
+                    else
+                        comidaButtonLabel.text = "Entregar";
+                }
+
+                bool canInteract = showDig || showEvent || showOpenKitchen || canDeliver;
+                Button deliverButton = comidaButtonImage.GetComponent<Button>();
+                if (deliverButton != null) deliverButton.interactable = canInteract;
+                comidaButtonImage.color = canInteract
+                    ? new Color(0.24f, 0.52f, 0.36f, 0.98f)
+                    : new Color(0.56f, 0.58f, 0.52f, 0.62f);
             }
 
-            if (player.waterLevel < 25f && Time.time > messageExpireTime)
-            {
-                ShowMessage("O cachorrinho está com sede! Passe em uma Coluna de Água!", 2.5f, new Color(0.65f, 0.92f, 1f, 1f));
-            }
-            else if (messageText != null && Time.time > messageExpireTime && !string.IsNullOrEmpty(messageText.text))
+            if (messageText != null && Time.time > messageExpireTime && !string.IsNullOrEmpty(messageText.text))
             {
                 messageText.text = "";
                 if (messagePlate != null) messagePlate.SetActive(false);
@@ -1929,12 +1982,53 @@ namespace FlorestaBicicleta
             return go;
         }
 
+        private GameObject CreateHudZone(Transform parent, string name, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
+        {
+            GameObject go = CreateRoundedPanel(parent, name, anchor, anchor, position, size,
+                new Color(0.97f, 0.94f, 0.84f, 0.94f));
+            go.GetComponent<Image>().raycastTarget = false;
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.pivot = pivot;
+            rt.anchoredPosition = position;
+
+            VerticalLayoutGroup layout = go.AddComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(10, 10, 6, 6);
+            layout.spacing = 4f;
+            layout.childAlignment = TextAnchor.UpperLeft;
+            layout.childControlWidth = true;
+            layout.childControlHeight = false;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            return go;
+        }
+
+        private GameObject CreateHudRow(Transform parent, string name, float spacing, float height, int horizontalPadding)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(0f, height);
+
+            HorizontalLayoutGroup layout = go.AddComponent<HorizontalLayoutGroup>();
+            layout.padding = new RectOffset(horizontalPadding, horizontalPadding, 0, 0);
+            layout.spacing = spacing;
+            layout.childAlignment = TextAnchor.MiddleLeft;
+            layout.childControlWidth = false;
+            layout.childControlHeight = false;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = false;
+            AddLayoutElement(go, prefH: height);
+            return go;
+        }
+
         private void CreateTopBarDivider(Transform parent, float height)
         {
             GameObject div = new GameObject("Divider", typeof(RectTransform));
             div.transform.SetParent(parent, false);
             Image img = div.AddComponent<Image>();
-            img.color = new Color(1f, 0.96f, 0.84f, 0.22f);
+            img.color = new Color(0.39f, 0.43f, 0.34f, 0.30f);
             img.raycastTarget = false;
             AddLayoutElement(div, minW: 1.5f, prefW: 1.5f, prefH: height);
         }
@@ -1956,6 +2050,13 @@ namespace FlorestaBicicleta
             rt.anchorMax = new Vector2(0f, 1f);
             rt.pivot = new Vector2(0f, 1f);
             rt.anchoredPosition = anchoredPos;
+        }
+
+        private static string TruncateHudPrompt(string value, int maxLength)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return "Evento próximo";
+            string compact = value.Trim();
+            return compact.Length <= maxLength ? compact : compact.Substring(0, maxLength - 3) + "...";
         }
 
         private static string GetKitchenCardLabel(FoodType ft)

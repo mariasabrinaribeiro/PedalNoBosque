@@ -150,12 +150,6 @@ namespace FlorestaBicicleta
                 case ParkSpriteFactory.AnimalKind.FilhoteUrso:   return 2.00f;
                 case ParkSpriteFactory.AnimalKind.Lobo:          return 2.25f;
                 case ParkSpriteFactory.AnimalKind.Cervo:         return 2.75f; // ~1.80m visível
-                case ParkSpriteFactory.AnimalKind.Boi:           return 2.45f;
-                case ParkSpriteFactory.AnimalKind.Vaca:           return 2.35f;
-                case ParkSpriteFactory.AnimalKind.Porco:          return 1.85f;
-                case ParkSpriteFactory.AnimalKind.Chimpanze:      return 2.25f;
-                case ParkSpriteFactory.AnimalKind.Tigre:          return 2.35f;
-                case ParkSpriteFactory.AnimalKind.Onca:           return 2.25f;
                 case ParkSpriteFactory.AnimalKind.Boi:           return 2.35f;
                 case ParkSpriteFactory.AnimalKind.Vaca:          return 2.25f;
                 case ParkSpriteFactory.AnimalKind.Porco:         return 1.68f;

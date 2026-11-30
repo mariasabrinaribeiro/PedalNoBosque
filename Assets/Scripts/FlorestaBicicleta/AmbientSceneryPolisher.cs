@@ -154,7 +154,7 @@ namespace FlorestaBicicleta
             }
         }
 
-        /// <summary>Plano 1.5 — Floresta de Fundo (paralaxe 0.30x): silhuetas de bosques distantes com névoa atmosférica à frente das montanhas (12%).</summary>
+        /// <summary>Camada 2 — Floresta de Fundo Distante (paralaxe 0.36x): silhuetas de bosques com névoa suave acima da linha do horizonte da trilha.</summary>
         private void BuildDistantForestLayer()
         {
             const int count = 8;
@@ -167,10 +167,10 @@ namespace FlorestaBicicleta
                 SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = BiomePropsFactory.CreateMidgroundTreeClusterSprite(i);
                 sr.flipX = (i % 2 == 1);
-                sr.sortingOrder = WorldDepth.DistantForest; // Entre montanhas distantes (-20) e árvores intermediárias (-10)
-                // Névoa atmosférica azul-esverdeada suave para profundidade natural sem competir com as montanhas
-                sr.color = new Color(0.88f, 0.92f, 0.98f, 0.34f);
-                float y = -2.15f + (i % 3) * 0.22f;
+                sr.sortingOrder = WorldDepth.DistantForest;
+                // Névoa atmosférica azul-esverdeada suave entre as montanhas e a linha de pinheiros distantes
+                sr.color = new Color(0.84f, 0.91f, 0.95f, 0.42f);
+                float y = -1.92f + (i % 3) * 0.18f;
                 float scale = 0.28f + (i % 3) * 0.04f;
                 go.transform.localScale = new Vector3(scale * 1.15f, scale, 1f);
                 distantForestProps.Add(new ParallaxProp
@@ -188,7 +188,7 @@ namespace FlorestaBicicleta
             }
         }
 
-        /// <summary>Plano 2 — Árvores Intermediárias (paralaxe 0.55x): bosques e árvores variadas atrás da estrada.</summary>
+        /// <summary>Camada 2 — Floresta de Fundo / Segundo Plano (paralaxe 0.45x): logo acima da linha do horizonte da trilha, sem contornos escuros.</summary>
         private void BuildMidgroundLayer()
         {
             const int count = 7;
@@ -204,8 +204,8 @@ namespace FlorestaBicicleta
                     : BiomePropsFactory.CreateOrganicTreeSprite(i + 1);
                 sr.sortingOrder = WorldDepth.MidgroundTrees;
                 sr.color = GetTreeColorForBiome(activeBiome, WorldDepth.ParallaxMidgroundTrees);
-                float y = -2.42f + 0.18f * (i % 3);
-                float scale = (i % 2 == 1) ? 0.38f + (i % 3) * 0.05f : 0.34f + (i % 4) * 0.055f;
+                float y = WorldDepth.WorldTreeY + 0.06f * (i % 3);
+                float scale = (i % 2 == 1) ? 0.36f + (i % 3) * 0.04f : 0.33f + (i % 4) * 0.045f;
                 go.transform.localScale = new Vector3(scale, scale * (0.94f + (i % 2) * 0.08f), 1f);
                 midgroundProps.Add(new ParallaxProp
                 {
@@ -222,7 +222,7 @@ namespace FlorestaBicicleta
             }
         }
 
-        /// <summary>Plano 2.5 — Árvores Próximas (paralaxe 0.85x): carvalhos ilustrados ancorados na grama atrás do meio-fio da estrada.</summary>
+        /// <summary>Camada 3 — Margem da Trilha / Cenografia Secundária (paralaxe 0.88x): faixa de grama imediatamente atrás do caminho de terra.</summary>
         private void BuildNearTreesLayer()
         {
             float[] screenOffsets = { -27f, -15f, -2f, 11f, 23f };
@@ -238,11 +238,11 @@ namespace FlorestaBicicleta
                 sr.sortingOrder = WorldDepth.NearParallaxTrees;
                 sr.color = GetTreeColorForBiome(activeBiome, WorldDepth.ParallaxNearTrees);
 
-                float sc = 0.64f + (i % 3) * 0.07f;
+                float sc = 0.60f + (i % 3) * 0.06f;
                 go.transform.localScale = new Vector3(sc, sc * (0.95f + (i % 2) * 0.06f), 1f);
 
                 // Sombra de contato suave na grama atrás do meio-fio (nunca invade a estrada)
-                BiomePropsFactory.AddContactShadow(go.transform, new Vector3(0f, 0.02f, 0f), new Vector2(1.85f, 0.32f), WorldDepth.NearParallaxShadow);
+                BiomePropsFactory.AddContactShadow(go.transform, new Vector3(0f, 0.02f, 0f), new Vector2(1.75f, 0.28f), WorldDepth.NearParallaxShadow);
 
                 GentleSway sway = go.AddComponent<GentleSway>();
                 sway.maxAngleDeg = 1.2f;
@@ -253,7 +253,7 @@ namespace FlorestaBicicleta
                     tr = go.transform,
                     sr = sr,
                     screenBaseX = screenOffsets[i],
-                    y = -2.30f + (i % 2) * 0.06f,
+                    y = WorldDepth.UpperVergeY + 0.04f + (i % 2) * 0.05f,
                     parallax = WorldDepth.ParallaxNearTrees,
                     screenSpan = totalScreenSpan,
                     variantIndex = i,
@@ -263,13 +263,11 @@ namespace FlorestaBicicleta
             }
         }
 
-        /// <summary>Plano 4 — Vegetação de Primeiro Plano (paralaxe 1.18x): grama florida e samambaias na borda inferior mais próxima da câmera.</summary>
+        /// <summary>Camada 5 — Primeiro Plano / Foreground (paralaxe 1.20x): apenas tufos de grama baixos e pequenas flores rasteiras na borda inferior extrema (0% a 10% da tela), sem arbustos altos ou troncos para nunca ocluir os botões inferiores da HUD.</summary>
         private void BuildForegroundLayer()
         {
-            // Vegetação decorativa rente à borda inferior da lente (Y = -4.34f, abaixo do meio-fio inferior da estrada),
-            // deslocando-se a 118% da câmera: sensação nítida e natural de velocidade sem escorregar sobre o terreno!
-            const int count = 12;
-            const float screenSpacing = 5.0f;
+            const int count = 10;
+            const float screenSpacing = 6.0f;
             float totalScreenSpan = count * screenSpacing; // 60.0f
 
             for (int i = 0; i < count; i++)
@@ -279,25 +277,24 @@ namespace FlorestaBicicleta
                 SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
                 sr.sortingOrder = WorldDepth.ForegroundBase;
 
-                if (i % 3 == 0)
-                    sr.sprite = BiomePropsFactory.CreateForegroundFernSprite();
-                else
-                    sr.sprite = BiomePropsFactory.CreateFlowerPatchSprite(i);
+                // Apenas tufos baixos de grama com pequenas flores rasteiras (nunca samambaias altas ou troncos)
+                sr.sprite = BiomePropsFactory.CreateFlowerPatchSprite(i);
 
-                float sc = (i % 3 == 0) ? (0.36f + (i % 2) * 0.06f) : (0.68f + (i % 3) * 0.07f);
-                go.transform.localScale = new Vector3(sc, sc, 1f);
-                sr.color = new Color(0.94f, 0.98f, 0.90f, 0.92f);
+                float scX = 0.48f + (i % 3) * 0.05f;
+                float scY = 0.30f + (i % 2) * 0.04f; // Perfil bem rasteiro (0% a 8% da base da tela)
+                go.transform.localScale = new Vector3(scX, scY, 1f);
+                sr.color = new Color(0.90f, 0.95f, 0.88f, 0.78f);
 
                 GentleSway sway = go.AddComponent<GentleSway>();
-                sway.maxAngleDeg = 2.4f;
-                sway.speed = 1.25f + (i % 3) * 0.22f;
+                sway.maxAngleDeg = 1.5f;
+                sway.speed = 1.15f + (i % 3) * 0.18f;
 
                 foregroundProps.Add(new ParallaxProp
                 {
                     tr = go.transform,
                     sr = sr,
                     screenBaseX = -totalScreenSpan * 0.5f + i * screenSpacing,
-                    y = WorldDepth.ForegroundEdgeY + (i % 2) * 0.04f,
+                    y = WorldDepth.ForegroundEdgeY + (i % 2) * 0.02f,
                     parallax = WorldDepth.ParallaxForeground,
                     screenSpan = totalScreenSpan,
                     variantIndex = i,

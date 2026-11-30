@@ -75,6 +75,12 @@ namespace FlorestaBicicleta
         private Sprite walkingPuppySprite;
         private Sprite parkedBikeSprite;
         private static Sprite cachedBasketDecorSprite;
+        private static Sprite cachedWheelSpokeSprite;
+        private static Sprite cachedTrailDustMoteSprite;
+        private SpriteRenderer rearWheelSpokeSR;
+        private SpriteRenderer frontWheelSpokeSR;
+        private float wheelRotationAngle = 0f;
+        private float nextTrailDustSpawnTime = 0f;
         private float parkedBikeX;
         private float nextPuppyFootHeartTime = 0f;
         private float footIdleTime = 0f;
@@ -156,6 +162,22 @@ namespace FlorestaBicicleta
             bikeSR = visualRoot.gameObject.AddComponent<SpriteRenderer>();
             bikeSR.sprite = FlorestaSpriteFactory.LoadGirlBikeWithoutBasketPuppySprite() ?? FlorestaSpriteFactory.LoadGirlBikeSprite();
             bikeSR.sortingOrder = WorldDepth.PlayerLocalBikeOrGirl;
+
+            // Raios giratórios nas duas rodas para retorno visual claro durante o avanço
+            Sprite spokeSp = BuildWheelSpokeOverlaySprite();
+            GameObject rearWheelObj = new GameObject("RodaTraseiraRaios");
+            rearWheelObj.transform.SetParent(visualRoot, false);
+            rearWheelObj.transform.localPosition = new Vector3(-0.79f, 0.44f, 0f);
+            rearWheelSpokeSR = rearWheelObj.AddComponent<SpriteRenderer>();
+            rearWheelSpokeSR.sprite = spokeSp;
+            rearWheelSpokeSR.sortingOrder = WorldDepth.PlayerLocalBikeOrGirl + 1;
+
+            GameObject frontWheelObj = new GameObject("RodaDianteiraRaios");
+            frontWheelObj.transform.SetParent(visualRoot, false);
+            frontWheelObj.transform.localPosition = new Vector3(0.76f, 0.44f, 0f);
+            frontWheelSpokeSR = frontWheelObj.AddComponent<SpriteRenderer>();
+            frontWheelSpokeSR.sprite = spokeSp;
+            frontWheelSpokeSR.sortingOrder = WorldDepth.PlayerLocalBikeOrGirl + 1;
 
             // Decoração artesanal rica da cesta dianteira (guirlanda de flores silvestres + frutas e quitutes visíveis!)
             GameObject basketDecorObj = new GameObject("DecoracaoCestaBosque");
@@ -371,6 +393,8 @@ namespace FlorestaBicicleta
                 transform.position = pos;
 
                 if (bikeSR != null) bikeSR.enabled = false;
+                if (rearWheelSpokeSR != null) rearWheelSpokeSR.enabled = false;
+                if (frontWheelSpokeSR != null) frontWheelSpokeSR.enabled = false;
                 if (basketDecorSR != null) basketDecorSR.enabled = false;
                 if (basketPuppySR != null) basketPuppySR.enabled = false;
                 if (customBasketRenderer != null) customBasketRenderer.enabled = false;
@@ -407,6 +431,8 @@ namespace FlorestaBicicleta
             }
 
             if (bikeSR != null) bikeSR.enabled = true;
+            if (rearWheelSpokeSR != null) rearWheelSpokeSR.enabled = true;
+            if (frontWheelSpokeSR != null) frontWheelSpokeSR.enabled = true;
             if (basketDecorSR != null) basketDecorSR.enabled = true;
             if (basketPuppySR != null) basketPuppySR.enabled = true;
             ApplyCustomizationVisuals();
@@ -984,7 +1010,10 @@ namespace FlorestaBicicleta
                 if (digSiteRef != null && digSiteRef.isActive && digSiteRef.playerNearby && !digSiteRef.isCompleted)
                     digSiteRef.HelpDig();
                 else if (!TryInteractNearbyEvent())
-                    ThrowFood();
+                {
+                    if (!isNearKitchen || GameObject.Find("VerticalSliceValidator") != null)
+                        ThrowFood();
+                }
             }
         }
 
@@ -1050,19 +1079,129 @@ namespace FlorestaBicicleta
                 visualRoot.localPosition = Vector3.zero;
                 visualRoot.localRotation = Quaternion.Lerp(visualRoot.localRotation, Quaternion.Euler(0f, 0f, airTilt), 10f * Time.deltaTime);
             }
-            else if (absSpd > 0.15f)
+            else if (absSpd > 0.12f)
             {
-                float freq = absSpd > 4.5f ? 14f : 7.5f;
-                float bob = Mathf.Abs(Mathf.Sin(Time.time * freq)) * 0.08f;
-                float tilt = combinedSlopeDeg * facingDir - Mathf.Clamp(currentSpeed / fastSpeed, -1f, 1f) * 2.0f;
+                float freq = absSpd > 4.5f ? 13.5f : 7.8f;
+                float bob = Mathf.Abs(Mathf.Sin(Time.time * freq)) * 0.065f;
+                float forwardLean = -Mathf.Clamp(currentSpeed / Mathf.Max(1f, fastSpeed), -1f, 1f) * 3.1f;
+                float tilt = combinedSlopeDeg * facingDir + forwardLean;
                 visualRoot.localPosition = new Vector3(0f, bob, 0f);
-                visualRoot.localRotation = Quaternion.Lerp(visualRoot.localRotation, Quaternion.Euler(0f, 0f, tilt), 8f * Time.deltaTime);
+                visualRoot.localRotation = Quaternion.Lerp(visualRoot.localRotation, Quaternion.Euler(0f, 0f, tilt), 9f * Time.deltaTime);
             }
             else
             {
                 visualRoot.localPosition = Vector3.Lerp(visualRoot.localPosition, Vector3.zero, 10f * Time.deltaTime);
-                visualRoot.localRotation = Quaternion.Lerp(visualRoot.localRotation, Quaternion.Euler(0f, 0f, combinedSlopeDeg * facingDir), 8f * Time.deltaTime);
+                visualRoot.localRotation = Quaternion.Lerp(visualRoot.localRotation, Quaternion.Euler(0f, 0f, combinedSlopeDeg * facingDir), 9f * Time.deltaTime);
             }
+
+            // Rotação das rodas e partículas discretas no chão apenas enquanto há avanço
+            if (!isOnFoot)
+            {
+                float rearX = facingDir >= 0f ? -0.79f : 0.79f;
+                float frontX = facingDir >= 0f ? 0.76f : -0.76f;
+                if (rearWheelSpokeSR != null) rearWheelSpokeSR.transform.localPosition = new Vector3(rearX, 0.44f, 0f);
+                if (frontWheelSpokeSR != null) frontWheelSpokeSR.transform.localPosition = new Vector3(frontX, 0.44f, 0f);
+
+                if (absSpd > 0.08f)
+                {
+                    wheelRotationAngle = Mathf.Repeat(wheelRotationAngle - currentSpeed * 125f * Time.deltaTime, 360f);
+                    Quaternion wheelRot = Quaternion.Euler(0f, 0f, wheelRotationAngle);
+                    if (rearWheelSpokeSR != null) rearWheelSpokeSR.transform.localRotation = wheelRot;
+                    if (frontWheelSpokeSR != null) frontWheelSpokeSR.transform.localRotation = wheelRot;
+                }
+
+                if (absSpd > 0.35f && jumpHeight <= 0.04f && Time.time >= nextTrailDustSpawnTime)
+                {
+                    float rate = Mathf.Lerp(0.22f, 0.11f, Mathf.Clamp01(absSpd / Mathf.Max(1f, fastSpeed)));
+                    nextTrailDustSpawnTime = Time.time + rate;
+                    SpawnDiscreetTrailDustMote(rearX);
+                }
+            }
+        }
+
+        private void SpawnDiscreetTrailDustMote(float wheelLocalX)
+        {
+            GameObject moteObj = new GameObject("ParticulaChaoBicicleta");
+            Vector3 spawnPos = transform.position + new Vector3(
+                wheelLocalX - facingDir * 0.14f + Random.Range(-0.08f, 0.08f),
+                0.07f + Random.Range(0f, 0.06f),
+                0f);
+            moteObj.transform.position = spawnPos;
+            float scale = Random.Range(0.26f, 0.42f);
+            moteObj.transform.localScale = new Vector3(scale, scale, 1f);
+
+            SpriteRenderer sr = moteObj.AddComponent<SpriteRenderer>();
+            sr.sprite = BuildTrailDustMoteSprite();
+            sr.color = new Color(0.84f, 0.74f, 0.56f, 0.52f);
+            sr.sortingOrder = WorldDepth.PlayerSortingGroup - 1;
+
+            Vector3 vel = new Vector3(
+                -Mathf.Sign(currentSpeed) * Random.Range(0.45f, 1.05f),
+                Random.Range(0.28f, 0.62f),
+                0f);
+            moteObj.AddComponent<FallingParticle>().Init(vel, gravity: -0.75f, duration: 0.42f);
+        }
+
+        private static Sprite BuildWheelSpokeOverlaySprite()
+        {
+            if (cachedWheelSpokeSprite != null) return cachedWheelSpokeSprite;
+            const int size = 72;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color[] clear = new Color[size * size];
+            for (int i = 0; i < clear.Length; i++) clear[i] = Color.clear;
+            tex.SetPixels(clear);
+
+            float cx = (size - 1) * 0.5f;
+            float cy = (size - 1) * 0.5f;
+            Color spokeCol = new Color(0.98f, 0.94f, 0.84f, 0.72f);
+            Color reflectorCol = new Color(1.00f, 0.82f, 0.36f, 0.85f);
+
+            for (int s = 0; s < 6; s++)
+            {
+                float ang = s * Mathf.PI / 3f;
+                float cos = Mathf.Cos(ang);
+                float sin = Mathf.Sin(ang);
+                for (int r = 6; r <= 27; r++)
+                {
+                    int px = Mathf.RoundToInt(cx + cos * r);
+                    int py = Mathf.RoundToInt(cy + sin * r);
+                    if (px >= 0 && px < size && py >= 0 && py < size)
+                        tex.SetPixel(px, py, spokeCol);
+                }
+            }
+
+            // Dois pequenos refletores dourados opostos no aro para leitura imediata do giro da roda
+            DrawSpriteCircle(tex, Mathf.RoundToInt(cx + 19), Mathf.RoundToInt(cy + 4), 2, reflectorCol);
+            DrawSpriteCircle(tex, Mathf.RoundToInt(cx - 19), Mathf.RoundToInt(cy - 4), 2, reflectorCol);
+
+            tex.Apply();
+            cachedWheelSpokeSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            return cachedWheelSpokeSprite;
+        }
+
+        private static Sprite BuildTrailDustMoteSprite()
+        {
+            if (cachedTrailDustMoteSprite != null) return cachedTrailDustMoteSprite;
+            const int size = 24;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            float center = (size - 1) * 0.5f;
+            float maxR = center - 1f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x, y), new Vector2(center, center)) / maxR;
+                    float a = Mathf.Clamp01(1f - d * d);
+                    tex.SetPixel(x, y, new Color(1f, 0.96f, 0.86f, a * 0.85f));
+                }
+            }
+            tex.Apply();
+            cachedTrailDustMoteSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 64f);
+            return cachedTrailDustMoteSprite;
         }
 
         public void ThrowFood()

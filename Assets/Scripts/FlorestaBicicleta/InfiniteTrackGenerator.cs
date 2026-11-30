@@ -39,6 +39,9 @@ namespace FlorestaBicicleta
         private const float SpawnAheadDistance = 130f;
         private const float DespawnBehindDistance = 95f;
         private const float MinObstacleSpacing = 11f;
+        private const float MinAnimalSpacing = 16f;
+        private const float MinRampHazardSpacing = 10f;
+        private const float MinRampSpacing = 16f;
         private const float DistanceUnitsPerMeter = 1f / 2.5f; // 1 unidade = 2.5m => 200 unidades = 500m (0.5 km)
         private const float MilestoneStepUnits = 200f;         // Marco visual a cada 0.5 km
 
@@ -53,6 +56,8 @@ namespace FlorestaBicicleta
         private readonly Dictionary<int, GameObject> roadTiles = new Dictionary<int, GameObject>();
         private readonly List<BiomeType> biomeBag = new List<BiomeType>();
         private readonly Queue<TrailAdventureEvent.EventKind> recentAdventureEvents = new Queue<TrailAdventureEvent.EventKind>();
+        private readonly List<float> recentRampXs = new List<float>();
+        private readonly List<float> recentWaterXs = new List<float>();
 
         private Dictionary<FoodType, Sprite> foodSprites;
         private Sprite happySp;
@@ -102,6 +107,7 @@ namespace FlorestaBicicleta
 
         public void UpdateWorld(float playerX, float cameraX)
         {
+            PruneSafetyEventHistory(playerX);
             UpdateBackgroundTiles(cameraX);
             UpdateSegments(playerX);
         }
@@ -465,8 +471,7 @@ namespace FlorestaBicicleta
                 if (!spawnedWater && segmentsSinceLastWater >= 2)
                 {
                     float wx = FindSafeUnblockedX(seg, startX + 7f, blockedZones, 3.8f);
-                    SpawnWaterColumn(root.transform, wx, blockedZones, ComputeSegmentElevationAtX(seg, wx, out _));
-                    spawnedWater = true;
+                    spawnedWater = SpawnWaterColumn(seg, root.transform, wx, blockedZones);
                 }
 
                 if (!spawnedKitchen && segmentsSinceLastKitchen >= 3)
@@ -531,9 +536,7 @@ namespace FlorestaBicicleta
             SpawnBench(p, s + 13.5f);
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Esquilo, "Esquilo", 6, s + 20.0f, blocked);
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Vaca, "Vaca", 3, s + 33.0f, blocked);
-            SpawnWaterColumn(p, s + 44.5f, blocked);
-
-            hasWater = true;
+            hasWater = SpawnWaterColumn(seg, p, s + 44.5f, blocked);
             hasKitchen = true;
         }
 
@@ -669,8 +672,7 @@ namespace FlorestaBicicleta
             if (segmentsSinceLastWater >= 2)
             {
                 SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Tigre, "Tigre", 3, s + 33.0f, blocked);
-                SpawnWaterColumn(p, s + 44.5f, blocked);
-                hasWater = true;
+                hasWater = SpawnWaterColumn(seg, p, s + 44.5f, blocked);
             }
             else
             {
@@ -734,8 +736,7 @@ namespace FlorestaBicicleta
             blocked.Add((bridgeCenterX - 8.5f, bridgeCenterX + 8.5f));
 
             // Coluna de água garantida na Região do Rio (s + 8.5f, bem antes da ponte em s + 22f)!
-            SpawnWaterColumn(p, s + 8.5f, blocked);
-            hasWater = true;
+            hasWater = SpawnWaterColumn(seg, p, s + 8.5f, blocked);
 
             // Animais espaçados após a ponte (Onça-Pintada, Chimpanzé, Castor e Quati) com >12m de respiro!
             if (seg.index % 2 == 1)
@@ -824,8 +825,7 @@ namespace FlorestaBicicleta
             // Bebedouro na praça da vila (s + 31.8f, livre de qualquer chalé!)
             if (segmentsSinceLastWater >= 1)
             {
-                SpawnWaterColumn(p, s + 31.8f, blocked);
-                hasWater = true;
+                hasWater = SpawnWaterColumn(seg, p, s + 31.8f, blocked);
             }
 
             // Carvalho acolhedor e detalhes artesanais da praça da vila atrás do meio-fio
@@ -928,13 +928,17 @@ namespace FlorestaBicicleta
 
         private void SpawnRampWithStars(TrackSegment seg, Transform parent, float rx, List<(float min, float max)> blocked)
         {
+            rx = FindSafeRampX(seg, rx, blocked);
+            if (float.IsNaN(rx)) return;
+
             GameObject rObj = new GameObject($"RampaSalto_{rx:F0}");
             rObj.transform.SetParent(parent, false);
             rObj.transform.position = new Vector3(rx, WorldDepth.PlayableGroundY + ComputeSegmentElevationAtX(seg, rx, out _), 0f);
             rObj.AddComponent<JumpRamp>().Setup();
 
             // Bloqueia obstáculos antes da rampa e em toda a área de aterrissagem
-            blocked.Add((rx - 3.5f, rx + 11.5f));
+            blocked.Add((rx - 8f, rx + 10f));
+            recentRampXs.Add(rx);
 
             for (int i = 0; i < 3; i++)
             {
@@ -951,7 +955,8 @@ namespace FlorestaBicicleta
         {
             GameObject kObj = new GameObject($"BarracaCozinha_{kx:F0}");
             kObj.transform.SetParent(parent, false);
-            kObj.transform.position = new Vector3(kx, WorldDepth.UpperVergeY + 0.02f + elev, 0f);
+            // Camada 2 (Floresta de Fundo / Estruturas Recuadas): recuada na linha do horizonte da trilha, nunca tangenciando a roda traseira
+            kObj.transform.position = new Vector3(kx, WorldDepth.BackgroundStructureY + elev, 0f);
             kObj.AddComponent<KitchenStation>().Setup();
             blocked.Add((kx - 5f, kx + 5f));
         }
@@ -960,20 +965,102 @@ namespace FlorestaBicicleta
         {
             GameObject go = new GameObject($"BancoPraca_{xPos:F0}");
             go.transform.SetParent(parent, false);
-            go.transform.position = new Vector3(xPos, WorldDepth.UpperVergeY, 0f);
+            // Camada 2: bancos recuados junto à linha de fundo da trilha, fora da faixa da roda traseira
+            go.transform.position = new Vector3(xPos, WorldDepth.BackgroundStructureY, 0f);
+            go.transform.localScale = new Vector3(0.88f, 0.88f, 1f);
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = BiomePropsFactory.LoadParkBenchSprite();
-            sr.sortingOrder = WorldDepth.BenchAndFurniture;
-            BiomePropsFactory.AddContactShadow(go.transform, new Vector3(0f, 0.01f, 0f), new Vector2(2.05f, 0.28f), WorldDepth.PropsBehindTrail);
+            sr.sortingOrder = WorldDepth.PropsBehindTrail;
+            sr.color = new Color(0.92f, 0.95f, 0.92f, 0.95f);
+            BiomePropsFactory.AddContactShadow(go.transform, new Vector3(0f, 0.01f, 0f), new Vector2(1.90f, 0.24f), WorldDepth.PropsBehindTrail - 1);
         }
 
-        private void SpawnWaterColumn(Transform parent, float wx, List<(float min, float max)> blocked, float elev = 0f)
+        private bool SpawnWaterColumn(TrackSegment seg, Transform parent, float wx, List<(float min, float max)> blocked)
         {
+            wx = FindSafeWaterX(seg, wx, blocked);
+            if (float.IsNaN(wx)) return false;
+
             GameObject wObj = new GameObject($"ColunaAgua_{wx:F0}");
             wObj.transform.SetParent(parent, false);
+            float elev = ComputeSegmentElevationAtX(seg, wx, out _);
             wObj.transform.position = new Vector3(wx, WorldDepth.UpperVergeY + elev, 0f);
             wObj.AddComponent<WaterColumn>().Setup();
-            blocked.Add((wx - 4.5f, wx + 4.5f));
+            blocked.Add((wx - MinRampHazardSpacing, wx + MinRampHazardSpacing));
+            recentWaterXs.Add(wx);
+            return true;
+        }
+
+        private float FindSafeRampX(TrackSegment seg, float preferredX, List<(float min, float max)> blocked)
+        {
+            return FindNearestSafeEventX(seg, preferredX, 4f, candidate =>
+            {
+                if (IsNearActiveAnimal(candidate, MinRampHazardSpacing)) return false;
+                if (IsNearAny(recentWaterXs, candidate, MinRampHazardSpacing)) return false;
+                if (IsNearAny(recentRampXs, candidate, MinRampSpacing)) return false;
+                return !IsInsideBlockedZone(candidate, blocked, 2f);
+            });
+        }
+
+        private float FindSafeWaterX(TrackSegment seg, float preferredX, List<(float min, float max)> blocked)
+        {
+            return FindNearestSafeEventX(seg, preferredX, 4f, candidate =>
+            {
+                if (IsNearActiveAnimal(candidate, MinRampHazardSpacing)) return false;
+                if (IsNearAny(recentRampXs, candidate, MinRampHazardSpacing)) return false;
+                if (IsNearAny(recentWaterXs, candidate, 18f)) return false;
+                return !IsInsideBlockedZone(candidate, blocked, 2f);
+            });
+        }
+
+        private float FindNearestSafeEventX(TrackSegment seg, float preferredX, float edgePadding, System.Func<float, bool> isSafe)
+        {
+            float minX = seg.startX + edgePadding;
+            float maxX = seg.endX - edgePadding;
+            float center = Mathf.Clamp(preferredX, minX, maxX);
+            if (isSafe(center)) return center;
+
+            for (float offset = 1f; offset <= SegmentLength; offset += 1f)
+            {
+                float left = center - offset;
+                if (left >= minX && isSafe(left)) return left;
+                float right = center + offset;
+                if (right <= maxX && isSafe(right)) return right;
+            }
+            return float.NaN;
+        }
+
+        private static bool IsInsideBlockedZone(float x, List<(float min, float max)> blocked, float margin)
+        {
+            for (int i = 0; i < blocked.Count; i++)
+                if (x >= blocked[i].min - margin && x <= blocked[i].max + margin)
+                    return true;
+            return false;
+        }
+
+        private bool IsNearActiveAnimal(float x, float radius)
+        {
+            for (int i = 0; i < ActiveAnimals.Count; i++)
+            {
+                ForestAnimal animal = ActiveAnimals[i];
+                if (animal != null && Mathf.Abs(animal.transform.position.x - x) < radius)
+                    return true;
+            }
+            return false;
+        }
+
+        private static bool IsNearAny(List<float> positions, float x, float radius)
+        {
+            for (int i = 0; i < positions.Count; i++)
+                if (Mathf.Abs(positions[i] - x) < radius)
+                    return true;
+            return false;
+        }
+
+        private void PruneSafetyEventHistory(float playerX)
+        {
+            float cutoff = playerX - DespawnBehindDistance - 20f;
+            recentRampXs.RemoveAll(x => x < cutoff);
+            recentWaterXs.RemoveAll(x => x < cutoff);
         }
 
         private void SpawnAnimal(
@@ -993,23 +1080,26 @@ namespace FlorestaBicicleta
                 }
             }
 
-            // Garante espaçamento amplo mínimo de 11.5m entre quaisquer animais na trilha (zero sobreposição de gatilhos!)
+            // Mantém no mínimo 16 unidades entre pedidos e protege o espaço de rampas e bebedouros.
             for (int i = 0; i < ActiveAnimals.Count; i++)
             {
                 ForestAnimal existing = ActiveAnimals[i];
                 if (existing == null) continue;
                 float dist = Mathf.Abs(existing.transform.position.x - xPos);
-                if (dist < 11.5f)
+                if (dist < MinAnimalSpacing)
                 {
                     return;
                 }
             }
+            if (IsNearAny(recentRampXs, xPos, MinRampHazardSpacing) ||
+                IsNearAny(recentWaterXs, xPos, MinRampHazardSpacing)) return;
 
             float hillElev = (seg.biome == BiomeType.Colinas) ? ComputeSegmentElevationAtX(seg, xPos, out _) : 0f;
             GameObject obj = new GameObject($"Animal_{displayName}_{seg.index}");
             obj.transform.SetParent(seg.root.transform, false);
-            // Posicionado no recuo acolhedor da margem superior (-2.30f), fora da linha direta dos pneus da bicicleta (-3.45f)
-            obj.transform.position = new Vector3(xPos, -2.30f + hillElev, 0f);
+            // Camada 4 (Regra de Posicionamento dos Animais): deslocados 15% a 20% mais para o fundo da pista (AnimalShoulderY = -2.55f),
+            // na borda superior do caminho de terra onde encontra a grama, para a bicicleta passar diante deles sem colisão punitiva!
+            obj.transform.position = new Vector3(xPos, WorldDepth.AnimalShoulderY + hillElev, 0f);
 
             // Variação natural de tamanho para diferenciar os animais ambientais
             float scaleVar = 0.90f + ((Mathf.Abs(Mathf.RoundToInt(xPos * 10f)) + seg.index) % 4) * 0.055f;
@@ -1023,7 +1113,7 @@ namespace FlorestaBicicleta
             if (a.isSquirrelSpecial && PrimarySquirrel == null)
                 PrimarySquirrel = a;
 
-            blocked.Add((xPos - 6.5f, xPos + 6.5f));
+            blocked.Add((xPos - MinAnimalSpacing * 0.5f, xPos + MinAnimalSpacing * 0.5f));
         }
 
         private void SpawnResident(

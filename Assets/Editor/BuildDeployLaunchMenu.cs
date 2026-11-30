@@ -583,7 +583,6 @@ namespace FlorestaBicicleta.EditorTools
 
             if (deployAndLaunch && !buildAppBundle)
             {
-                string pkg = PlayerSettings.GetApplicationIdentifier(BuildTargetGroup.Android);
                 if (DeployAndLaunchAndroidApk(outputPath, pkg, out string deployMsg))
                 {
                     message = builtMsg + "\n" + deployMsg;

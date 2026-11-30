@@ -110,6 +110,49 @@ namespace FlorestaBicicleta
             seamlessTex.wrapMode = TextureWrapMode.Clamp;
 
             Color[] pixels = src.GetPixels();
+            // Camada 1 (Céu, Montanhas Distantes e Linha de Pinheiros):
+            // 1) Remove qualquer contorno escuro na região superior;
+            // 2) Reduz o contraste em 30% no terço superior (montanhas/céu);
+            // 3) Aplica uma faixa suave de névoa atmosférica entre as montanhas e a linha de pinheiros distantes.
+            Color mountainMist = new Color(0.78f, 0.88f, 0.92f, 1f);
+            Color pineHorizonMist = new Color(0.84f, 0.92f, 0.94f, 1f);
+            for (int y = 0; y < h; y++)
+            {
+                float ny = y / (float)Mathf.Max(1, h - 1);
+                if (ny < 0.32f) continue;
+
+                // Peso da redução de contraste de 30% no terço/metade superior
+                float contrastReduce = Mathf.SmoothStep(0f, 0.30f, Mathf.Clamp01((ny - 0.32f) / 0.25f));
+                // Faixa gaussiana de névoa atmosférica entre as montanhas e a linha de pinheiros distantes (ny ~ 0.52)
+                float mistDelta = (ny - 0.52f) / 0.14f;
+                float mistBand = Mathf.Exp(-mistDelta * mistDelta) * 0.28f;
+
+                int rowOffset = y * w;
+                for (int x = 0; x < w; x++)
+                {
+                    Color c = pixels[rowOffset + x];
+                    float lum = c.r * 0.299f + c.g * 0.587f + c.b * 0.114f;
+
+                    // Elimina qualquer pixel de contorno escuro nas montanhas/pinheiros distantes
+                    if (lum < 0.36f)
+                    {
+                        float lift = Mathf.Clamp01((0.36f - lum) / 0.36f) * 0.80f;
+                        c = Color.Lerp(c, mountainMist, lift);
+                    }
+
+                    // Reduz o contraste em 30% aproximando da média luminosa atmosférica
+                    c = Color.Lerp(c, mountainMist, contrastReduce);
+
+                    // Aplica névoa suave entre montanhas e pinheiros
+                    if (mistBand > 0.005f)
+                    {
+                        c = Color.Lerp(c, pineHorizonMist, mistBand);
+                    }
+                    c.a = 1f;
+                    pixels[rowOffset + x] = c;
+                }
+            }
+
             // Suavização espelhada nos 5px mais externos para eliminar qualquer variação brusca na emenda flipX
             const int edgeSmooth = 5;
             for (int y = 0; y < h; y++)

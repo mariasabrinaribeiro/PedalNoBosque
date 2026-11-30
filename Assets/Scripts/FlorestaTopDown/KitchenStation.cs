@@ -23,13 +23,16 @@ namespace FlorestaTopDown
             {
                 sr.sprite = ParkSpriteFactory.CreateKitchenStallSprite();
             }
-            sr.sortingOrder = 5;
+            // Camada 2 (Floresta de Fundo / Estruturas Recuadas): fica atrás da margem e nunca tangencia a roda traseira da bicicleta
+            sr.sortingOrder = WorldDepth.PropsBehindTrail;
+            sr.color = new Color(0.93f, 0.96f, 0.93f, 0.96f);
+            transform.localScale = new Vector3(0.86f, 0.86f, 1f);
 
-            BiomePropsFactory.AddContactShadow(transform, new Vector3(0f, 0.02f, 0f), new Vector2(2.75f, 0.34f), 4);
+            BiomePropsFactory.AddContactShadow(transform, new Vector3(0f, 0.02f, 0f), new Vector2(2.60f, 0.30f), WorldDepth.PropsBehindTrail - 1);
 
             CircleCollider2D col = gameObject.AddComponent<CircleCollider2D>();
             col.isTrigger = true;
-            col.radius = 3.2f;
+            col.radius = 4.2f;
         }
 
         private void OnTriggerEnter2D(Collider2D other)

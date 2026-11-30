@@ -40,7 +40,6 @@ namespace FlorestaBicicleta
 
         private Vector3 basePosition;
         private float bobPhase;
-        private float lastRunOverTime = -5f;
         private float lastVoiceTime = -10f;
         private float reHungryTimer = 0f;
 
@@ -57,6 +56,8 @@ namespace FlorestaBicicleta
         private float picnicTargetX = 0f;
         private float bubbleBaseY = 1.55f;
         private float anticipationStepBackY = 0f;
+        private bool isPlayerInOrderRange = false;
+        private float bubbleCurrentScale = 0.52f;
 
         public void Setup(
             ParkSpriteFactory.AnimalKind animalKind,
@@ -101,6 +102,9 @@ namespace FlorestaBicicleta
 
             statusIconRenderer = iconObj.AddComponent<SpriteRenderer>();
             statusIconRenderer.sortingOrder = 12;
+            // Balão começa discreto e acende quando a ciclista entra no raio de alcance (Camada 4)
+            statusIconRenderer.color = new Color(1f, 1f, 1f, 0.68f);
+            statusIconTransform.localScale = new Vector3(0.52f, 0.52f, 1f);
 
             BoxCollider2D col = gameObject.AddComponent<BoxCollider2D>();
             col.isTrigger = true;
@@ -193,9 +197,19 @@ namespace FlorestaBicicleta
         {
             if (statusIconTransform != null)
             {
-                float spd = (emotion == EmotionState.Empolgado || emotion == EmotionState.Comendo) ? 7.5f : 3.4f;
-                float amp = (emotion == EmotionState.Empolgado || emotion == EmotionState.Comendo) ? 0.12f : 0.07f;
+                bool highlightBubble = isPlayerInOrderRange || emotion == EmotionState.Empolgado || emotion == EmotionState.Comendo;
+                float spd = highlightBubble ? 7.2f : 2.8f;
+                float amp = highlightBubble ? 0.11f : 0.04f;
                 statusIconTransform.localPosition = new Vector3(0f, bubbleBaseY + Mathf.Sin(Time.time * spd + bobPhase) * amp, 0f);
+
+                float targetBubbleScale = highlightBubble ? 0.74f : 0.52f;
+                bubbleCurrentScale = Mathf.MoveTowards(bubbleCurrentScale, targetBubbleScale, 1.8f * Time.deltaTime);
+                statusIconTransform.localScale = new Vector3(bubbleCurrentScale, bubbleCurrentScale, 1f);
+                if (statusIconRenderer != null)
+                {
+                    Color targetCol = highlightBubble ? Color.white : new Color(0.96f, 0.96f, 0.94f, 0.65f);
+                    statusIconRenderer.color = Color.Lerp(statusIconRenderer.color, targetCol, 8f * Time.deltaTime);
+                }
             }
 
             // Lobo se acalma depois de alguns segundos quando a menina desacelera
@@ -322,6 +336,7 @@ namespace FlorestaBicicleta
         public bool OnPlayerApproaching(bool isClose, float playerSpeed = 0f, Transform playerTransform = null)
         {
             if (playerTransform != null) trackedPlayer = playerTransform;
+            isPlayerInOrderRange = isClose;
 
             // Comportamento especial do Lobo: assusta-se se a bicicleta chegar rápido demais!
             if (kind == ParkSpriteFactory.AnimalKind.Lobo && isClose && !isFullySatisfied && Mathf.Abs(playerSpeed) > 4.6f)

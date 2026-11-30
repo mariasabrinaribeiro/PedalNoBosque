@@ -60,10 +60,14 @@ namespace FlorestaBicicleta
         // 4. Tela de Pausa
         private GameObject pausePanel;
         private TextMeshProUGUI pauseTitleTMP;
+        private TextMeshProUGUI pauseStatsTMP;
         private TextMeshProUGUI pauseResumeTMP;
+        private TextMeshProUGUI pauseDiaryTMP;
         private TextMeshProUGUI pauseRestartTMP;
         private TextMeshProUGUI pauseSettingsTMP;
         private TextMeshProUGUI pauseMenuTMP;
+        public Action OnOpenDiaryFromPause;
+        public Func<string> GetLiveSessionSummary;
 
         // 5. Tela de Missão Concluída
         private GameObject missionCompletePanel;
@@ -354,6 +358,10 @@ namespace FlorestaBicicleta
         {
             if (CurrentState != GameFlowState.Playing) return;
             FlorestaSoundFX.Instance?.PlayBell();
+            if (pauseStatsTMP != null && GetLiveSessionSummary != null)
+            {
+                pauseStatsTMP.text = GetLiveSessionSummary();
+            }
             SetFlowState(GameFlowState.Paused);
         }
 
@@ -497,20 +505,37 @@ namespace FlorestaBicicleta
         {
             pausePanel = CreateCard(parent, "PausePanel",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(460f, 350f),
-                new Color(0.97f, 0.94f, 0.88f, 0.99f));
+                Vector2.zero, new Vector2(480f, 430f),
+                new Color(0.97f, 0.94f, 0.85f, 0.98f));
 
             pauseTitleTMP = CreateTMP(pausePanel.transform, "PauseTitle", "Passeio Pausado",
-                28, new Vector2(0f, 126f), new Vector2(400f, 40f), new Color(0.18f, 0.38f, 0.28f, 1f));
+                28, new Vector2(0f, 168f), new Vector2(420f, 38f), new Color(0.16f, 0.28f, 0.20f, 1f));
+
+            GameObject statsCard = CreateCard(pausePanel.transform, "PauseStatsCard",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 122f), new Vector2(420f, 40f),
+                new Color(0.91f, 0.87f, 0.76f, 0.96f));
+            statsCard.GetComponent<Image>().raycastTarget = false;
+            pauseStatsTMP = CreateTMP(statsCard.transform, "PauseStatsText", "0 pts  ·  0,00 km  ·  0 Estrelas",
+                15, Vector2.zero, new Vector2(400f, 32f), new Color(0.16f, 0.28f, 0.20f, 1f));
 
             var btnResume = CreatePillButton(pausePanel.transform, "BtnPausaContinuar", "Continuar",
-                new Vector2(0f, 58f), new Vector2(280f, 46f),
-                new Color(0.28f, 0.62f, 0.42f, 0.98f), 19, ResumeFromPause);
+                new Vector2(0f, 64f), new Vector2(296f, 44f),
+                new Color(0.28f, 0.60f, 0.40f, 0.98f), 18, ResumeFromPause);
             pauseResumeTMP = btnResume.GetComponentInChildren<TextMeshProUGUI>();
 
+            var btnDiary = CreatePillButton(pausePanel.transform, "BtnPausaDiario", "Livro & Oficina",
+                new Vector2(0f, 12f), new Vector2(296f, 42f),
+                new Color(0.46f, 0.38f, 0.64f, 0.98f), 17, () =>
+                {
+                    ResumeFromPause();
+                    OnOpenDiaryFromPause?.Invoke();
+                });
+            pauseDiaryTMP = btnDiary.GetComponentInChildren<TextMeshProUGUI>();
+
             var btnRestart = CreatePillButton(pausePanel.transform, "BtnPausaReiniciar", "Reiniciar Desafio",
-                new Vector2(0f, 2f), new Vector2(280f, 44f),
-                new Color(0.84f, 0.56f, 0.24f, 0.98f), 18, () =>
+                new Vector2(0f, -40f), new Vector2(296f, 42f),
+                new Color(0.82f, 0.54f, 0.24f, 0.98f), 17, () =>
                 {
                     Time.timeScale = 1f;
                     SetFlowState(GameFlowState.Playing);
@@ -518,14 +543,14 @@ namespace FlorestaBicicleta
                 });
             pauseRestartTMP = btnRestart.GetComponentInChildren<TextMeshProUGUI>();
 
-            var btnSettings = CreatePillButton(pausePanel.transform, "BtnPausaConfiguracoes", "Configuracoes",
-                new Vector2(0f, -52f), new Vector2(280f, 44f),
-                new Color(0.32f, 0.52f, 0.64f, 0.98f), 18, () => OpenSettings(GameFlowState.Paused));
+            var btnSettings = CreatePillButton(pausePanel.transform, "BtnPausaConfiguracoes", "Configurações",
+                new Vector2(0f, -92f), new Vector2(296f, 42f),
+                new Color(0.32f, 0.52f, 0.64f, 0.98f), 17, () => OpenSettings(GameFlowState.Paused));
             pauseSettingsTMP = btnSettings.GetComponentInChildren<TextMeshProUGUI>();
 
             var btnMenu = CreatePillButton(pausePanel.transform, "BtnPausaMenuPrincipal", "Salvar e Voltar ao Menu",
-                new Vector2(0f, -108f), new Vector2(280f, 44f),
-                new Color(0.68f, 0.36f, 0.38f, 0.98f), 17, SaveAndReturnToMainMenu);
+                new Vector2(0f, -144f), new Vector2(296f, 42f),
+                new Color(0.68f, 0.36f, 0.38f, 0.98f), 16, SaveAndReturnToMainMenu);
             pauseMenuTMP = btnMenu.GetComponentInChildren<TextMeshProUGUI>();
 
             pausePanel.SetActive(false);

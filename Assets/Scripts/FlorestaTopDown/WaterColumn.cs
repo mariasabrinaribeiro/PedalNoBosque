@@ -20,14 +20,16 @@ namespace FlorestaTopDown
             {
                 sr.sprite = ParkSpriteFactory.CreateWaterColumnSprite();
             }
-            sr.sortingOrder = 5;
+            // Camada 3 (Margem da Trilha): recuada meio corpo atrás da linha de rolagem da bicicleta, ativada por proximidade sem bloquear o caminho
+            sr.sortingOrder = WorldDepth.BenchAndFurniture;
+            transform.localScale = new Vector3(0.92f, 0.92f, 1f);
 
-            // Sombra de contato suave diretamente sob a base de pedra
-            BiomePropsFactory.AddContactShadow(transform, new Vector3(0f, 0.01f, 0f), new Vector2(1.08f, 0.24f), 4);
+            // Sombra de contato suave diretamente sob a base de pedra na grama da margem
+            BiomePropsFactory.AddContactShadow(transform, new Vector3(0f, 0.01f, 0f), new Vector2(1.04f, 0.22f), WorldDepth.PropsBehindTrail);
 
             CircleCollider2D col = gameObject.AddComponent<CircleCollider2D>();
             col.isTrigger = true;
-            col.radius = 2.0f;
+            col.radius = 2.8f;
         }
     }
 }

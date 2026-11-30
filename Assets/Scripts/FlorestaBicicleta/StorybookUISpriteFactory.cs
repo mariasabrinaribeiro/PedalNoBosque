@@ -23,7 +23,9 @@ namespace FlorestaBicicleta
             Workshop,
             Bell,
             CloseX,
-            Play
+            Play,
+            Settings,
+            Pause
         }
 
         private static Sprite cachedRoundedPill;
@@ -192,6 +194,27 @@ namespace FlorestaBicicleta
                     {
                         int radius = Mathf.RoundToInt((41 - x) * 0.56f);
                         for (int y = 24 - radius; y <= 24 + radius; y++) tex.SetPixel(x, y, white);
+                    }
+                    break;
+                case UIIconKind.Settings:
+                    for (int y = 13; y <= 15; y++)
+                        for (int x = 8; x <= 40; x++) tex.SetPixel(x, y, white);
+                    for (int y = 22; y <= 24; y++)
+                        for (int x = 8; x <= 40; x++) tex.SetPixel(x, y, white);
+                    for (int y = 32; y <= 34; y++)
+                        for (int x = 8; x <= 40; x++) tex.SetPixel(x, y, white);
+                    Circle(tex, 17, 14, 4, new Color(0.35f, 0.51f, 0.38f, 1f));
+                    Circle(tex, 31, 23, 4, new Color(0.35f, 0.51f, 0.38f, 1f));
+                    Circle(tex, 23, 33, 4, new Color(0.35f, 0.51f, 0.38f, 1f));
+                    Circle(tex, 17, 14, 2, white);
+                    Circle(tex, 31, 23, 2, white);
+                    Circle(tex, 23, 33, 2, white);
+                    break;
+                case UIIconKind.Pause:
+                    for (int y = 10; y <= 38; y++)
+                    {
+                        for (int x = 13; x <= 20; x++) tex.SetPixel(x, y, white);
+                        for (int x = 28; x <= 35; x++) tex.SetPixel(x, y, white);
                     }
                     break;
                 case UIIconKind.Star:
