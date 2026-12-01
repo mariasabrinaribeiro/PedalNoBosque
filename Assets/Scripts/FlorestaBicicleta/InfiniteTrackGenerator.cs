@@ -33,6 +33,7 @@ namespace FlorestaBicicleta
             public readonly List<ForestAnimal> animals = new List<ForestAnimal>();
             public readonly List<VillageResident> residents = new List<VillageResident>();
             public readonly List<TrailAdventureEvent> events = new List<TrailAdventureEvent>();
+            public readonly List<KitchenStation> kitchens = new List<KitchenStation>();
         }
 
         private const float SegmentLength = 48f;
@@ -49,6 +50,7 @@ namespace FlorestaBicicleta
         public readonly List<ForestAnimal> ActiveAnimals = new List<ForestAnimal>();
         public readonly List<VillageResident> ActiveResidents = new List<VillageResident>();
         public readonly List<TrailAdventureEvent> ActiveEvents = new List<TrailAdventureEvent>();
+        public readonly List<KitchenStation> ActiveKitchens = new List<KitchenStation>();
         public float MinSafeBacktrackX { get; private set; } = -4f;
         public ForestAnimal PrimarySquirrel { get; private set; }
 
@@ -350,6 +352,10 @@ namespace FlorestaBicicleta
                 {
                     ActiveEvents.Remove(old.events[i]);
                 }
+                for (int i = 0; i < old.kitchens.Count; i++)
+                {
+                    ActiveKitchens.Remove(old.kitchens[i]);
+                }
 
                 MinSafeBacktrackX = Mathf.Max(MinSafeBacktrackX, old.endX + 2f);
                 if (old.root != null) Destroy(old.root);
@@ -482,10 +488,10 @@ namespace FlorestaBicicleta
                     spawnedWater = SpawnWaterColumn(seg, root.transform, wx, blockedZones);
                 }
 
-                if (!spawnedKitchen && segmentsSinceLastKitchen >= 3)
+                if (!spawnedKitchen && segmentsSinceLastKitchen >= 1)
                 {
                     float kx = FindSafeUnblockedX(seg, startX + SegmentLength - 7f, blockedZones, 4.5f);
-                    SpawnKitchenStation(root.transform, kx, blockedZones, ComputeSegmentElevationAtX(seg, kx, out _));
+                    SpawnKitchenStation(seg, root.transform, kx, blockedZones, ComputeSegmentElevationAtX(seg, kx, out _));
                     spawnedKitchen = true;
                 }
             }
@@ -542,7 +548,7 @@ namespace FlorestaBicicleta
             SpawnProp(p, BiomePropsFactory.CreateMossyStonesClusterSprite(), new Vector3(s + 41.2f, -2.40f, 0f), 0.92f, 1);
             SpawnSwayingProp(p, BiomePropsFactory.CreateForestBushSprite(), new Vector3(s + 45.0f, -2.38f, 0f), 0.88f, -1, 1.2f);
 
-            SpawnKitchenStation(p, s + 8f, blocked);
+            SpawnKitchenStation(seg, p, s + 8f, blocked);
             SpawnBench(p, s + 12.6f);
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Esquilo, "Esquilo", 6, s + 20.0f, blocked);
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Vaca, "Vaca", 3, s + 33.0f, blocked);
@@ -832,7 +838,7 @@ namespace FlorestaBicicleta
             SpawnProp(p, BiomePropsFactory.CreateVillageBuntingSprite(), new Vector3(s + 28.9f, 0.12f, 0f), 1.0f, 2);
 
             // Barraca da Cozinha garantida na Vila dos Viajantes (s + 15.5f)
-            SpawnKitchenStation(p, s + 15.5f, blocked);
+            SpawnKitchenStation(seg, p, s + 15.5f, blocked);
             hasKitchen = true;
 
             // Banco de praça na área central (s + 25.0f)
@@ -985,7 +991,40 @@ namespace FlorestaBicicleta
             }
         }
 
-        private void SpawnKitchenStation(Transform parent, float kx, List<(float min, float max)> blocked, float elev = 0f)
+        public bool TryGetNearestKitchenDeltaX(float playerX, out float signedDeltaX)
+        {
+            signedDeltaX = 0f;
+            float bestAbs = float.MaxValue;
+            bool found = false;
+            for (int i = 0; i < ActiveKitchens.Count; i++)
+            {
+                KitchenStation ks = ActiveKitchens[i];
+                if (ks == null) continue;
+                float kx = ks.transform.position.x;
+                if (kx < MinSafeBacktrackX) continue;
+                float delta = kx - playerX;
+                float abs = Mathf.Abs(delta);
+                if (abs < bestAbs)
+                {
+                    bestAbs = abs;
+                    signedDeltaX = delta;
+                    found = true;
+                }
+            }
+            return found;
+        }
+
+        public string GetKitchenGuidanceText(float playerX)
+        {
+            if (TryGetNearestKitchenDeltaX(playerX, out float deltaX))
+            {
+                if (Mathf.Abs(deltaX) <= 4.5f) return "na Cozinha aqui";
+                return deltaX < 0f ? "na Cozinha atrás" : "na Cozinha à frente";
+            }
+            return "na Cozinha à frente";
+        }
+
+        private void SpawnKitchenStation(TrackSegment seg, Transform parent, float kx, List<(float min, float max)> blocked, float elev = 0f)
         {
             // Caminhinho de terra ligando a trilha principal até a frente da Barraca da Cozinha
             GameObject pathObj = new GameObject($"CaminhoBarraca_{kx:F0}");
@@ -1000,7 +1039,10 @@ namespace FlorestaBicicleta
             kObj.transform.SetParent(parent, false);
             // Camada 2 (Floresta de Fundo / Estruturas Recuadas): recuada na linha do horizonte da trilha, nunca tangenciando a roda traseira
             kObj.transform.position = new Vector3(kx, WorldDepth.BackgroundStructureY + elev, 0f);
-            kObj.AddComponent<KitchenStation>().Setup();
+            KitchenStation station = kObj.AddComponent<KitchenStation>();
+            station.Setup();
+            if (seg != null) seg.kitchens.Add(station);
+            ActiveKitchens.Add(station);
             blocked.Add((kx - 5f, kx + 5f));
         }
 

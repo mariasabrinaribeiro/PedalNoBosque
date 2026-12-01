@@ -39,6 +39,7 @@ namespace FlorestaBicicleta
 
         // HUD
         private TextMeshProUGUI biomeSlopeText;
+        private TextMeshProUGUI scoreText;
         private TextMeshProUGUI basketText;
         private readonly Image[] basketIcons = new Image[6];
         private GameObject basketPopupPanel;
@@ -355,13 +356,6 @@ namespace FlorestaBicicleta
                         "MISSÃO CONCLUÍDA!",
                         $"Entrega especial realizada com sucesso! O {animal.animalName} adorou receber {givenName}!",
                         3, 250);
-                }
-                else if (res == ForestAnimal.FeedResult.FullySatisfied && GameObject.Find("VerticalSliceValidator") == null)
-                {
-                    CompleteSpecialChallenge(
-                        "NOVA AMIZADE NO BOSQUE!",
-                        $"O {animal.animalName} ficou completamente saciado e feliz com sua ajuda!",
-                        2, 180);
                 }
             }
         }
@@ -760,7 +754,8 @@ namespace FlorestaBicicleta
 
             // Emoção e voz dos animais + detecção de moradores próximos (Etapa 5)
             ForestAnimal nearest = null;
-            float bestD = float.MaxValue;
+            // Antecipe a orientação antes do raio de entrega, sem habilitar a ação.
+            float bestD = BikeGirlController.DeliveryProximityRadius + 4f;
             VillageResident nearestResident = null;
             float bestResD = BikeGirlController.DeliveryProximityRadius;
             if (trackGenerator != null)
@@ -780,7 +775,7 @@ namespace FlorestaBicicleta
                     }
                     // Animais saciados ou em evento especial não são alvos de entrega.
                     if (a.isFullySatisfied || a.emotion == ForestAnimal.EmotionState.Cavando) continue;
-                    if (inDeliveryRange && d < bestD)
+                    if (d < bestD)
                     {
                         bestD = d;
                         nearest = a;
@@ -1071,10 +1066,10 @@ namespace FlorestaBicicleta
             Color darkGreenText = new Color(0.16f, 0.28f, 0.20f, 1f);
 
             // ── 1. Canto Superior Esquerdo — Cartão compacto com o objetivo atual ──
-            // Ao pedalar: "Encontre um animal". Ao chegar a um pedido: "Esquilo • 0/6", com o ícone do item solicitado.
+            // Ao pedalar: "Encontre um animal". Perto de um pedido: mostra progresso ("0/6 entregas") e, se faltar item, qual e onde buscar.
             GameObject leftObjectiveCard = CreateRoundedCardPanel(hudRoot, "TopLeftObjectiveCard",
                 new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(sideMargin, -topMargin), new Vector2(304f, 54f), cardCream);
+                new Vector2(sideMargin, -topMargin), new Vector2(356f, 54f), cardCream);
             AddHudCardDepth(leftObjectiveCard);
             SetRectPivotTopLeft(leftObjectiveCard, new Vector2(sideMargin, -topMargin));
 
@@ -1098,11 +1093,11 @@ namespace FlorestaBicicleta
             AddLayoutElement(objectiveIconObj, minW: 28f, prefW: 28f, prefH: 28f);
 
             nearbyOrderText = CreateSingleLineTMP(leftObjectiveCard.transform, "NearbyOrder", "Encontre um animal",
-                18, TextAlignmentOptions.Left, darkGreenText);
+                17, TextAlignmentOptions.Left, darkGreenText);
             nearbyOrderText.enableAutoSizing = true;
-            nearbyOrderText.fontSizeMin = 14f;
-            nearbyOrderText.fontSizeMax = 18.5f;
-            AddLayoutElement(nearbyOrderText.gameObject, minW: 170f, prefW: 236f, flexW: 1f, prefH: 36f);
+            nearbyOrderText.fontSizeMin = 12f;
+            nearbyOrderText.fontSizeMax = 17.5f;
+            AddLayoutElement(nearbyOrderText.gameObject, minW: 210f, prefW: 290f, flexW: 1f, prefH: 36f);
 
             // ── 2. Centro Superior — "Vale das Flores · Manhã" por alguns segundos ao entrar na região ou mudar o período ──
             biomeContextCard = CreateRoundedCardPanel(hudRoot, "BiomeContextZone",
@@ -1157,6 +1152,20 @@ namespace FlorestaBicicleta
             waterLabel.rectTransform.anchoredPosition = new Vector2(9f, 0f);
             waterLabel.rectTransform.sizeDelta = new Vector2(46f, 26f);
             waterAlertGroup.SetActive(false);
+
+            // Total acumulado de pontos sempre acessível ao lado da cesta
+            GameObject scorePill = CreateRoundedPanel(topRightCard.transform, "ScorePill",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(96f, 40f),
+                new Color(0.95f, 0.90f, 0.74f, 0.98f));
+            AddLayoutElement(scorePill, minW: 96f, prefW: 96f, prefH: 40f);
+            scorePill.GetComponent<Image>().raycastTarget = false;
+            CreateUIIcon(scorePill.transform, "StarIcon", StorybookUISpriteFactory.UIIconKind.Star,
+                new Vector2(-31f, 0f), new Vector2(18f, 18f));
+            scoreText = CreateSingleLineTMP(scorePill.transform, "ScoreText", "0 pts",
+                15, TextAlignmentOptions.Center, darkGreenText);
+            scoreText.rectTransform.anchoredPosition = new Vector2(10f, 0f);
+            scoreText.rectTransform.sizeDelta = new Vector2(64f, 30f);
 
             // Botão Cesta 6/6 (tocar na cesta abre/fecha os 6 itens)
             GameObject basketBtnObj = CreateRoundedPanel(topRightCard.transform, "BtnCestaTopo",
@@ -1689,7 +1698,8 @@ namespace FlorestaBicicleta
                     biomeContextCard.SetActive(showBiomeBanner);
             }
 
-            // Canto superior direito: Cesta 6/6 + indicador compacto de sede quando precisa de atenção
+            // Canto superior direito: Total acumulado de pontos, Cesta 6/6 e indicador compacto de sede
+            if (scoreText != null) scoreText.text = $"{player.score} pts";
             if (basketText != null) basketText.text = $"Cesta {player.foodBasket.Count}/{player.maxBasketSize}";
             for (int i = 0; i < basketIcons.Length; i++)
             {
@@ -1737,7 +1747,7 @@ namespace FlorestaBicicleta
                     else
                     {
                         objectiveFood = nearestResident.wantedFood;
-                        nearbyOrderText.text = $"{nearestResident.residentName} • 0/1";
+                        nearbyOrderText.text = $"{nearestResident.residentName} • 0/1 entrega";
                     }
                 }
                 else if (nearest != null)
@@ -1751,10 +1761,15 @@ namespace FlorestaBicicleta
                         nearbyOrderText.text = $"{nearest.animalName} • Cavar";
                         showEventIcon = true;
                     }
+                    else if (nearest.emotion == ForestAnimal.EmotionState.Comendo)
+                    {
+                        objectiveFood = nearest.wantedFood;
+                        nearbyOrderText.text = $"{nearest.animalName} • {nearest.mealsEaten}/{nearest.requiredMeals} entregas";
+                    }
                     else
                     {
                         objectiveFood = nearest.wantedFood;
-                        nearbyOrderText.text = $"{nearest.animalName} • {nearest.mealsEaten}/{nearest.requiredMeals}";
+                        nearbyOrderText.text = $"{nearest.animalName} • {nearest.mealsEaten}/{nearest.requiredMeals} entregas";
                     }
                 }
                 else
@@ -1762,12 +1777,22 @@ namespace FlorestaBicicleta
                     nearbyOrderText.text = "Encontre um animal";
                 }
 
+                string kitchenDirection = trackGenerator != null
+                    ? trackGenerator.GetKitchenGuidanceText(player.transform.position.x)
+                    : "na Cozinha";
                 if (showResident && !nearestResident.isHelped && !player.foodBasket.Contains(nearestResident.wantedFood))
-                    nearbyOrderText.text = TruncateHudPrompt($"{nearbyOrderText.text} · falta {FoodInfo.GetDisplayName(nearestResident.wantedFood)}", 32);
+                {
+                    nearbyOrderText.text = TruncateHudPrompt(
+                        $"{nearestResident.residentName} (0/1) · falta {FoodInfo.GetDisplayName(nearestResident.wantedFood)} ({kitchenDirection})", 46);
+                }
                 else if (!showResident && nearest != null && !nearest.isFullySatisfied
                     && nearest.emotion != ForestAnimal.EmotionState.Cavando
+                    && nearest.emotion != ForestAnimal.EmotionState.Comendo
                     && !player.foodBasket.Contains(nearest.wantedFood))
-                    nearbyOrderText.text = TruncateHudPrompt($"{nearbyOrderText.text} · falta {FoodInfo.GetDisplayName(nearest.wantedFood)}", 32);
+                {
+                    nearbyOrderText.text = TruncateHudPrompt(
+                        $"{nearest.animalName} ({nearest.mealsEaten}/{nearest.requiredMeals}) · falta {FoodInfo.GetDisplayName(nearest.wantedFood)} ({kitchenDirection})", 46);
+                }
 
                 if (nearbyOrderIcon != null)
                 {
@@ -1807,7 +1832,14 @@ namespace FlorestaBicicleta
                 }
             }
             bool showFullKitchen = !kitchenManuallyClosed;
+            bool kitchenJustOpened = kitchenPanel != null && !kitchenPanel.activeSelf && showFullKitchen;
             if (kitchenPanel != null) kitchenPanel.SetActive(showFullKitchen);
+            if (kitchenJustOpened && !isPreparingFood && kitchenPrepStatus != null)
+            {
+                string nextNeeded = BuildNextOrderKitchenHint();
+                if (!string.IsNullOrEmpty(nextNeeded))
+                    kitchenPrepStatus.text = nextNeeded;
+            }
             FlorestaSoundFX.Instance?.SetKitchenFocused(showFullKitchen);
             bool saladUnlocked = !isValidator || (progressManager != null && progressManager.IsRecipeUnlocked(FoodType.SaladaFrutasBosque));
             bool moonBasketUnlocked = !isValidator || (progressManager != null && progressManager.IsRecipeUnlocked(FoodType.CestaDaLua));
@@ -1832,13 +1864,32 @@ namespace FlorestaBicicleta
                 bool showEvent = !isValidator && !showDig && nearbyAdventureEvent != null && !nearbyAdventureEvent.isCompleted;
                 bool showOpenKitchen = !isValidator && !showDig && !showEvent && player.isNearKitchen && kitchenManuallyClosed;
 
-                bool compatibleAnimal = nearest != null && !nearest.isFullySatisfied &&
-                    player.IsAnimalInDeliveryRange(nearest) && player.foodBasket.Contains(nearest.wantedFood);
-                bool compatibleResident = nearestResident != null && !nearestResident.isHelped &&
-                    nearestResidentDist <= BikeGirlController.DeliveryProximityRadius && player.foodBasket.Contains(nearestResident.wantedFood);
-                bool canDeliver = compatibleAnimal || (!isValidator && compatibleResident);
-                bool missingItem = !showDig && !showEvent && !showOpenKitchen
-                    && (nearest != null || nearestResident != null) && !canDeliver;
+                // Separe elegibilidade, alcance e alimento. Antes, qualquer entrega
+                // indisponível era rotulada como "Falta item", inclusive quando a
+                // cesta estava correta e o animal apenas distante.
+                bool animalCanReceiveFood = nearest != null && !nearest.isFullySatisfied
+                    && nearest.emotion != ForestAnimal.EmotionState.Cavando
+                    && nearest.emotion != ForestAnimal.EmotionState.Comendo
+                    && !player.IsDeliveryInFlightFor(nearest.GetInstanceID());
+                bool residentCanReceiveFood = !isValidator && nearestResident != null && !nearestResident.isHelped
+                    && !player.IsDeliveryInFlightFor(nearestResident.GetInstanceID());
+                bool deliveryBusy = (nearest != null && (nearest.emotion == ForestAnimal.EmotionState.Comendo
+                    || player.IsDeliveryInFlightFor(nearest.GetInstanceID())))
+                    || (nearestResident != null && player.IsDeliveryInFlightFor(nearestResident.GetInstanceID()));
+                bool animalInRange = animalCanReceiveFood && player.IsAnimalInDeliveryRange(nearest);
+                bool residentInRange = residentCanReceiveFood
+                    && nearestResidentDist <= BikeGirlController.DeliveryProximityRadius;
+                bool animalHasRequestedFood = animalCanReceiveFood && player.foodBasket.Contains(nearest.wantedFood);
+                bool residentHasRequestedFood = residentCanReceiveFood && player.foodBasket.Contains(nearestResident.wantedFood);
+                bool selectedResidentTarget = residentCanReceiveFood &&
+                    (!animalCanReceiveFood || nearestResidentDist < nearestAnimalDist);
+                bool hasDeliveryTarget = animalCanReceiveFood || (!isValidator && residentCanReceiveFood);
+                bool selectedTargetInRange = selectedResidentTarget ? residentInRange : animalInRange;
+                bool selectedTargetHasFood = selectedResidentTarget ? residentHasRequestedFood : animalHasRequestedFood;
+                bool canDeliver = hasDeliveryTarget && selectedTargetInRange && selectedTargetHasFood;
+                bool targetOutOfRange = hasDeliveryTarget && !selectedTargetInRange;
+                bool missingItem = hasDeliveryTarget && !selectedTargetHasFood;
+                bool showDeliveryReason = !showDig && !showEvent && !showOpenKitchen;
                 bool canInteract = showDig || showEvent || showOpenKitchen || canDeliver;
 
                 if (comidaButtonLabel != null)
@@ -1849,12 +1900,18 @@ namespace FlorestaBicicleta
                         comidaButtonLabel.text = TruncateHudPrompt(nearbyAdventureEvent.ActionButtonLabel, 16);
                     else if (showOpenKitchen)
                         comidaButtonLabel.text = "Abrir cozinha";
-                    else if (nearest == null && nearestResident == null)
+                    else if (deliveryBusy)
+                        comidaButtonLabel.text = "Entregando...";
+                    else if (!hasDeliveryTarget)
+                        comidaButtonLabel.text = "Encontre animal";
+                    else if (targetOutOfRange)
                         comidaButtonLabel.text = "Aproxime-se";
+                    else if (missingItem)
+                        comidaButtonLabel.text = "Falta item";
                     else
-                        comidaButtonLabel.text = missingItem ? "Falta item" : "Entregar";
+                        comidaButtonLabel.text = "Entregar";
 
-                    if (missingItem)
+                    if (showDeliveryReason && missingItem && !targetOutOfRange)
                     {
                         bool missingResidentTarget = nearestResident != null
                             && (nearest == null || nearestResidentDist < nearestAnimalDist);
@@ -1865,7 +1922,7 @@ namespace FlorestaBicicleta
                             comidaButtonLabel.text = TruncateHudPrompt($"Falta {missingFoodName}", 16);
                     }
 
-                    comidaButtonLabel.color = missingItem
+                    comidaButtonLabel.color = missingItem && !targetOutOfRange
                         ? new Color(0.28f, 0.22f, 0.15f, 1f)
                         : canInteract ? Color.white : new Color(0.30f, 0.26f, 0.19f, 1f);
                 }
@@ -1901,6 +1958,33 @@ namespace FlorestaBicicleta
                 messageText.text = "";
                 if (messagePlate != null) messagePlate.SetActive(false);
             }
+        }
+
+        private string BuildNextOrderKitchenHint()
+        {
+            if (player == null || trackGenerator == null) return "Toque em um cartão para colocar na cesta!";
+            float playerX = player.transform.position.x;
+            ForestAnimal closestMissingAnimal = null;
+            float bestAnimalDist = float.MaxValue;
+            var animals = trackGenerator.ActiveAnimals;
+            for (int i = 0; i < animals.Count; i++)
+            {
+                ForestAnimal a = animals[i];
+                if (a == null || a.isFullySatisfied || a.emotion == ForestAnimal.EmotionState.Cavando) continue;
+                if (player.foodBasket.Contains(a.wantedFood)) continue;
+                float d = Mathf.Abs(a.transform.position.x - playerX);
+                if (d < bestAnimalDist)
+                {
+                    bestAnimalDist = d;
+                    closestMissingAnimal = a;
+                }
+            }
+            if (closestMissingAnimal != null)
+            {
+                string foodName = FoodInfo.GetDisplayName(closestMissingAnimal.wantedFood);
+                return $"Pedido próximo: {foodName} para {closestMissingAnimal.animalName} — toque no cartão!";
+            }
+            return "Toque em um cartão para colocar na cesta!";
         }
 
         // ─── UI Helpers ──────────────────────────────────────────────

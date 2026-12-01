@@ -101,6 +101,8 @@ namespace FlorestaBicicleta
         private float currentTrackPitchDeg = 0f;
         private float facingDir = 1f;
         private float lastThrowTime = -1f;
+        private int pendingDeliveryTargetId = 0;
+        private float pendingDeliveryUntilTime = -1f;
         private float lastThirstSoundTime = -10f;
 
         private Dictionary<FoodType, Sprite> foodSprites;
@@ -1228,15 +1230,16 @@ namespace FlorestaBicicleta
             return cachedTrailDustMoteSprite;
         }
 
+        public bool IsDeliveryInFlightFor(int targetInstanceId)
+        {
+            return pendingDeliveryTargetId != 0
+                && pendingDeliveryTargetId == targetInstanceId
+                && Time.time < pendingDeliveryUntilTime;
+        }
+
         public void ThrowFood()
         {
             if (Time.time - lastThrowTime < 0.35f) return;
-            if (foodBasket.Count == 0)
-            {
-                FlorestaSoundFX.Instance?.PlayWrong();
-                onInfoMessage?.Invoke("A cesta está vazia. Pegue um lanche na Cozinha do Bosque.");
-                return;
-            }
 
             ForestAnimal targetAnimal = null;
             float bestAnimalDist = float.MaxValue;
@@ -1276,24 +1279,35 @@ namespace FlorestaBicicleta
             }
 
             bool deliverToResident = targetResident != null && (targetAnimal == null || bestResidentDist < bestAnimalDist);
+            string kitchenHint = trackGeneratorRef != null
+                ? trackGeneratorRef.GetKitchenGuidanceText(transform.position.x)
+                : "na Cozinha";
+
             if (targetAnimal == null && targetResident == null)
             {
                 FlorestaSoundFX.Instance?.PlayWrong();
-                onInfoMessage?.Invoke("Aproxime-se de um animal ou morador para entregar.");
+                onInfoMessage?.Invoke(foodBasket.Count == 0
+                    ? $"Cesta vazia · reponha {kitchenHint}"
+                    : "Aproxime-se de um animal ou morador para entregar.");
                 return;
             }
+
+            int targetId = deliverToResident ? targetResident.GetInstanceID() : targetAnimal.GetInstanceID();
+            if (IsDeliveryInFlightFor(targetId)) return;
+            if (!deliverToResident && targetAnimal.emotion == ForestAnimal.EmotionState.Comendo) return;
 
             FoodType wantedFood = deliverToResident ? targetResident.wantedFood : targetAnimal.wantedFood;
             int basketIndex = foodBasket.IndexOf(wantedFood);
             if (basketIndex < 0)
             {
                 FlorestaSoundFX.Instance?.PlayWrong();
-                string recipient = deliverToResident ? targetResident.residentName : targetAnimal.animalName;
-                onInfoMessage?.Invoke($"{recipient} precisa de {FoodInfo.GetDisplayName(wantedFood)}. Esse item não está na cesta.");
+                onInfoMessage?.Invoke($"Falta {FoodInfo.GetDisplayName(wantedFood)} · pegue {kitchenHint}");
                 return;
             }
 
             lastThrowTime = Time.time;
+            pendingDeliveryTargetId = targetId;
+            pendingDeliveryUntilTime = Time.time + 0.85f;
             FoodType chosen = foodBasket[basketIndex];
             foodBasket.RemoveAt(basketIndex);
             FlorestaSoundFX.Instance?.PlayThrow();
@@ -1315,6 +1329,10 @@ namespace FlorestaBicicleta
         }
         private void HandleResidentDelivery(VillageResident resident, FoodType given)
         {
+            if (resident != null && pendingDeliveryTargetId == resident.GetInstanceID())
+                pendingDeliveryTargetId = 0;
+
+            int scoreBefore = score;
             VillageResident.DeliveryResult res = resident.ReceiveItem(given);
             if (res == VillageResident.DeliveryResult.Completed)
             {
@@ -1328,18 +1346,25 @@ namespace FlorestaBicicleta
                     gourmetBonusCharges--;
                     score += 50;
                 }
+                int earned = score - scoreBefore;
                 string musicExtra = resident.kind == VillageResident.ResidentKind.Musico ? " · Serenata!" : "";
-                onInfoMessage?.Invoke($"Entrega concluída{musicExtra}");
+                onInfoMessage?.Invoke($"+{earned} pts · Entrega concluída{musicExtra}");
             }
             else if (res == VillageResident.DeliveryResult.WrongItem)
             {
                 FlorestaSoundFX.Instance?.PlayWrong();
-                onInfoMessage?.Invoke($"Precisa de {FoodInfo.GetDisplayName(resident.wantedFood)}");
+                string kitchenHint = trackGeneratorRef != null
+                    ? trackGeneratorRef.GetKitchenGuidanceText(transform.position.x)
+                    : "na Cozinha";
+                onInfoMessage?.Invoke($"Falta {FoodInfo.GetDisplayName(resident.wantedFood)} · pegue {kitchenHint}");
             }
         }
 
         private void HandleFoodArrived(ForestAnimal animal, FoodType given)
         {
+            if (animal != null && pendingDeliveryTargetId == animal.GetInstanceID())
+                pendingDeliveryTargetId = 0;
+
             int scoreBeforeDelivery = score;
             ForestAnimal.FeedResult res = animal.ReceiveFood(given);
             switch (res)
