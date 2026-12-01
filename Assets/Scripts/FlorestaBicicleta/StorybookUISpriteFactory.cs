@@ -333,16 +333,38 @@ namespace FlorestaBicicleta
                     break;
 
                 case UIIconKind.Lock:
-                    Line(tex, 15, 25, 15, 35, 4f, white);
-                    Line(tex, 15, 35, 33, 35, 4f, white);
-                    Line(tex, 33, 35, 33, 25, 4f, white);
-                    Line(tex, 15, 25, 18, 18, 4f, white);
-                    Line(tex, 18, 18, 30, 18, 4f, white);
-                    Line(tex, 30, 18, 33, 25, 4f, white);
-                    for (int y = 8; y <= 27; y++)
-                        for (int x = 10; x <= 38; x++) tex.SetPixel(x, y, white);
-                    Circle(tex, 24, 22, 2.4f, new Color(0.35f, 0.30f, 0.22f, 1f));
-                    for (int y = 14; y <= 22; y++) tex.SetPixel(23, y, new Color(0.35f, 0.30f, 0.22f, 1f));
+                    // Arco superior do cadeado (limpo e bem legível mesmo em escala reduzida)
+                    for (int y = 26; y <= 41; y++)
+                    {
+                        for (int x = 13; x <= 35; x++)
+                        {
+                            float dx = x - 24f;
+                            float dy = y - 27f;
+                            float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                            if (dy >= 0f && dist >= 6.8f && dist <= 11.4f)
+                                tex.SetPixel(x, y, white);
+                        }
+                    }
+                    Line(tex, 15, 25, 15, 29, 3.6f, white);
+                    Line(tex, 33, 25, 33, 29, 3.6f, white);
+                    // Corpo arredondado do cadeado com miolo vazado (transparência deixa o fundo de alto contraste aparecer!)
+                    for (int y = 8; y <= 26; y++)
+                    {
+                        for (int x = 10; x <= 38; x++)
+                        {
+                            bool corner = (x <= 11 || x >= 37) && (y <= 9 || y >= 25);
+                            if (!corner) tex.SetPixel(x, y, white);
+                        }
+                    }
+                    for (int y = 12; y <= 22; y++)
+                    {
+                        for (int x = 21; x <= 27; x++)
+                        {
+                            float dHole = Mathf.Sqrt((x - 24f) * (x - 24f) + (y - 19f) * (y - 19f));
+                            if (dHole <= 3.1f || (y >= 12 && y <= 18 && x >= 22 && x <= 26))
+                                tex.SetPixel(x, y, Color.clear);
+                        }
+                    }
                     break;
 
                 case UIIconKind.CloseX:

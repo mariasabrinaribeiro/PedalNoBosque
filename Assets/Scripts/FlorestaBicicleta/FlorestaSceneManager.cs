@@ -1060,22 +1060,22 @@ namespace FlorestaBicicleta
             safeRootObj.AddComponent<MobileSafeAreaFitter>();
             Transform hudRoot = safeRootObj.transform;
 
-            const float sideMargin = 20f;
+            const float sideMargin = 16f;
             const float topMargin = 14f;
-            Color cardCream = new Color(0.97f, 0.94f, 0.85f, 0.96f);
-            Color darkGreenText = new Color(0.16f, 0.28f, 0.20f, 1f);
+            Color cardCream = new Color(0.97f, 0.95f, 0.87f, 0.96f);
+            Color darkGreenText = new Color(0.13f, 0.24f, 0.17f, 1f);
 
             // ── 1. Canto Superior Esquerdo — Cartão compacto com o objetivo atual ──
             // Ao pedalar: "Encontre um animal". Perto de um pedido: mostra progresso ("0/6 entregas") e, se faltar item, qual e onde buscar.
             GameObject leftObjectiveCard = CreateRoundedCardPanel(hudRoot, "TopLeftObjectiveCard",
                 new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(sideMargin, -topMargin), new Vector2(356f, 54f), cardCream);
+                new Vector2(sideMargin, -topMargin), new Vector2(332f, 52f), cardCream);
             AddHudCardDepth(leftObjectiveCard);
             SetRectPivotTopLeft(leftObjectiveCard, new Vector2(sideMargin, -topMargin));
 
             HorizontalLayoutGroup objLayout = leftObjectiveCard.AddComponent<HorizontalLayoutGroup>();
-            objLayout.padding = new RectOffset(14, 14, 7, 7);
-            objLayout.spacing = 10f;
+            objLayout.padding = new RectOffset(12, 12, 6, 6);
+            objLayout.spacing = 9f;
             objLayout.childAlignment = TextAnchor.MiddleLeft;
             objLayout.childControlWidth = true;
             objLayout.childControlHeight = false;
@@ -1085,24 +1085,24 @@ namespace FlorestaBicicleta
             GameObject objectiveIconObj = new GameObject("ObjectiveItemIcon", typeof(RectTransform), typeof(Image));
             objectiveIconObj.transform.SetParent(leftObjectiveCard.transform, false);
             RectTransform objectiveIconRT = objectiveIconObj.GetComponent<RectTransform>();
-            objectiveIconRT.sizeDelta = new Vector2(28f, 28f);
+            objectiveIconRT.sizeDelta = new Vector2(26f, 26f);
             nearbyOrderIcon = objectiveIconObj.GetComponent<Image>();
             nearbyOrderIcon.sprite = StorybookUISpriteFactory.GetIcon(StorybookUISpriteFactory.UIIconKind.Basket);
             nearbyOrderIcon.preserveAspect = true;
             nearbyOrderIcon.raycastTarget = false;
-            AddLayoutElement(objectiveIconObj, minW: 28f, prefW: 28f, prefH: 28f);
+            AddLayoutElement(objectiveIconObj, minW: 26f, prefW: 26f, prefH: 26f);
 
             nearbyOrderText = CreateSingleLineTMP(leftObjectiveCard.transform, "NearbyOrder", "Encontre um animal",
-                17, TextAlignmentOptions.Left, darkGreenText);
+                16, TextAlignmentOptions.Left, darkGreenText);
             nearbyOrderText.enableAutoSizing = true;
             nearbyOrderText.fontSizeMin = 12f;
-            nearbyOrderText.fontSizeMax = 17.5f;
-            AddLayoutElement(nearbyOrderText.gameObject, minW: 210f, prefW: 290f, flexW: 1f, prefH: 36f);
+            nearbyOrderText.fontSizeMax = 16.5f;
+            AddLayoutElement(nearbyOrderText.gameObject, minW: 196f, prefW: 270f, flexW: 1f, prefH: 34f);
 
-            // ── 2. Centro Superior — "Vale das Flores · Manhã" por alguns segundos ao entrar na região ou mudar o período ──
+            // ── 2. Centro Superior — "Vale das Flores · Manhã" compacto para caber em 16:9 e janelas menores ──
             biomeContextCard = CreateRoundedCardPanel(hudRoot, "BiomeContextZone",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -topMargin), new Vector2(300f, 50f), cardCream);
+                new Vector2(0f, -topMargin), new Vector2(240f, 46f), cardCream);
             AddHudCardDepth(biomeContextCard);
             RectTransform biomeCardRT = biomeContextCard.GetComponent<RectTransform>();
             biomeCardRT.pivot = new Vector2(0.5f, 1f);
@@ -1110,25 +1110,25 @@ namespace FlorestaBicicleta
             biomeContextCard.GetComponent<Image>().raycastTarget = false;
 
             biomeSlopeText = CreateSingleLineTMP(biomeContextCard.transform, "BiomeSlopeText", "Vale das Flores · Manhã",
-                17, TextAlignmentOptions.Center, darkGreenText);
+                15, TextAlignmentOptions.Center, darkGreenText);
             RectTransform biomeTextRT = biomeSlopeText.GetComponent<RectTransform>();
             biomeTextRT.anchorMin = biomeTextRT.anchorMax = new Vector2(0.5f, 0.5f);
             biomeTextRT.pivot = new Vector2(0.5f, 0.5f);
             biomeTextRT.anchoredPosition = Vector2.zero;
-            biomeTextRT.sizeDelta = new Vector2(276f, 36f);
+            biomeTextRT.sizeDelta = new Vector2(220f, 32f);
 
-            // ── 3. Canto Superior Direito — Cartão com indicador de sede condicional, Cesta 6/6 e Pausa ──
+            // ── 3. Canto Superior Direito — Pontos acumulados, sede condicional, Cesta 6/6 e Pausa ──
             GameObject topRightCard = CreateRoundedCardPanel(hudRoot, "TopRightCard",
                 new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-sideMargin, -topMargin), new Vector2(292f, 54f), cardCream);
+                new Vector2(-sideMargin, -topMargin), new Vector2(328f, 52f), cardCream);
             AddHudCardDepth(topRightCard);
             RectTransform topRightRT = topRightCard.GetComponent<RectTransform>();
             topRightRT.pivot = new Vector2(1f, 1f);
             topRightRT.anchoredPosition = new Vector2(-sideMargin, -topMargin);
 
             HorizontalLayoutGroup rightCardLayout = topRightCard.AddComponent<HorizontalLayoutGroup>();
-            rightCardLayout.padding = new RectOffset(10, 10, 6, 6);
-            rightCardLayout.spacing = 8f;
+            rightCardLayout.padding = new RectOffset(8, 8, 6, 6);
+            rightCardLayout.spacing = 6f;
             rightCardLayout.childAlignment = TextAnchor.MiddleRight;
             rightCardLayout.childControlWidth = false;
             rightCardLayout.childControlHeight = false;
@@ -1142,43 +1142,43 @@ namespace FlorestaBicicleta
             // Indicador pequeno de sede (aparece somente quando precisa de atenção: < 38%)
             waterAlertGroup = CreateRoundedPanel(topRightCard.transform, "WaterAlertPill",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(78f, 34f),
+                Vector2.zero, new Vector2(72f, 36f),
                 new Color(0.86f, 0.94f, 0.96f, 0.98f));
-            AddLayoutElement(waterAlertGroup, minW: 78f, prefW: 78f, prefH: 34f);
+            AddLayoutElement(waterAlertGroup, minW: 72f, prefW: 72f, prefH: 36f);
             CreateUIIcon(waterAlertGroup.transform, "WaterDropIcon", StorybookUISpriteFactory.UIIconKind.WaterDrop,
-                new Vector2(-21f, 0f), new Vector2(18f, 18f));
+                new Vector2(-20f, 0f), new Vector2(17f, 17f));
             waterLabel = CreateSingleLineTMP(waterAlertGroup.transform, "WaterLabel", "30%",
-                13, TextAlignmentOptions.Center, new Color(0.58f, 0.24f, 0.20f, 1f));
-            waterLabel.rectTransform.anchoredPosition = new Vector2(9f, 0f);
-            waterLabel.rectTransform.sizeDelta = new Vector2(46f, 26f);
+                13, TextAlignmentOptions.Center, new Color(0.58f, 0.22f, 0.16f, 1f));
+            waterLabel.rectTransform.anchoredPosition = new Vector2(8f, 0f);
+            waterLabel.rectTransform.sizeDelta = new Vector2(44f, 26f);
             waterAlertGroup.SetActive(false);
 
             // Total acumulado de pontos sempre acessível ao lado da cesta
             GameObject scorePill = CreateRoundedPanel(topRightCard.transform, "ScorePill",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(96f, 40f),
-                new Color(0.95f, 0.90f, 0.74f, 0.98f));
-            AddLayoutElement(scorePill, minW: 96f, prefW: 96f, prefH: 40f);
+                Vector2.zero, new Vector2(88f, 38f),
+                new Color(0.95f, 0.89f, 0.71f, 0.98f));
+            AddLayoutElement(scorePill, minW: 88f, prefW: 88f, prefH: 38f);
             scorePill.GetComponent<Image>().raycastTarget = false;
             CreateUIIcon(scorePill.transform, "StarIcon", StorybookUISpriteFactory.UIIconKind.Star,
-                new Vector2(-31f, 0f), new Vector2(18f, 18f));
+                new Vector2(-28f, 0f), new Vector2(17f, 17f));
             scoreText = CreateSingleLineTMP(scorePill.transform, "ScoreText", "0 pts",
-                15, TextAlignmentOptions.Center, darkGreenText);
-            scoreText.rectTransform.anchoredPosition = new Vector2(10f, 0f);
-            scoreText.rectTransform.sizeDelta = new Vector2(64f, 30f);
+                14, TextAlignmentOptions.Center, darkGreenText);
+            scoreText.rectTransform.anchoredPosition = new Vector2(9f, 0f);
+            scoreText.rectTransform.sizeDelta = new Vector2(58f, 28f);
 
             // Botão Cesta 6/6 (tocar na cesta abre/fecha os 6 itens)
             GameObject basketBtnObj = CreateRoundedPanel(topRightCard.transform, "BtnCestaTopo",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(130f, 40f),
-                new Color(0.90f, 0.85f, 0.73f, 0.98f));
-            AddLayoutElement(basketBtnObj, minW: 130f, prefW: 130f, prefH: 40f);
+                Vector2.zero, new Vector2(118f, 38f),
+                new Color(0.91f, 0.87f, 0.76f, 0.98f));
+            AddLayoutElement(basketBtnObj, minW: 118f, prefW: 118f, prefH: 38f);
             CreateUIIcon(basketBtnObj.transform, "Icon", StorybookUISpriteFactory.UIIconKind.Basket,
-                new Vector2(-46f, 0f), new Vector2(21f, 21f));
+                new Vector2(-42f, 0f), new Vector2(20f, 20f));
             basketText = CreateSingleLineTMP(basketBtnObj.transform, "BasketText", "Cesta 6/6",
-                16, TextAlignmentOptions.Center, darkGreenText);
-            basketText.rectTransform.anchoredPosition = new Vector2(11f, 0f);
-            basketText.rectTransform.sizeDelta = new Vector2(96f, 32f);
+                15, TextAlignmentOptions.Center, darkGreenText);
+            basketText.rectTransform.anchoredPosition = new Vector2(10f, 0f);
+            basketText.rectTransform.sizeDelta = new Vector2(88f, 30f);
             Button basketToggleBtn = basketBtnObj.AddComponent<Button>();
             basketToggleBtn.onClick.AddListener(() =>
             {
@@ -1192,15 +1192,15 @@ namespace FlorestaBicicleta
             // Botão Pausa no cartão superior direito
             GameObject pauseBtn = CreateRoundedPanel(topRightCard.transform, "BtnPausa",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(96f, 40f),
-                new Color(0.24f, 0.44f, 0.34f, 0.98f));
-            AddLayoutElement(pauseBtn, minW: 96f, prefW: 96f, prefH: 40f);
+                Vector2.zero, new Vector2(88f, 38f),
+                new Color(0.20f, 0.42f, 0.30f, 0.98f));
+            AddLayoutElement(pauseBtn, minW: 88f, prefW: 88f, prefH: 38f);
             CreateUIIcon(pauseBtn.transform, "Icon", StorybookUISpriteFactory.UIIconKind.Pause,
-                new Vector2(-29f, 0f), new Vector2(19f, 19f));
+                new Vector2(-26f, 0f), new Vector2(18f, 18f));
             TextMeshProUGUI pauseLbl = CreateSingleLineTMP(pauseBtn.transform, "Label", "Pausa",
-                16, TextAlignmentOptions.Center, new Color(0.98f, 0.96f, 0.88f, 1f));
-            pauseLbl.rectTransform.anchoredPosition = new Vector2(10f, 0f);
-            pauseLbl.rectTransform.sizeDelta = new Vector2(64f, 32f);
+                15, TextAlignmentOptions.Center, new Color(0.99f, 0.97f, 0.90f, 1f));
+            pauseLbl.rectTransform.anchoredPosition = new Vector2(9f, 0f);
+            pauseLbl.rectTransform.sizeDelta = new Vector2(58f, 30f);
             Button pauseButtonComp = pauseBtn.AddComponent<Button>();
             pauseButtonComp.onClick.AddListener(() => titleScreenUI?.OpenPauseMenu());
 
@@ -1240,21 +1240,21 @@ namespace FlorestaBicicleta
             // Painel da Cozinha (alinhado à margem esquerda logo abaixo do cartão de objetivo)
             BuildKitchenPanel(hudRoot);
 
-            // ── 4. Cantos Inferiores — Dois cartões compactos nos cantos, deixando o centro 100% livre ──
-            const float bottomMargin = 24f;
-            const float dockHeight = 64f;
-            const float btnHeight = 48f;
+            // ── 4. Cantos Inferiores — Dois cartões compactos nos cantos, deixando o centro, rodas e trilha 100% livres ──
+            const float bottomMargin = 18f;
+            const float dockHeight = 60f;
+            const float btnHeight = 46f;
 
             // Canto Inferior Esquerdo: Pedalar
             GameObject driveDock = CreateRoundedCardPanel(hudRoot, "BottomDriveDock",
                 new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(sideMargin, bottomMargin), new Vector2(174f, dockHeight), cardCream);
+                new Vector2(sideMargin, bottomMargin), new Vector2(160f, dockHeight), cardCream);
             AddHudCardDepth(driveDock);
             RectTransform driveRT = driveDock.GetComponent<RectTransform>();
             driveRT.pivot = new Vector2(0f, 0f);
             driveRT.anchoredPosition = new Vector2(sideMargin, bottomMargin);
             HorizontalLayoutGroup driveLayout = driveDock.AddComponent<HorizontalLayoutGroup>();
-            driveLayout.padding = new RectOffset(8, 8, 7, 7);
+            driveLayout.padding = new RectOffset(7, 7, 7, 7);
             driveLayout.spacing = 6f;
             driveLayout.childAlignment = TextAnchor.MiddleCenter;
             driveLayout.childControlWidth = false;
@@ -1264,22 +1264,22 @@ namespace FlorestaBicicleta
 
             GameObject btnPedalar = CreateIconHoldButton(driveDock.transform, "BtnRapido", "Pedalar",
                 StorybookUISpriteFactory.UIIconKind.Pedal,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(158f, btnHeight),
-                new Color(0.24f, 0.46f, 0.34f, 0.98f), 15,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(146f, btnHeight),
+                new Color(0.20f, 0.45f, 0.31f, 0.98f), 15,
                 () => { kitchenManuallyClosed = true; player.SetUIFast(true); },
                 () => player.SetUIFast(false));
-            AddLayoutElement(btnPedalar, minW: 158f, prefW: 158f, prefH: btnHeight);
+            AddLayoutElement(btnPedalar, minW: 146f, prefW: 146f, prefH: btnHeight);
 
             // Canto Inferior Direito: Pular e o botão contextual de interação (Entregar / Abrir cozinha)
             GameObject actionDock = CreateRoundedCardPanel(hudRoot, "BottomActionDock",
                 new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(-sideMargin, bottomMargin), new Vector2(316f, dockHeight), cardCream);
+                new Vector2(-sideMargin, bottomMargin), new Vector2(308f, dockHeight), cardCream);
             AddHudCardDepth(actionDock);
             RectTransform actionRT = actionDock.GetComponent<RectTransform>();
             actionRT.pivot = new Vector2(1f, 0f);
             actionRT.anchoredPosition = new Vector2(-sideMargin, bottomMargin);
             HorizontalLayoutGroup actionLayout = actionDock.AddComponent<HorizontalLayoutGroup>();
-            actionLayout.padding = new RectOffset(8, 8, 7, 7);
+            actionLayout.padding = new RectOffset(7, 7, 7, 7);
             actionLayout.spacing = 8f;
             actionLayout.childAlignment = TextAnchor.MiddleCenter;
             actionLayout.childControlWidth = false;
@@ -1289,17 +1289,17 @@ namespace FlorestaBicicleta
 
             GameObject btnPular = CreateIconClickButton(actionDock.transform, "BtnPular", "Pular",
                 StorybookUISpriteFactory.UIIconKind.Jump,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120f, btnHeight),
-                new Color(0.32f, 0.50f, 0.42f, 0.98f), 15,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(114f, btnHeight),
+                new Color(0.28f, 0.48f, 0.38f, 0.98f), 15,
                 () => player.TriggerJump());
-            AddLayoutElement(btnPular, minW: 120f, prefW: 120f, prefH: btnHeight);
+            AddLayoutElement(btnPular, minW: 114f, prefW: 114f, prefH: btnHeight);
 
             GameObject comidaBtnObj = CreateIconClickButton(actionDock.transform, "BtnComida", "Entregar",
                 StorybookUISpriteFactory.UIIconKind.Basket,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(168f, btnHeight),
-                new Color(0.24f, 0.52f, 0.36f, 0.98f), 15,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(172f, btnHeight),
+                new Color(0.20f, 0.50f, 0.33f, 0.98f), 15,
                 OnClickContextInteractionButton);
-            AddLayoutElement(comidaBtnObj, minW: 168f, prefW: 168f, prefH: btnHeight);
+            AddLayoutElement(comidaBtnObj, minW: 172f, prefW: 172f, prefH: btnHeight);
             comidaButtonImage = comidaBtnObj.GetComponent<Image>();
             comidaButtonLabel = comidaBtnObj.GetComponentInChildren<TextMeshProUGUI>();
             Transform deliveryIconTransform = comidaBtnObj.transform.Find("Icon");
@@ -1311,16 +1311,16 @@ namespace FlorestaBicicleta
             Button deliverButton = comidaBtnObj.GetComponent<Button>();
             if (deliverButton != null) deliverButton.transition = Selectable.Transition.None;
 
-            // ── 5. Acima do cartão inferior de controles, em um canto — Avisos curtos longe da bicicleta ──
+            // ── 5. Avisos curtos ancorados no topo central (na faixa livre do céu, longe de bicicleta, rodas, cachorro e trilha) ──
             messagePlate = CreateRoundedCardPanel(hudRoot, "MessagePlate",
-                new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(sideMargin, bottomMargin + dockHeight + 8f), new Vector2(268f, 38f), cardCream);
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -(topMargin + 56f)), new Vector2(360f, 38f), cardCream);
             AddHudCardDepth(messagePlate);
             RectTransform msgRT = messagePlate.GetComponent<RectTransform>();
-            msgRT.pivot = new Vector2(0f, 0f);
-            msgRT.anchoredPosition = new Vector2(sideMargin, bottomMargin + dockHeight + 8f);
+            msgRT.pivot = new Vector2(0.5f, 1f);
+            msgRT.anchoredPosition = new Vector2(0f, -(topMargin + 56f));
             messageText = CreateTMP(messagePlate.transform, "MessageText", "",
-                14, Vector2.zero, new Vector2(244f, 28f), TextAlignmentOptions.Center);
+                14, Vector2.zero, new Vector2(336f, 28f), TextAlignmentOptions.Center);
             messageText.enableWordWrapping = false;
             messageText.overflowMode = TextOverflowModes.Ellipsis;
             messageText.color = darkGreenText;
@@ -1922,34 +1922,40 @@ namespace FlorestaBicicleta
                             comidaButtonLabel.text = TruncateHudPrompt($"Falta {missingFoodName}", 16);
                     }
 
-                    comidaButtonLabel.color = missingItem && !targetOutOfRange
-                        ? new Color(0.28f, 0.22f, 0.15f, 1f)
-                        : canInteract ? Color.white : new Color(0.30f, 0.26f, 0.19f, 1f);
+                    bool showMissingStyle = showDeliveryReason && missingItem && !targetOutOfRange;
+                    comidaButtonLabel.color = showMissingStyle
+                        ? new Color(1f, 0.97f, 0.90f, 1f)
+                        : canInteract ? Color.white : new Color(0.95f, 0.94f, 0.89f, 0.95f);
+                    comidaButtonLabel.outlineWidth = canInteract || showMissingStyle ? 0.14f : 0.08f;
                 }
 
                 Button deliverButton = comidaButtonImage.GetComponent<Button>();
                 if (deliverButton != null) deliverButton.interactable = canInteract;
                 bool deliveryReady = canDeliver && !showDig && !showEvent && !showOpenKitchen;
+                bool missingBlocked = showDeliveryReason && missingItem && !targetOutOfRange;
                 float glowPulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4f);
                 comidaButtonImage.color = deliveryReady
-                    ? Color.Lerp(new Color(0.24f, 0.52f, 0.36f, 0.98f), new Color(0.38f, 0.68f, 0.43f, 1f), glowPulse * 0.24f)
-                    : canInteract ? new Color(0.36f, 0.54f, 0.40f, 0.96f)
-                    : missingItem ? new Color(0.84f, 0.80f, 0.70f, 0.98f)
-                    : new Color(0.82f, 0.79f, 0.71f, 0.98f);
+                    ? Color.Lerp(new Color(0.20f, 0.50f, 0.33f, 0.98f), new Color(0.32f, 0.64f, 0.40f, 1f), glowPulse * 0.24f)
+                    : showOpenKitchen ? new Color(0.68f, 0.44f, 0.20f, 0.98f)
+                    : canInteract ? new Color(0.26f, 0.52f, 0.38f, 0.98f)
+                    : missingBlocked ? new Color(0.56f, 0.34f, 0.20f, 0.98f)
+                    : new Color(0.38f, 0.44f, 0.37f, 0.86f);
                 if (comidaButtonOutline != null)
                 {
-                    comidaButtonOutline.enabled = deliveryReady;
-                    comidaButtonOutline.effectColor = new Color(1f, 0.84f, 0.45f, 0.28f + glowPulse * 0.28f);
+                    comidaButtonOutline.enabled = deliveryReady || missingBlocked;
+                    comidaButtonOutline.effectColor = deliveryReady
+                        ? new Color(1f, 0.84f, 0.45f, 0.32f + glowPulse * 0.28f)
+                        : new Color(0.96f, 0.82f, 0.58f, 0.55f);
                 }
                 if (comidaButtonIcon != null)
                 {
-                    comidaButtonIcon.sprite = StorybookUISpriteFactory.GetIcon(missingItem
+                    comidaButtonIcon.sprite = StorybookUISpriteFactory.GetIcon(missingBlocked
                         ? StorybookUISpriteFactory.UIIconKind.Lock
                         : StorybookUISpriteFactory.UIIconKind.Basket);
-                    comidaButtonIcon.color = missingItem
-                        ? new Color(0.28f, 0.22f, 0.15f, 1f)
-                        : deliveryReady ? new Color(1f, 0.92f, 0.68f, 1f)
-                        : canInteract ? Color.white : new Color(0.30f, 0.26f, 0.19f, 1f);
+                    comidaButtonIcon.color = missingBlocked
+                        ? new Color(1f, 0.92f, 0.72f, 1f)
+                        : deliveryReady ? new Color(1f, 0.93f, 0.70f, 1f)
+                        : canInteract ? Color.white : new Color(0.92f, 0.91f, 0.86f, 0.90f);
                 }
             }
 
@@ -2186,8 +2192,13 @@ namespace FlorestaBicicleta
         private static void AddHudCardDepth(GameObject card)
         {
             if (card == null) return;
+            Outline border = card.GetComponent<Outline>() ?? card.AddComponent<Outline>();
+            border.effectColor = new Color(0.48f, 0.37f, 0.25f, 0.40f);
+            border.effectDistance = new Vector2(1.2f, -1.2f);
+            border.useGraphicAlpha = true;
+
             Shadow shadow = card.GetComponent<Shadow>() ?? card.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0.20f, 0.16f, 0.11f, 0.22f);
+            shadow.effectColor = new Color(0.20f, 0.16f, 0.11f, 0.24f);
             shadow.effectDistance = new Vector2(0f, -3f);
             shadow.useGraphicAlpha = true;
         }
