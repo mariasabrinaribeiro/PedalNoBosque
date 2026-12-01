@@ -760,7 +760,7 @@ namespace FlorestaBicicleta
 
             // Emoção e voz dos animais + detecção de moradores próximos (Etapa 5)
             ForestAnimal nearest = null;
-            float bestD = BikeGirlController.DeliveryProximityRadius;
+            float bestD = float.MaxValue;
             VillageResident nearestResident = null;
             float bestResD = BikeGirlController.DeliveryProximityRadius;
             if (trackGenerator != null)
@@ -771,13 +771,16 @@ namespace FlorestaBicicleta
                     ForestAnimal a = activeAnimals[i];
                     if (a == null) continue;
                     float d = Mathf.Abs(player.transform.position.x - a.transform.position.x);
-                    if (player.IsAnimalInDeliveryRange(a)) progressManager?.RecordAnimalDiscovery(a.kind);
-                    bool wolfStartled = a.OnPlayerApproaching(d < 6.5f, player.currentSpeed, player.transform);
+                    bool inDeliveryRange = player.IsAnimalInDeliveryRange(a);
+                    if (inDeliveryRange) progressManager?.RecordAnimalDiscovery(a.kind);
+                    bool wolfStartled = a.OnPlayerApproaching(inDeliveryRange, player.currentSpeed, player.transform);
                     if (wolfStartled)
                     {
                         ShowMessage("Lobo assustado · Vá devagar", 2.4f);
                     }
-                    if (player.IsAnimalInDeliveryRange(a) && d < bestD)
+                    // Animais saciados ou em evento especial não são alvos de entrega.
+                    if (a.isFullySatisfied || a.emotion == ForestAnimal.EmotionState.Cavando) continue;
+                    if (inDeliveryRange && d < bestD)
                     {
                         bestD = d;
                         nearest = a;
@@ -788,7 +791,7 @@ namespace FlorestaBicicleta
                 for (int i = 0; i < activeResidents.Count; i++)
                 {
                     VillageResident r = activeResidents[i];
-                    if (r == null) continue;
+                    if (r == null || r.isHelped) continue;
                     float d = Mathf.Abs(player.transform.position.x - r.transform.position.x);
                     if (d <= bestResD)
                     {
@@ -1760,11 +1763,11 @@ namespace FlorestaBicicleta
                 }
 
                 if (showResident && !nearestResident.isHelped && !player.foodBasket.Contains(nearestResident.wantedFood))
-                    nearbyOrderText.text = TruncateHudPrompt($"{nearbyOrderText.text} · buscar {FoodInfo.GetDisplayName(nearestResident.wantedFood)}", 32);
+                    nearbyOrderText.text = TruncateHudPrompt($"{nearbyOrderText.text} · falta {FoodInfo.GetDisplayName(nearestResident.wantedFood)}", 32);
                 else if (!showResident && nearest != null && !nearest.isFullySatisfied
                     && nearest.emotion != ForestAnimal.EmotionState.Cavando
                     && !player.foodBasket.Contains(nearest.wantedFood))
-                    nearbyOrderText.text = TruncateHudPrompt($"{nearbyOrderText.text} · buscar {FoodInfo.GetDisplayName(nearest.wantedFood)}", 32);
+                    nearbyOrderText.text = TruncateHudPrompt($"{nearbyOrderText.text} · falta {FoodInfo.GetDisplayName(nearest.wantedFood)}", 32);
 
                 if (nearbyOrderIcon != null)
                 {
@@ -1846,18 +1849,20 @@ namespace FlorestaBicicleta
                         comidaButtonLabel.text = TruncateHudPrompt(nearbyAdventureEvent.ActionButtonLabel, 16);
                     else if (showOpenKitchen)
                         comidaButtonLabel.text = "Abrir cozinha";
+                    else if (nearest == null && nearestResident == null)
+                        comidaButtonLabel.text = "Aproxime-se";
                     else
                         comidaButtonLabel.text = missingItem ? "Falta item" : "Entregar";
 
                     if (missingItem)
                     {
-                        string missingFoodName = nearest != null && !nearest.isFullySatisfied
-                            ? FoodInfo.GetDisplayName(nearest.wantedFood)
-                            : nearestResident != null && !nearestResident.isHelped
-                                ? FoodInfo.GetDisplayName(nearestResident.wantedFood)
-                                : string.Empty;
+                        bool missingResidentTarget = nearestResident != null
+                            && (nearest == null || nearestResidentDist < nearestAnimalDist);
+                        string missingFoodName = missingResidentTarget
+                            ? FoodInfo.GetDisplayName(nearestResident.wantedFood)
+                            : nearest != null ? FoodInfo.GetDisplayName(nearest.wantedFood) : string.Empty;
                         if (!string.IsNullOrEmpty(missingFoodName))
-                            comidaButtonLabel.text = TruncateHudPrompt($"Buscar {missingFoodName}", 16);
+                            comidaButtonLabel.text = TruncateHudPrompt($"Falta {missingFoodName}", 16);
                     }
 
                     comidaButtonLabel.color = missingItem

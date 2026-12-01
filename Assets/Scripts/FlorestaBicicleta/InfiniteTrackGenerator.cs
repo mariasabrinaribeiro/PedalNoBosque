@@ -41,7 +41,7 @@ namespace FlorestaBicicleta
         private const float MinObstacleSpacing = 11f;
         private const float MinAnimalSpacing = 16f;
         private const float MinRampHazardSpacing = 10f;
-        private const float MinRampAnimalSpacing = 17f;
+        private const float MinRampAnimalSpacing = 20f;
         private const float MinRampSpacing = 16f;
         private const float DistanceUnitsPerMeter = 1f / 2.5f; // 1 unidade = 2.5m => 200 unidades = 500m (0.5 km)
         private const float MilestoneStepUnits = 200f;         // Marco visual a cada 0.5 km
@@ -626,19 +626,18 @@ namespace FlorestaBicicleta
             SpawnProp(p, BiomePropsFactory.CreateAnimalBurrowSprite(), new Vector3(s + 39.8f, -2.39f, 0f), 0.92f, 1);
             SpawnSwayingProp(p, BiomePropsFactory.CreateForestBushSprite(), new Vector3(s + 44.0f, -2.38f, 0f), 0.90f, -1, 1.2f);
 
-            // Animais bem espaçados (mínimo ~14m entre gatilhos, incluindo Vaca, Boi e Porco renderizados via Blender!)
+            // Animais bem espaçados com folga real entre a área de entrega (7.5m) e a rampa seguinte
             bool variantEven = (seg.index % 2 == 0);
             if (variantEven)
             {
-                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Vaca, "Vaca", 3, s + 9.0f, blocked);
-                SpawnRampWithStars(seg, p, s + 23.0f, blocked);
-                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Porco, "Porco", 2, s + 39.5f, blocked);
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Vaca, "Vaca", 3, s + 8.0f, blocked);
+                SpawnRampWithStars(seg, p, s + 29.0f, blocked);
             }
             else
             {
                 SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Boi, "Boi", 3, s + 8.5f, blocked);
-                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Coelho, "Coelho", 2, s + 24.0f, blocked);
-                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Esquilo, "Esquilo", 3, s + 39.0f, blocked);
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Coelho, "Coelho", 2, s + 24.5f, blocked);
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Porco, "Porco", 2, s + 40.5f, blocked);
             }
         }
 
@@ -688,12 +687,12 @@ namespace FlorestaBicicleta
 
             if (segmentsSinceLastWater >= 2)
             {
-                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Tigre, "Tigre", 3, s + 33.0f, blocked);
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Tigre, "Tigre", 3, s + 34.5f, blocked);
                 hasWater = SpawnWaterColumn(seg, p, s + 44.5f, blocked);
             }
             else
             {
-                SpawnRampWithStars(seg, p, s + 34.0f, blocked);
+                SpawnRampWithStars(seg, p, s + 39.0f, blocked);
             }
         }
 
@@ -894,11 +893,17 @@ namespace FlorestaBicicleta
             SpawnProp(p, BiomePropsFactory.CreateGlowingMushroomSprite(), new Vector3(s + 41.2f, -2.40f, 0f), 0.92f, 1);
             SpawnSwayingProp(p, BiomePropsFactory.CreateForestBushSprite(), new Vector3(s + 44.2f, -2.38f, 0f), 0.90f, -1, 1.2f);
 
-            // Animais noturnos e felinos espaçados no Bosque da Lua (Coruja, Onça-Pintada e Tigre)
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.CorujaNoturna, "Coruja", 3, s + 9.5f, blocked);
-            SpawnRampWithStars(seg, p, s + 26.0f, blocked);
-            SpawnAnimal(seg, (seg.index % 2 == 0) ? ParkSpriteFactory.AnimalKind.Onca : ParkSpriteFactory.AnimalKind.Tigre,
-                (seg.index % 2 == 0) ? "Onça-Pintada" : "Tigre", 3, s + 44.0f, blocked);
+            // Coruja pousada na relva seguida de folga ampla (>= 20m, > 12.5m após o raio de entrega) antes da rampa
+            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.CorujaNoturna, "Coruja", 3, s + 8.5f, blocked);
+            if (seg.index % 2 == 0)
+            {
+                SpawnRampWithStars(seg, p, s + 29.5f, blocked);
+            }
+            else
+            {
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Onca, "Onça-Pintada", 3, s + 26.0f, blocked);
+                SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Tigre, "Tigre", 3, s + 43.0f, blocked);
+            }
         }
 
         // ─── Helpers de Spawn + Regras de Segurança ──────────────────
@@ -913,6 +918,7 @@ namespace FlorestaBicicleta
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sp;
             sr.sortingOrder = sortOrder;
+            AddPropGroundShadow(go.transform, sp, sortOrder);
         }
 
         private void SpawnSwayingProp(Transform parent, Sprite sp, Vector3 pos, float scale, int sortOrder, float maxAngleDeg)
@@ -925,6 +931,7 @@ namespace FlorestaBicicleta
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sp;
             sr.sortingOrder = sortOrder;
+            AddPropGroundShadow(go.transform, sp, sortOrder);
             // Contraste atmosférico: árvores e arbustos decorativos atrás da trilha (sortOrder <= 0) recebem véu suave
             if (sortOrder <= 0)
             {
@@ -933,6 +940,16 @@ namespace FlorestaBicicleta
             GentleSway sway = go.AddComponent<GentleSway>();
             sway.maxAngleDeg = maxAngleDeg;
             sway.speed = Random.Range(1.3f, 2.0f);
+        }
+
+        private static void AddPropGroundShadow(Transform prop, Sprite sprite, int sortOrder)
+        {
+            if (prop == null || sprite == null) return;
+            // Um contato elíptico comum assenta props pequenos e grandes no mesmo plano.
+            float width = Mathf.Clamp(sprite.bounds.size.x * 0.70f, 0.65f, 2.8f);
+            float height = Mathf.Clamp(sprite.bounds.size.x * 0.08f, 0.12f, 0.30f);
+            BiomePropsFactory.AddContactShadow(prop, new Vector3(0f, 0.015f, 0f),
+                new Vector2(width, height), sortOrder - 1);
         }
 
         private void CreateSlope(Transform parent, SlopeZone.SlopeType type, float xCenter, float length)

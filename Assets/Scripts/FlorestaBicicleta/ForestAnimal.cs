@@ -110,7 +110,7 @@ namespace FlorestaBicicleta
             // Sensor separado da silhueta: detecta entregas sem criar bloqueio físico na trilha.
             GameObject deliverySensor = new GameObject("DeliveryProximityTrigger");
             deliverySensor.transform.SetParent(transform, false);
-            float sensorCenterY = kind == ParkSpriteFactory.AnimalKind.CorujaNoturna ? 0.25f : 0.65f;
+            float sensorCenterY = kind == ParkSpriteFactory.AnimalKind.CorujaNoturna ? 0.15f : 0.65f;
             deliverySensor.transform.localPosition = new Vector3(0f, sensorCenterY, 0f);
             deliveryProximityTrigger = deliverySensor.AddComponent<CircleCollider2D>();
             deliveryProximityTrigger.isTrigger = true;
@@ -317,10 +317,16 @@ namespace FlorestaBicicleta
                     float hop = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(Time.time * 2.1f + bobPhase)), 6f) * 0.42f;
                     transform.position = basePosition + new Vector3(0f, anticipationStepBackY + hop, 0f);
                 }
-                else if (kind == ParkSpriteFactory.AnimalKind.Passarinhos || kind == ParkSpriteFactory.AnimalKind.CorujaNoturna)
+                else if (kind == ParkSpriteFactory.AnimalKind.Passarinhos)
                 {
                     float flutter = Mathf.Sin(Time.time * 4.5f + bobPhase) * 0.09f;
                     transform.position = basePosition + new Vector3(0f, anticipationStepBackY + flutter, 0f);
+                }
+                else if (kind == ParkSpriteFactory.AnimalKind.CorujaNoturna)
+                {
+                    // Coruja pousada na relva: movimento suave apenas para cima, sem afundar nem flutuar sobre a sombra.
+                    float perchBreath = Mathf.Abs(Mathf.Sin(Time.time * 2.4f + bobPhase)) * 0.025f;
+                    transform.position = basePosition + new Vector3(0f, anticipationStepBackY * 0.55f + perchBreath, 0f);
                 }
                 else
                 {

@@ -824,11 +824,21 @@ namespace FlorestaBicicleta
             // A bicicleta/menina NUNCA atravessa uma pedra sólida pelo chão — para/recua suavemente até saltar (W / Pular)!
             ResolveSolidObstacleCollisions(ref pos, moveX);
 
-            // Elevação física real ao atravessar a Ponte de Madeira arqueada ou a Subida/Descida das Montanhas
-            currentTrackElevation = trackGeneratorRef != null
-                ? trackGeneratorRef.GetTrackElevationAtX(pos.x, out currentTrackPitchDeg)
-                : 0f;
-            if (trackGeneratorRef == null) currentTrackPitchDeg = 0f;
+            // Elevação física real pelos dois pontos de apoio das rodas (-0.775m e +0.775m),
+            // mantendo ambos os pneus encostados na curva da trilha em subidas, topos e descidas.
+            if (trackGeneratorRef != null)
+            {
+                const float wheelHalfBase = 0.775f;
+                float elevLeft = trackGeneratorRef.GetTrackElevationAtX(pos.x - wheelHalfBase, out _);
+                float elevRight = trackGeneratorRef.GetTrackElevationAtX(pos.x + wheelHalfBase, out _);
+                currentTrackElevation = 0.5f * (elevLeft + elevRight);
+                currentTrackPitchDeg = Mathf.Atan2(elevRight - elevLeft, wheelHalfBase * 2f) * Mathf.Rad2Deg;
+            }
+            else
+            {
+                currentTrackElevation = 0f;
+                currentTrackPitchDeg = 0f;
+            }
 
             pos.y = baseGroundY + currentTrackElevation + jumpHeight;
             if ((pos.x <= minX && currentSpeed < 0f) || (!infiniteRoad && pos.x >= maxX && currentSpeed > 0f))
@@ -1080,7 +1090,10 @@ namespace FlorestaBicicleta
         {
             if (visualRoot == null) return;
             float absSpd = Mathf.Abs(currentSpeed);
-            float combinedSlopeDeg = Mathf.Abs(currentTrackPitchDeg) > 0.1f ? currentTrackPitchDeg : slopeTiltDeg;
+            // A inclinação da trilha está no espaço do mundo (não inverte com flipX).
+            // Quando há gerador de terreno ativo, usa o ângulo real roda-a-roda para evitar degraus no topo da colina.
+            float combinedSlopeDeg = trackGeneratorRef != null ? currentTrackPitchDeg : slopeTiltDeg;
+            float slopeAlignBlend = Mathf.Clamp01(Mathf.Abs(combinedSlopeDeg) / 2.5f);
             if (jumpHeight > 0.05f)
             {
                 // Inclina o nariz da bicicleta suavemente no ar durante o salto
@@ -1091,16 +1104,18 @@ namespace FlorestaBicicleta
             else if (absSpd > 0.12f)
             {
                 float freq = absSpd > 4.5f ? 13.5f : 7.8f;
-                float bob = Mathf.Abs(Mathf.Sin(Time.time * freq)) * 0.065f;
-                float forwardLean = -Mathf.Clamp(currentSpeed / Mathf.Max(1f, fastSpeed), -1f, 1f) * 3.1f;
-                float tilt = combinedSlopeDeg * facingDir + forwardLean;
+                float bobAmp = Mathf.Lerp(0.045f, 0.014f, slopeAlignBlend);
+                float bob = Mathf.Abs(Mathf.Sin(Time.time * freq)) * bobAmp;
+                // Em subidas/descidas remove inclinação artificial para frente para o pneu dianteiro nunca afundar na rampa
+                float forwardLean = -Mathf.Clamp(currentSpeed / Mathf.Max(1f, fastSpeed), -1f, 1f) * 2.2f * (1f - slopeAlignBlend);
+                float tilt = combinedSlopeDeg + forwardLean;
                 visualRoot.localPosition = new Vector3(0f, bob, 0f);
-                visualRoot.localRotation = Quaternion.Lerp(visualRoot.localRotation, Quaternion.Euler(0f, 0f, tilt), 9f * Time.deltaTime);
+                visualRoot.localRotation = Quaternion.Lerp(visualRoot.localRotation, Quaternion.Euler(0f, 0f, tilt), 18f * Time.deltaTime);
             }
             else
             {
-                visualRoot.localPosition = Vector3.Lerp(visualRoot.localPosition, Vector3.zero, 10f * Time.deltaTime);
-                visualRoot.localRotation = Quaternion.Lerp(visualRoot.localRotation, Quaternion.Euler(0f, 0f, combinedSlopeDeg * facingDir), 9f * Time.deltaTime);
+                visualRoot.localPosition = Vector3.Lerp(visualRoot.localPosition, Vector3.zero, 12f * Time.deltaTime);
+                visualRoot.localRotation = Quaternion.Lerp(visualRoot.localRotation, Quaternion.Euler(0f, 0f, combinedSlopeDeg), 18f * Time.deltaTime);
             }
 
             // Rotação das rodas e partículas discretas no chão apenas enquanto há avanço
@@ -1224,7 +1239,7 @@ namespace FlorestaBicicleta
             }
 
             ForestAnimal targetAnimal = null;
-            float bestAnimalDist = DeliveryProximityRadius;
+            float bestAnimalDist = float.MaxValue;
             if (trackGeneratorRef != null)
             {
                 var animals = trackGeneratorRef.ActiveAnimals;
@@ -1232,8 +1247,9 @@ namespace FlorestaBicicleta
                 {
                     ForestAnimal animal = animals[i];
                     if (animal == null || animal.isFullySatisfied || animal.emotion == ForestAnimal.EmotionState.Cavando) continue;
+                    if (!IsAnimalInDeliveryRange(animal)) continue;
                     float distance = Mathf.Abs(animal.transform.position.x - transform.position.x);
-                    if (distance <= bestAnimalDist)
+                    if (distance < bestAnimalDist)
                     {
                         bestAnimalDist = distance;
                         targetAnimal = animal;
@@ -1562,7 +1578,9 @@ namespace FlorestaBicicleta
 
         public bool IsAnimalInDeliveryRange(ForestAnimal animal)
         {
-            return animal != null && animalsInDeliveryRange.Contains(animal);
+            if (animal == null || !animal.gameObject.activeInHierarchy) return false;
+            if (animalsInDeliveryRange.Contains(animal)) return true;
+            return Mathf.Abs(animal.transform.position.x - transform.position.x) <= DeliveryProximityRadius;
         }
         private void RefillWater(Vector3 pos)
         {
