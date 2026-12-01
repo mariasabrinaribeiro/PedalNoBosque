@@ -41,6 +41,7 @@ namespace FlorestaBicicleta
         private static Sprite cachedGoldenOakTree;
         private static Sprite cachedLilacIpeTree;
         private static Sprite cachedKitchenDirtPath;
+        private static Sprite cachedClayPotsCluster;
         private static Sprite cachedMoonTree;
         private static Sprite cachedAncientConifer;
         private static Sprite cachedContactShadow;
@@ -352,10 +353,10 @@ namespace FlorestaBicicleta
 
             Color[][] palettes =
             {
-                new[] { new Color(1f, 0.46f, 0.68f, 1f), new Color(1f, 0.88f, 0.24f, 1f), new Color(0.98f, 0.96f, 0.92f, 1f) },
-                new[] { new Color(0.66f, 0.50f, 0.98f, 1f), new Color(1f, 0.88f, 0.26f, 1f), new Color(0.48f, 0.80f, 1f, 1f) },
-                new[] { new Color(0.98f, 0.52f, 0.34f, 1f), new Color(1f, 0.86f, 0.24f, 1f), new Color(1f, 0.50f, 0.70f, 1f) },
-                new[] { new Color(0.98f, 0.96f, 0.92f, 1f), new Color(1f, 0.48f, 0.66f, 1f), new Color(0.54f, 0.78f, 1f, 1f) }
+                new[] { new Color(0.74f, 0.56f, 0.94f, 1f), new Color(0.99f, 0.97f, 0.90f, 1f), new Color(1f, 0.88f, 0.32f, 1f) },
+                new[] { new Color(0.99f, 0.97f, 0.91f, 1f), new Color(0.72f, 0.54f, 0.92f, 1f), new Color(0.98f, 0.86f, 0.34f, 1f) },
+                new[] { new Color(0.98f, 0.58f, 0.72f, 1f), new Color(0.99f, 0.96f, 0.88f, 1f), new Color(1f, 0.86f, 0.28f, 1f) },
+                new[] { new Color(0.70f, 0.52f, 0.90f, 1f), new Color(0.98f, 0.96f, 0.92f, 1f), new Color(0.54f, 0.78f, 1f, 1f) }
             };
             Color[] pal = palettes[key];
 
@@ -2306,31 +2307,98 @@ namespace FlorestaBicicleta
         public static Sprite CreateKitchenDirtPathSprite()
         {
             if (cachedKitchenDirtPath != null) return cachedKitchenDirtPath;
-            const int w = 220, h = 110;
+            const int w = 260, h = 152;
             Texture2D tex = CreateBlankTex(w, h);
             Color dirtSun  = new Color(0.91f, 0.78f, 0.56f, 1f);
-            Color dirtEdge = new Color(0.75f, 0.58f, 0.37f, 1f);
+            Color dirtMid  = new Color(0.85f, 0.69f, 0.46f, 1f);
+            Color dirtEdge = new Color(0.73f, 0.56f, 0.35f, 1f);
 
             for (int y = 0; y < h; y++)
             {
-                float ny = y / (float)(h - 1); // 0 = estrada, 1 = entrada da barraca
-                float centerX = Mathf.Lerp(95f, 132f, Mathf.Sin(ny * Mathf.PI * 0.5f));
-                float halfW = Mathf.Lerp(42f, 30f, ny);
-                float endFade = TerrainHeightProfile.SmoothRange(0f, 0.14f, ny) * TerrainHeightProfile.SmoothRange(1f, 0.86f, ny);
+                float ny = y / (float)(h - 1); // 0 = estrada, 1 = base da barraca
+                // Curva suave em S saindo da pista e alargando em patamar na frente do balcão
+                float centerX = Mathf.Lerp(96f, 146f, Mathf.Sin(ny * Mathf.PI * 0.5f))
+                              + Mathf.Sin(ny * Mathf.PI) * 10f;
+                float halfW = ny > 0.72f
+                    ? Mathf.Lerp(38f, 74f, TerrainHeightProfile.SmoothRange(0.72f, 0.96f, ny))
+                    : Mathf.Lerp(54f, 36f, ny / 0.72f);
+                float endFade = TerrainHeightProfile.SmoothRange(0f, 0.12f, ny) * TerrainHeightProfile.SmoothRange(1f, 0.88f, ny);
 
                 for (int x = 0; x < w; x++)
                 {
-                    float d = Mathf.Abs(x - centerX) / halfW;
+                    float d = Mathf.Abs(x - centerX) / Mathf.Max(1f, halfW);
                     if (d >= 1.0f) continue;
-                    float mask = (1f - TerrainHeightProfile.SmoothRange(0.60f, 1.0f, d)) * endFade;
-                    Color c = Color.Lerp(dirtSun, dirtEdge, TerrainHeightProfile.SmoothRange(0.35f, 0.95f, d));
+                    float mask = (1f - TerrainHeightProfile.SmoothRange(0.58f, 1.0f, d)) * endFade;
+                    Color c = Color.Lerp(dirtSun, dirtMid, TerrainHeightProfile.SmoothRange(0.25f, 0.70f, d));
+                    c = Color.Lerp(c, dirtEdge, TerrainHeightProfile.SmoothRange(0.60f, 0.98f, d));
                     c.a = mask;
                     tex.SetPixel(x, y, c);
                 }
             }
             tex.Apply();
-            cachedKitchenDirtPath = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.1f), 80f);
+            cachedKitchenDirtPath = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.52f, 0.08f), 80f);
             return cachedKitchenDirtPath;
+        }
+
+        /// <summary>Conjunto de vasos rústicos de barro/cerâmica com lavandas e florzinhas para agrupar junto à barraca e margens.</summary>
+        public static Sprite CreateSideClayPotsClusterSprite()
+        {
+            if (cachedClayPotsCluster != null) return cachedClayPotsCluster;
+            const int w = 136, h = 104;
+            Texture2D tex = CreateBlankTex(w, h);
+            Color ink = new Color(0.22f, 0.11f, 0.08f, 1f);
+            Color clayDark = new Color(0.56f, 0.30f, 0.18f, 1f);
+            Color clayMid = new Color(0.74f, 0.42f, 0.25f, 1f);
+            Color clayLight = new Color(0.87f, 0.57f, 0.36f, 1f);
+            Color creamDark = new Color(0.72f, 0.65f, 0.52f, 1f);
+            Color creamMid = new Color(0.88f, 0.82f, 0.69f, 1f);
+            Color creamLight = new Color(0.96f, 0.92f, 0.82f, 1f);
+            Color leafDark = new Color(0.22f, 0.46f, 0.19f, 1f);
+            Color leafLight = new Color(0.42f, 0.68f, 0.28f, 1f);
+            Color lavender = new Color(0.74f, 0.54f, 0.94f, 1f);
+            Color lavenderHi = new Color(0.90f, 0.78f, 1.00f, 1f);
+
+            // Folhagem e lavandas saindo do vaso alto traseiro
+            for (int i = -2; i <= 2; i++)
+            {
+                int fx = 52 + i * 7;
+                int fy = 66 + (2 - Mathf.Abs(i)) * 6;
+                FillEllipse(tex, fx, fy, 6, 12, ink);
+                FillEllipse(tex, fx, fy, 4, 10, (i % 2 == 0) ? leafDark : leafLight);
+                FillCircle(tex, fx, fy + 10, 5, ink);
+                FillCircle(tex, fx, fy + 10, 3, (i % 2 == 0) ? lavender : lavenderHi);
+            }
+
+            // Vaso traseiro alto de barro
+            FillEllipse(tex, 52, 40, 20, 24, ink);
+            FillEllipse(tex, 52, 40, 17, 21, clayMid);
+            FillEllipse(tex, 47, 43, 9, 14, clayLight);
+            FillEllipse(tex, 52, 60, 15, 5, ink);
+            FillEllipse(tex, 52, 60, 12, 3, clayDark);
+
+            // Vaso esquerdo baixo de terracota
+            FillEllipse(tex, 28, 26, 16, 16, ink);
+            FillEllipse(tex, 28, 26, 13, 13, clayDark);
+            FillEllipse(tex, 24, 28, 7, 9, clayMid);
+            FillEllipse(tex, 28, 39, 12, 4, ink);
+            FillEllipse(tex, 28, 39, 9, 2, clayLight);
+
+            // Jarro creme claro à direita (como na referência ao lado da barraca!)
+            FillEllipse(tex, 84, 30, 17, 19, ink);
+            FillEllipse(tex, 84, 30, 14, 16, creamMid);
+            FillEllipse(tex, 79, 32, 7, 11, creamLight);
+            FillEllipse(tex, 84, 46, 13, 4, ink);
+            FillEllipse(tex, 84, 46, 10, 2, creamDark);
+
+            // Pequeno tufo de florzinhas brancas na base dos vasos
+            FillEllipse(tex, 108, 18, 14, 8, ink);
+            FillEllipse(tex, 108, 18, 11, 6, leafLight);
+            FillCircle(tex, 104, 24, 3, new Color(0.99f, 0.97f, 0.90f, 1f));
+            FillCircle(tex, 112, 23, 3, lavender);
+
+            tex.Apply();
+            cachedClayPotsCluster = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.08f), 115f);
+            return cachedClayPotsCluster;
         }
 
         private static Texture2D MakeTextureReadableCopy(Texture2D source)

@@ -48,7 +48,6 @@ namespace FlorestaBicicleta
         private readonly List<ParallaxSprite> floweringTrees = new List<ParallaxSprite>();
         private readonly List<ParallaxSprite> godRays = new List<ParallaxSprite>();
         private readonly List<ParallaxSprite> trailShadows = new List<ParallaxSprite>();
-        private readonly List<ParallaxSprite> canopyFraming = new List<ParallaxSprite>();
         private readonly List<ParallaxSprite> lowerFerns = new List<ParallaxSprite>();
         private readonly List<ParallaxSprite> goldenMotes = new List<ParallaxSprite>();
 
@@ -59,8 +58,6 @@ namespace FlorestaBicicleta
         private static Sprite cachedPurpleIpeSprite;
         private static Sprite cachedGodRaySprite;
         private static Sprite cachedTrailShadowSprite;
-        private static Sprite cachedCanopyBoughSprite;
-        private static Sprite cachedHangingVineSprite;
         private static Sprite cachedTropicalFernSprite;
         private static Sprite cachedSoftMoteSprite;
 
@@ -70,12 +67,12 @@ namespace FlorestaBicicleta
             dayNight = dayNightController;
 
             EnsureSprites();
-            BuildSunBloom();
+            // bg_floresta já inclui sol, montanhas, colinas e árvores de fundo.
+            // Mantemos apenas névoa sincronizada ao panorama, raios suaves, sombras na trilha (1.0x),
+            // samambaias travadas na margem inferior (1.0x) e partículas de luz — sem árvores concorrentes deslizando!
             BuildValleyMistLayer();
-            BuildFloweringValleyTrees();
             BuildVolumetricGodRays();
             BuildTrailCanopyShadows();
-            BuildUpperCanopyAndVines();
             BuildLowerTropicalFerns();
             BuildGoldenSunMotes();
         }
@@ -101,8 +98,6 @@ namespace FlorestaBicicleta
             if (cachedPurpleIpeSprite == null) cachedPurpleIpeSprite = CreateFloweringIpeSprite(isYellow: false);
             if (cachedGodRaySprite == null) cachedGodRaySprite = CreateGodRaySprite();
             if (cachedTrailShadowSprite == null) cachedTrailShadowSprite = CreateTrailShadowSprite();
-            if (cachedCanopyBoughSprite == null) cachedCanopyBoughSprite = CreateCanopyBoughSprite();
-            if (cachedHangingVineSprite == null) cachedHangingVineSprite = CreateHangingVineSprite();
             if (cachedTropicalFernSprite == null) cachedTropicalFernSprite = CreateTropicalFernSprite();
             if (cachedSoftMoteSprite == null) cachedSoftMoteSprite = CreateSoftMoteSprite();
         }
@@ -142,9 +137,9 @@ namespace FlorestaBicicleta
                     sr = sr,
                     screenBaseX = -span * 0.5f + i * (span / count),
                     baseY = 0.65f + (i % 2) * 0.42f,
-                    parallax = 0.18f,
+                    parallax = WorldDepth.ParallaxMountains,
                     screenSpan = span,
-                    baseColor = new Color(0.92f, 0.95f, 1f, 0.34f),
+                    baseColor = new Color(0.92f, 0.96f, 1f, 0.16f),
                     phase = i * 1.3f
                 });
             }
@@ -154,7 +149,8 @@ namespace FlorestaBicicleta
         {
             // Ipês-amarelos e Ipês-roxos (inspirados diretamente na arte de referência!)
             // distribuídos de forma orgânica no vale intermediário (42% de paralaxe)
-            float[] offsets = { -25f, 3.5f, 25f };
+            // Abre o pico central e põe o ipê lilás no vale entre as montanhas.
+            float[] offsets = { -25f, 6.0f, 25f };
             const float span = 64f;
             for (int i = 0; i < offsets.Length; i++)
             {
@@ -165,8 +161,12 @@ namespace FlorestaBicicleta
                 sr.sprite = isYellow ? cachedYellowIpeSprite : cachedPurpleIpeSprite;
                 sr.flipX = (i % 3 == 1);
                 sr.sortingOrder = -9; // Acima da floresta distante (-13) e árvores intermediárias (-10), atrás da estrada (-6)
-                float sc = i == 1 ? 0.84f : 0.58f;
+                // A árvore lilás continua sendo o marco da clareira, mas menor e
+                // ligeiramente mais baixa para se separar das montanhas distantes.
+                float sc = i == 1 ? 0.76f : 0.58f;
                 go.transform.localScale = new Vector3(sc, sc, 1f);
+                BiomePropsFactory.AddContactShadow(go.transform, new Vector3(0f, 0.015f, 0f),
+                    new Vector2(2.3f, 0.22f), sr.sortingOrder - 1);
 
                 GentleSway sway = go.AddComponent<GentleSway>();
                 sway.maxAngleDeg = 1.1f;
@@ -177,7 +177,7 @@ namespace FlorestaBicicleta
                     tr = go.transform,
                     sr = sr,
                     screenBaseX = offsets[i],
-                    baseY = -2.02f + (i % 2) * 0.10f,
+                    baseY = WorldDepth.WorldTreeY - 0.16f + (i % 2) * 0.08f,
                     parallax = WorldDepth.ParallaxValleyIpes,
                     screenSpan = span,
                     baseColor = new Color(0.95f, 0.97f, 0.94f, 0.92f),
@@ -208,9 +208,9 @@ namespace FlorestaBicicleta
                     sr = sr,
                     screenBaseX = offsets[i],
                     baseY = 1.35f,
-                    parallax = 0.24f,
+                    parallax = 0.14f,
                     screenSpan = span,
-                    baseColor = new Color(1f, 0.93f, 0.68f, 0.13f),
+                    baseColor = new Color(1f, 0.94f, 0.72f, 0.09f),
                     phase = i * 1.7f
                 });
             }
@@ -241,43 +241,6 @@ namespace FlorestaBicicleta
                     screenSpan = span,
                     baseColor = new Color(0.18f, 0.26f, 0.14f, 0.22f),
                     phase = i * 1.1f
-                });
-            }
-        }
-
-        private void BuildUpperCanopyAndVines()
-        {
-            // Galhos frondosos de copa e cipós pendentes na borda superior da tela (Camada 6 — Primeiro Plano 122%)
-            // Posicionados em Y = 5.45..5.95 para emoldurar cinematograficamente SEM cobrir a pista nem a barra de topo!
-            const int count = 4;
-            const float span = 56f;
-            float[] frameOffsets = { -26f, -20f, 20f, 26f };
-            for (int i = 0; i < count; i++)
-            {
-                bool isVine = (i % 2 == 1);
-                GameObject go = new GameObject(isVine ? $"Piloto_CipoSuperior_{i}" : $"Piloto_CopaSuperior_{i}");
-                go.transform.SetParent(transform, false);
-                SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-                sr.sprite = isVine ? cachedHangingVineSprite : cachedCanopyBoughSprite;
-                sr.flipX = (i % 3 == 0);
-                sr.sortingOrder = 17;
-                float sc = isVine ? (0.56f + (i % 2) * 0.10f) : (0.76f + (i % 3) * 0.09f);
-                go.transform.localScale = new Vector3(sc, sc, 1f);
-
-                GentleSway sway = go.AddComponent<GentleSway>();
-                sway.maxAngleDeg = isVine ? 3.2f : 1.6f;
-                sway.speed = isVine ? 1.35f : 1.0f;
-
-                canopyFraming.Add(new ParallaxSprite
-                {
-                    tr = go.transform,
-                    sr = sr,
-                    screenBaseX = frameOffsets[i],
-                    baseY = isVine ? 4.72f : 4.92f,
-                    parallax = WorldDepth.ParallaxFraming,
-                    screenSpan = span,
-                    baseColor = new Color(0.96f, 0.99f, 0.92f, 0.88f),
-                    phase = i * 0.8f
                 });
             }
         }
@@ -396,8 +359,8 @@ namespace FlorestaBicicleta
             Color shCol = new Color(0.18f, 0.26f, 0.14f, shadowAlpha);
             UpdateParallaxGroup(trailShadows, camX, 0f, shCol, pilotWeight, breatheAlpha: false);
 
-            // 6. Moldura superior de copas/cipós e samambaias tropicais inferiores (122%)
-            UpdateParallaxGroup(canopyFraming, camX, camYDelta, canopyTint, pilotWeight, breatheAlpha: false);
+            // 6. Samambaias tropicais inferiores; a moldura superior foi retirada
+            // porque os recortes de folhas e cipós não tinham ligação visível a troncos.
             UpdateParallaxGroup(lowerFerns, camX, 0f, canopyTint, pilotWeight, breatheAlpha: false);
 
             // 7. Partículas de luz dourada flutuando suavemente

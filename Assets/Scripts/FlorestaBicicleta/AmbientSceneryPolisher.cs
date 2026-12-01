@@ -60,7 +60,7 @@ namespace FlorestaBicicleta
         private readonly List<ButterflyItem> butterflies = new List<ButterflyItem>();
         private readonly List<MoteItem> motes = new List<MoteItem>();
 
-        private Sprite birdSprite;
+        private Sprite[] birdSprites;
         private Sprite butterflySprite;
         private Sprite moteSprite;
         private Sprite petalSprite;
@@ -71,7 +71,7 @@ namespace FlorestaBicicleta
         public void Initialize(Camera targetCamera)
         {
             cam = targetCamera;
-            birdSprite = CreateBirdSprite();
+            birdSprites = new[] { CreateBirdSprite(0), CreateBirdSprite(1), CreateBirdSprite(2) };
             butterflySprite = CreateButterflySprite();
             moteSprite = CreateGlowMoteSprite();
             petalSprite = CreatePetalSprite();
@@ -261,17 +261,19 @@ namespace FlorestaBicicleta
 
         private void BuildFlyingBirds()
         {
-            for (int i = 0; i < 5; i++)
+            const int birdCount = 2;
+            for (int i = 0; i < birdCount; i++)
             {
                 GameObject bObj = new GameObject($"PassaroCeu_{i}");
                 bObj.transform.SetParent(transform, false);
                 float y = Random.Range(2.2f, 4.5f);
-                bObj.transform.position = new Vector3(-11f + i * 4.5f, y, 0f);
+                bObj.transform.position = new Vector3(-9f + i * 9f, y, 0f);
                 float sc = Random.Range(0.52f, 0.88f);
                 bObj.transform.localScale = new Vector3(sc, sc, 1f);
 
                 SpriteRenderer sr = bObj.AddComponent<SpriteRenderer>();
-                sr.sprite = birdSprite;
+                sr.sprite = birdSprites[i % birdSprites.Length];
+                sr.flipX = (i % 2) == 1;
                 sr.color = new Color(0.24f, 0.30f, 0.38f, 0.80f);
                 sr.sortingOrder = -12;
 
@@ -296,7 +298,7 @@ namespace FlorestaBicicleta
                 new Color(0.98f, 0.56f, 0.28f, 0.95f)
             };
 
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 2; i++)
             {
                 GameObject bfObj = new GameObject($"Borboleta_{i}");
                 bfObj.transform.SetParent(transform, false);
@@ -312,7 +314,7 @@ namespace FlorestaBicicleta
                 {
                     tr = bfObj.transform,
                     sr = sr,
-                    offsetX = -7f + i * 4.6f,
+                    offsetX = -4.5f + i * 9f,
                     baseY = Random.Range(-1.7f, -0.55f),
                     phase = Random.Range(0f, Mathf.PI * 2f),
                     speed = Random.Range(0.6f, 1.15f)
@@ -322,8 +324,8 @@ namespace FlorestaBicicleta
 
         private void BuildAtmosphericMotes()
         {
-            // Reduzido para 8 partículas leves para manter a cena limpa e destacar a protagonista
-            for (int i = 0; i < 5; i++)
+            // Poucas partículas no céu: preservam movimento sem competir com animais e pedidos.
+            for (int i = 0; i < 3; i++)
             {
                 bool isPetal = (i % 2 == 0);
                 GameObject mObj = new GameObject($"Atmosfera_{i}");
@@ -518,23 +520,28 @@ namespace FlorestaBicicleta
             }
         }
 
-        private static Sprite CreateBirdSprite()
+        private static Sprite CreateBirdSprite(int variant)
         {
             int w = 48, h = 24;
             Texture2D tex = Blank(w, h);
             Color col = Color.white;
-            for (int x = 4; x < 24; x++)
+            int leftStart = 4 + variant * 2;
+            int rightEnd = 44 - variant * 2;
+            float leftLift = 7f + variant * 1.6f;
+            float rightLift = 8f - variant * 1.4f;
+            int thickness = variant == 1 ? 2 : 1;
+            for (int x = leftStart; x < 24; x++)
             {
-                float t = (x - 4f) / 20f;
-                int y = Mathf.RoundToInt(10f + Mathf.Sin(t * Mathf.PI) * 9f);
-                for (int dy = -2; dy <= 1; dy++)
+                float t = (x - leftStart) / (float)(24 - leftStart);
+                int y = Mathf.RoundToInt(10f + Mathf.Sin(t * Mathf.PI) * leftLift);
+                for (int dy = -thickness; dy <= 1; dy++)
                     if (y + dy >= 0 && y + dy < h) tex.SetPixel(x, y + dy, col);
             }
-            for (int x = 24; x < 44; x++)
+            for (int x = 24; x < rightEnd; x++)
             {
-                float t = (x - 24f) / 20f;
-                int y = Mathf.RoundToInt(10f + Mathf.Sin(t * Mathf.PI) * 9f);
-                for (int dy = -2; dy <= 1; dy++)
+                float t = (x - 24f) / (float)(rightEnd - 24);
+                int y = Mathf.RoundToInt(10f + Mathf.Sin(t * Mathf.PI) * rightLift);
+                for (int dy = -thickness; dy <= 1; dy++)
                     if (y + dy >= 0 && y + dy < h) tex.SetPixel(x, y + dy, col);
             }
             tex.Apply();
