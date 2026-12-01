@@ -154,7 +154,7 @@ namespace FlorestaBicicleta
         {
             // Ipês-amarelos e Ipês-roxos (inspirados diretamente na arte de referência!)
             // distribuídos de forma orgânica no vale intermediário (42% de paralaxe)
-            float[] offsets = { -28f, -15.5f, -3.5f, 10.5f, 22.5f };
+            float[] offsets = { -25f, 3.5f, 25f };
             const float span = 64f;
             for (int i = 0; i < offsets.Length; i++)
             {
@@ -165,7 +165,7 @@ namespace FlorestaBicicleta
                 sr.sprite = isYellow ? cachedYellowIpeSprite : cachedPurpleIpeSprite;
                 sr.flipX = (i % 3 == 1);
                 sr.sortingOrder = -9; // Acima da floresta distante (-13) e árvores intermediárias (-10), atrás da estrada (-6)
-                float sc = 0.52f + (i % 3) * 0.08f;
+                float sc = i == 1 ? 0.84f : 0.58f;
                 go.transform.localScale = new Vector3(sc, sc, 1f);
 
                 GentleSway sway = go.AddComponent<GentleSway>();
@@ -177,8 +177,8 @@ namespace FlorestaBicicleta
                     tr = go.transform,
                     sr = sr,
                     screenBaseX = offsets[i],
-                    baseY = -2.26f + (i % 2) * 0.14f,
-                    parallax = 0.42f,
+                    baseY = -2.02f + (i % 2) * 0.10f,
+                    parallax = WorldDepth.ParallaxValleyIpes,
                     screenSpan = span,
                     baseColor = new Color(0.95f, 0.97f, 0.94f, 0.92f),
                     phase = i * 0.9f
@@ -249,8 +249,9 @@ namespace FlorestaBicicleta
         {
             // Galhos frondosos de copa e cipós pendentes na borda superior da tela (Camada 6 — Primeiro Plano 122%)
             // Posicionados em Y = 5.45..5.95 para emoldurar cinematograficamente SEM cobrir a pista nem a barra de topo!
-            const int count = 6;
+            const int count = 4;
             const float span = 56f;
+            float[] frameOffsets = { -26f, -20f, 20f, 26f };
             for (int i = 0; i < count; i++)
             {
                 bool isVine = (i % 2 == 1);
@@ -271,11 +272,11 @@ namespace FlorestaBicicleta
                 {
                     tr = go.transform,
                     sr = sr,
-                    screenBaseX = -span * 0.5f + i * (span / count),
-                    baseY = isVine ? 6.22f : 6.08f,
-                    parallax = 1.22f,
+                    screenBaseX = frameOffsets[i],
+                    baseY = isVine ? 4.72f : 4.92f,
+                    parallax = WorldDepth.ParallaxFraming,
                     screenSpan = span,
-                    baseColor = new Color(0.96f, 0.99f, 0.92f, 0.85f),
+                    baseColor = new Color(0.96f, 0.99f, 0.92f, 0.88f),
                     phase = i * 0.8f
                 });
             }
@@ -306,10 +307,10 @@ namespace FlorestaBicicleta
                     tr = go.transform,
                     sr = sr,
                     screenBaseX = -span * 0.5f + i * (span / count) + 1.8f,
-                    baseY = -4.58f + (i % 2) * 0.05f,
-                    parallax = 1.22f,
+                    baseY = -4.35f + (i % 2) * 0.14f,
+                    parallax = WorldDepth.ParallaxWorldLocked,
                     screenSpan = span,
-                    baseColor = new Color(0.94f, 0.99f, 0.90f, 0.88f),
+                    baseColor = new Color(0.94f, 0.99f, 0.90f, 0.94f),
                     phase = i * 1.4f
                 });
             }

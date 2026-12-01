@@ -38,6 +38,9 @@ namespace FlorestaBicicleta
         private static Sprite cachedMoonFlower;
         private static Sprite cachedGlowMushroom;
         private static Sprite cachedOakTree;
+        private static Sprite cachedGoldenOakTree;
+        private static Sprite cachedLilacIpeTree;
+        private static Sprite cachedKitchenDirtPath;
         private static Sprite cachedMoonTree;
         private static Sprite cachedAncientConifer;
         private static Sprite cachedContactShadow;
@@ -412,90 +415,87 @@ namespace FlorestaBicicleta
             if (!isSteep && cachedHillGentle != null) return cachedHillGentle;
             if (isSteep && cachedHillSteep != null) return cachedHillSteep;
 
-            const int w = 960;
-            const int h = 256;
-            const float ppu = 40f;
-            const int baseTireY = 48; // Y = WorldDepth.PlayableGroundY (-3.45f) — contato exato dos pneus!
+            const int w = 1440;
+            const int h = 420;
+            const float ppu = 60f;   // 1440 / 60 = 24.0 unidades exatas
+            const int baseTireY = 141; // 141 / 60 = 2.35u abaixo de -3.45f => base em -5.80f (alinhado 1:1 com a estrada plana!)
 
             Texture2D tex = CreateBlankTex(w, h);
             Color[] buf = new Color[w * h];
             for (int i = 0; i < buf.Length; i++) buf[i] = Color.clear;
 
-            Color ink = new Color(0.23f, 0.11f, 0.08f, 1f);
-            Color grassBright = new Color(0.54f, 0.77f, 0.26f, 1f);
-            Color grassMid    = new Color(0.37f, 0.62f, 0.21f, 1f);
-            Color grassDeep   = new Color(0.22f, 0.45f, 0.16f, 1f);
-            Color dirtSun     = new Color(0.87f, 0.72f, 0.49f, 1f);
-            Color dirtWarm    = new Color(0.79f, 0.61f, 0.39f, 1f);
-            Color dirtTrack   = new Color(0.67f, 0.49f, 0.30f, 1f);
-            Color dirtEdge    = new Color(0.55f, 0.40f, 0.24f, 1f);
-            Color woodDark    = new Color(0.46f, 0.25f, 0.12f, 1f);
-            Color woodMid     = new Color(0.70f, 0.43f, 0.20f, 1f);
-            Color woodLight   = new Color(0.88f, 0.61f, 0.34f, 1f);
-            Color stoneFill   = new Color(0.81f, 0.74f, 0.63f, 1f);
-            Color stoneHi     = new Color(0.94f, 0.89f, 0.79f, 1f);
+            Color ink          = new Color(0.23f, 0.11f, 0.08f, 1f);
+            Color meadowDeep   = new Color(0.27f, 0.43f, 0.17f, 1f);
+            Color meadowMid    = new Color(0.37f, 0.55f, 0.22f, 1f);
+            Color meadowSun    = new Color(0.48f, 0.68f, 0.28f, 1f);
+            Color dirtSun      = new Color(0.91f, 0.78f, 0.56f, 1f);
+            Color dirtWarm     = new Color(0.86f, 0.70f, 0.47f, 1f);
+            Color dirtTrack    = new Color(0.76f, 0.58f, 0.37f, 1f);
+            Color dirtEdge     = new Color(0.72f, 0.55f, 0.35f, 1f);
+            Color woodDark     = new Color(0.46f, 0.25f, 0.12f, 1f);
+            Color woodMid      = new Color(0.70f, 0.43f, 0.20f, 1f);
+            Color woodLight    = new Color(0.88f, 0.61f, 0.34f, 1f);
+            Color pebbleMid    = new Color(0.68f, 0.54f, 0.39f, 1f);
+            Color pebbleHi     = new Color(0.86f, 0.76f, 0.59f, 1f);
 
-            // 1. Pinta a encosta gramada + trilha curva usando TerrainHeightProfile.EvaluateHill e SmoothRange!
+            // 1. Pinta a encosta gramada + trilha curva com a MESMA paleta exata da estrada plana!
             for (int x = 0; x < w; x++)
             {
                 float t = x / (float)(w - 1);
                 float hWorld = TerrainHeightProfile.EvaluateHill(t, peakHeight, out _);
                 float tireY = baseTireY + hWorld * ppu;
-                // Alinha exatamente às bordas inferior (-3.65) e superior (-2.47) da trilha plana!
-                float trailBotY = tireY - 8f + Mathf.Sin(t * 18f) * 1.4f;
-                float trailTopY = tireY + 39f + Mathf.Cos(t * 14f) * 1.6f;
+                // Alinha 1:1 às bordas inferior (-3.64f -> -11.4px) e superior (-2.44f -> +60.6px) da estrada plana!
+                float trailBotY = tireY - 11.4f + Mathf.Sin(t * 18f) * 1.6f;
+                float trailTopY = tireY + 60.6f + Mathf.Cos(t * 14f) * 1.8f;
 
-                // Fusão suave apenas nas pontas extremas (t < 0.055 e t > 0.945) — 100% opaco no corpo da colina!
-                float endFade = TerrainHeightProfile.SmoothRange(0f, 0.055f, t)
-                              * TerrainHeightProfile.SmoothRange(0f, 0.055f, 1f - t);
+                float endFade = TerrainHeightProfile.SmoothRange(0f, 0.018f, t)
+                              * TerrainHeightProfile.SmoothRange(0f, 0.018f, 1f - t);
                 if (endFade <= 0.002f) continue;
 
-                // 1a. Encosta verde gramada 100% opaca abaixo da trilha curva (cobre completamente a pista plana por baixo!)
-                int slopeTop = Mathf.Min(h - 1, Mathf.CeilToInt(trailBotY + 4f));
+                // 1a. Encosta verde gramada contínua de y=0 (-5.80f) até abaixo da trilha curva
+                int slopeTop = Mathf.Min(h - 1, Mathf.CeilToInt(trailBotY + 5f));
                 for (int y = 0; y <= slopeTop; y++)
                 {
-                    float bottomFade = TerrainHeightProfile.SmoothRange(0f, 10f, y);
-                    float vGrass = Mathf.Clamp01((y - 6f) / Mathf.Max(1f, trailBotY - 6f));
-                    Color gc = Color.Lerp(grassDeep, grassMid, vGrass);
-                    if (vGrass > 0.55f) gc = Color.Lerp(gc, grassBright, (vGrass - 0.55f) * 1.3f);
+                    float vGrass = Mathf.Clamp01(y / Mathf.Max(1f, trailBotY));
+                    Color gc = Color.Lerp(meadowDeep, meadowMid, TerrainHeightProfile.SmoothRange(0.05f, 0.65f, vGrass));
+                    gc = Color.Lerp(gc, meadowSun, TerrainHeightProfile.SmoothRange(0.50f, 0.98f, vGrass) * 0.85f);
 
-                    float stripe = Mathf.Sin(x * 0.07f + y * 0.14f) * 0.045f + Mathf.Cos(x * 0.19f - y * 0.09f) * 0.03f;
+                    float stripe = Mathf.Sin(x * 0.045f + y * 0.09f) * 0.032f + Mathf.Cos(x * 0.11f - y * 0.06f) * 0.022f;
                     gc = new Color(
-                        Mathf.Clamp01(gc.r + stripe),
-                        Mathf.Clamp01(gc.g + stripe * 1.1f),
+                        Mathf.Clamp01(gc.r + stripe * 0.8f),
+                        Mathf.Clamp01(gc.g + stripe),
                         Mathf.Clamp01(gc.b + stripe * 0.6f),
-                        endFade * bottomFade);
+                        endFade);
                     buf[y * w + x] = gc;
                 }
 
-                // 1b. Trilha curva de terra dourada/canela Cozy Storybook 100% opaca acompanhando a subida e descida!
-                int tMin = Mathf.Max(0, Mathf.FloorToInt(trailBotY - 4f));
-                int tMax = Mathf.Min(h - 1, Mathf.CeilToInt(trailTopY + 5f));
+                // 1b. Trilha curva arenosa dourada acompanhando a subida e descida
+                int tMin = Mathf.Max(0, Mathf.FloorToInt(trailBotY - 5f));
+                int tMax = Mathf.Min(h - 1, Mathf.CeilToInt(trailTopY + 7f));
                 for (int y = tMin; y <= tMax; y++)
                 {
-                    float inBot = TerrainHeightProfile.SmoothRange(trailBotY - 3.5f, trailBotY + 2.5f, y);
-                    float inTop = 1f - TerrainHeightProfile.SmoothRange(trailTopY - 3.0f, trailTopY + 3.5f, y);
+                    float inBot = TerrainHeightProfile.SmoothRange(trailBotY - 3.2f, trailBotY + 2.4f, y);
+                    float inTop = 1f - TerrainHeightProfile.SmoothRange(trailTopY - 2.6f, trailTopY + 3.4f, y);
                     float mask = inBot * inTop;
                     if (mask <= 0.002f) continue;
 
                     float vNorm = Mathf.Clamp01((y - trailBotY) / Mathf.Max(1f, trailTopY - trailBotY));
                     float ridge = 1f - Mathf.Abs(vNorm - 0.50f) * 2f;
-                    Color tc = Color.Lerp(dirtWarm, dirtSun, TerrainHeightProfile.SmoothRange(0.15f, 0.90f, ridge));
+                    Color tc = Color.Lerp(dirtWarm, dirtSun, TerrainHeightProfile.SmoothRange(0.15f, 0.88f, ridge));
 
                     float edgeDark = 1f - TerrainHeightProfile.SmoothRange(0f, 0.22f, Mathf.Min(vNorm, 1f - vNorm));
-                    tc = Color.Lerp(tc, dirtEdge, edgeDark * 0.62f);
+                    tc = Color.Lerp(tc, dirtEdge, edgeDark * 0.60f);
 
-                    // Dois rastros suaves de pneu acompanhando exatamente a curva da subida e descida
-                    float d1 = (y - (tireY + 22f)) / 5.2f;
-                    float d2 = (y - (tireY + 6f)) / 5.2f;
-                    float trackW = Mathf.Clamp01((Mathf.Exp(-d1 * d1) + Mathf.Exp(-d2 * d2)) * 0.54f);
+                    float d1 = (y - (tireY + 41f)) / 5.5f;
+                    float d2 = (y - (tireY + 5f)) / 5.5f;
+                    float trackW = Mathf.Clamp01((Mathf.Exp(-d1 * d1) + Mathf.Exp(-d2 * d2)) * 0.36f);
                     tc = Color.Lerp(tc, dirtTrack, trackW);
 
-                    float gNoise = (Mathf.Sin(x * 0.37f + y * 0.53f) * Mathf.Cos(x * 0.21f - y * 0.41f)) * 0.04f;
+                    float gNoise = (Mathf.Sin(x * 0.31f + y * 0.47f) * Mathf.Cos(x * 0.19f - y * 0.37f)) * 0.035f;
                     tc = new Color(
                         Mathf.Clamp01(tc.r + gNoise),
-                        Mathf.Clamp01(tc.g + gNoise * 0.9f),
-                        Mathf.Clamp01(tc.b + gNoise * 0.8f),
+                        Mathf.Clamp01(tc.g + gNoise * 0.92f),
+                        Mathf.Clamp01(tc.b + gNoise * 0.80f),
                         endFade);
 
                     Color prev = buf[y * w + x];
@@ -508,32 +508,30 @@ namespace FlorestaBicicleta
 
             tex.SetPixels(buf);
 
-            // 2. Pedras chatas artesanais na trilha curva + flores e tufinhos na encosta gramada
-            for (int i = 0; i < 16; i++)
+            // 2. Seixos quentes discretos na trilha + flores e tufinhos na encosta gramada (sem blocos cinzas!)
+            for (int i = 0; i < 28; i++)
             {
-                float t = 0.09f + (i / 15f) * 0.82f;
+                float t = 0.06f + (i / 27f) * 0.88f;
                 int sx = Mathf.RoundToInt(t * (w - 1));
                 float hWorld = TerrainHeightProfile.EvaluateHill(t, peakHeight, out _);
                 int tireY = Mathf.RoundToInt(baseTireY + hWorld * ppu);
 
-                int stY = tireY + ((i % 3) - 1) * 7 + 12;
-                FillEllipse(tex, sx, stY, 10 + (i % 4), 4 + (i % 2), new Color(0.32f, 0.22f, 0.14f, 0.55f));
-                FillEllipse(tex, sx, stY, 8 + (i % 4), 3 + (i % 2), stoneFill);
-                FillEllipse(tex, sx - 1, stY + 1, 5, 2, stoneHi);
+                int stY = tireY + ((i % 5) - 1) * 9 + 14;
+                FillEllipse(tex, sx, stY, 3 + (i % 2), 2, pebbleMid);
+                FillEllipse(tex, sx - 1, stY + 1, 2, 1, pebbleHi);
 
-                if (hWorld > 0.15f)
+                int botGrassY = Mathf.Max(14, tireY - 22 - (i % 4) * 18);
+                FillEllipse(tex, sx, botGrassY, 10, 4, meadowDeep);
+                FillEllipse(tex, sx, botGrassY + 2, 8, 3, meadowSun);
+                if (i % 2 == 0)
                 {
-                    int slopeY = Mathf.Max(14, tireY - 18 - (i % 3) * 8);
-                    FillEllipse(tex, sx, slopeY, 12, 5, grassDeep);
-                    FillEllipse(tex, sx, slopeY + 2, 9, 4, grassBright);
-                    Color fCol = (i % 3 == 0) ? new Color(1f, 0.90f, 0.30f, 1f)
-                        : (i % 3 == 1 ? new Color(1f, 0.54f, 0.70f, 1f) : new Color(0.98f, 0.98f, 0.92f, 1f));
-                    FillCircle(tex, sx - 2, slopeY + 5, 3, fCol);
-                    FillCircle(tex, sx + 4, slopeY + 4, 2, fCol);
+                    Color fCol = (i % 4 == 0) ? new Color(0.76f, 0.58f, 0.94f, 1f) : new Color(0.99f, 0.97f, 0.90f, 1f);
+                    FillCircle(tex, sx - 2, botGrassY + 5, 3, fCol);
+                    FillCircle(tex, sx + 4, botGrassY + 4, 2, new Color(1f, 0.90f, 0.34f, 1f));
                 }
             }
 
-            // 3. Cercado rústico de madeira acompanhando exatamente a margem superior da trilha curva
+            // 3. Cercado rústico apenas onde a colina se eleva (t = 0.08..0.92), ancorado em tufos de grama
             int postCount = 12;
             int[] postXs = new int[postCount];
             int[] postBots = new int[postCount];
@@ -542,35 +540,35 @@ namespace FlorestaBicicleta
                 float t = 0.08f + (i / (float)(postCount - 1)) * 0.84f;
                 float hWorld = TerrainHeightProfile.EvaluateHill(t, peakHeight, out _);
                 postXs[i] = Mathf.RoundToInt(t * (w - 1));
-                postBots[i] = Mathf.RoundToInt(baseTireY + hWorld * ppu + 38f);
+                postBots[i] = Mathf.RoundToInt(baseTireY + hWorld * ppu + 58f);
             }
 
             for (int i = 0; i < postCount - 1; i++)
             {
-                Vector2 aTop = new Vector2(postXs[i], postBots[i] + 30f);
-                Vector2 bTop = new Vector2(postXs[i + 1], postBots[i + 1] + 30f);
+                Vector2 aTop = new Vector2(postXs[i], postBots[i] + 34f);
+                Vector2 bTop = new Vector2(postXs[i + 1], postBots[i + 1] + 34f);
                 Vector2 mTop = (aTop + bTop) * 0.5f + new Vector2(0f, -1.5f);
-                DrawCurvedBranch(tex, aTop, mTop, bTop, 3.2f, 3.2f, ink, woodMid);
+                DrawCurvedBranch(tex, aTop, mTop, bTop, 3.6f, 3.6f, ink, woodMid);
 
-                Vector2 aLow = new Vector2(postXs[i], postBots[i] + 15f);
-                Vector2 bLow = new Vector2(postXs[i + 1], postBots[i + 1] + 15f);
+                Vector2 aLow = new Vector2(postXs[i], postBots[i] + 17f);
+                Vector2 bLow = new Vector2(postXs[i + 1], postBots[i + 1] + 17f);
                 Vector2 mLow = (aLow + bLow) * 0.5f + new Vector2(0f, -1.5f);
-                DrawCurvedBranch(tex, aLow, mLow, bLow, 3.0f, 3.0f, ink, woodDark);
+                DrawCurvedBranch(tex, aLow, mLow, bLow, 3.2f, 3.2f, ink, woodDark);
             }
 
             for (int i = 0; i < postCount; i++)
             {
                 int px = postXs[i];
                 int pBot = postBots[i];
-                int pTop = pBot + 40;
+                int pTop = pBot + 46;
                 FillRect(tex, px - 5, pBot, px + 5, pTop, ink);
                 FillRect(tex, px - 3, pBot + 2, px + 3, pTop - 2, woodDark);
                 FillRect(tex, px - 2, pBot + 2, px + 1, pTop - 2, woodMid);
                 FillCircle(tex, px, pTop + 1, 5, ink);
                 FillCircle(tex, px, pTop + 1, 3, woodLight);
 
-                FillEllipse(tex, px, pBot + 1, 10, 4, grassDeep);
-                FillEllipse(tex, px, pBot + 3, 7, 3, grassBright);
+                FillEllipse(tex, px, pBot + 1, 13, 5, meadowDeep);
+                FillEllipse(tex, px, pBot + 3, 9, 4, meadowSun);
             }
 
             tex.Apply();
@@ -2231,6 +2229,108 @@ namespace FlorestaBicicleta
                 return cachedOakTree;
             }
             return null;
+        }
+
+        /// <summary>
+        /// Variante dourada de outono/sol do carvalho pintado à mão (inspirada na árvore dourada ao lado do banco na referência).
+        /// </summary>
+        public static Sprite LoadGoldenOakTreeSprite()
+        {
+            if (cachedGoldenOakTree != null) return cachedGoldenOakTree;
+            Sprite baseSp = LoadOakTreeSprite();
+            if (baseSp == null) return null;
+            cachedGoldenOakTree = BuildOakHueVariant(isGolden: true);
+            return cachedGoldenOakTree ?? baseSp;
+        }
+
+        /// <summary>
+        /// Variante florida lilás (Ipê-Roxo / Jacarandá) do carvalho pintado à mão para destaque acolhedor no vale.
+        /// </summary>
+        public static Sprite LoadLilacIpeTreeSprite()
+        {
+            if (cachedLilacIpeTree != null) return cachedLilacIpeTree;
+            Sprite baseSp = LoadOakTreeSprite();
+            if (baseSp == null) return null;
+            cachedLilacIpeTree = BuildOakHueVariant(isGolden: false);
+            return cachedLilacIpeTree ?? baseSp;
+        }
+
+        private static Sprite BuildOakHueVariant(bool isGolden)
+        {
+            Texture2D raw = Resources.Load<Texture2D>("Floresta/carvalho_bosque");
+            if (raw == null) return null;
+            Texture2D oak = MakeTextureReadableCopy(raw);
+            if (oak == null) return null;
+
+            int w = oak.width, h = oak.height;
+            Color[] pixels = oak.GetPixels();
+            Color deepCol = isGolden ? new Color(0.76f, 0.44f, 0.10f, 1f) : new Color(0.45f, 0.25f, 0.62f, 1f);
+            Color midCol  = isGolden ? new Color(0.95f, 0.72f, 0.22f, 1f) : new Color(0.76f, 0.50f, 0.90f, 1f);
+            Color hiCol   = isGolden ? new Color(1.00f, 0.90f, 0.46f, 1f) : new Color(0.95f, 0.80f, 1.00f, 1f);
+
+            for (int y = 0; y < h; y++)
+            {
+                float yFrac = y / (float)h;
+                int row = y * w;
+                for (int x = 0; x < w; x++)
+                {
+                    Color c = pixels[row + x];
+                    if (c.a < 0.08f) continue;
+
+                    float greenness = (c.g - c.b) + (c.g - c.r) * 0.6f;
+                    if (yFrac > 0.28f && greenness > 0.06f)
+                    {
+                        float lum = Mathf.Clamp01(c.r * 0.299f + c.g * 0.587f + c.b * 0.114f);
+                        float t = Mathf.Clamp01((lum - 0.14f) / 0.56f);
+                        Color tint = t < 0.55f
+                            ? Color.Lerp(deepCol, midCol, t / 0.55f)
+                            : Color.Lerp(midCol, hiCol, (t - 0.55f) / 0.45f);
+                        float blend = TerrainHeightProfile.SmoothRange(0.06f, 0.20f, greenness)
+                                    * TerrainHeightProfile.SmoothRange(0.28f, 0.42f, yFrac);
+                        Color res = Color.Lerp(c, tint, blend * 0.88f);
+                        res.a = c.a;
+                        pixels[row + x] = res;
+                    }
+                }
+            }
+
+            Texture2D outTex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            outTex.filterMode = FilterMode.Bilinear;
+            outTex.wrapMode = TextureWrapMode.Clamp;
+            outTex.SetPixels(pixels);
+            outTex.Apply();
+            return Sprite.Create(outTex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.012f), 205f);
+        }
+
+        /// <summary>Caminhinho de terra curvo ligando a pista principal até a frente da Barraca da Cozinha.</summary>
+        public static Sprite CreateKitchenDirtPathSprite()
+        {
+            if (cachedKitchenDirtPath != null) return cachedKitchenDirtPath;
+            const int w = 220, h = 110;
+            Texture2D tex = CreateBlankTex(w, h);
+            Color dirtSun  = new Color(0.91f, 0.78f, 0.56f, 1f);
+            Color dirtEdge = new Color(0.75f, 0.58f, 0.37f, 1f);
+
+            for (int y = 0; y < h; y++)
+            {
+                float ny = y / (float)(h - 1); // 0 = estrada, 1 = entrada da barraca
+                float centerX = Mathf.Lerp(95f, 132f, Mathf.Sin(ny * Mathf.PI * 0.5f));
+                float halfW = Mathf.Lerp(42f, 30f, ny);
+                float endFade = TerrainHeightProfile.SmoothRange(0f, 0.14f, ny) * TerrainHeightProfile.SmoothRange(1f, 0.86f, ny);
+
+                for (int x = 0; x < w; x++)
+                {
+                    float d = Mathf.Abs(x - centerX) / halfW;
+                    if (d >= 1.0f) continue;
+                    float mask = (1f - TerrainHeightProfile.SmoothRange(0.60f, 1.0f, d)) * endFade;
+                    Color c = Color.Lerp(dirtSun, dirtEdge, TerrainHeightProfile.SmoothRange(0.35f, 0.95f, d));
+                    c.a = mask;
+                    tex.SetPixel(x, y, c);
+                }
+            }
+            tex.Apply();
+            cachedKitchenDirtPath = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.1f), 80f);
+            return cachedKitchenDirtPath;
         }
 
         private static Texture2D MakeTextureReadableCopy(Texture2D source)

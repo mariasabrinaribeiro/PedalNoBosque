@@ -128,6 +128,7 @@ namespace FlorestaBicicleta
                 case ParkSpriteFactory.AnimalKind.Chimpanze:
                 case ParkSpriteFactory.AnimalKind.Tigre:
                 case ParkSpriteFactory.AnimalKind.Onca:    return new Vector2(0.50f, 0.08f);
+                case ParkSpriteFactory.AnimalKind.CorujaNoturna: return new Vector2(0.50f, 0.105f);
                 default:                                   return new Vector2(0.50f, 0.0947f);
             }
         }

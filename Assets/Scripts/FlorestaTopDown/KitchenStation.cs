@@ -25,8 +25,8 @@ namespace FlorestaTopDown
             }
             // Camada 2 (Floresta de Fundo / Estruturas Recuadas): fica atrás da margem e nunca tangencia a roda traseira da bicicleta
             sr.sortingOrder = WorldDepth.PropsBehindTrail;
-            sr.color = new Color(0.93f, 0.96f, 0.93f, 0.96f);
-            transform.localScale = new Vector3(0.86f, 0.86f, 1f);
+            sr.color = new Color(1f, 0.94f, 0.84f, 1f);
+            transform.localScale = new Vector3(0.98f, 0.98f, 1f);
 
             BiomePropsFactory.AddContactShadow(transform, new Vector3(0f, 0.02f, 0f), new Vector2(2.60f, 0.30f), WorldDepth.PropsBehindTrail - 1);
 

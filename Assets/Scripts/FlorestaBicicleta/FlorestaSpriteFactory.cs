@@ -41,16 +41,6 @@ namespace FlorestaBicicleta
             new System.Collections.Generic.Dictionary<int, Sprite[]>();
         private static Sprite cachedRealParkedBikeSprite;
         private static Texture2D cachedReadableGirlBikeTex;
-        private static Texture2D cachedReadableBgTex;
-
-        private static Texture2D GetReadableBgTexture()
-        {
-            if (cachedReadableBgTex != null) return cachedReadableBgTex;
-            Texture2D raw = Resources.Load<Texture2D>("Floresta/bg_floresta");
-            if (raw == null) return null;
-            cachedReadableBgTex = GetReadableTextureCopy(raw);
-            return cachedReadableBgTex;
-        }
 
         private static Texture2D GetReadableTextureCopy(Texture2D source)
         {
@@ -89,150 +79,394 @@ namespace FlorestaBicicleta
             return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, pivotY), ppu);
         }
 
+        public const float BackgroundCenterWorldY = 0.60f;
+        public const float BackgroundWorldHeight  = 12.80f;
+        public const float RoadBottomWorldY       = -5.80f;
+
         /// <summary>
-        /// Carrega bg_floresta.png preservando 100% da pintura original para a camada de montanhas e floresta distante,
-        /// aplicando suavização sutil apenas nos 5px extremos das bordas para emenda espelhada (flipX) 100% invisível.
+        /// Panorama contínuo e periódico (sem costura nem espelhamento flipX!) de céu limpo,
+        /// montanhas nevadas distantes, colinas suaves e horizonte de pinheiros inspirado na arte
+        /// oficial de PEDAL NO BOSQUE, cobrindo Y = [-5.80 .. +7.00].
         /// </summary>
         public static Sprite LoadForestBackgroundSprite(float cameraWorldHeight)
         {
             if (cachedSeamlessBgSprite != null) return cachedSeamlessBgSprite;
-            Texture2D src = GetReadableBgTexture();
-            if (src == null)
+
+            // Reutiliza a arte panorâmica já aprovada para o Vale das Flores. A faixa inferior
+            // é coberta pela trilha contínua; o recorte mantém céu, montanhas e vale no estilo
+            // original do jogo sem trocar os sprites da ciclista ou criar um fundo desconectado.
+            Texture2D referenceBackground = Resources.Load<Texture2D>("Floresta/bg_floresta");
+            if (referenceBackground != null)
             {
-                cachedSeamlessBgSprite = LoadResourceSprite("Floresta/bg_floresta", cameraWorldHeight, 0.5f);
-                return cachedSeamlessBgSprite;
-            }
-
-            int w = src.width;
-            int h = src.height;
-            Texture2D seamlessTex = new Texture2D(w, h, TextureFormat.RGBA32, false);
-            seamlessTex.filterMode = FilterMode.Bilinear;
-            seamlessTex.wrapMode = TextureWrapMode.Clamp;
-
-            Color[] pixels = src.GetPixels();
-            // Camada 1 (Céu, Montanhas Distantes e Linha de Pinheiros):
-            // 1) Remove qualquer contorno escuro na região superior;
-            // 2) Reduz o contraste em 30% no terço superior (montanhas/céu);
-            // 3) Aplica uma faixa suave de névoa atmosférica entre as montanhas e a linha de pinheiros distantes.
-            Color mountainMist = new Color(0.78f, 0.88f, 0.92f, 1f);
-            Color pineHorizonMist = new Color(0.84f, 0.92f, 0.94f, 1f);
-            for (int y = 0; y < h; y++)
-            {
-                float ny = y / (float)Mathf.Max(1, h - 1);
-                if (ny < 0.32f) continue;
-
-                // Peso da redução de contraste de 30% no terço/metade superior
-                float contrastReduce = Mathf.SmoothStep(0f, 0.30f, Mathf.Clamp01((ny - 0.32f) / 0.25f));
-                // Faixa gaussiana de névoa atmosférica entre as montanhas e a linha de pinheiros distantes (ny ~ 0.52)
-                float mistDelta = (ny - 0.52f) / 0.14f;
-                float mistBand = Mathf.Exp(-mistDelta * mistDelta) * 0.28f;
-
-                int rowOffset = y * w;
-                for (int x = 0; x < w; x++)
+                Texture2D readable = GetReadableTextureCopy(referenceBackground);
+                if (readable != null)
                 {
-                    Color c = pixels[rowOffset + x];
-                    float lum = c.r * 0.299f + c.g * 0.587f + c.b * 0.114f;
+                    const float targetTileWidth = 34f;
+                    float backdropPixelsPerUnit = readable.width / targetTileWidth;
+                    int cropHeight = Mathf.Clamp(
+                        Mathf.RoundToInt(BackgroundWorldHeight * backdropPixelsPerUnit),
+                        readable.height / 2,
+                        readable.height);
+                    int cropY = readable.height - cropHeight;
+                    Color[] tilePixels = readable.GetPixels(0, cropY, readable.width, cropHeight);
+                    SmoothHorizontalTileSeam(tilePixels, readable.width, cropHeight);
 
-                    // Elimina qualquer pixel de contorno escuro nas montanhas/pinheiros distantes
-                    if (lum < 0.36f)
-                    {
-                        float lift = Mathf.Clamp01((0.36f - lum) / 0.36f) * 0.80f;
-                        c = Color.Lerp(c, mountainMist, lift);
-                    }
+                    Texture2D tileTexture = new Texture2D(readable.width, cropHeight, TextureFormat.RGBA32, false);
+                    tileTexture.name = "ValeDasFlores_BackdropTile";
+                    tileTexture.filterMode = FilterMode.Bilinear;
+                    tileTexture.wrapMode = TextureWrapMode.Clamp;
+                    tileTexture.SetPixels(tilePixels);
+                    tileTexture.Apply();
+                    Object.Destroy(readable);
 
-                    // Reduz o contraste em 30% aproximando da média luminosa atmosférica
-                    c = Color.Lerp(c, mountainMist, contrastReduce);
-
-                    // Aplica névoa suave entre montanhas e pinheiros
-                    if (mistBand > 0.005f)
-                    {
-                        c = Color.Lerp(c, pineHorizonMist, mistBand);
-                    }
-                    c.a = 1f;
-                    pixels[rowOffset + x] = c;
+                    cachedSeamlessBgSprite = Sprite.Create(
+                        tileTexture,
+                        new Rect(0, 0, tileTexture.width, tileTexture.height),
+                        new Vector2(0.5f, 0.5f),
+                        backdropPixelsPerUnit);
+                    return cachedSeamlessBgSprite;
                 }
             }
 
-            // Suavização espelhada nos 5px mais externos para eliminar qualquer variação brusca na emenda flipX
-            const int edgeSmooth = 5;
-            for (int y = 0; y < h; y++)
+            const int w = 2048;
+            const int h = 768;
+            const float ppu = h / BackgroundWorldHeight; // 60 PPU exatos
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Repeat;
+
+            Color[] px = new Color[w * h];
+
+            Color skyTop         = new Color(0.36f, 0.64f, 0.90f, 1f);
+            Color skyMid         = new Color(0.56f, 0.80f, 0.96f, 1f);
+            Color skyHorizon     = new Color(0.79f, 0.91f, 0.98f, 1f);
+
+            Color peakShade      = new Color(0.50f, 0.64f, 0.82f, 1f);
+            Color peakLit        = new Color(0.67f, 0.79f, 0.92f, 1f);
+            Color snowLit        = new Color(0.95f, 0.98f, 1.00f, 1f);
+            Color snowShadow     = new Color(0.76f, 0.85f, 0.95f, 1f);
+            Color mountainHaze   = new Color(0.77f, 0.88f, 0.95f, 1f);
+
+            Color ridgeFar       = new Color(0.50f, 0.66f, 0.64f, 1f);
+            Color ridgeMid       = new Color(0.42f, 0.59f, 0.48f, 1f);
+            Color pineSil        = new Color(0.30f, 0.45f, 0.37f, 1f);
+            Color valleySunGrass = new Color(0.54f, 0.68f, 0.46f, 1f);
+            Color valleyMidGrass = new Color(0.45f, 0.58f, 0.39f, 1f);
+            Color valleyBase     = new Color(0.37f, 0.49f, 0.33f, 1f);
+
+            for (int x = 0; x < w; x++)
             {
-                int row = y * w;
-                Color leftAnchor = pixels[row + edgeSmooth];
-                Color rightAnchor = pixels[row + (w - 1 - edgeSmooth)];
-                for (int dx = 0; dx < edgeSmooth; dx++)
+                float u = x / (float)w; // [0..1) estritamente periódico
+
+                // Cadeia de montanhas nevadas (Y mundo ~ +0.4 .. +2.9)
+                float mShape = 0.50f
+                    + 0.28f * Mathf.Cos(u * Mathf.PI * 4f + 0.4f)
+                    + 0.16f * Mathf.Sin(u * Mathf.PI * 6f - 0.8f)
+                    + 0.08f * Mathf.Cos(u * Mathf.PI * 10f + 1.2f)
+                    + 0.04f * Mathf.Sin(u * Mathf.PI * 18f);
+                float mountainY = 0.75f + Mathf.Clamp01(mShape) * 2.25f;
+                // Inclinação para lado iluminado vs sombreado
+                float mSlope = -Mathf.Sin(u * Mathf.PI * 4f + 0.4f) * 0.55f + Mathf.Cos(u * Mathf.PI * 6f - 0.8f) * 0.35f;
+
+                // Colina distante azul-esverdeada (Y ~ -0.15 .. +1.25)
+                float farHillY = 0.42f
+                    + 0.52f * Mathf.Sin(u * Mathf.PI * 4f + 1.9f)
+                    + 0.24f * Mathf.Cos(u * Mathf.PI * 8f - 0.5f);
+
+                // Colina média verde suave (Y ~ -0.95 .. +0.25)
+                float midHillY = -0.35f
+                    + 0.44f * Mathf.Cos(u * Mathf.PI * 4f - 1.1f)
+                    + 0.20f * Mathf.Sin(u * Mathf.PI * 10f + 0.7f);
+
+                // Linha distante de pinheiros no pé da colina (Y ~ -1.50 .. -0.70)
+                float pineTreeWave = Mathf.Abs(Mathf.Sin(u * Mathf.PI * 44f)) * 0.22f
+                    + Mathf.Abs(Mathf.Cos(u * Mathf.PI * 76f + 0.8f)) * 0.14f;
+                float pineTopY = -1.25f + 0.22f * Mathf.Sin(u * Mathf.PI * 6f) + pineTreeWave;
+
+                // Campina ondulante de sol por trás da margem da trilha (Y ~ -2.05 .. -1.35)
+                float meadowHorizonY = -1.70f
+                    + 0.26f * Mathf.Sin(u * Mathf.PI * 4f + 0.6f)
+                    + 0.12f * Mathf.Cos(u * Mathf.PI * 12f);
+
+                for (int y = 0; y < h; y++)
                 {
-                    float t = dx / (float)edgeSmooth;
-                    pixels[row + dx] = Color.Lerp(leftAnchor, pixels[row + dx], t * 0.5f + 0.5f);
-                    pixels[row + (w - 1 - dx)] = Color.Lerp(rightAnchor, pixels[row + (w - 1 - dx)], t * 0.5f + 0.5f);
+                    float yWorld = -5.80f + (y / (float)(h - 1)) * BackgroundWorldHeight;
+
+                    // Gradiente de céu
+                    float skyT = Mathf.Clamp01((yWorld - 0.5f) / 6.3f);
+                    Color skyCol = skyT < 0.45f
+                        ? Color.Lerp(skyHorizon, skyMid, skyT / 0.45f)
+                        : Color.Lerp(skyMid, skyTop, (skyT - 0.45f) / 0.55f);
+
+                    Color col = skyCol;
+
+                    // Montanha nevada distante (sem contorno preto!)
+                    if (yWorld <= mountainY)
+                    {
+                        float lit = Mathf.Clamp01(0.5f + mSlope);
+                        Color rockCol = Color.Lerp(peakShade, peakLit, lit);
+                        float distFromPeak = mountainY - yWorld;
+                        float snowLine = 0.55f + 0.20f * Mathf.Sin(u * Mathf.PI * 16f);
+                        if (distFromPeak < snowLine)
+                        {
+                            float snowBlend = TerrainHeightProfile.SmoothRange(snowLine, snowLine * 0.55f, distFromPeak);
+                            Color snowCol = Color.Lerp(snowShadow, snowLit, lit);
+                            rockCol = Color.Lerp(rockCol, snowCol, snowBlend);
+                        }
+                        float baseMist = TerrainHeightProfile.SmoothRange(1.55f, 0.25f, yWorld);
+                        rockCol = Color.Lerp(rockCol, mountainHaze, baseMist * 0.68f);
+
+                        float edgeAA = Mathf.Clamp01((mountainY - yWorld) * 18f);
+                        col = Color.Lerp(skyCol, rockCol, edgeAA);
+                    }
+
+                    // Colina distante com névoa suave
+                    if (yWorld <= farHillY)
+                    {
+                        float mist = TerrainHeightProfile.SmoothRange(farHillY, farHillY - 0.9f, yWorld);
+                        Color fhCol = Color.Lerp(Color.Lerp(ridgeFar, mountainHaze, 0.35f), ridgeFar, mist);
+                        float edgeAA = Mathf.Clamp01((farHillY - yWorld) * 18f);
+                        col = Color.Lerp(col, fhCol, edgeAA);
+                    }
+
+                    // Colina média verde-suave
+                    if (yWorld <= midHillY)
+                    {
+                        float shade = TerrainHeightProfile.SmoothRange(midHillY, midHillY - 1.1f, yWorld);
+                        Color mhCol = Color.Lerp(ridgeMid, Color.Lerp(ridgeMid, valleySunGrass, 0.35f), 1f - shade);
+                        float edgeAA = Mathf.Clamp01((midHillY - yWorld) * 18f);
+                        col = Color.Lerp(col, mhCol, edgeAA);
+                    }
+
+                    // Linha de pinheiros distantes dessaturada com névoa
+                    if (yWorld <= pineTopY)
+                    {
+                        float pHaze = TerrainHeightProfile.SmoothRange(pineTopY - 0.55f, pineTopY, yWorld);
+                        Color pCol = Color.Lerp(pineSil, mountainHaze, pHaze * 0.38f);
+                        float edgeAA = Mathf.Clamp01((pineTopY - yWorld) * 20f);
+                        col = Color.Lerp(col, pCol, edgeAA);
+                    }
+
+                    // Campina ondulante até a base (-5.80f) para eliminar qualquer fresta azul!
+                    if (yWorld <= meadowHorizonY)
+                    {
+                        float depth = Mathf.Clamp01((meadowHorizonY - yWorld) / 3.2f);
+                        float sunBand = 0.5f + 0.5f * Mathf.Sin(u * Mathf.PI * 6f - yWorld * 1.4f);
+                        Color mCol = Color.Lerp(valleySunGrass, valleyMidGrass, depth * 0.65f);
+                        mCol = Color.Lerp(mCol, valleyBase, TerrainHeightProfile.SmoothRange(0.45f, 1.0f, depth) * 0.65f);
+                        mCol = Color.Lerp(mCol, valleySunGrass, sunBand * 0.22f * (1f - depth));
+                        float edgeAA = Mathf.Clamp01((meadowHorizonY - yWorld) * 22f);
+                        col = Color.Lerp(col, mCol, edgeAA);
+                    }
+
+                    col.a = 1f;
+                    px[y * w + x] = col;
                 }
             }
 
-            seamlessTex.SetPixels(pixels);
-            seamlessTex.Apply();
+            tex.SetPixels(px);
+            tex.Apply();
 
-            float ppu = h / Mathf.Max(0.1f, cameraWorldHeight);
-            cachedSeamlessBgSprite = Sprite.Create(seamlessTex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), ppu);
+            cachedSeamlessBgSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), ppu);
             return cachedSeamlessBgSprite;
         }
 
+        private static void SmoothHorizontalTileSeam(Color[] pixels, int width, int height)
+        {
+            if (pixels == null || width < 16 || height < 1) return;
+            int seamWidth = Mathf.Clamp(width / 24, 2, width / 4);
+            for (int y = 0; y < height; y++)
+            {
+                int row = y * width;
+                Color seamColor = Color.Lerp(pixels[row], pixels[row + width - 1], 0.5f);
+                for (int x = 0; x < seamWidth; x++)
+                {
+                    float blend = x / (float)(seamWidth - 1);
+                    int left = row + x;
+                    int right = row + width - 1 - x;
+                    Color leftOriginal = pixels[left];
+                    Color rightOriginal = pixels[right];
+                    pixels[left] = Color.Lerp(seamColor, leftOriginal, blend);
+                    pixels[right] = Color.Lerp(seamColor, rightOriginal, blend);
+                }
+            }
+        }
+
         /// <summary>
-        /// Extrai a faixa da trilha de bosque e margens floridas diretamente da arte 2D Cartoon/Storybook
-        /// unificada de bg_floresta.png (linhas 0..21.6%), preservando integralmente o traço limpo,
-        /// contornos escuros e densidade de pixels da ilustração — com suavização de 5px nas bordas
-        /// para emenda espelhada (flipX) invisível e transição alfa suave no topo.
+        /// Faixa contínua e periódica (1.00x fixa no mundo, SEM espelhamento flipX!) cobrindo
+        /// desde a margem superior (-2.05f), passando pela estrada arenosa dourada (-3.64f..-2.44f, rodas em -3.45f)
+        /// e estendendo todo o prado verde florido inferior até Y = -5.80f — eliminando qualquer faixa azul vazia
+        /// e garantindo que chão, flores e pedras musgosas andem perfeitamente juntos com a bicicleta!
         /// </summary>
         public static Sprite LoadForestRoadStripSprite(float cameraWorldHeight)
         {
             if (cachedSeamlessRoadStripSprite != null) return cachedSeamlessRoadStripSprite;
-            Texture2D src = GetReadableBgTexture();
-            if (src == null) return null;
 
-            int w = src.width;
-            int stripH = Mathf.Clamp(Mathf.RoundToInt(src.height * 0.216f), 150, src.height);
-            int featherRows = 26;
-            Texture2D stripTex = new Texture2D(w, stripH, TextureFormat.RGBA32, false);
+            const int w = 2048;
+            const int h = 300; // 3.75 unidades a 80 PPU => cobre [-5.80 .. -2.05]
+            const float ppu = 80f;
+            Texture2D stripTex = new Texture2D(w, h, TextureFormat.RGBA32, false);
             stripTex.filterMode = FilterMode.Bilinear;
-            stripTex.wrapMode = TextureWrapMode.Clamp;
+            stripTex.wrapMode = TextureWrapMode.Repeat;
 
-            Color[] srcPixels = src.GetPixels(0, 0, w, stripH);
+            Color[] px = new Color[w * h];
 
-            // Suavização espelhada nos 5px extremos para emenda flipX 100% contínua
-            const int edgeSmooth = 5;
-            for (int y = 0; y < stripH; y++)
+            Color meadowDeep       = new Color(0.27f, 0.38f, 0.23f, 1f);
+            Color meadowMid        = new Color(0.36f, 0.49f, 0.29f, 1f);
+            Color meadowSun        = new Color(0.46f, 0.59f, 0.36f, 1f);
+            Color grassTuftDark    = new Color(0.21f, 0.33f, 0.19f, 1f);
+            Color grassTuftLight   = new Color(0.52f, 0.64f, 0.39f, 1f);
+
+            Color dirtCenterSun    = new Color(0.91f, 0.78f, 0.56f, 1f);
+            Color dirtWarmMid      = new Color(0.86f, 0.70f, 0.47f, 1f);
+            Color dirtTrack        = new Color(0.76f, 0.58f, 0.37f, 1f);
+            Color dirtEdgeShade    = new Color(0.72f, 0.55f, 0.35f, 1f);
+
+            for (int x = 0; x < w; x++)
             {
-                int row = y * w;
-                Color leftAnchor = srcPixels[row + edgeSmooth];
-                Color rightAnchor = srcPixels[row + (w - 1 - edgeSmooth)];
-                for (int dx = 0; dx < edgeSmooth; dx++)
+                float u = x / (float)w; // periódico em [0..1)
+                float topEdgeWorld = -2.44f
+                    + 0.032f * Mathf.Sin(u * Mathf.PI * 6f)
+                    + 0.018f * Mathf.Cos(u * Mathf.PI * 14f + 0.7f);
+                float botEdgeWorld = -3.64f
+                    + 0.028f * Mathf.Cos(u * Mathf.PI * 8f + 0.5f)
+                    + 0.016f * Mathf.Sin(u * Mathf.PI * 18f);
+
+                float meander = 0.024f * Mathf.Sin(u * Mathf.PI * 6f) + 0.012f * Mathf.Cos(u * Mathf.PI * 14f);
+                float rutTop = -2.76f + meander;
+                float rutBot = -3.38f + meander * 0.85f;
+                float dapple = 0.5f + 0.30f * Mathf.Sin(u * Mathf.PI * 10f) + 0.18f * Mathf.Cos(u * Mathf.PI * 22f);
+
+                for (int y = 0; y < h; y++)
                 {
-                    float t = dx / (float)edgeSmooth;
-                    srcPixels[row + dx] = Color.Lerp(leftAnchor, srcPixels[row + dx], t * 0.5f + 0.5f);
-                    srcPixels[row + (w - 1 - dx)] = Color.Lerp(rightAnchor, srcPixels[row + (w - 1 - dx)], t * 0.5f + 0.5f);
+                    float yWorld = RoadBottomWorldY + (y / (float)(h - 1)) * (h / ppu);
+
+                    // Base de grama rica cobrindo todo o prado inferior (-5.80..-3.64) e a margem superior (-2.44..-2.05)
+                    float vMeadow = Mathf.Clamp01((yWorld - RoadBottomWorldY) / 2.60f);
+                    float grassStripe = Mathf.Sin(u * Mathf.PI * 24f + yWorld * 3.1f) * 0.035f
+                                      + Mathf.Cos(u * Mathf.PI * 40f - yWorld * 2.2f) * 0.025f;
+                    Color gCol = Color.Lerp(meadowDeep, meadowMid, TerrainHeightProfile.SmoothRange(0.05f, 0.65f, vMeadow));
+                    gCol = Color.Lerp(gCol, meadowSun, TerrainHeightProfile.SmoothRange(0.50f, 0.98f, vMeadow) * 0.85f);
+                    float grain = (TrailHash2(x & 511, y) - 0.5f) * 0.05f + grassStripe;
+                    gCol = new Color(
+                        Mathf.Clamp01(gCol.r + grain * 0.8f),
+                        Mathf.Clamp01(gCol.g + grain),
+                        Mathf.Clamp01(gCol.b + grain * 0.6f), 1f);
+
+                    // Máscara suave da estrada de terra (-3.64..-2.44)
+                    float inBot = TerrainHeightProfile.SmoothRange(botEdgeWorld - 0.05f, botEdgeWorld + 0.04f, yWorld);
+                    float inTop = 1f - TerrainHeightProfile.SmoothRange(topEdgeWorld - 0.04f, topEdgeWorld + 0.05f, yWorld);
+                    float trailMask = inBot * inTop;
+
+                    Color finalCol = gCol;
+                    if (trailMask > 0.002f)
+                    {
+                        float vNorm = Mathf.Clamp01((yWorld - botEdgeWorld) / Mathf.Max(0.05f, topEdgeWorld - botEdgeWorld));
+                        float centerRidge = 1f - Mathf.Abs(vNorm - 0.50f) * 2f;
+                        Color roadCol = Color.Lerp(dirtWarmMid, dirtCenterSun, TerrainHeightProfile.SmoothRange(0.15f, 0.88f, centerRidge));
+
+                        float edgeDark = 1f - TerrainHeightProfile.SmoothRange(0f, 0.22f, Mathf.Min(vNorm, 1f - vNorm));
+                        roadCol = Color.Lerp(roadCol, dirtEdgeShade, edgeDark * 0.60f);
+
+                        float d1 = (yWorld - rutTop) / 0.09f;
+                        float d2 = (yWorld - rutBot) / 0.09f;
+                        float ruts = Mathf.Clamp01((Mathf.Exp(-d1 * d1) + Mathf.Exp(-d2 * d2)) * 0.36f);
+                        roadCol = Color.Lerp(roadCol, dirtTrack, ruts);
+
+                        roadCol = Color.Lerp(roadCol, new Color(0.97f, 0.88f, 0.68f, 1f), TerrainHeightProfile.SmoothRange(0.55f, 0.92f, dapple) * 0.22f);
+
+                        float rGrain = (TrailHash2(x & 511, y) - 0.5f) * 0.055f + (TrailHash2((x / 2) & 255, y / 2) - 0.5f) * 0.04f;
+                        roadCol = new Color(
+                            Mathf.Clamp01(roadCol.r + rGrain),
+                            Mathf.Clamp01(roadCol.g + rGrain * 0.92f),
+                            Mathf.Clamp01(roadCol.b + rGrain * 0.80f), 1f);
+
+                        finalCol = Color.Lerp(gCol, roadCol, trailMask);
+                    }
+
+                    // Transição alfa suave apenas na borda superior da margem gramada (-2.24..-2.05) para fundir com o vale distante
+                    if (yWorld > -2.26f)
+                    {
+                        float topFeather = 1f - TerrainHeightProfile.SmoothRange(-2.26f, -2.05f, yWorld);
+                        finalCol.a = topFeather;
+                    }
+                    px[y * w + x] = finalCol;
                 }
             }
 
-            // Transição alfa suave no topo da borda gramada superior (sem corte duro com a campina distante)
-            for (int y = stripH - featherRows; y < stripH; y++)
+            // Seixos miúdos e pétalas quentes discretas na estrada (sem pedregulhos cinzas gigantes!)
+            Color pebbleMid = new Color(0.68f, 0.54f, 0.39f, 1f);
+            Color pebbleHi  = new Color(0.86f, 0.76f, 0.59f, 1f);
+            for (int i = 0; i < 80; i++)
             {
-                float alpha = 1f - (y - (stripH - featherRows)) / (float)featherRows;
-                alpha = alpha * alpha * (3f - 2f * alpha);
-                int rowOffset = y * w;
-                for (int x = 0; x < w; x++)
+                int pxX = 16 + Mathf.RoundToInt(TrailHash2(i * 17, 91) * (w - 32));
+                float yW = -3.55f + TrailHash2(i * 29, 97) * 1.02f;
+                int pxY = Mathf.RoundToInt((yW - RoadBottomWorldY) * ppu);
+                DrawTrailPetalOrPebble(px, w, h, pxX, pxY, 2 + (i % 3), 1 + (i % 2), pebbleMid, pebbleHi, false);
+            }
+
+            // Tufos de grama e florzinhas delicadas nas margens superior (-2.44f) e inferior (-3.64f) da estrada
+            // e espalhadas pelo prado inferior (-5.45f..-3.72f) — todas 1.00x travadas com o chão!
+            for (int i = 0; i < 110; i++)
+            {
+                int tx = 14 + Mathf.RoundToInt(TrailHash2(i * 61, 131) * (w - 28));
+                float u = tx / (float)w;
+                float topEdgeWorld = -2.44f + 0.032f * Mathf.Sin(u * Mathf.PI * 6f);
+                float botEdgeWorld = -3.64f + 0.028f * Mathf.Cos(u * Mathf.PI * 8f + 0.5f);
+                int topY = Mathf.RoundToInt((topEdgeWorld - RoadBottomWorldY) * ppu) - 3;
+                int botY = Mathf.RoundToInt((botEdgeWorld - RoadBottomWorldY) * ppu) - 4;
+                DrawTrailGrassTuft(px, w, h, tx, topY, 8 + (i % 5), grassTuftDark, grassTuftLight);
+                DrawTrailGrassTuft(px, w, h, tx, botY, 9 + ((i + 2) % 6), grassTuftDark, grassTuftLight);
+            }
+
+            // Lâminas de grama altas, pedrinhas musgosas e florzinhas roxas/brancas no prado inferior (-5.40..-3.80)
+            Color stoneInk = new Color(0.24f, 0.16f, 0.12f, 0.88f);
+            Color stoneFill = new Color(0.54f, 0.57f, 0.52f, 1f);
+            Color stoneHi = new Color(0.75f, 0.77f, 0.71f, 1f);
+            Color stoneShade = new Color(0.36f, 0.40f, 0.35f, 1f);
+            for (int r = 0; r < 10; r++)
+            {
+                int rxPos = 90 + Mathf.RoundToInt(((r + 0.5f) / 10f) * (w - 180));
+                float yW = -4.95f + TrailHash2(r * 19, 41) * 1.05f;
+                int ryPos = Mathf.RoundToInt((yW - RoadBottomWorldY) * ppu);
+                int radX = 16 + (r % 3) * 5;
+                int radY = 9 + (r % 2) * 3;
+                DrawTrailSteppingStone(px, w, h, rxPos, ryPos, radX, radY, stoneFill, stoneHi, stoneShade, stoneInk);
+                DrawTrailGrassTuft(px, w, h, rxPos - radX + 2, ryPos - 2, 11, grassTuftDark, grassTuftLight);
+                DrawTrailGrassTuft(px, w, h, rxPos + radX - 2, ryPos - 2, 10, grassTuftDark, grassTuftLight);
+            }
+
+            Color[] wildFlowerCols =
+            {
+                new Color(0.74f, 0.56f, 0.92f, 1f), // Lavanda
+                new Color(0.99f, 0.97f, 0.90f, 1f), // Margarida creme
+                new Color(1.00f, 0.88f, 0.34f, 1f), // Flor amarela
+                new Color(0.98f, 0.62f, 0.74f, 1f)  // Rosa suave
+            };
+            for (int f = 0; f < 130; f++)
+            {
+                int fx = 16 + Mathf.RoundToInt(TrailHash2(f * 37, 211) * (w - 32));
+                float yW = (f % 4 == 0)
+                    ? (-2.40f + TrailHash2(f * 41, 223) * 0.14f)  // Margem superior
+                    : (-5.35f + TrailHash2(f * 43, 227) * 1.62f); // Prado inferior
+                int fy = Mathf.RoundToInt((yW - RoadBottomWorldY) * ppu);
+                DrawTrailGrassTuft(px, w, h, fx, fy - 4, 8 + (f % 5), grassTuftDark, grassTuftLight);
+                Color fc = wildFlowerCols[f % wildFlowerCols.Length];
+                Color fHi = Color.Lerp(fc, Color.white, 0.40f);
+                DrawTrailPetalOrPebble(px, w, h, fx + 1, fy + 4, 3, 3, fc, fHi, false);
+                if (f % 3 == 0)
                 {
-                    Color c = srcPixels[rowOffset + x];
-                    c.a *= alpha;
-                    srcPixels[rowOffset + x] = c;
+                    DrawTrailPetalOrPebble(px, w, h, fx - 5, fy + 2, 2, 2, fc, fHi, false);
+                    DrawTrailPetalOrPebble(px, w, h, fx + 6, fy + 1, 2, 2, fc, fHi, false);
                 }
             }
 
-            stripTex.SetPixels(srcPixels);
+            stripTex.SetPixels(px);
             stripTex.Apply();
 
-            float ppu = src.height / Mathf.Max(0.1f, cameraWorldHeight);
             cachedSeamlessRoadStripSprite = Sprite.Create(
                 stripTex,
-                new Rect(0, 0, w, stripH),
+                new Rect(0, 0, w, h),
                 new Vector2(0.5f, 0f),
                 ppu);
             return cachedSeamlessRoadStripSprite;
@@ -243,12 +477,6 @@ namespace FlorestaBicicleta
             int n = x * 374761393 + y * 668265263;
             n = (n ^ (n >> 13)) * 1274126177;
             return ((n ^ (n >> 16)) & 0x7FFFFFFF) / 2147483647f;
-        }
-
-        // Harmônico de cosseno (derivada zero em x=0 e x=w-1) => emenda espelhada flipX 100% invisível!
-        private static float TrailMirrorWave(float x, float w, int freq)
-        {
-            return Mathf.Cos(Mathf.PI * freq * x / Mathf.Max(1f, w - 1f));
         }
 
         private static void BlendTrailPx(Color[] buf, int w, int h, int x, int y, Color col, float alpha)
@@ -346,177 +574,6 @@ namespace FlorestaBicicleta
                         float a = (1f - TerrainHeightProfile.SmoothRange(0.65f, 1.15f, d)) * 0.85f;
                         BlendTrailPx(buf, w, h, cx + dx, cy + dy, dy > 0 ? hi : col, a);
                     }
-                }
-            }
-        }
-
-        private static void PaintCozyForestTrailOntoStrip(Color[] px, int w, int stripH, int fullBgHeight)
-        {
-            float yScale = fullBgHeight / 768f;
-            Color dirtCenterSun = new Color(0.87f, 0.72f, 0.49f, 1f);
-            Color dirtWarmMid   = new Color(0.79f, 0.61f, 0.39f, 1f);
-            Color dirtTrack     = new Color(0.67f, 0.49f, 0.30f, 1f);
-            Color dirtEdgeShade = new Color(0.55f, 0.40f, 0.24f, 1f);
-            Color sunPoolCol    = new Color(0.96f, 0.86f, 0.63f, 1f);
-            Color canopyShadow  = new Color(0.52f, 0.40f, 0.25f, 1f);
-            Color mossEdgeDark  = new Color(0.28f, 0.48f, 0.20f, 1f);
-            Color mossEdgeLight = new Color(0.54f, 0.74f, 0.26f, 1f);
-
-            int minY = Mathf.Clamp(Mathf.RoundToInt(40f * yScale), 0, stripH - 1);
-            int maxY = Mathf.Clamp(Mathf.RoundToInt(132f * yScale), minY + 1, stripH - 1);
-
-            // 1. Trilha de terra dourada/canela com bordas onduladas, rastros de bicicleta e luz filtrada das árvores
-            for (int x = 0; x < w; x++)
-            {
-                float topEdge = (117.5f + 3.2f * TrailMirrorWave(x, w, 4) + 1.8f * TrailMirrorWave(x, w, 10) + 0.9f * TrailMirrorWave(x, w, 22)) * yScale;
-                float botEdge = (50.5f  + 2.8f * TrailMirrorWave(x, w, 6) + 1.6f * TrailMirrorWave(x, w, 14) + 0.8f * TrailMirrorWave(x, w, 26)) * yScale;
-
-                float meander = (2.4f * TrailMirrorWave(x, w, 4) + 1.1f * TrailMirrorWave(x, w, 10)) * yScale;
-                float trackTopY = 98f * yScale + meander;
-                float trackBotY = 69f * yScale + meander * 0.85f;
-                float trackSigma = 6.5f * yScale;
-
-                float dapple = Mathf.Clamp01(
-                    0.5f + 0.32f * TrailMirrorWave(x, w, 6) * TrailMirrorWave(x, w, 4)
-                         + 0.22f * TrailMirrorWave(x, w, 14)
-                         + 0.14f * TrailMirrorWave(x, w, 24));
-
-                for (int y = minY; y <= maxY; y++)
-                {
-                    float inBot = TerrainHeightProfile.SmoothRange(botEdge - 5.5f * yScale, botEdge + 3.5f * yScale, y);
-                    float inTop = 1f - TerrainHeightProfile.SmoothRange(topEdge - 4.0f * yScale, topEdge + 5.5f * yScale, y);
-                    float trailMask = inBot * inTop;
-
-                    float nearBotBorder = (1f - TerrainHeightProfile.SmoothRange(botEdge - 3f * yScale, botEdge + 7f * yScale, y))
-                                        * TerrainHeightProfile.SmoothRange(botEdge - 8f * yScale, botEdge - 1f * yScale, y);
-                    float nearTopBorder = TerrainHeightProfile.SmoothRange(topEdge - 7f * yScale, topEdge + 2f * yScale, y)
-                                        * (1f - TerrainHeightProfile.SmoothRange(topEdge + 1f * yScale, topEdge + 8f * yScale, y));
-                    float borderBand = Mathf.Clamp01(nearBotBorder + nearTopBorder);
-
-                    if (trailMask > 0.001f)
-                    {
-                        float vNorm = Mathf.Clamp01((y - botEdge) / Mathf.Max(1f, topEdge - botEdge));
-                        float centerRidge = 1f - Mathf.Abs(vNorm - 0.52f) * 2f;
-                        Color c = Color.Lerp(dirtWarmMid, dirtCenterSun, TerrainHeightProfile.SmoothRange(0.15f, 0.90f, centerRidge));
-
-                        float edgeDarken = 1f - TerrainHeightProfile.SmoothRange(0f, 0.22f, Mathf.Min(vNorm, 1f - vNorm));
-                        c = Color.Lerp(c, dirtEdgeShade, edgeDarken * 0.65f);
-
-                        float dt1 = (y - trackTopY) / Mathf.Max(1f, trackSigma);
-                        float dt2 = (y - trackBotY) / Mathf.Max(1f, trackSigma);
-                        float trackWear = Mathf.Clamp01((Mathf.Exp(-dt1 * dt1) + Mathf.Exp(-dt2 * dt2)) * 0.56f);
-                        c = Color.Lerp(c, dirtTrack, trackWear);
-
-                        float sunFactor = TerrainHeightProfile.SmoothRange(0.56f, 0.88f, dapple) * (0.4f + 0.6f * centerRidge);
-                        float shadeFactor = TerrainHeightProfile.SmoothRange(0.42f, 0.14f, dapple);
-                        c = Color.Lerp(c, sunPoolCol, sunFactor * 0.42f);
-                        c = Color.Lerp(c, canopyShadow, shadeFactor * 0.26f);
-
-                        float grain = (TrailHash2(x / 2, y / 2) - 0.5f) * 0.08f + (TrailHash2(x, y) - 0.5f) * 0.04f;
-                        c = new Color(
-                            Mathf.Clamp01(c.r + grain),
-                            Mathf.Clamp01(c.g + grain * 0.92f),
-                            Mathf.Clamp01(c.b + grain * 0.78f), 1f);
-
-                        BlendTrailPx(px, w, stripH, x, y, c, trailMask);
-                    }
-
-                    if (borderBand > 0.05f && TrailHash2(x / 3, y / 2) > 0.32f)
-                    {
-                        Color mc = Color.Lerp(mossEdgeDark, mossEdgeLight, TrailHash2(x / 5 + 17, y / 3));
-                        BlendTrailPx(px, w, stripH, x, y, mc, borderBand * 0.58f);
-                    }
-                }
-            }
-
-            // 2. Pedras chatas artesanais de trilha de bosque em agrupamentos orgânicos (nunca cortadas nas bordas!)
-            Color stoneOutline = new Color(0.32f, 0.22f, 0.14f, 1f);
-            Color[] stoneFills =
-            {
-                new Color(0.84f, 0.77f, 0.66f, 1f),
-                new Color(0.76f, 0.67f, 0.56f, 1f),
-                new Color(0.83f, 0.69f, 0.56f, 1f),
-                new Color(0.73f, 0.72f, 0.62f, 1f)
-            };
-            Color[] stoneHis =
-            {
-                new Color(0.96f, 0.91f, 0.81f, 1f),
-                new Color(0.90f, 0.83f, 0.73f, 1f),
-                new Color(0.94f, 0.82f, 0.70f, 1f),
-                new Color(0.88f, 0.87f, 0.78f, 1f)
-            };
-            Color[] stoneShades =
-            {
-                new Color(0.62f, 0.53f, 0.42f, 1f),
-                new Color(0.55f, 0.47f, 0.37f, 1f),
-                new Color(0.60f, 0.46f, 0.35f, 1f),
-                new Color(0.50f, 0.51f, 0.41f, 1f)
-            };
-
-            float[] clusterFracs = { 0.06f, 0.15f, 0.25f, 0.36f, 0.46f, 0.57f, 0.68f, 0.79f, 0.89f, 0.95f };
-            for (int c = 0; c < clusterFracs.Length; c++)
-            {
-                int baseX = Mathf.Clamp(Mathf.RoundToInt(clusterFracs[c] * w), 40, w - 40);
-                int mainY = Mathf.RoundToInt((66f + TrailHash2(c * 13, 7) * 34f) * yScale);
-                int rx = Mathf.RoundToInt((14f + TrailHash2(c * 19, 3) * 11f) * yScale);
-                int ry = Mathf.RoundToInt((6f + TrailHash2(c * 23, 5) * 4f) * yScale);
-                int pal = c % stoneFills.Length;
-                DrawTrailSteppingStone(px, w, stripH, baseX, mainY, rx, ry, stoneFills[pal], stoneHis[pal], stoneShades[pal], stoneOutline);
-
-                for (int k = 0; k < 2; k++)
-                {
-                    int ox = (k == 0 ? -1 : 1) * (rx + Mathf.RoundToInt((10f + TrailHash2(c * 31 + k, 11) * 14f) * yScale));
-                    int oy = Mathf.RoundToInt((TrailHash2(c * 37 + k, 17) - 0.5f) * 24f * yScale);
-                    int sx = baseX + ox;
-                    int sy = Mathf.Clamp(mainY + oy, Mathf.RoundToInt(58f * yScale), Mathf.RoundToInt(108f * yScale));
-                    if (sx > 34 && sx < w - 34)
-                    {
-                        int srx = Mathf.RoundToInt((7f + TrailHash2(c * 41 + k, 19) * 7f) * yScale);
-                        int sry = Mathf.RoundToInt((4f + TrailHash2(c * 43 + k, 23) * 3f) * yScale);
-                        int spal = (pal + k + 1) % stoneFills.Length;
-                        DrawTrailSteppingStone(px, w, stripH, sx, sy, srx, sry, stoneFills[spal], stoneHis[spal], stoneShades[spal], stoneOutline);
-                    }
-                }
-            }
-
-            // 3. Seixos miúdos, pétalas delicadas, folhas caídas e tufinhos de grama nas bordas da trilha
-            Color pebbleMid = new Color(0.64f, 0.52f, 0.38f, 1f);
-            Color pebbleHi  = new Color(0.84f, 0.74f, 0.58f, 1f);
-            for (int i = 0; i < 65; i++)
-            {
-                int pxX = 24 + Mathf.RoundToInt(TrailHash2(i * 17, 91) * (w - 48));
-                int pxY = Mathf.RoundToInt((55f + TrailHash2(i * 29, 97) * 58f) * yScale);
-                DrawTrailPetalOrPebble(px, w, stripH, pxX, pxY, 2 + (i % 3), 1 + (i % 2), pebbleMid, pebbleHi, false);
-            }
-
-            Color[] petalCols =
-            {
-                new Color(0.98f, 0.58f, 0.70f, 1f),
-                new Color(0.99f, 0.86f, 0.34f, 1f),
-                new Color(0.98f, 0.96f, 0.88f, 1f),
-                new Color(0.46f, 0.72f, 0.24f, 1f),
-                new Color(0.90f, 0.62f, 0.24f, 1f)
-            };
-            for (int i = 0; i < 38; i++)
-            {
-                int lx = 26 + Mathf.RoundToInt(TrailHash2(i * 53, 101) * (w - 52));
-                int ly = Mathf.RoundToInt((55f + TrailHash2(i * 59, 107) * 58f) * yScale);
-                Color pc = petalCols[i % petalCols.Length];
-                Color hi = Color.Lerp(pc, Color.white, 0.35f);
-                DrawTrailPetalOrPebble(px, w, stripH, lx, ly, 3, 2, pc, hi, true);
-            }
-
-            for (int i = 0; i < 48; i++)
-            {
-                int tx = 20 + Mathf.RoundToInt(TrailHash2(i * 61, 131) * (w - 40));
-                float topEdge = (117.5f + 3.2f * TrailMirrorWave(tx, w, 4) + 1.8f * TrailMirrorWave(tx, w, 10)) * yScale;
-                float botEdge = (50.5f  + 2.8f * TrailMirrorWave(tx, w, 6) + 1.6f * TrailMirrorWave(tx, w, 14)) * yScale;
-                DrawTrailGrassTuft(px, w, stripH, tx, Mathf.RoundToInt(topEdge - 4f * yScale), Mathf.RoundToInt((7 + (i % 4)) * yScale), mossEdgeDark, mossEdgeLight);
-                DrawTrailGrassTuft(px, w, stripH, tx, Mathf.RoundToInt(botEdge - 5f * yScale), Mathf.RoundToInt((7 + ((i + 2) % 4)) * yScale), mossEdgeDark, mossEdgeLight);
-                if (i % 4 == 0)
-                {
-                    Color fc = (i % 8 == 0) ? new Color(1f, 0.92f, 0.34f, 1f) : new Color(1f, 0.62f, 0.74f, 1f);
-                    DrawTrailPetalOrPebble(px, w, stripH, tx + 2, Mathf.RoundToInt(topEdge + 2f * yScale), 3, 3, fc, Color.white, false);
                 }
             }
         }

@@ -37,6 +37,7 @@ namespace FlorestaBicicleta
         private Sprite iconCry;
         private Sprite tearSprite;
         private Sprite[] heartParticles;
+        private CircleCollider2D deliveryProximityTrigger;
 
         private Vector3 basePosition;
         private float bobPhase;
@@ -106,12 +107,21 @@ namespace FlorestaBicicleta
             statusIconRenderer.color = new Color(1f, 1f, 1f, 0.68f);
             statusIconTransform.localScale = new Vector3(0.52f, 0.52f, 1f);
 
-            BoxCollider2D col = gameObject.AddComponent<BoxCollider2D>();
-            col.isTrigger = true;
-            col.size = new Vector2(2.2f, 2.5f);
-            col.offset = new Vector2(0f, 1.1f);
+            // Sensor separado da silhueta: detecta entregas sem criar bloqueio físico na trilha.
+            GameObject deliverySensor = new GameObject("DeliveryProximityTrigger");
+            deliverySensor.transform.SetParent(transform, false);
+            float sensorCenterY = kind == ParkSpriteFactory.AnimalKind.CorujaNoturna ? 0.25f : 0.65f;
+            deliverySensor.transform.localPosition = new Vector3(0f, sensorCenterY, 0f);
+            deliveryProximityTrigger = deliverySensor.AddComponent<CircleCollider2D>();
+            deliveryProximityTrigger.isTrigger = true;
+            deliveryProximityTrigger.radius = BikeGirlController.DeliveryProximityRadius;
 
             PickNextFoodOrder();
+        }
+
+        public bool IsDeliveryProximityTrigger(Collider2D other)
+        {
+            return other != null && deliveryProximityTrigger == other;
         }
 
         private Sprite LoadSideAnimalSprite(ParkSpriteFactory.AnimalKind k)
@@ -130,6 +140,14 @@ namespace FlorestaBicicleta
         {
             FoodType[] preferred = GetSpeciesPreferredFoods(kind);
             wantedFood = preferred[Random.Range(0, preferred.Length)];
+            emotion = EmotionState.ComFome;
+            UpdateBubble();
+        }
+
+        public void SetInitialFoodOrder(FoodType food)
+        {
+            if (mealsEaten > 0 || !isSquirrelSpecial) return;
+            wantedFood = food;
             emotion = EmotionState.ComFome;
             UpdateBubble();
         }

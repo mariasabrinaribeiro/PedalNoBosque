@@ -22,6 +22,7 @@ namespace FlorestaBicicleta
             Book,
             Workshop,
             Bell,
+            Lock,
             CloseX,
             Play,
             Settings,
@@ -329,6 +330,19 @@ namespace FlorestaBicicleta
                     }
                     Circle(tex, 24, 12, 3, new Color(0.65f, 0.45f, 0.12f, 1f));
                     Circle(tex, 27, 28, 2, white);
+                    break;
+
+                case UIIconKind.Lock:
+                    Line(tex, 15, 25, 15, 35, 4f, white);
+                    Line(tex, 15, 35, 33, 35, 4f, white);
+                    Line(tex, 33, 35, 33, 25, 4f, white);
+                    Line(tex, 15, 25, 18, 18, 4f, white);
+                    Line(tex, 18, 18, 30, 18, 4f, white);
+                    Line(tex, 30, 18, 33, 25, 4f, white);
+                    for (int y = 8; y <= 27; y++)
+                        for (int x = 10; x <= 38; x++) tex.SetPixel(x, y, white);
+                    Circle(tex, 24, 22, 2.4f, new Color(0.35f, 0.30f, 0.22f, 1f));
+                    for (int y = 14; y <= 22; y++) tex.SetPixel(23, y, new Color(0.35f, 0.30f, 0.22f, 1f));
                     break;
 
                 case UIIconKind.CloseX:

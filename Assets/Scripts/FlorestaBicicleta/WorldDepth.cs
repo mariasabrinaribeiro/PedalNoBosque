@@ -29,20 +29,20 @@ namespace FlorestaBicicleta
         /// <summary>Camada 2 — Base de árvores fixas no mundo atrás da margem superior.</summary>
         public const float WorldTreeY = -2.02f;
 
-        /// <summary>Camada 5 — Borda inferior extrema (0% a 10% da base da tela, apenas tufos rasteiros baixos).</summary>
-        public const float ForegroundEdgeY = -4.64f;
+        /// <summary>Camada 5 — Prado inferior à frente da pista (flores e tufos presos ao chão em 1.00x).</summary>
+        public const float ForegroundEdgeY = -4.15f;
 
         // ─── Fatores de Parallax Oficiais (Referencial Único: camX) ──
         public const float ParallaxSkyClouds      = 0.06f; // Camada 1: Céu / Nuvens (0.05..0.15)
-        public const float ParallaxMountains      = 0.12f; // Camada 1: Montanhas distantes (0.05..0.15)
+        public const float ParallaxMountains      = 0.08f; // Panorama distante: movimento discreto, evita repetir a borda com frequência.
         public const float ParallaxValleyMist     = 0.14f; // Camada 1: Névoa atmosférica entre montanhas e pinheiros
         public const float ParallaxDistantForest  = 0.36f; // Camada 2: Floresta de fundo distante (0.35..0.50)
-        public const float ParallaxValleyIpes     = 0.40f; // Camada 2: Ipês floridos no vale (0.35..0.50)
-        public const float ParallaxMidgroundTrees = 0.45f; // Camada 2: Floresta de segundo plano (0.35..0.50)
-        public const float ParallaxNearTrees      = 0.88f; // Camada 3: Margem da trilha / cenografia secundária (0.85..0.95)
-        public const float ParallaxWorldLocked    = 1.00f; // Camada 4: Trilha interativa / Gameplay (1.00 — Plano Focal)
-        public const float ParallaxForeground     = 1.20f; // Camada 5: Primeiro plano rasteiro na borda inferior (1.15..1.25)
-        public const float ParallaxFraming        = 1.22f; // Camada 5: Moldura superior (1.15..1.25)
+        public const float ParallaxValleyIpes     = 0.42f; // Camada 2: Ipês floridos no vale (0.35..0.50)
+        public const float ParallaxMidgroundTrees = 0.48f; // Camada 2: Floresta de segundo plano (0.35..0.50)
+        public const float ParallaxNearTrees      = 0.62f; // Camada 3: Árvores atrás da margem da trilha
+        public const float ParallaxWorldLocked    = 1.00f; // Camada 4: Trilha, chão, flores e animais (1.00 — travado com a bicicleta!)
+        public const float ParallaxForeground     = 1.00f; // Camada 5 (chão/flores): anda junto com o chão e a bicicleta!
+        public const float ParallaxFraming        = 1.12f; // Camada 5 (copa superior): moldura aérea suave no topo da tela
 
         // ─── Convenção Padronizada de SortingOrder ───────────────────
         // 1. FUNDO DISTANTE (-20..-12)

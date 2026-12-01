@@ -4,12 +4,9 @@ using UnityEngine;
 namespace FlorestaBicicleta
 {
     /// <summary>
-    /// Sistema de Composição em 4 Planos com Paralaxe Independente e Vida Ambiental (PEDAL NO BOSQUE):
-    /// - Plano 1 (Fundo Distante): nuvens macias em paralaxe lenta (combinado com as montanhas de fundo a 0.25x);
-    /// - Plano 2 (Fundo Intermediário — 0.48x): bosques de pinheiros, árvores frondosas, colinas e cachoeiras distantes;
-    /// - Plano 3 (Plano de Interação — 1.00x): estrada, ponte integrada, animais, moradores e a menina;
-    /// - Plano 4 (Primeiro Plano — 1.28x): samambaias, cogumelos, flores grandes e pedras/raízes passando perto da câmera;
-    /// - Vida e Movimento: pássaros voando no céu, borboletas coloridas e pétalas/folhas ao vento!
+    /// Efeitos ambientais independentes do panorama: flores rasteiras, pássaros,
+    /// borboletas e partículas. Céu, nuvens, montanhas e vale pertencem à única
+    /// arte panorâmica e não são reconstruídos em planos concorrentes.
     /// </summary>
     public class AmbientSceneryPolisher : MonoBehaviour
     {
@@ -24,15 +21,6 @@ namespace FlorestaBicicleta
             public int variantIndex;
             public bool isTreeLayer;
             public int lastCycle;
-        }
-
-        private class CloudItem
-        {
-            public Transform tr;
-            public float baseScreenX;
-            public float windOffset;
-            public float speed;
-            public float y;
         }
 
         private class BirdItem
@@ -64,7 +52,6 @@ namespace FlorestaBicicleta
         }
 
         private Camera cam;
-        private readonly List<CloudItem> clouds = new List<CloudItem>();
         private readonly List<ParallaxProp> distantForestProps = new List<ParallaxProp>();
         private readonly List<ParallaxProp> midgroundProps = new List<ParallaxProp>();
         private readonly List<ParallaxProp> nearTreeProps = new List<ParallaxProp>();
@@ -73,7 +60,6 @@ namespace FlorestaBicicleta
         private readonly List<ButterflyItem> butterflies = new List<ButterflyItem>();
         private readonly List<MoteItem> motes = new List<MoteItem>();
 
-        private Sprite cloudSprite;
         private Sprite birdSprite;
         private Sprite butterflySprite;
         private Sprite moteSprite;
@@ -85,16 +71,15 @@ namespace FlorestaBicicleta
         public void Initialize(Camera targetCamera)
         {
             cam = targetCamera;
-            cloudSprite = CreateCloudSprite();
             birdSprite = CreateBirdSprite();
             butterflySprite = CreateButterflySprite();
             moteSprite = CreateGlowMoteSprite();
             petalSprite = CreatePetalSprite();
 
-            BuildSkyClouds();
-            BuildDistantForestLayer();
-            BuildMidgroundLayer();
-            BuildNearTreesLayer();
+            // bg_floresta is a complete illustrated panorama: it already contains
+            // sky, clouds, mountains and the distant tree line. Rebuilding those
+            // same planes here makes them slide at different speeds and produces
+            // doubled silhouettes. Keep only independent ambient life/effects.
             BuildForegroundLayer();
             BuildFlyingBirds();
             BuildButterflies();
@@ -125,40 +110,11 @@ namespace FlorestaBicicleta
             }
         }
 
-        private void BuildSkyClouds()
-        {
-            const float cloudSpan = 42f;
-            for (int i = 0; i < 6; i++)
-            {
-                GameObject cObj = new GameObject($"NuvemDistante_{i}");
-                cObj.transform.SetParent(transform, false);
-                float startX = -cloudSpan * 0.5f + i * (cloudSpan / 6f) + Random.Range(-1.0f, 1.0f);
-                float y = Random.Range(3.4f, 5.1f);
-                cObj.transform.position = new Vector3(startX, y, 2f);
-                float sc = Random.Range(0.85f, 1.45f);
-                cObj.transform.localScale = new Vector3(sc, sc * 0.88f, 1f);
-
-                SpriteRenderer sr = cObj.AddComponent<SpriteRenderer>();
-                sr.sprite = cloudSprite;
-                sr.color = new Color(1f, 0.99f, 0.97f, Random.Range(0.65f, 0.85f));
-                sr.sortingOrder = WorldDepth.SkyClouds;
-
-                clouds.Add(new CloudItem
-                {
-                    tr = cObj.transform,
-                    baseScreenX = startX,
-                    windOffset = 0f,
-                    speed = Random.Range(0.08f, 0.16f),
-                    y = y
-                });
-            }
-        }
-
         /// <summary>Camada 2 — Floresta de Fundo Distante (paralaxe 0.36x): silhuetas de bosques com névoa suave acima da linha do horizonte da trilha.</summary>
         private void BuildDistantForestLayer()
         {
-            const int count = 8;
-            const float screenSpacing = 7.8f;
+            const int count = 5;
+            const float screenSpacing = 12.2f;
             float totalScreenSpan = count * screenSpacing; // 62.4f
             for (int i = 0; i < count; i++)
             {
@@ -191,9 +147,9 @@ namespace FlorestaBicicleta
         /// <summary>Camada 2 — Floresta de Fundo / Segundo Plano (paralaxe 0.45x): logo acima da linha do horizonte da trilha, sem contornos escuros.</summary>
         private void BuildMidgroundLayer()
         {
-            const int count = 7;
-            const float screenSpacing = 9.0f;
-            float totalScreenSpan = count * screenSpacing; // 63.0f
+            const int count = 4;
+            const float screenSpacing = 14.0f;
+            float totalScreenSpan = count * screenSpacing;
             for (int i = 0; i < count; i++)
             {
                 GameObject go = new GameObject($"FundoIntermediario_{i}");
@@ -205,7 +161,7 @@ namespace FlorestaBicicleta
                 sr.sortingOrder = WorldDepth.MidgroundTrees;
                 sr.color = GetTreeColorForBiome(activeBiome, WorldDepth.ParallaxMidgroundTrees);
                 float y = WorldDepth.WorldTreeY + 0.06f * (i % 3);
-                float scale = (i % 2 == 1) ? 0.36f + (i % 3) * 0.04f : 0.33f + (i % 4) * 0.045f;
+                float scale = (i % 2 == 1) ? 0.30f + (i % 3) * 0.035f : 0.28f + (i % 4) * 0.035f;
                 go.transform.localScale = new Vector3(scale, scale * (0.94f + (i % 2) * 0.08f), 1f);
                 midgroundProps.Add(new ParallaxProp
                 {
@@ -225,7 +181,7 @@ namespace FlorestaBicicleta
         /// <summary>Camada 3 — Margem da Trilha / Cenografia Secundária (paralaxe 0.88x): faixa de grama imediatamente atrás do caminho de terra.</summary>
         private void BuildNearTreesLayer()
         {
-            float[] screenOffsets = { -27f, -15f, -2f, 11f, 23f };
+            float[] screenOffsets = { -27f, -20f, 20f, 27f };
             const float totalScreenSpan = 60f;
 
             for (int i = 0; i < screenOffsets.Length; i++)
@@ -253,7 +209,7 @@ namespace FlorestaBicicleta
                     tr = go.transform,
                     sr = sr,
                     screenBaseX = screenOffsets[i],
-                    y = WorldDepth.UpperVergeY + 0.04f + (i % 2) * 0.05f,
+                    y = WorldDepth.WorldTreeY + 0.04f + (i % 2) * 0.06f,
                     parallax = WorldDepth.ParallaxNearTrees,
                     screenSpan = totalScreenSpan,
                     variantIndex = i,
@@ -263,12 +219,12 @@ namespace FlorestaBicicleta
             }
         }
 
-        /// <summary>Camada 5 — Primeiro Plano / Foreground (paralaxe 1.20x): apenas tufos de grama baixos e pequenas flores rasteiras na borda inferior extrema (0% a 10% da tela), sem arbustos altos ou troncos para nunca ocluir os botões inferiores da HUD.</summary>
+        /// <summary>Camada 5 — Prado Inferior / Flores no Chão (1.00x travado no mundo!): tufos de flores silvestres sobre o gramado inferior que andam exatamente junto com o chão e a bicicleta.</summary>
         private void BuildForegroundLayer()
         {
-            const int count = 10;
-            const float screenSpacing = 6.0f;
-            float totalScreenSpan = count * screenSpacing; // 60.0f
+            const int count = 5;
+            const float screenSpacing = 11.2f;
+            float totalScreenSpan = count * screenSpacing;
 
             for (int i = 0; i < count; i++)
             {
@@ -277,16 +233,15 @@ namespace FlorestaBicicleta
                 SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
                 sr.sortingOrder = WorldDepth.ForegroundBase;
 
-                // Apenas tufos baixos de grama com pequenas flores rasteiras (nunca samambaias altas ou troncos)
                 sr.sprite = BiomePropsFactory.CreateFlowerPatchSprite(i);
 
-                float scX = 0.48f + (i % 3) * 0.05f;
-                float scY = 0.30f + (i % 2) * 0.04f; // Perfil bem rasteiro (0% a 8% da base da tela)
+                float scX = 0.44f + (i % 3) * 0.05f;
+                float scY = 0.42f + (i % 2) * 0.04f;
                 go.transform.localScale = new Vector3(scX, scY, 1f);
-                sr.color = new Color(0.90f, 0.95f, 0.88f, 0.78f);
+                sr.color = new Color(0.84f, 0.86f, 0.76f, 0.92f);
 
                 GentleSway sway = go.AddComponent<GentleSway>();
-                sway.maxAngleDeg = 1.5f;
+                sway.maxAngleDeg = 1.4f;
                 sway.speed = 1.15f + (i % 3) * 0.18f;
 
                 foregroundProps.Add(new ParallaxProp
@@ -294,8 +249,8 @@ namespace FlorestaBicicleta
                     tr = go.transform,
                     sr = sr,
                     screenBaseX = -totalScreenSpan * 0.5f + i * screenSpacing,
-                    y = WorldDepth.ForegroundEdgeY + (i % 2) * 0.02f,
-                    parallax = WorldDepth.ParallaxForeground,
+                    y = -4.24f - (i % 2) * 0.18f,
+                    parallax = WorldDepth.ParallaxWorldLocked,
                     screenSpan = totalScreenSpan,
                     variantIndex = i,
                     isTreeLayer = false,
@@ -306,7 +261,7 @@ namespace FlorestaBicicleta
 
         private void BuildFlyingBirds()
         {
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < 5; i++)
             {
                 GameObject bObj = new GameObject($"PassaroCeu_{i}");
                 bObj.transform.SetParent(transform, false);
@@ -341,7 +296,7 @@ namespace FlorestaBicicleta
                 new Color(0.98f, 0.56f, 0.28f, 0.95f)
             };
 
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 4; i++)
             {
                 GameObject bfObj = new GameObject($"Borboleta_{i}");
                 bfObj.transform.SetParent(transform, false);
@@ -357,7 +312,7 @@ namespace FlorestaBicicleta
                 {
                     tr = bfObj.transform,
                     sr = sr,
-                    offsetX = -8f + i * 4.6f,
+                    offsetX = -7f + i * 4.6f,
                     baseY = Random.Range(-1.7f, -0.55f),
                     phase = Random.Range(0f, Mathf.PI * 2f),
                     speed = Random.Range(0.6f, 1.15f)
@@ -368,14 +323,14 @@ namespace FlorestaBicicleta
         private void BuildAtmosphericMotes()
         {
             // Reduzido para 8 partículas leves para manter a cena limpa e destacar a protagonista
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < 5; i++)
             {
                 bool isPetal = (i % 2 == 0);
                 GameObject mObj = new GameObject($"Atmosfera_{i}");
                 mObj.transform.SetParent(transform, false);
                 // Confinadas ao céu/copa das árvores (Y de 0.8 a 4.6), sem poluir a faixa da bicicleta
-                mObj.transform.position = new Vector3(Random.Range(-10f, 12f), Random.Range(0.8f, 4.6f), 0f);
-                float sc = isPetal ? Random.Range(0.24f, 0.40f) : Random.Range(0.18f, 0.32f);
+                mObj.transform.position = new Vector3(Random.Range(-8.5f, 8.5f), Random.Range(1.2f, 3.7f), 0f);
+                float sc = isPetal ? Random.Range(0.18f, 0.30f) : Random.Range(0.14f, 0.24f);
                 mObj.transform.localScale = new Vector3(sc, sc, 1f);
 
                 SpriteRenderer sr = mObj.AddComponent<SpriteRenderer>();
@@ -401,20 +356,6 @@ namespace FlorestaBicicleta
 
             Color targetTint = GetBiomeParticleColor(activeBiome);
             currentMoteColor = Color.Lerp(currentMoteColor, targetTint, 2.5f * Time.deltaTime);
-
-            // Plano 1: Nuvens suaves
-            // Céu / Nuvens distantes: paralaxe mínima de 6% (0.06x) + brisa suave contínua (nunca dispara na frente das montanhas!)
-            const float cloudSpan = 42f;
-            const float cloudHalf = cloudSpan * 0.5f;
-            for (int i = 0; i < clouds.Count; i++)
-            {
-                CloudItem c = clouds[i];
-                c.windOffset += c.speed * Time.deltaTime;
-                float rawCloud = c.baseScreenX - camX * 0.06f - c.windOffset;
-                float screenOffset = Mathf.Repeat(rawCloud + cloudHalf, cloudSpan) - cloudHalf;
-                float y = c.y + Mathf.Sin(Time.time * 0.4f + i) * 0.12f;
-                c.tr.position = new Vector3(camX + screenOffset, y, 2f);
-            }
 
             // Planos de Parallax unificados em espaço de tela (Mathf.Repeat O(1): zero lacunas, zero deriva acumulada,
             // zero deslizamento com a bicicleta parada, resposta imediata ao pedalar para frente ou para trás!)
@@ -520,12 +461,12 @@ namespace FlorestaBicicleta
             if (biome == BiomeType.Colinas)
             {
                 return isNear
-                    ? new Color(0.84f, 0.90f, 0.86f, 0.85f)
-                    : new Color(0.78f, 0.86f, 0.84f, 0.72f);
+                    ? new Color(0.80f, 0.83f, 0.72f, 0.92f)
+                    : new Color(0.72f, 0.81f, 0.78f, 0.78f);
             }
             return isNear
-                ? new Color(0.85f, 0.91f, 0.86f, 0.86f)
-                : new Color(0.78f, 0.86f, 0.82f, 0.72f);
+                ? new Color(0.82f, 0.84f, 0.72f, 0.94f)
+                : new Color(0.72f, 0.80f, 0.74f, 0.80f);
         }
 
         private static Color GetBiomeParticleColor(BiomeType biome)
@@ -575,80 +516,6 @@ namespace FlorestaBicicleta
                     }
                 }
             }
-        }
-
-        /// <summary>
-        /// Nuvem 2D Cartoon/Storybook nítida em cel-shading (320x144, 68 PPU) com contorno suave
-        /// azul-ardósia (#6EA5D4) harmonizado com as nuvens ilustradas de bg_floresta.png.
-        /// </summary>
-        private static Sprite CreateCloudSprite()
-        {
-            int w = 320, h = 144;
-            Texture2D tex = Blank(w, h);
-            Color outline = new Color(0.43f, 0.65f, 0.83f, 0.90f);
-            Color shade   = new Color(0.84f, 0.93f, 1.00f, 0.98f);
-            Color white   = new Color(0.99f, 0.995f, 1.00f, 1.00f);
-
-            // Puffs da nuvem: (cx, cy, rx, ry)
-            int[,] puffs =
-            {
-                {  78, 52, 46, 30 },
-                { 140, 74, 58, 44 },
-                { 204, 64, 48, 36 },
-                { 252, 48, 38, 24 },
-                { 164, 42, 96, 22 }
-            };
-
-            Color[] px = new Color[w * h];
-            for (int y = 0; y < h; y++)
-            {
-                for (int x = 0; x < w; x++)
-                {
-                    float minD = 999f;
-                    float minDInner = 999f;
-                    for (int p = 0; p < puffs.GetLength(0); p++)
-                    {
-                        float dx = (x - puffs[p, 0]) / (float)puffs[p, 2];
-                        float dy = (y - puffs[p, 1]) / (float)puffs[p, 3];
-                        float d = Mathf.Sqrt(dx * dx + dy * dy);
-                        if (d < minD) minD = d;
-
-                        float dxI = (x - puffs[p, 0]) / (float)(puffs[p, 2] - 4);
-                        float dyI = (y - (puffs[p, 1] + 5)) / (float)(puffs[p, 3] - 4);
-                        float dI = Mathf.Sqrt(dxI * dxI + dyI * dyI);
-                        if (dI < minDInner) minDInner = dI;
-                    }
-
-                    // Corte suave reto na base da nuvem estilo storybook
-                    if (y < 24) continue;
-                    if (y < 28 && minD <= 1.04f)
-                    {
-                        px[y * w + x] = outline;
-                        continue;
-                    }
-
-                    if (minD <= 1.05f)
-                    {
-                        if (minD > 0.95f)
-                        {
-                            float edgeA = Mathf.Clamp01((1.05f - minD) / 0.10f);
-                            px[y * w + x] = new Color(outline.r, outline.g, outline.b, outline.a * edgeA);
-                        }
-                        else if (minDInner <= 0.96f && y > 44)
-                        {
-                            px[y * w + x] = white;
-                        }
-                        else
-                        {
-                            px[y * w + x] = shade;
-                        }
-                    }
-                }
-            }
-
-            tex.SetPixels(px);
-            tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 68f);
         }
 
         private static Sprite CreateBirdSprite()

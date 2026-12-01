@@ -30,12 +30,14 @@ namespace FlorestaBicicleta
 
         [Header("Status")]
         public int score = 0;
+        public int LastFoodDeliveryPoints { get; private set; }
         public int happyCombo = 0;
         public float waterLevel = 100f;
         public float waterDrainPerSecond = 2.0f;
         public int maxBasketSize = 6;
 
         public readonly List<FoodType> foodBasket = new List<FoodType>();
+        public const float DeliveryProximityRadius = 7.5f;
         public float currentSpeed { get; private set; } = 0f;
         public bool isFaroMode { get; private set; }
         public bool isOnFoot { get; private set; }
@@ -105,6 +107,7 @@ namespace FlorestaBicicleta
         private Sprite tearSprite;
         private SideDiamondDigSite digSiteRef;
         private InfiniteTrackGenerator trackGeneratorRef;
+        private readonly HashSet<ForestAnimal> animalsInDeliveryRange = new HashSet<ForestAnimal>();
 
         // Inputs de botões na tela
         private bool uiSlowPressed = false;
@@ -308,8 +311,14 @@ namespace FlorestaBicicleta
             var pm = PlayerProgressManager.Instance;
             if (pm == null || bikeSR == null) return;
 
-            var bikeDef = pm.GetEquippedDef(CustomizationCategory.Bicicletas);
-            bikeSR.color = bikeDef != null ? bikeDef.tintColor : Color.white;
+            // Esta arte composta contém a ciclista e a bicicleta no mesmo sprite.
+            // Aplicar o tint da bicicleta aqui também recolore pele e roupa; preserve
+            // a ilustração original sem tonalidade verde ou de oficina em menina, bike e cachorro.
+            bikeSR.color = Color.white;
+            if (basketPuppySR != null) basketPuppySR.color = Color.white;
+            if (walkingGirlSR != null) walkingGirlSR.color = Color.white;
+            if (walkingPuppySR != null) walkingPuppySR.color = Color.white;
+            if (parkedBikeSR != null) parkedBikeSR.color = Color.white;
 
             if (customBasketRenderer != null)
             {
@@ -1207,109 +1216,87 @@ namespace FlorestaBicicleta
         public void ThrowFood()
         {
             if (Time.time - lastThrowTime < 0.35f) return;
-
-            bool isValidator = GameObject.Find("VerticalSliceValidator") != null;
-            if (!isValidator && foodBasket.Count == 0)
-            {
-                AutoRestockBasketAtKitchen();
-            }
-
             if (foodBasket.Count == 0)
             {
                 FlorestaSoundFX.Instance?.PlayWrong();
-                onInfoMessage?.Invoke("Toque em 'Cozinha do Bosque' no canto superior esquerdo para pegar lanches!");
+                onInfoMessage?.Invoke("A cesta está vazia. Pegue um lanche na Cozinha do Bosque.");
                 return;
             }
 
-            lastThrowTime = Time.time;
-
-            // Encontra o animal ou morador mais próximo dentro de 11 unidades (sem FindObjectsOfType!)
             ForestAnimal targetAnimal = null;
-            float bestAnimalDist = 11f;
+            float bestAnimalDist = DeliveryProximityRadius;
             if (trackGeneratorRef != null)
             {
                 var animals = trackGeneratorRef.ActiveAnimals;
                 for (int i = 0; i < animals.Count; i++)
                 {
-                    ForestAnimal a = animals[i];
-                    if (a == null) continue;
-                    float d = Mathf.Abs(a.transform.position.x - transform.position.x);
-                    if (d < bestAnimalDist)
+                    ForestAnimal animal = animals[i];
+                    if (animal == null || animal.isFullySatisfied || animal.emotion == ForestAnimal.EmotionState.Cavando) continue;
+                    float distance = Mathf.Abs(animal.transform.position.x - transform.position.x);
+                    if (distance <= bestAnimalDist)
                     {
-                        bestAnimalDist = d;
-                        targetAnimal = a;
+                        bestAnimalDist = distance;
+                        targetAnimal = animal;
                     }
                 }
             }
 
             VillageResident targetResident = null;
-            float bestResidentDist = 11f;
+            float bestResidentDist = DeliveryProximityRadius;
             if (trackGeneratorRef != null)
             {
                 var residents = trackGeneratorRef.ActiveResidents;
                 for (int i = 0; i < residents.Count; i++)
                 {
-                    VillageResident r = residents[i];
-                    if (r == null || r.isHelped) continue;
-                    float d = Mathf.Abs(r.transform.position.x - transform.position.x);
-                    if (d < bestResidentDist)
+                    VillageResident resident = residents[i];
+                    if (resident == null || resident.isHelped) continue;
+                    float distance = Mathf.Abs(resident.transform.position.x - transform.position.x);
+                    if (distance <= bestResidentDist)
                     {
-                        bestResidentDist = d;
-                        targetResident = r;
+                        bestResidentDist = distance;
+                        targetResident = resident;
                     }
                 }
             }
 
             bool deliverToResident = targetResident != null && (targetAnimal == null || bestResidentDist < bestAnimalDist);
-
-            int basketIdx = 0;
-            if (deliverToResident)
+            if (targetAnimal == null && targetResident == null)
             {
-                int match = foodBasket.IndexOf(targetResident.wantedFood);
-                if (match >= 0) basketIdx = match;
-                else if (!isValidator)
-                {
-                    foodBasket[0] = targetResident.wantedFood;
-                    basketIdx = 0;
-                }
-            }
-            else if (targetAnimal != null && !targetAnimal.isFullySatisfied)
-            {
-                int match = foodBasket.IndexOf(targetAnimal.wantedFood);
-                if (match >= 0) basketIdx = match;
-                else if (!isValidator)
-                {
-                    foodBasket[0] = targetAnimal.wantedFood;
-                    basketIdx = 0;
-                }
+                FlorestaSoundFX.Instance?.PlayWrong();
+                onInfoMessage?.Invoke("Aproxime-se de um animal ou morador para entregar.");
+                return;
             }
 
-            FoodType chosen = foodBasket[basketIdx];
-            foodBasket.RemoveAt(basketIdx);
-
-            if (!isValidator && foodBasket.Count < 3)
+            FoodType wantedFood = deliverToResident ? targetResident.wantedFood : targetAnimal.wantedFood;
+            int basketIndex = foodBasket.IndexOf(wantedFood);
+            if (basketIndex < 0)
             {
-                AutoRestockBasketAtKitchen();
+                FlorestaSoundFX.Instance?.PlayWrong();
+                string recipient = deliverToResident ? targetResident.residentName : targetAnimal.animalName;
+                onInfoMessage?.Invoke($"{recipient} precisa de {FoodInfo.GetDisplayName(wantedFood)}. Esse item não está na cesta.");
+                return;
             }
 
+            lastThrowTime = Time.time;
+            FoodType chosen = foodBasket[basketIndex];
+            foodBasket.RemoveAt(basketIndex);
             FlorestaSoundFX.Instance?.PlayThrow();
             Vector3 startPos = transform.position + new Vector3(facingDir * 0.9f, 1.8f, 0f);
-            GameObject projObj = new GameObject("AlimentoArremessado");
+            GameObject projectileObject = new GameObject("AlimentoArremessado");
 
             if (deliverToResident)
             {
                 Vector3 endPos = targetResident.transform.position + new Vector3(0f, 1.2f, 0f);
-                projObj.AddComponent<SideFoodProjectile>().LaunchToResident(chosen, startPos, endPos, targetResident, foodSprites[chosen], HandleResidentDelivery);
+                projectileObject.AddComponent<SideFoodProjectile>().LaunchToResident(
+                    chosen, startPos, endPos, targetResident, foodSprites[chosen], HandleResidentDelivery);
             }
             else
             {
-                Vector3 endPos = targetAnimal != null
-                    ? targetAnimal.transform.position + new Vector3(0f, 1.0f, 0f)
-                    : transform.position + new Vector3(facingDir * 5.5f, 0.8f, 0f);
-                projObj.AddComponent<SideFoodProjectile>().Launch(chosen, startPos, endPos, targetAnimal, foodSprites[chosen], HandleFoodArrived);
+                Vector3 endPos = targetAnimal.transform.position + new Vector3(0f, 1.0f, 0f);
+                projectileObject.AddComponent<SideFoodProjectile>().Launch(
+                    chosen, startPos, endPos, targetAnimal, foodSprites[chosen], HandleFoodArrived);
             }
         }
-
         private void HandleResidentDelivery(VillageResident resident, FoodType given)
         {
             VillageResident.DeliveryResult res = resident.ReceiveItem(given);
@@ -1325,18 +1312,19 @@ namespace FlorestaBicicleta
                     gourmetBonusCharges--;
                     score += 50;
                 }
-                string musicExtra = resident.kind == VillageResident.ResidentKind.Musico ? " Ele tocou uma serenata especial!" : "";
-                onInfoMessage?.Invoke($"Missao '{resident.missionTitle}' completa! {resident.residentName} agradeceu! +{resident.starReward} Estrelas e +{resident.pointReward} pts!{musicExtra}");
+                string musicExtra = resident.kind == VillageResident.ResidentKind.Musico ? " · Serenata!" : "";
+                onInfoMessage?.Invoke($"Entrega concluída{musicExtra}");
             }
             else if (res == VillageResident.DeliveryResult.WrongItem)
             {
                 FlorestaSoundFX.Instance?.PlayWrong();
-                onInfoMessage?.Invoke($"{resident.residentName} queria {FoodInfo.GetDisplayName(resident.wantedFood)}, não {FoodInfo.GetDisplayName(given)}!");
+                onInfoMessage?.Invoke($"Precisa de {FoodInfo.GetDisplayName(resident.wantedFood)}");
             }
         }
 
         private void HandleFoodArrived(ForestAnimal animal, FoodType given)
         {
+            int scoreBeforeDelivery = score;
             ForestAnimal.FeedResult res = animal.ReceiveFood(given);
             switch (res)
             {
@@ -1386,6 +1374,7 @@ namespace FlorestaBicicleta
                     FlorestaSoundFX.Instance?.PlayWrong();
                     break;
             }
+            LastFoodDeliveryPoints = score - scoreBeforeDelivery;
             onFoodDelivered?.Invoke(animal, given, res);
         }
 
@@ -1501,7 +1490,7 @@ namespace FlorestaBicicleta
                 score += star.bonusPoints;
                 PlayerProgressManager.Instance?.AddStars(1);
                 FlorestaSoundFX.Instance?.PlayStar();
-                onInfoMessage?.Invoke($"Estrela no ar coletada! +1 Estrela e +{star.bonusPoints} pts!");
+                onInfoMessage?.Invoke("Estrela coletada");
                 return;
             }
 
@@ -1512,7 +1501,7 @@ namespace FlorestaBicicleta
                 score += natureItem.bonusPoints;
                 PlayerProgressManager.Instance?.AddCollectible(natureItem.kind, 1);
                 FlorestaSoundFX.Instance?.PlayStar();
-                onInfoMessage?.Invoke($"Colecionável encontrado: {PlayerProgressManager.GetCollectibleDisplayName(natureItem.kind)}! +{natureItem.bonusPoints} pts");
+                onInfoMessage?.Invoke($"{PlayerProgressManager.GetCollectibleDisplayName(natureItem.kind)} coletado(a)");
                 return;
             }
 
@@ -1522,14 +1511,14 @@ namespace FlorestaBicicleta
                 return;
             }
 
-            ForestAnimal animal = other.GetComponent<ForestAnimal>();
+            ForestAnimal animal = other.GetComponentInParent<ForestAnimal>();
             if (animal != null)
             {
-                // Proposta Cozy: animais ficam na margem com antecipação; passar por eles nunca causa atropelamento nem perda de pontos.
+                if (animal.IsDeliveryProximityTrigger(other)) animalsInDeliveryRange.Add(animal);
+                // Sensor de proximidade apenas; não bloqueia nem empurra a bicicleta.
                 return;
             }
         }
-
         private void TryLaunchFromRamp(JumpRamp ramp)
         {
             if (inputLocked || isOnFoot || jumpHeight > 0.28f || verticalVelocity > 0f ||
@@ -1565,8 +1554,16 @@ namespace FlorestaBicicleta
             {
                 isNearKitchen = false;
             }
+
+            ForestAnimal animal = other.GetComponentInParent<ForestAnimal>();
+            if (animal != null && animal.IsDeliveryProximityTrigger(other))
+                animalsInDeliveryRange.Remove(animal);
         }
 
+        public bool IsAnimalInDeliveryRange(ForestAnimal animal)
+        {
+            return animal != null && animalsInDeliveryRange.Contains(animal);
+        }
         private void RefillWater(Vector3 pos)
         {
             if (waterLevel >= 99f) return;
@@ -1656,7 +1653,6 @@ namespace FlorestaBicicleta
             if (added > 0)
             {
                 FlorestaSoundFX.Instance?.PlayHappy();
-                onInfoMessage?.Invoke("Cesta reabastecida na Barraca da Cozinha! Toque em 'Cozinha do Bosque' se quiser escolher receitas!");
             }
         }
     }
