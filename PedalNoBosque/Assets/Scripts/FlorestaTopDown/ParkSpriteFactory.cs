@@ -332,6 +332,24 @@ namespace FlorestaTopDown
 
         public static Sprite CreateFoodSprite(FoodType type)
         {
+            string illustratedPath = null;
+            if (type == FoodType.Sanduiche) illustratedPath = "Floresta/food_sanduiche";
+            else if (type == FoodType.HotDog) illustratedPath = "Floresta/food_hotdog";
+
+            if (!string.IsNullOrEmpty(illustratedPath))
+            {
+                Texture2D illustratedFood = Resources.Load<Texture2D>(illustratedPath);
+                if (illustratedFood != null)
+                {
+                    float ppu = illustratedFood.height / (64f / 58f);
+                    return Sprite.Create(
+                        illustratedFood,
+                        new Rect(0, 0, illustratedFood.width, illustratedFood.height),
+                        new Vector2(0.5f, 0.5f),
+                        ppu);
+                }
+            }
+
             Texture2D tex = NewTex(64, 64);
             // Fundo circular clarinho para destacar o ícone no balão e no arremesso
             FillCircle(tex, 32, 32, 28, new Color(1f, 0.99f, 0.92f, 0.96f));

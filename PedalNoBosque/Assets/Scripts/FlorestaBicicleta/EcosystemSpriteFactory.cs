@@ -565,6 +565,19 @@ namespace FlorestaBicicleta
             if (ambientDogCache.TryGetValue(key, out Sprite cached) && cached != null)
                 return cached;
 
+            Texture2D illustrated = Resources.Load<Texture2D>($"Floresta/animal_cachorro_{key}");
+            if (illustrated != null)
+            {
+                const float targetWorldHeight = 1.58f;
+                Sprite illustratedSprite = Sprite.Create(
+                    illustrated,
+                    new Rect(0, 0, illustrated.width, illustrated.height),
+                    new Vector2(0.50f, 0.1068f),
+                    illustrated.height / targetWorldHeight);
+                ambientDogCache[key] = illustratedSprite;
+                return illustratedSprite;
+            }
+
             int w = 220, h = 210;
             Texture2D tex = BlankTex(w, h);
             Color ink = new Color(0.20f, 0.09f, 0.06f, 1f);

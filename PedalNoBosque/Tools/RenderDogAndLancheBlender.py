@@ -25,11 +25,6 @@ def srgb_to_linear(c):
     return tuple(srgb_to_linear_scalar(v) for v in c)
 
 
-def linear_to_srgb_array(arr):
-    arr = np.clip(arr, 0.0, 1.0)
-    return np.where(arr <= 0.0031308, arr * 12.92, 1.055 * np.power(arr, 1.0 / 2.4) - 0.055)
-
-
 def storybook_material(
     name,
     base_rgb,
@@ -40,8 +35,14 @@ def storybook_material(
     sheen=0.0,
     coat=0.0,
     gradient_z=None,
+    world_patches=None,
 ):
-    """Cria material estilizado de livro ilustrado com profundidade suave e cores quentes."""
+    """
+    Material de livro ilustrado em Cycles com AO suave, gradiente vertical opcional
+    e manchas de pelagem pintadas direto no shader via máscaras elipsoidais 3D
+    (zero esferas saltadas ou recortes!).
+    world_patches: lista de dicts {"center": (x,y,z), "scale": (sx,sy,sz), "rgb": (r,g,b), "shadow": (r,g,b), "softness": 0.12}
+    """
     lin_base = srgb_to_linear(base_rgb)
     if shadow_rgb is None:
         shadow_rgb = tuple(max(0.0, c * 0.78) for c in base_rgb)
@@ -58,19 +59,18 @@ def storybook_material(
     if bsdf is None:
         return mat
 
-    # Mistura suave de sombra/AO (ou gradiente vertical) para visual pintado à mão
     ao = nodes.new("ShaderNodeAmbientOcclusion")
     ao.samples = 8
-    ao.inputs["Distance"].default_value = 0.45
+    ao.inputs["Distance"].default_value = 0.42
 
-    mix_col = nodes.new("ShaderNodeMix")
-    mix_col.data_type = "RGBA"
-    mix_col.inputs["A"].default_value = (*lin_shadow, 1.0)
-    mix_col.inputs["B"].default_value = (*lin_base, 1.0)
+    geom = None
+    if gradient_z is not None or world_patches:
+        geom = nodes.new("ShaderNodeNewGeometry")
 
+    # Fator base de sombra (AO ou AO * gradiente vertical)
+    shade_factor_socket = ao.outputs["AO"]
     if gradient_z is not None:
         z_low, z_high = gradient_z
-        geom = nodes.new("ShaderNodeNewGeometry")
         sep = nodes.new("ShaderNodeSeparateXYZ")
         map_r = nodes.new("ShaderNodeMapRange")
         map_r.clamp = True
@@ -79,16 +79,64 @@ def storybook_material(
         links.new(geom.outputs["Position"], sep.inputs["Vector"])
         links.new(sep.outputs["Z"], map_r.inputs["Value"])
 
-        # Combina gradiente vertical + AO
         mult = nodes.new("ShaderNodeMath")
         mult.operation = "MULTIPLY"
         links.new(map_r.outputs["Result"], mult.inputs[0])
         links.new(ao.outputs["AO"], mult.inputs[1])
-        links.new(mult.outputs["Value"], mix_col.inputs["Factor"])
-    else:
-        links.new(ao.outputs["AO"], mix_col.inputs["Factor"])
+        shade_factor_socket = mult.outputs["Value"]
 
-    links.new(mix_col.outputs["Result"], bsdf.inputs["Base Color"])
+    mix_base = nodes.new("ShaderNodeMix")
+    mix_base.data_type = "RGBA"
+    mix_base.inputs["A"].default_value = (*lin_shadow, 1.0)
+    mix_base.inputs["B"].default_value = (*lin_base, 1.0)
+    links.new(shade_factor_socket, mix_base.inputs["Factor"])
+    current_col = mix_base.outputs["Result"]
+
+    # Aplica manchas pintadas suavemente sobre a superfície real da malha
+    if world_patches:
+        for p in world_patches:
+            cx, cy, cz = p["center"]
+            sx, sy, sz = p["scale"]
+            p_base = srgb_to_linear(p["rgb"])
+            p_sh = srgb_to_linear(p.get("shadow", tuple(c * 0.78 for c in p["rgb"])))
+            soft = p.get("softness", 0.10)
+
+            sub = nodes.new("ShaderNodeVectorMath")
+            sub.operation = "SUBTRACT"
+            links.new(geom.outputs["Position"], sub.inputs[0])
+            sub.inputs[1].default_value = (cx, cy, cz)
+
+            div = nodes.new("ShaderNodeVectorMath")
+            div.operation = "DIVIDE"
+            links.new(sub.outputs["Vector"], div.inputs[0])
+            div.inputs[1].default_value = (sx, sy, sz)
+
+            length = nodes.new("ShaderNodeVectorMath")
+            length.operation = "LENGTH"
+            links.new(div.outputs["Vector"], length.inputs[0])
+
+            mask = nodes.new("ShaderNodeMapRange")
+            mask.clamp = True
+            mask.inputs["From Min"].default_value = max(0.01, 1.0 - soft)
+            mask.inputs["From Max"].default_value = 1.0 + soft
+            mask.inputs["To Min"].default_value = 1.0
+            mask.inputs["To Max"].default_value = 0.0
+            links.new(length.outputs["Value"], mask.inputs["Value"])
+
+            mix_p_shade = nodes.new("ShaderNodeMix")
+            mix_p_shade.data_type = "RGBA"
+            mix_p_shade.inputs["A"].default_value = (*p_sh, 1.0)
+            mix_p_shade.inputs["B"].default_value = (*p_base, 1.0)
+            links.new(shade_factor_socket, mix_p_shade.inputs["Factor"])
+
+            mix_over = nodes.new("ShaderNodeMix")
+            mix_over.data_type = "RGBA"
+            links.new(mask.outputs["Result"], mix_over.inputs["Factor"])
+            links.new(current_col, mix_over.inputs["A"])
+            links.new(mix_p_shade.outputs["Result"], mix_over.inputs["B"])
+            current_col = mix_over.outputs["Result"]
+
+    links.new(current_col, bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = roughness
     if "Specular IOR Level" in bsdf.inputs:
         bsdf.inputs["Specular IOR Level"].default_value = specular
@@ -101,7 +149,7 @@ def storybook_material(
         if "Coat Roughness" in bsdf.inputs:
             bsdf.inputs["Coat Roughness"].default_value = 0.18
     if "Emission Color" in bsdf.inputs:
-        links.new(mix_col.outputs["Result"], bsdf.inputs["Emission Color"])
+        links.new(current_col, bsdf.inputs["Emission Color"])
         bsdf.inputs["Emission Strength"].default_value = emission_boost
 
     return mat
@@ -141,22 +189,6 @@ def sphere(name, location, scale, mat, rotation=(0, 0, 0), outlined=True, segmen
     return obj
 
 
-def capsule_between(name, a, b, r_a, r_b, mat, outlined=True, vertices=28):
-    a_v, b_v = Vector(a), Vector(b)
-    direction = b_v - a_v
-    bpy.ops.mesh.primitive_cone_add(
-        vertices=vertices, radius1=r_a, radius2=r_b, depth=direction.length, location=(a_v + b_v) * 0.5
-    )
-    obj = bpy.context.object
-    obj.name = name
-    obj.rotation_mode = "QUATERNION"
-    obj.rotation_quaternion = direction.to_track_quat("Z", "Y")
-    obj.data.materials.append(mat)
-    smooth_shade(obj)
-    link_to_collection(obj, outlined=outlined)
-    return obj
-
-
 def bezier_tube(name, points, bevel_depth, mat, radii=None, outlined=True, resolution=24, fill_caps=True):
     data = bpy.data.curves.new(name, "CURVE")
     data.dimensions = "3D"
@@ -179,8 +211,7 @@ def bezier_tube(name, points, bevel_depth, mat, radii=None, outlined=True, resol
     return obj
 
 
-def build_metaball_mesh(name, elements, mat, resolution=0.042, threshold=0.6, outlined=True):
-    """Cria forma orgânica 100% contínua (sem costuras entre esferas) via Metaball -> Mesh suavizado."""
+def build_metaball_mesh(name, elements, mat, resolution=0.038, threshold=0.6, outlined=True):
     mb_data = bpy.data.metaballs.new(name + "_MB")
     mb_data.resolution = resolution
     mb_data.render_resolution = resolution
@@ -208,10 +239,9 @@ def build_metaball_mesh(name, elements, mat, resolution=0.042, threshold=0.6, ou
     mesh_obj = bpy.context.object
     mesh_obj.name = name
 
-    # Suavização leve para remover qualquer faceta do marching cubes
     smooth_mod = mesh_obj.modifiers.new("Smooth", "SMOOTH")
     smooth_mod.factor = 0.55
-    smooth_mod.iterations = 4
+    smooth_mod.iterations = 5
     bpy.ops.object.modifier_apply(modifier=smooth_mod.name)
 
     mesh_obj.data.materials.append(mat)
@@ -306,40 +336,36 @@ def setup_base_scene(resolution, ortho_scale, cam_loc, cam_target, outline_thick
 
 
 # ==============================================================================
-# 1. CACHORRINHO DA TRILHA (Sentado fofo em 3/4, estilo storybook como o gato!)
+# 1. CACHORRINHO DA TRILHA — Orgânico, sentado, manchas pintadas no shader!
 # ==============================================================================
 
 def add_puppy_eyes(hx, hy, hz, iris_rgb, brow_mat, mats):
     iris_mat = storybook_material(
-        "PuppyIris", iris_rgb, tuple(c * 0.65 for c in iris_rgb), roughness=0.22, specular=0.6, emission_boost=0.28, coat=0.6
+        "PuppyIris", iris_rgb, tuple(c * 0.62 for c in iris_rgb), roughness=0.20, specular=0.65, emission_boost=0.28, coat=0.6
     )
     eye_configs = [
-        ("EyeL", hx - 0.19, hy - 0.44, hz + 0.08, 1.04, 0.07),
-        ("EyeR", hx + 0.19, hy - 0.42, hz + 0.08, 0.98, -0.07),
+        ("EyeL", hx - 0.19, hy - 0.46, hz + 0.06, 1.04, 0.06),
+        ("EyeR", hx + 0.19, hy - 0.44, hz + 0.06, 0.98, -0.06),
     ]
     for prefix, ex, ey, ez, sc, tilt in eye_configs:
-        # Delineado escuro + cílio suave em cima
-        sphere(f"{prefix}_Rim", (ex, ey + 0.014, ez + 0.004), (0.128 * sc, 0.055, 0.146 * sc), mats["ink"], (0, tilt, 0), outlined=False)
-        sphere(f"{prefix}_White", (ex, ey + 0.002, ez), (0.112 * sc, 0.052, 0.128 * sc), mats["white"], (0, tilt, 0), outlined=False)
-        sphere(f"{prefix}_Iris", (ex + 0.005, ey - 0.016, ez - 0.006), (0.092 * sc, 0.044, 0.108 * sc), iris_mat, (0, tilt, 0), outlined=False)
-        sphere(f"{prefix}_Pupil", (ex + 0.008, ey - 0.028, ez - 0.006), (0.062 * sc, 0.036, 0.076 * sc), mats["eye"], (0, tilt, 0), outlined=False)
-        sphere(f"{prefix}_GlintBig", (ex - 0.024 * sc, ey - 0.046, ez + 0.038 * sc), (0.032 * sc, 0.020, 0.034 * sc), mats["highlight"], outlined=False)
-        sphere(f"{prefix}_GlintSmall", (ex + 0.026 * sc, ey - 0.044, ez - 0.028 * sc), (0.015 * sc, 0.015, 0.016 * sc), mats["highlight"], outlined=False)
-        # Sobrancelha fofa inclinada
-        sphere(f"{prefix}_Brow", (ex - 0.010 * sc, ey + 0.004, ez + 0.178 * sc), (0.074 * sc, 0.032, 0.026 * sc), brow_mat, (0, tilt * 1.9, 0), outlined=False)
+        sphere(f"{prefix}_Rim", (ex, ey + 0.015, ez + 0.005), (0.128 * sc, 0.050, 0.146 * sc), mats["ink"], (0, tilt, 0), outlined=False)
+        sphere(f"{prefix}_White", (ex, ey + 0.003, ez), (0.112 * sc, 0.048, 0.128 * sc), mats["white"], (0, tilt, 0), outlined=False)
+        sphere(f"{prefix}_Iris", (ex + 0.005, ey - 0.014, ez - 0.006), (0.092 * sc, 0.042, 0.108 * sc), iris_mat, (0, tilt, 0), outlined=False)
+        sphere(f"{prefix}_Pupil", (ex + 0.008, ey - 0.026, ez - 0.006), (0.062 * sc, 0.034, 0.076 * sc), mats["eye"], (0, tilt, 0), outlined=False)
+        sphere(f"{prefix}_GlintBig", (ex - 0.024 * sc, ey - 0.044, ez + 0.038 * sc), (0.032 * sc, 0.018, 0.034 * sc), mats["highlight"], outlined=False)
+        sphere(f"{prefix}_GlintSmall", (ex + 0.025 * sc, ey - 0.042, ez - 0.026 * sc), (0.015 * sc, 0.014, 0.016 * sc), mats["highlight"], outlined=False)
+        sphere(f"{prefix}_Brow", (ex - 0.008 * sc, ey + 0.004, ez + 0.175 * sc), (0.072 * sc, 0.030, 0.024 * sc), brow_mat, (0, tilt * 1.8, 0), outlined=False)
 
 
-def build_sculpted_ear(name, side, head_center, ear_mat, inner_mat):
-    """Orelha caída macia e levemente curvada (subdividida, sem aspecto rígido de esfera)."""
+def build_sculpted_ear(name, side, head_center, ear_mat):
     hx, hy, hz = head_center
     bm = bmesh.new()
-    # Cria uma pá orgânica que afunila na raiz e arredonda na ponta
     rings = [
-        (0.00, 0.13, 0.07, 0.00, 0.00),
-        (-0.14, 0.19, 0.09, 0.09 * side, -0.02),
-        (-0.34, 0.22, 0.09, 0.16 * side, -0.05),
-        (-0.54, 0.19, 0.08, 0.18 * side, -0.04),
-        (-0.68, 0.11, 0.05, 0.15 * side, -0.01),
+        (0.02, 0.12, 0.07, -0.04 * side, 0.00),
+        (-0.12, 0.18, 0.09, 0.06 * side, -0.02),
+        (-0.32, 0.21, 0.09, 0.14 * side, -0.04),
+        (-0.52, 0.18, 0.08, 0.17 * side, -0.03),
+        (-0.65, 0.10, 0.05, 0.14 * side, -0.01),
     ]
     n_seg = 12
     ring_verts = []
@@ -347,9 +373,7 @@ def build_sculpted_ear(name, side, head_center, ear_mat, inner_mat):
         verts = []
         for i in range(n_seg):
             ang = 2.0 * math.pi * i / n_seg
-            vx = ox + math.cos(ang) * rx
-            vy = oy + math.sin(ang) * ry
-            verts.append(bm.verts.new((vx, vy, z)))
+            verts.append(bm.verts.new((ox + math.cos(ang) * rx, oy + math.sin(ang) * ry, z)))
         ring_verts.append(verts)
 
     for r in range(len(ring_verts) - 1):
@@ -357,9 +381,8 @@ def build_sculpted_ear(name, side, head_center, ear_mat, inner_mat):
             ni = (i + 1) % n_seg
             bm.faces.new((ring_verts[r][i], ring_verts[r][ni], ring_verts[r + 1][ni], ring_verts[r + 1][i]))
 
-    # Fecha topo e ponta
-    top_center = bm.verts.new((0.0, 0.0, 0.06))
-    bot_center = bm.verts.new((0.14 * side, -0.01, -0.73))
+    top_center = bm.verts.new((-0.05 * side, 0.0, 0.08))
+    bot_center = bm.verts.new((0.13 * side, -0.01, -0.70))
     for i in range(n_seg):
         ni = (i + 1) % n_seg
         bm.faces.new((top_center, ring_verts[0][ni], ring_verts[0][i]))
@@ -370,8 +393,8 @@ def build_sculpted_ear(name, side, head_center, ear_mat, inner_mat):
     bm.free()
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
-    obj.location = (hx + 0.41 * side, hy + 0.02 + (0.04 if side > 0 else 0.0), hz + 0.24)
-    obj.rotation_euler = (math.radians(6), math.radians(-10 * side), math.radians(-12 * side))
+    obj.location = (hx + 0.37 * side, hy + 0.02 + (0.03 if side > 0 else 0.0), hz + 0.24)
+    obj.rotation_euler = (math.radians(5), math.radians(-8 * side), math.radians(-10 * side))
     obj.data.materials.append(ear_mat)
     add_subsurf(obj, 2)
     smooth_shade(obj)
@@ -382,184 +405,209 @@ def build_sculpted_ear(name, side, head_center, ear_mat, inner_mat):
 def build_puppy_variant(variant):
     mats = {
         "ink": storybook_material("PuppyInk", (0.21, 0.10, 0.07), (0.14, 0.06, 0.04), roughness=0.88, emission_boost=0.08),
-        "cream": storybook_material("PuppyCream", (0.99, 0.94, 0.84), (0.90, 0.81, 0.68), roughness=0.84, sheen=0.32, emission_boost=0.28),
+        "cream": storybook_material("PuppyCream", (0.99, 0.94, 0.84), (0.90, 0.80, 0.66), roughness=0.84, sheen=0.32, emission_boost=0.26),
         "white": storybook_material("PuppyWhite", (1.00, 0.99, 0.97), (0.92, 0.90, 0.88), roughness=0.35, emission_boost=0.45),
-        "tongue": storybook_material("PuppyTongue", (0.99, 0.45, 0.56), (0.84, 0.28, 0.40), roughness=0.42, specular=0.40, emission_boost=0.30, coat=0.35),
+        "tongue": storybook_material("PuppyTongue", (0.99, 0.45, 0.56), (0.84, 0.28, 0.40), roughness=0.40, specular=0.42, emission_boost=0.30, coat=0.35),
         "blush": storybook_material("PuppyBlush", (0.99, 0.56, 0.58), (0.92, 0.42, 0.46), roughness=0.90, emission_boost=0.38),
-        "nose": storybook_material("PuppyNose", (0.20, 0.11, 0.09), (0.10, 0.05, 0.04), roughness=0.24, specular=0.65, emission_boost=0.08, coat=0.7),
+        "nose": storybook_material("PuppyNose", (0.20, 0.11, 0.09), (0.10, 0.05, 0.04), roughness=0.22, specular=0.68, emission_boost=0.08, coat=0.72),
         "eye": storybook_material("PuppyEye", (0.12, 0.06, 0.04), (0.06, 0.03, 0.02), roughness=0.14, specular=0.75, emission_boost=0.05, coat=0.8),
-        "highlight": storybook_material("PuppySparkle", (1.00, 1.00, 0.99), (1.00, 1.00, 0.99), roughness=0.10, emission_boost=0.90),
-        "gold": storybook_material("PuppyGold", (1.00, 0.82, 0.24), (0.82, 0.56, 0.10), roughness=0.25, specular=0.72, emission_boost=0.32, coat=0.5),
+        "highlight": storybook_material("PuppySparkle", (1.00, 1.00, 0.99), (1.00, 1.00, 0.99), roughness=0.10, emission_boost=0.92),
+        "gold": storybook_material("PuppyGold", (1.00, 0.82, 0.22), (0.80, 0.54, 0.08), roughness=0.22, specular=0.75, emission_boost=0.34, coat=0.55),
     }
 
     if variant == 0:
-        # Malhado Creme & Caramelo + Bandana Azul-Celeste
-        coat = storybook_material("CoatCream", (0.97, 0.92, 0.82), (0.85, 0.76, 0.62), roughness=0.84, sheen=0.35, emission_boost=0.24, gradient_z=(0.1, 2.2))
-        spot = storybook_material("SpotCaramel", (0.76, 0.44, 0.20), (0.56, 0.28, 0.12), roughness=0.82, sheen=0.30, emission_boost=0.20)
-        belly = mats["cream"]
-        scarf = storybook_material("ScarfBlue", (0.24, 0.64, 0.94), (0.14, 0.44, 0.74), roughness=0.72, emission_boost=0.28)
+        coat_rgb, coat_sh = (0.97, 0.92, 0.82), (0.84, 0.75, 0.61)
+        spot_rgb, spot_sh = (0.76, 0.44, 0.20), (0.56, 0.28, 0.12)
+        belly_rgb, belly_sh = (0.99, 0.95, 0.87), (0.88, 0.80, 0.67)
+        scarf_rgb, scarf_sh = (0.24, 0.64, 0.94), (0.14, 0.44, 0.74)
         iris_rgb = (0.42, 0.24, 0.12)
     elif variant == 1:
-        # Chocolate Aconchegante & Creme + Bandana Verde-Bosque
-        coat = storybook_material("CoatChoco", (0.60, 0.36, 0.21), (0.42, 0.23, 0.12), roughness=0.82, sheen=0.34, emission_boost=0.20, gradient_z=(0.1, 2.2))
-        spot = storybook_material("SpotDarkChoco", (0.39, 0.21, 0.12), (0.25, 0.13, 0.07), roughness=0.84, sheen=0.28, emission_boost=0.16)
-        belly = storybook_material("BellyWarm", (0.97, 0.89, 0.76), (0.84, 0.72, 0.56), roughness=0.84, sheen=0.32, emission_boost=0.26)
-        scarf = storybook_material("ScarfGreen", (0.26, 0.68, 0.38), (0.16, 0.48, 0.25), roughness=0.72, emission_boost=0.26)
+        coat_rgb, coat_sh = (0.60, 0.36, 0.21), (0.42, 0.23, 0.12)
+        spot_rgb, spot_sh = (0.39, 0.21, 0.12), (0.25, 0.13, 0.07)
+        belly_rgb, belly_sh = (0.97, 0.89, 0.76), (0.84, 0.72, 0.56)
+        scarf_rgb, scarf_sh = (0.24, 0.68, 0.38), (0.14, 0.48, 0.24)
         iris_rgb = (0.50, 0.30, 0.14)
     else:
-        # Tricolor Mel & Castanho + Bandana Coral-Alegre
-        coat = storybook_material("CoatHoney", (0.91, 0.64, 0.33), (0.72, 0.44, 0.18), roughness=0.82, sheen=0.36, emission_boost=0.24, gradient_z=(0.1, 2.2))
-        spot = storybook_material("SpotChestnut", (0.54, 0.30, 0.16), (0.36, 0.18, 0.09), roughness=0.84, sheen=0.28, emission_boost=0.18)
-        belly = mats["cream"]
-        scarf = storybook_material("ScarfCoral", (0.94, 0.34, 0.38), (0.72, 0.20, 0.24), roughness=0.72, emission_boost=0.28)
+        coat_rgb, coat_sh = (0.91, 0.64, 0.33), (0.72, 0.44, 0.18)
+        spot_rgb, spot_sh = (0.54, 0.30, 0.16), (0.36, 0.18, 0.09)
+        belly_rgb, belly_sh = (0.99, 0.94, 0.84), (0.88, 0.79, 0.65)
+        scarf_rgb, scarf_sh = (0.94, 0.34, 0.38), (0.72, 0.20, 0.24)
         iris_rgb = (0.38, 0.22, 0.11)
 
-    # 1) Corpo sentado orgânico e contínuo (Metaball -> Mesh sem emendas!)
-    # Pose elegante em 3/4 virado para a direita/frente (como o gatinho do jogo)
+    hx, hy, hz = (0.22, -0.06, 1.54)
+
+    # Materiais com manchas pintadas direto na malha (peito creme + mancha nas costas + mancha no olho!)
+    body_mat = storybook_material(
+        "PuppyBodyMat",
+        coat_rgb,
+        coat_sh,
+        roughness=0.82,
+        sheen=0.35,
+        emission_boost=0.22,
+        gradient_z=(0.05, 1.45),
+        world_patches=[
+            # Mancha macia nas costas/quadril
+            {"center": (-0.42, -0.10, 0.76), "scale": (0.38, 0.42, 0.32), "rgb": spot_rgb, "shadow": spot_sh, "softness": 0.14},
+            # Peitinho creme suave seguindo exatamente o volume do peito
+            {"center": (0.24, -0.36, 0.84), "scale": (0.34, 0.34, 0.42), "rgb": belly_rgb, "shadow": belly_sh, "softness": 0.12},
+            # Patinhas creme na base das pernas (meias fofinhas!)
+            {"center": (0.04, -0.24, 0.10), "scale": (0.24, 0.26, 0.14), "rgb": belly_rgb, "shadow": belly_sh, "softness": 0.12},
+            {"center": (0.40, -0.24, 0.10), "scale": (0.24, 0.26, 0.14), "rgb": belly_rgb, "shadow": belly_sh, "softness": 0.12},
+        ],
+    )
+    head_mat = storybook_material(
+        "PuppyHeadMat",
+        coat_rgb,
+        coat_sh,
+        roughness=0.82,
+        sheen=0.35,
+        emission_boost=0.24,
+        gradient_z=(1.05, 2.15),
+        world_patches=[
+            # Mancha fofa sobre o olho esquerdo pintada diretamente no crânio!
+            {"center": (hx - 0.20, hy - 0.40, hz + 0.08), "scale": (0.23, 0.24, 0.22), "rgb": spot_rgb, "shadow": spot_sh, "softness": 0.10},
+        ],
+    )
+    spot_mat = storybook_material("SpotSolid", spot_rgb, spot_sh, roughness=0.82, sheen=0.30, emission_boost=0.20)
+    belly_mat = storybook_material("BellySolid", belly_rgb, belly_sh, roughness=0.84, sheen=0.32, emission_boost=0.26)
+    scarf_mat = storybook_material("ScarfSolid", scarf_rgb, scarf_sh, roughness=0.68, emission_boost=0.26)
+
+    # 1) Corpo + ombros + perninhas dianteiras fundidos numa ÚNICA malha orgânica contínua!
     body_elements = [
-        # Quadril sentado arredondado atrás-esquerda
-        {"co": (-0.36, 0.08, 0.52), "radius": 0.62, "size": (0.86, 0.76, 0.78)},
-        # Coxa dobrada sentada à esquerda
-        {"co": (-0.42, -0.14, 0.44), "radius": 0.46, "size": (0.78, 0.68, 0.76)},
-        # Tronco inclinado para cima (postura alerta e simpática)
-        {"co": (-0.06, 0.02, 0.72), "radius": 0.56, "size": (0.78, 0.72, 0.88)},
-        # Peito cheio
-        {"co": (0.18, -0.06, 0.94), "radius": 0.52, "size": (0.78, 0.74, 0.80)},
-        # Pescoço suave conectando ao crânio
-        {"co": (0.24, -0.06, 1.24), "radius": 0.36, "size": (0.76, 0.72, 0.78)},
+        # Quadril sentado fofo atrás-esquerda
+        {"co": (-0.36, 0.08, 0.48), "radius": 0.60, "size": (0.86, 0.76, 0.76)},
+        # Coxa dobrada sentada
+        {"co": (-0.38, -0.14, 0.42), "radius": 0.46, "size": (0.78, 0.68, 0.74)},
+        # Tronco inclinado acolhedor
+        {"co": (-0.06, 0.00, 0.68), "radius": 0.56, "size": (0.78, 0.72, 0.86)},
+        # Peito arredondado
+        {"co": (0.18, -0.06, 0.88), "radius": 0.52, "size": (0.78, 0.74, 0.80)},
+        # Pescoço curto e fofo conectando à cabeça
+        {"co": (0.22, -0.06, 1.14), "radius": 0.34, "size": (0.78, 0.72, 0.72)},
+        # Perninha dianteira esquerda fundida ao ombro (fofinha e firme até a pata)
+        {"co": (0.04, -0.14, 0.58), "radius": 0.26, "size": (0.82, 0.80, 1.05)},
+        {"co": (0.05, -0.18, 0.32), "radius": 0.24, "size": (0.84, 0.82, 1.15)},
+        {"co": (0.06, -0.20, 0.17), "radius": 0.22, "size": (0.86, 0.84, 0.85)},
+        # Perninha dianteira direita fundida ao ombro
+        {"co": (0.37, -0.14, 0.58), "radius": 0.26, "size": (0.82, 0.80, 1.05)},
+        {"co": (0.38, -0.18, 0.32), "radius": 0.24, "size": (0.84, 0.82, 1.15)},
+        {"co": (0.39, -0.20, 0.17), "radius": 0.22, "size": (0.86, 0.84, 0.85)},
     ]
-    build_metaball_mesh("PuppyBody", body_elements, coat, resolution=0.045, threshold=0.62, outlined=True)
+    build_metaball_mesh("PuppyBody", body_elements, body_mat, resolution=0.040, threshold=0.62, outlined=True)
 
-    # Manchinha fofa no dorso/quadril (rente à superfície, sem contorno)
-    sphere("BackPatch", (-0.44, -0.18, 0.64), (0.30, 0.22, 0.24), spot, (0.1, -0.22, 0.18), outlined=False)
-
-    # Peitinho creme peludinho (3 tufos suaves integrados)
-    sphere("ChestCreamMain", (0.28, -0.25, 0.92), (0.34, 0.28, 0.36), belly, (0.12, 0.0, -0.15), outlined=False)
-    sphere("ChestTuftL", (0.14, -0.36, 0.86), (0.14, 0.11, 0.16), belly, (0.15, 0.15, 0.0), outlined=False)
-    sphere("ChestTuftR", (0.38, -0.34, 0.84), (0.14, 0.11, 0.16), belly, (0.15, -0.18, 0.0), outlined=False)
-    sphere("ChestTuftMid", (0.27, -0.40, 0.74), (0.15, 0.10, 0.14), belly, (0.2, 0.0, 0.0), outlined=False)
-
-    # 2) Patinhas dianteiras sentadas juntas + patinha traseira dobrada (com dedinhos fofos!)
-    front_legs = [
-        ("FrontLegL", (0.04, -0.14, 0.78), (0.08, -0.22, 0.16), coat),
-        ("FrontLegR", (0.38, -0.16, 0.78), (0.40, -0.24, 0.16), spot if variant == 0 else coat),
+    # Patinhas fofas com 3 dedinhos apoiadas firmemente no chão
+    paws = [
+        ("FrontPawL", (0.06, -0.24, 0.13), (0.165, 0.165, 0.10)),
+        ("FrontPawR", (0.40, -0.24, 0.13), (0.165, 0.165, 0.10)),
+        ("BackPaw", (-0.36, -0.32, 0.13), (0.185, 0.165, 0.10)),
     ]
-    for lname, top_p, bot_p, lmat in front_legs:
-        capsule_between(lname, top_p, bot_p, 0.15, 0.115, lmat, outlined=True)
-        # Patinha arredondada apoiada no chão (Z base ~ 0.05)
-        px, py, pz = bot_p[0] + 0.05, bot_p[1] - 0.06, 0.125
-        sphere(f"{lname}_Paw", (px, py, pz), (0.165, 0.155, 0.095), belly, outlined=True)
-        # 3 dedinhos delicados
-        for ti, dx in enumerate((-0.075, 0.0, 0.075)):
-            sphere(f"{lname}_Toe{ti}", (px + dx * 0.85, py - 0.11, pz - 0.015), (0.052, 0.055, 0.052), belly, outlined=False)
+    for pname, (px, py, pz), psc in paws:
+        sphere(pname, (px, py, pz), psc, belly_mat, outlined=True)
+        for ti, dx in enumerate((-0.072, 0.0, 0.072)):
+            sphere(f"{pname}_Toe{ti}", (px + dx * 0.85, py - 0.115, pz - 0.014), (0.052, 0.054, 0.050), belly_mat, outlined=False)
 
-    # Patinha traseira sentada apoiada ao lado esquerdo
-    sphere("BackPaw", (-0.36, -0.34, 0.13), (0.18, 0.16, 0.10), belly, (0.0, 0.0, 0.25), outlined=True)
-    for ti, dx in enumerate((-0.07, 0.01, 0.08)):
-        sphere(f"BackToe{ti}", (-0.32 + dx, -0.45, 0.115), (0.050, 0.052, 0.048), belly, outlined=False)
-
-    # 3) Rabinho fofo curvado e abanando alegre atrás
+    # 2) Rabinho fofo nascendo DENTRO do quadril (sem corte na base!) + pontinha clara arredondada
     bezier_tube(
         "Tail",
-        [(-0.74, 0.08, 0.44), (-1.04, 0.08, 0.68), (-1.12, 0.06, 1.02), (-0.98, 0.04, 1.24)],
+        [(-0.48, 0.08, 0.44), (-0.82, 0.08, 0.56), (-1.04, 0.06, 0.86), (-0.94, 0.04, 1.16)],
         bevel_depth=0.135,
-        mat=spot,
-        radii=[0.78, 1.05, 1.00, 0.68],
+        mat=spot_mat,
+        radii=[0.85, 1.02, 0.96, 0.68],
         outlined=True,
     )
-    sphere("TailTip", (-0.97, 0.04, 1.25), (0.14, 0.12, 0.14), belly, outlined=True)
+    sphere("TailTip", (-0.93, 0.04, 1.18), (0.14, 0.125, 0.145), belly_mat, outlined=True)
 
-    # 4) Coleira limpa + Bandana de explorador bem posicionada fora do peito + Medalhinha dourada
+    # 3) Coleira ajustada + Bandana triangular limpa na frente do peito + Medalhinha dourada!
     bezier_tube(
         "Collar",
-        [(0.02, 0.10, 1.21), (0.14, -0.28, 1.15), (0.40, -0.28, 1.16), (0.50, 0.08, 1.22)],
-        bevel_depth=0.068,
-        mat=scarf,
-        radii=[0.9, 1.0, 1.0, 0.9],
+        [(-0.04, 0.06, 1.12), (0.08, -0.32, 1.07), (0.36, -0.32, 1.08), (0.46, 0.06, 1.12)],
+        bevel_depth=0.066,
+        mat=scarf_mat,
+        radii=[0.90, 1.05, 1.05, 0.90],
         outlined=True,
     )
-    # Bandana triangular suave na frente da coleira (sem clipping!)
-    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.22, radius2=0.035, depth=0.30, location=(0.28, -0.40, 1.01))
+    # Bandana triangular suave (esfera esculpida em V sem arestas vivas no Freestyle!)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=20, radius=0.22, location=(0.22, -0.43, 0.91))
     bandana = bpy.context.object
     bandana.name = "Bandana"
-    bandana.rotation_euler = (math.radians(176), math.radians(-4), math.radians(6))
-    bandana.scale = (1.10, 0.36, 1.00)
-    bandana.data.materials.append(scarf)
+    bm_b = bmesh.new()
+    bm_b.from_mesh(bandana.data)
+    for v in bm_b.verts:
+        # Afina em ponta suave embaixo e achata em profundidade (Y)
+        t = (v.co.z + 0.22) / 0.44  # 0 embaixo .. 1 em cima
+        v.co.x *= (0.18 + 0.95 * t)
+        v.co.y *= 0.32
+        v.co.z *= 0.95
+    bm_b.to_mesh(bandana.data)
+    bm_b.free()
+    bandana.data.materials.append(scarf_mat)
     add_subsurf(bandana, 1)
     smooth_shade(bandana)
     link_to_collection(bandana, outlined=True)
-    sphere("GoldTag", (0.28, -0.48, 1.11), (0.080, 0.052, 0.080), mats["gold"], outlined=True)
+    sphere("GoldTag", (0.22, -0.50, 1.05), (0.084, 0.052, 0.084), mats["gold"], outlined=True)
 
-    # 5) Cabeça orgânica contínua (Metaball -> Mesh com bochechinhas fofas + topetinho)
-    hx, hy, hz = (0.28, -0.08, 1.66)
+    # 4) Cabeça fofa bem arredondada (sem calombo alto!) com bochechinhas largas
     head_elements = [
-        {"co": (hx, hy, hz + 0.04), "radius": 0.56, "size": (0.94, 0.88, 0.88)},
-        # Bochechinhas fofas mais largas na base do rosto (visual adorável de filhote!)
-        {"co": (hx - 0.28, hy - 0.10, hz - 0.12), "radius": 0.32, "size": (0.88, 0.82, 0.76)},
-        {"co": (hx + 0.28, hy - 0.08, hz - 0.12), "radius": 0.31, "size": (0.88, 0.82, 0.76)},
-        # Topetinho fofo no alto da cabeça
-        {"co": (hx - 0.04, hy - 0.06, hz + 0.48), "radius": 0.18, "size": (0.85, 0.75, 0.78)},
+        {"co": (hx, hy, hz + 0.04), "radius": 0.59, "size": (0.98, 0.90, 0.90)},
+        {"co": (hx - 0.27, hy - 0.08, hz - 0.12), "radius": 0.34, "size": (0.90, 0.84, 0.78)},
+        {"co": (hx + 0.27, hy - 0.06, hz - 0.12), "radius": 0.33, "size": (0.90, 0.84, 0.78)},
     ]
-    build_metaball_mesh("PuppyHead", head_elements, coat, resolution=0.036, threshold=0.60, outlined=True)
+    build_metaball_mesh("PuppyHead", head_elements, head_mat, resolution=0.034, threshold=0.60, outlined=True)
 
-    # Mancha carismática ao redor do olho esquerdo
-    sphere("EyePatch", (hx - 0.20, hy - 0.34, hz + 0.08), (0.22, 0.15, 0.22), spot, (0.0, 0.16, 0.0), outlined=False)
+    # 5) Orelhas caídas macias esculpidas
+    build_sculpted_ear("EarLeft", -1.0, (hx, hy, hz), spot_mat)
+    build_sculpted_ear("EarRight", 1.0, (hx, hy, hz), spot_mat)
 
-    # 6) Orelhas caídas esculpidas e expressivas
-    build_sculpted_ear("EarLeft", -1.0, (hx, hy, hz), spot, mats["cream"])
-    build_sculpted_ear("EarRight", 1.0, (hx, hy, hz), spot, mats["cream"])
+    # 6) Focinho creme fofo, narizinho brilhante, sorriso e linguinha rosada
+    mx, my, mz = (hx + 0.01, hy - 0.43, hz - 0.13)
+    sphere("MuzzleBase", (mx, my, mz), (0.265, 0.20, 0.172), belly_mat, outlined=True)
+    sphere("MuzzleCheekL", (mx - 0.095, my - 0.085, mz - 0.018), (0.118, 0.096, 0.092), belly_mat, outlined=False)
+    sphere("MuzzleCheekR", (mx + 0.095, my - 0.085, mz - 0.018), (0.118, 0.096, 0.092), belly_mat, outlined=False)
 
-    # 7) Focinho creme arredondado, narizinho brilhante, sorriso e linguinha rosada
-    mx, my, mz = (hx + 0.02, hy - 0.42, hz - 0.12)
-    sphere("MuzzleBase", (mx, my, mz), (0.265, 0.21, 0.175), belly, outlined=True)
-    sphere("MuzzleCheekL", (mx - 0.10, my - 0.09, mz - 0.02), (0.12, 0.10, 0.095), belly, outlined=False)
-    sphere("MuzzleCheekR", (mx + 0.10, my - 0.09, mz - 0.02), (0.12, 0.10, 0.095), belly, outlined=False)
-
-    sphere("Nose", (mx, my - 0.20, mz + 0.068), (0.095, 0.064, 0.070), mats["nose"], outlined=False)
-    sphere("NoseShine", (mx - 0.026, my - 0.252, mz + 0.092), (0.026, 0.016, 0.016), mats["highlight"], outlined=False)
+    sphere("Nose", (mx, my - 0.19, mz + 0.066), (0.094, 0.062, 0.068), mats["nose"], outlined=False)
+    sphere("NoseShine", (mx - 0.025, my - 0.242, mz + 0.090), (0.026, 0.016, 0.016), mats["highlight"], outlined=False)
 
     bezier_tube(
         "SmileL",
-        [(mx, my - 0.19, mz + 0.005), (mx - 0.065, my - 0.215, mz - 0.060), (mx - 0.145, my - 0.18, mz - 0.022)],
+        [(mx, my - 0.18, mz + 0.004), (mx - 0.064, my - 0.205, mz - 0.058), (mx - 0.142, my - 0.172, mz - 0.020)],
         bevel_depth=0.016,
         mat=mats["ink"],
         outlined=False,
     )
     bezier_tube(
         "SmileR",
-        [(mx, my - 0.19, mz + 0.005), (mx + 0.065, my - 0.215, mz - 0.060), (mx + 0.145, my - 0.18, mz - 0.022)],
+        [(mx, my - 0.18, mz + 0.004), (mx + 0.064, my - 0.205, mz - 0.058), (mx + 0.142, my - 0.172, mz - 0.020)],
         bevel_depth=0.016,
         mat=mats["ink"],
         outlined=False,
     )
-    sphere("Tongue", (mx, my - 0.21, mz - 0.105), (0.072, 0.044, 0.088), mats["tongue"], (0.24, 0.0, 0.0), outlined=False)
+    sphere("Tongue", (mx, my - 0.20, mz - 0.102), (0.070, 0.042, 0.086), mats["tongue"], (0.24, 0.0, 0.0), outlined=False)
 
-    # Bochechinhas rosadas e olhos grandes brilhantes
-    sphere("BlushL", (hx - 0.30, hy - 0.40, hz - 0.10), (0.084, 0.042, 0.048), mats["blush"], outlined=False)
-    sphere("BlushR", (hx + 0.30, hy - 0.38, hz - 0.10), (0.080, 0.042, 0.048), mats["blush"], outlined=False)
-    add_puppy_eyes(hx, hy, hz, iris_rgb, spot, mats)
+    # Bochechas rosadas e olhos brilhantes
+    sphere("BlushL", (hx - 0.30, hy - 0.40, hz - 0.10), (0.082, 0.040, 0.046), mats["blush"], outlined=False)
+    sphere("BlushR", (hx + 0.30, hy - 0.38, hz - 0.10), (0.078, 0.040, 0.046), mats["blush"], outlined=False)
+    add_puppy_eyes(hx, hy, hz, iris_rgb, spot_mat, mats)
 
 
 # ==============================================================================
-# 2. LANCHES DO BOSQUE NO BLENDER (Sanduíche Gourmet + Hot Dog Caprichado)
+# 2. LANCHES DO BOSQUE NO BLENDER (Sanduíche Gourmet + Hot Dog Arredondado!)
 # ==============================================================================
 
 def create_wavy_lettuce_ring(name, z_height, mat):
-    """Folha de alface crespa orgânica com babados senoidais ao redor do sanduíche."""
     bm = bmesh.new()
     n_u = 48
     n_v = 4
     r_inner = 0.42
-    r_outer = 1.06
+    r_outer = 1.07
     grid = []
     for iv in range(n_v):
         tv = iv / float(n_v - 1)
         row = []
         for iu in range(n_u):
             ang = 2.0 * math.pi * iu / n_u
-            ruffle = math.sin(ang * 9.0) * 0.11 * tv + math.cos(ang * 5.0 + 0.6) * 0.05 * tv
-            rad = r_inner + (r_outer - r_inner) * tv + math.sin(ang * 9.0) * 0.07 * tv
-            z = z_height + ruffle - 0.06 * (tv ** 2)
+            ruffle = math.sin(ang * 9.0) * 0.095 * tv + math.cos(ang * 5.0 + 0.6) * 0.04 * tv
+            rad = r_inner + (r_outer - r_inner) * tv + math.sin(ang * 9.0) * 0.065 * tv
+            z = z_height + ruffle - 0.03 * (tv ** 2)
             row.append(bm.verts.new((math.cos(ang) * rad, math.sin(ang) * rad, z)))
         grid.append(row)
 
@@ -585,7 +633,6 @@ def create_wavy_lettuce_ring(name, z_height, mat):
 
 
 def create_melted_cheese_slice(name, z_height, mat):
-    """Fatia de queijo cheddar quadrado com as 4 pontas derretendo suavemente para baixo."""
     bm = bmesh.new()
     grid_n = 12
     half = 0.94
@@ -596,7 +643,6 @@ def create_melted_cheese_slice(name, z_height, mat):
         for ix in range(grid_n + 1):
             x = -half + (2.0 * half) * (ix / float(grid_n))
             dist = math.hypot(x, y)
-            # Pontas que passam do raio do hambúrguer caem derretidas!
             droop = max(0.0, dist - 0.72) ** 1.45 * 0.62
             z = z_height - droop
             row.append(bm.verts.new((x, y, z)))
@@ -646,8 +692,7 @@ def build_gourmet_sandwich():
         "SesameSeed", (1.00, 0.94, 0.76), (0.88, 0.78, 0.54), roughness=0.42, specular=0.35, emission_boost=0.32
     )
 
-    # 1) Pão inferior dourado fofinho
-    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.92, depth=0.26, location=(0.0, 0.0, -0.36))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.91, depth=0.25, location=(0.0, 0.0, -0.38))
     bot_bun = bpy.context.object
     bot_bun.name = "BottomBun"
     bev = bot_bun.modifiers.new("Bevel", "BEVEL")
@@ -658,11 +703,10 @@ def build_gourmet_sandwich():
     smooth_shade(bot_bun)
     link_to_collection(bot_bun, outlined=True)
 
-    # 2) Alface crespa bem viva saindo pelas bordas
-    create_wavy_lettuce_ring("LettuceLeaf", -0.17, lettuce_mat)
+    # Alface elevada +0.035 acima do pão inferior (zero interseção!)
+    create_wavy_lettuce_ring("LettuceLeaf", -0.14, lettuce_mat)
 
-    # 3) Hambúrguer / recheio suculento arredondado
-    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.94, depth=0.24, location=(0.0, 0.0, -0.02))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.94, depth=0.24, location=(0.0, 0.0, -0.01))
     patty = bpy.context.object
     patty.name = "Patty"
     bev_p = patty.modifiers.new("Bevel", "BEVEL")
@@ -673,12 +717,10 @@ def build_gourmet_sandwich():
     smooth_shade(patty)
     link_to_collection(patty, outlined=True)
 
-    # 4) Fatia de queijo cheddar com cantinhos derretidos
-    create_melted_cheese_slice("MeltedCheese", 0.14, cheese_mat)
+    create_melted_cheese_slice("MeltedCheese", 0.15, cheese_mat)
 
-    # 5) Duas fatias de tomate vermelho brilhante aparecendo na frente
     for idx, (tx, ty) in enumerate(((-0.34, -0.32), (0.36, -0.28))):
-        bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.52, depth=0.11, location=(tx, ty, 0.24))
+        bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.52, depth=0.11, location=(tx, ty, 0.25))
         tom = bpy.context.object
         tom.name = f"Tomato_{idx}"
         bt = tom.modifiers.new("Bevel", "BEVEL")
@@ -688,8 +730,7 @@ def build_gourmet_sandwich():
         smooth_shade(tom)
         link_to_collection(tom, outlined=True)
 
-    # 6) Pão superior brioche em cúpula fofa
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=44, ring_count=28, radius=0.95, location=(0.0, 0.0, 0.30))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=44, ring_count=28, radius=0.95, location=(0.0, 0.0, 0.31))
     top_bun = bpy.context.object
     top_bun.name = "TopBun"
     bm = bmesh.new()
@@ -706,7 +747,6 @@ def build_gourmet_sandwich():
     smooth_shade(top_bun)
     link_to_collection(top_bun, outlined=True)
 
-    # 7) Sementes de gergelim douradas distribuídas organicamente na cúpula
     sesame_spots = [
         (0.00, -0.10, 0.0),
         (-0.28, -0.24, 0.5),
@@ -726,7 +766,7 @@ def build_gourmet_sandwich():
         r2 = sx * sx + sy * sy
         if r2 >= 0.92 * 0.92:
             continue
-        dome_z = 0.30 + math.sqrt(max(0.01, 0.95 * 0.95 - r2)) * 0.64
+        dome_z = 0.31 + math.sqrt(max(0.01, 0.95 * 0.95 - r2)) * 0.64
         nx, ny = sx / 0.95, sy / 0.95
         nz = math.sqrt(max(0.05, 1.0 - nx * nx - ny * ny))
         normal = Vector((nx, ny, nz * 1.45)).normalized()
@@ -744,81 +784,72 @@ def build_gourmet_sandwich():
         seed.rotation_quaternion = q @ Euler((0.0, 0.0, yaw)).to_quaternion()
 
 
+def build_rounded_capsule_mesh(name, length, radius, bend_z, loc, mat, outlined=True):
+    """Cápsula 100% arredondada nas duas pontas (sem cortes planos!) com leve curvatura orgânica."""
+    bm = bmesh.new()
+    # Cria cápsula a partir de UV sphere esticada ao longo de X
+    bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=24, radius=radius)
+    half_len = length * 0.5
+    for v in bm.verts:
+        if v.co.x > 0.0:
+            v.co.x += half_len
+        elif v.co.x < 0.0:
+            v.co.x -= half_len
+        # Curvatura suave em arco
+        t = v.co.x / max(0.01, half_len + radius)
+        v.co.z -= bend_z * (t * t)
+    mesh = bpy.data.meshes.new(name + "_Mesh")
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    obj.location = loc
+    obj.data.materials.append(mat)
+    add_subsurf(obj, 1)
+    smooth_shade(obj)
+    link_to_collection(obj, outlined=outlined)
+    return obj
+
+
 def build_gourmet_hotdog():
     bun_mat = storybook_material(
-        "HotDogBun", (0.94, 0.67, 0.30), (0.76, 0.46, 0.18), roughness=0.56, specular=0.30, emission_boost=0.22, coat=0.16, gradient_z=(-0.25, 0.45)
+        "HotDogBun", (0.95, 0.68, 0.30), (0.76, 0.46, 0.16), roughness=0.52, specular=0.32, emission_boost=0.22, coat=0.20, gradient_z=(-0.25, 0.48)
     )
     sausage_mat = storybook_material(
-        "GrilledSausage", (0.84, 0.26, 0.16), (0.58, 0.14, 0.09), roughness=0.26, specular=0.65, emission_boost=0.18, coat=0.55
+        "GrilledSausage", (0.86, 0.27, 0.16), (0.58, 0.14, 0.08), roughness=0.24, specular=0.68, emission_boost=0.20, coat=0.58
     )
     mustard_mat = storybook_material(
-        "Mustard", (1.00, 0.84, 0.12), (0.88, 0.62, 0.04), roughness=0.32, specular=0.45, emission_boost=0.32, coat=0.30
+        "Mustard", (1.00, 0.85, 0.12), (0.88, 0.62, 0.04), roughness=0.30, specular=0.45, emission_boost=0.34, coat=0.32
     )
     ketchup_mat = storybook_material(
-        "Ketchup", (0.92, 0.16, 0.14), (0.68, 0.08, 0.08), roughness=0.22, specular=0.68, emission_boost=0.24, coat=0.55
+        "Ketchup", (0.93, 0.16, 0.14), (0.68, 0.08, 0.08), roughness=0.20, specular=0.68, emission_boost=0.26, coat=0.58
     )
     lettuce_mat = storybook_material(
-        "HotDogLettuce", (0.30, 0.82, 0.28), (0.14, 0.56, 0.18), roughness=0.48, specular=0.30, emission_boost=0.24
-    )
-    grill_mat = storybook_material(
-        "GrillMark", (0.32, 0.11, 0.07), (0.20, 0.06, 0.04), roughness=0.65, emission_boost=0.06
+        "HotDogLettuce", (0.28, 0.82, 0.28), (0.14, 0.56, 0.18), roughness=0.46, specular=0.30, emission_boost=0.26
     )
 
     root = bpy.data.objects.new("HotDogRoot", None)
     bpy.context.collection.objects.link(root)
 
-    # 1) Pão de hot dog macio em duas metades abraçando a salsicha
-    bun_l = bezier_tube(
-        "BunBack",
-        [(-0.92, 0.28, -0.02), (-0.30, 0.32, -0.04), (0.30, 0.32, -0.04), (0.92, 0.28, -0.02)],
-        bevel_depth=0.34,
-        mat=bun_mat,
-        radii=[0.88, 1.04, 1.04, 0.88],
-        outlined=True,
-    )
-    bun_r = bezier_tube(
-        "BunFront",
-        [(-0.92, -0.28, -0.06), (-0.30, -0.32, -0.08), (0.30, -0.32, -0.08), (0.92, -0.28, -0.06)],
-        bevel_depth=0.33,
-        mat=bun_mat,
-        radii=[0.88, 1.04, 1.04, 0.88],
-        outlined=True,
-    )
-    # Base do pão unindo as duas metades
-    bun_base = bezier_tube(
-        "BunBase",
-        [(-0.88, 0.0, -0.22), (0.0, 0.0, -0.25), (0.88, 0.0, -0.22)],
-        bevel_depth=0.28,
-        mat=bun_mat,
-        outlined=True,
-    )
+    # 1) Pão de hot dog fofinho com pontas 100% arredondadas!
+    bun_back = build_rounded_capsule_mesh("BunBack", 1.28, 0.35, 0.04, (0.0, 0.26, -0.02), bun_mat, outlined=True)
+    bun_front = build_rounded_capsule_mesh("BunFront", 1.28, 0.34, 0.04, (0.0, -0.26, -0.06), bun_mat, outlined=True)
+    bun_base = build_rounded_capsule_mesh("BunBase", 1.20, 0.30, 0.03, (0.0, 0.00, -0.18), bun_mat, outlined=True)
 
-    # 2) Folhinhas crocantes de alface aparecendo na borda traseira
-    for i, lx in enumerate((-0.62, -0.22, 0.20, 0.60)):
+    # 2) Folhinhas crocantes de alface espiando atrás da salsicha
+    for i, lx in enumerate((-0.62, -0.22, 0.22, 0.62)):
         leaf = sphere(
             f"HDLettuce_{i}",
-            (lx, 0.24, 0.22 + (i % 2) * 0.04),
-            (0.24, 0.14, 0.07),
+            (lx, 0.22, 0.26 + (i % 2) * 0.04),
+            (0.24, 0.14, 0.075),
             lettuce_mat,
-            (math.radians(32), math.radians(-12 if i % 2 == 0 else 12), math.radians(18 * (i - 1.5))),
+            (math.radians(34), math.radians(-10 if i % 2 == 0 else 10), math.radians(14 * (i - 1.5))),
             outlined=True,
         )
         leaf.parent = root
 
-    # 3) Salsicha suculenta e brilhante se estendendo além das pontas do pão
-    sausage = bezier_tube(
-        "Sausage",
-        [(-1.20, -0.04, 0.10), (-0.42, 0.02, 0.18), (0.42, 0.02, 0.18), (1.20, -0.04, 0.10)],
-        bevel_depth=0.27,
-        mat=sausage_mat,
-        radii=[0.90, 1.00, 1.00, 0.90],
-        outlined=True,
-    )
-
-    # Marquinhas discretas de grelha
-    for i, gx in enumerate((-0.72, -0.36, 0.0, 0.36, 0.72)):
-        gm = sphere(f"Grill_{i}", (gx, -0.14, 0.34), (0.035, 0.16, 0.04), grill_mat, (0.0, 0.0, math.radians(22)), outlined=False)
-        gm.parent = root
+    # 3) Salsicha suculenta com pontas totalmente arredondadas!
+    sausage = build_rounded_capsule_mesh("Sausage", 1.82, 0.28, 0.09, (0.0, 0.0, 0.19), sausage_mat, outlined=True)
 
     # 4) Zigue-zague cremoso de mostarda dourada + toque de ketchup brilhante
     mustard_pts = []
@@ -826,24 +857,23 @@ def build_gourmet_hotdog():
     steps = 11
     for i in range(steps):
         t = i / float(steps - 1)
-        x = -0.94 + 1.88 * t
+        x = -0.88 + 1.76 * t
         wave = math.sin(t * math.pi * 5.0)
-        z_arch = 0.44 - 0.05 * ((t - 0.5) * 2.0) ** 2
-        mustard_pts.append((x, wave * 0.15 - 0.04, z_arch))
-        ketchup_pts.append((x, -wave * 0.12 + 0.05, z_arch - 0.01))
+        z_arch = 0.47 - 0.08 * ((t - 0.5) * 2.0) ** 2
+        mustard_pts.append((x, wave * 0.14 - 0.03, z_arch))
+        ketchup_pts.append((x, -wave * 0.11 + 0.05, z_arch - 0.015))
 
     mustard = bezier_tube("MustardRibbon", mustard_pts, bevel_depth=0.056, mat=mustard_mat, outlined=True, resolution=20)
-    ketchup = bezier_tube("KetchupRibbon", ketchup_pts, bevel_depth=0.042, mat=ketchup_mat, outlined=False, resolution=20)
+    ketchup = bezier_tube("KetchupRibbon", ketchup_pts, bevel_depth=0.040, mat=ketchup_mat, outlined=False, resolution=20)
 
-    for obj in (bun_l, bun_r, bun_base, sausage, mustard, ketchup):
+    for obj in (bun_back, bun_front, bun_base, sausage, mustard, ketchup):
         obj.parent = root
 
-    # Leve inclinação diagonal charmosa de ícone ilustrado
     root.rotation_euler = (math.radians(-6), math.radians(12), math.radians(-10))
 
 
 # ==============================================================================
-# 3. PÓS-PROCESSAMENTO: Medir pivô real das patas & compor medalhão do lanche
+# 3. PÓS-PROCESSAMENTO: Medir pivô real & compor medalhão do lanche
 # ==============================================================================
 
 def measure_alpha_pivot_y(png_path):
@@ -854,21 +884,18 @@ def measure_alpha_pivot_y(png_path):
     ys = np.where(alpha > 0.15)[0]
     bpy.data.images.remove(img)
     if len(ys) == 0:
-        return 0.08
+        return 0.08, 0.80
     min_y = int(ys.min())
     max_y = int(ys.max())
     return min_y / float(h), (max_y - min_y) / float(h)
 
 
 def compose_food_badge(raw_png_path, out_png_path):
-    """Compõe o lanche 3D renderizado sobre o medalhão creme circular padrão do jogo com sombra suave."""
     img = bpy.data.images.load(raw_png_path)
     w, h = img.size[0], img.size[1]
-    # bpy.data.images armazena pixels em espaço linear ou sRGB dependendo da tag; lemos direto em sRGB [0..1]
     fg = np.array(img.pixels[:], dtype=np.float32).reshape((h, w, 4))
     bpy.data.images.remove(img)
 
-    # Recorta o conteúdo não-transparente e centraliza com folga ideal dentro do círculo (68% do diâmetro)
     alpha = fg[:, :, 3]
     ys, xs = np.where(alpha > 0.04)
     if len(xs) > 0:
@@ -876,14 +903,12 @@ def compose_food_badge(raw_png_path, out_png_path):
         x0, x1 = int(xs.min()), int(xs.max()) + 1
         crop = fg[y0:y1, x0:x1, :]
         ch, cw = crop.shape[:2]
-        # Centraliza no canvas mantendo margem limpa dentro do medalhão
         canvas_fg = np.zeros((h, w, 4), dtype=np.float32)
         target_max = int(w * 0.72)
         scale = min(target_max / float(max(cw, 1)), target_max / float(max(ch, 1)))
         nw = max(1, int(round(cw * scale)))
         nh = max(1, int(round(ch * scale)))
 
-        # Bilinear resize simples em numpy
         src_y = np.linspace(0, ch - 1, nh)
         src_x = np.linspace(0, cw - 1, nw)
         iy0 = np.floor(src_y).astype(np.int32)
@@ -903,7 +928,6 @@ def compose_food_badge(raw_png_path, out_png_path):
         canvas_fg[oy : oy + nh, ox : ox + nw, :] = resized
         fg = canvas_fg
 
-    # Cria o medalhão creme circular suave com antialiasing (idêntico ao ParkSpriteFactory!)
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     cx, cy = (w - 1) * 0.5, (h - 1) * 0.5
     dist = np.hypot(xx - cx, yy - cy)
@@ -916,17 +940,14 @@ def compose_food_badge(raw_png_path, out_png_path):
     bg = np.zeros((h, w, 4), dtype=np.float32)
     outer_col = np.array([1.00, 0.99, 0.92, 0.96], dtype=np.float32)
     inner_col = np.array([1.00, 0.96, 0.85, 1.00], dtype=np.float32)
-    # Contorno quente super sutil na borda do medalhão
     rim_mask = np.clip(aa_outer - aa_inner, 0.0, 1.0)
     bg[:, :, :3] = outer_col[:3] * rim_mask[:, :, None] + inner_col[:3] * aa_inner[:, :, None]
     bg[:, :, 3] = np.clip(outer_col[3] * rim_mask + inner_col[3] * aa_inner, 0.0, 1.0)
 
-    # Sombra de contato suave sob o lanche dentro do medalhão
     s_dist = np.hypot((xx - cx) / (w * 0.28), (yy - (cy - h * 0.19)) / (h * 0.085))
     shadow_a = np.clip(1.0 - s_dist, 0.0, 1.0) ** 2.0 * 0.22 * aa_inner
     bg[:, :, :3] = bg[:, :, :3] * (1.0 - shadow_a[:, :, None]) + np.array([0.45, 0.30, 0.16]) * shadow_a[:, :, None]
 
-    # Alpha-over do lanche 3D sobre o medalhão
     fa = fg[:, :, 3:4]
     ba = bg[:, :, 3:4]
     out_a = fa + ba * (1.0 - fa)
@@ -945,13 +966,13 @@ def compose_food_badge(raw_png_path, out_png_path):
 def main():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-    # 1) Renderiza as 3 variações do Cachorrinho da Trilha (sentado, orgânico, estilo livro ilustrado)
+    # 1) Renderiza as 3 variações do Cachorrinho da Trilha
     for idx in range(3):
         scene = setup_base_scene(
             resolution=DOG_RESOLUTION,
-            ortho_scale=2.72,
-            cam_loc=(0.0, -11.5, 1.32),
-            cam_target=(-0.10, 0.0, 1.06),
+            ortho_scale=2.55,
+            cam_loc=(0.0, -11.5, 1.24),
+            cam_target=(-0.10, 0.0, 1.02),
             outline_thickness=3.2,
             samples=32,
         )
@@ -984,9 +1005,9 @@ def main():
     # 3) Renderiza o Hot Dog Caprichado do Bosque
     scene = setup_base_scene(
         resolution=FOOD_RESOLUTION,
-        ortho_scale=2.72,
+        ortho_scale=2.78,
         cam_loc=(0.0, -9.5, 4.10),
-        cam_target=(0.0, 0.0, 0.04),
+        cam_target=(0.0, 0.0, 0.06),
         outline_thickness=2.7,
         samples=36,
     )
