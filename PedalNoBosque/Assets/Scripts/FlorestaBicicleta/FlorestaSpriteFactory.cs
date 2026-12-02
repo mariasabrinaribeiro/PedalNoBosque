@@ -90,8 +90,8 @@ namespace FlorestaBicicleta
         }
 
         /// <summary>
-        /// Carrega bg_floresta.png preservando 100% da pintura original para a camada de montanhas e floresta distante,
-        /// aplicando suavização sutil apenas nos 5px extremos das bordas para emenda espelhada (flipX) 100% invisível.
+        /// Carrega a paisagem de bg_floresta.png para o parallax, deixando a faixa inferior
+        /// para a camada fixa da trilha e das margens. Suaviza apenas as bordas laterais.
         /// </summary>
         public static Sprite LoadForestBackgroundSprite(float cameraWorldHeight)
         {
@@ -105,6 +105,13 @@ namespace FlorestaBicicleta
 
             int w = src.width;
             int h = src.height;
+            int groundStripHeight = Mathf.Clamp(Mathf.RoundToInt(h * 0.216f), 150, h - 1);
+            // Sobrepõe toda a zona de fade superior de EstradaFisica_* (26px + 12px de folga = 38px)
+            // usando apenas a grama verde acima da trilha de terra (y >= 128 em 768px; a estrada acaba em ~115px),
+            // eliminando a faixa escura traseira sem jamais expor ou duplicar a estrada original.
+            int minSafeBgY = Mathf.Clamp(Mathf.RoundToInt(h * 0.165f), 0, groundStripHeight);
+            int bgStartY = Mathf.Max(minSafeBgY, groundStripHeight - 38);
+
             Texture2D seamlessTex = new Texture2D(w, h, TextureFormat.RGBA32, false);
             seamlessTex.filterMode = FilterMode.Bilinear;
             seamlessTex.wrapMode = TextureWrapMode.Clamp;
@@ -129,15 +136,18 @@ namespace FlorestaBicicleta
             seamlessTex.Apply();
 
             float ppu = h / Mathf.Max(0.1f, cameraWorldHeight);
-            cachedSeamlessBgSprite = Sprite.Create(seamlessTex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), ppu);
+            int sceneryHeight = h - bgStartY;
+            cachedSeamlessBgSprite = Sprite.Create(
+                seamlessTex,
+                new Rect(0, bgStartY, w, sceneryHeight),
+                new Vector2(0.5f, 0.5f),
+                ppu);
             return cachedSeamlessBgSprite;
         }
 
         /// <summary>
-        /// Extrai a faixa da trilha de bosque e margens floridas diretamente da arte 2D Cartoon/Storybook
-        /// unificada de bg_floresta.png (linhas 0..21.6%), preservando integralmente o traço limpo,
-        /// contornos escuros e densidade de pixels da ilustração — com suavização de 5px nas bordas
-        /// para emenda espelhada (flipX) invisível e transição alfa suave no topo.
+        /// Extrai a faixa da trilha da arte unificada e prolonga o rodape com pixels reais da propria imagem.
+        /// O pivo preserva a base original, sem deslocar fisica, colisores, pontes ou colinas.
         /// </summary>
         public static Sprite LoadForestRoadStripSprite(float cameraWorldHeight)
         {
@@ -148,13 +158,19 @@ namespace FlorestaBicicleta
             int w = src.width;
             int stripH = Mathf.Clamp(Mathf.RoundToInt(src.height * 0.216f), 150, src.height);
             int featherRows = 26;
-            Texture2D stripTex = new Texture2D(w, stripH, TextureFormat.RGBA32, false);
+            float ppu = src.height / Mathf.Max(0.1f, cameraWorldHeight);
+            // Estende 2.40u abaixo da arte original (Y = -3.804f -> -6.20f), cobrindo com folga
+            // toda a borda inferior da câmera (-4.82f) mesmo em descidas, saltos e telas mais altas.
+            int extraBottomRows = Mathf.Max(176, Mathf.RoundToInt(2.40f * ppu));
+            int totalH = stripH + extraBottomRows;
+
+            Texture2D stripTex = new Texture2D(w, totalH, TextureFormat.RGBA32, false);
             stripTex.filterMode = FilterMode.Bilinear;
             stripTex.wrapMode = TextureWrapMode.Clamp;
 
             Color[] srcPixels = src.GetPixels(0, 0, w, stripH);
 
-            // Suavização espelhada nos 5px extremos para emenda flipX 100% contínua
+            // Suavização espelhada nos 5px extremos da arte original para emenda flipX 100% contínua
             const int edgeSmooth = 5;
             for (int y = 0; y < stripH; y++)
             {
@@ -169,7 +185,7 @@ namespace FlorestaBicicleta
                 }
             }
 
-            // Transição alfa suave no topo da borda gramada superior (sem corte duro com a campina distante)
+            // Transição alfa suave no topo da borda gramada superior (funde com CenarioFloresta_* que agora sobrepõe 38px!)
             for (int y = stripH - featherRows; y < stripH; y++)
             {
                 float alpha = 1f - (y - (stripH - featherRows)) / (float)featherRows;
@@ -183,18 +199,190 @@ namespace FlorestaBicicleta
                 }
             }
 
-            stripTex.SetPixels(srcPixels);
+            Color[] outPixels = new Color[w * totalH];
+            System.Array.Copy(srcPixels, 0, outPixels, extraBottomRows * w, srcPixels.Length);
+
+            // Mantém a vegetação em pé da borda inferior de bg_floresta.png 100% intacta junto à trilha
+            // e preenche a região abaixo (Y = -3.804f até Y ≈ -6.20f) com solo/relva texturizado em
+            // pixel art (blocos 3x3 na paleta exata da cena) + pequenos tufos em pé bem espaçados —
+            // ZERO flores invertidas, ZERO repetição em faixas e emenda flipX 100% invisível entre tiles!
+            Color[] rawBottom = new Color[w];
+            int sampleRows = Mathf.Min(8, stripH);
+            for (int x = 0; x < w; x++)
+            {
+                float rr = 0f, gg = 0f, bb = 0f;
+                for (int sy = 0; sy < sampleRows; sy++)
+                {
+                    Color sc = srcPixels[sy * w + x];
+                    rr += sc.r; gg += sc.g; bb += sc.b;
+                }
+                float inv = 1f / sampleRows;
+                rawBottom[x] = new Color(rr * inv, gg * inv, bb * inv, 1f);
+            }
+
+            Color[] seamAnchor = new Color[w];
+            for (int x = 0; x < w; x++)
+            {
+                float rr = 0f, gg = 0f, bb = 0f;
+                int cnt = 0;
+                for (int dx = -8; dx <= 8; dx++)
+                {
+                    int sx = Mathf.Clamp(x + dx, 0, w - 1);
+                    rr += rawBottom[sx].r; gg += rawBottom[sx].g; bb += rawBottom[sx].b;
+                    cnt++;
+                }
+                float inv = 1f / cnt;
+                seamAnchor[x] = new Color(rr * inv, gg * inv, bb * inv, 1f);
+            }
+
+            // Paleta pixel art extraída diretamente da borda inferior de bg_floresta.png (relva densa -> solo musgoso)
+            Color grassUpper = new Color(0.29f, 0.46f, 0.21f, 1f); // #4A7535
+            Color grassMid   = new Color(0.24f, 0.39f, 0.18f, 1f); // #3D632E
+            Color soilMoss   = new Color(0.20f, 0.33f, 0.16f, 1f); // #335429
+            Color soilDeep   = new Color(0.16f, 0.27f, 0.14f, 1f); // #294524
+            Color grassLit   = new Color(0.37f, 0.55f, 0.24f, 1f); // #5E8C3D
+            Color earthPeb   = new Color(0.25f, 0.32f, 0.17f, 1f); // #40522B
+
+            const int pxBlock = 3; // Granulação pixel art coerente com bg_floresta.png
+            for (int y = 0; y < extraBottomRows; y++)
+            {
+                int distBelowSeam = extraBottomRows - 1 - y;
+                float depthT = distBelowSeam / (float)Mathf.Max(1, extraBottomRows - 1);
+                int by = y / pxBlock;
+                int row = y * w;
+
+                for (int x = 0; x < w; x++)
+                {
+                    // Coordenada simétrica nas bordas para garantir encaixe flipX 100% invisível entre tiles!
+                    int mirrorX = Mathf.Min(x, w - 1 - x);
+                    int bx = mirrorX / pxBlock;
+
+                    float waveA = TrailMirrorWave(x, w, 4) * 0.5f + 0.5f;
+                    float waveB = TrailMirrorWave(x, w, 10) * 0.5f + 0.5f;
+                    float patchWave = Mathf.Sin(depthT * Mathf.PI * 2.4f + waveA * 2.1f) * 0.5f + 0.5f;
+
+                    Color baseCol = depthT < 0.35f
+                        ? Color.Lerp(grassUpper, grassMid, depthT / 0.35f)
+                        : (depthT < 0.72f
+                            ? Color.Lerp(grassMid, soilMoss, (depthT - 0.35f) / 0.37f)
+                            : Color.Lerp(soilMoss, soilDeep, (depthT - 0.72f) / 0.28f));
+
+                    // Dithering e textura em blocos pixel art 3x3 (aspecto orgânico sem ser faixa lisa!)
+                    float hCell = TrailHash2(bx * 13 + 7, by * 17 + 3);
+                    float hFine = TrailHash2((mirrorX / 2) * 29, (y / 2) * 31);
+                    if (hCell > 0.78f && depthT < 0.75f)
+                        baseCol = Color.Lerp(baseCol, grassLit, 0.28f * (1f - depthT * 0.5f));
+                    else if (hCell < 0.20f)
+                        baseCol = Color.Lerp(baseCol, soilDeep, 0.26f);
+                    else if (hFine > 0.86f && depthT > 0.25f)
+                        baseCol = Color.Lerp(baseCol, earthPeb, 0.32f);
+
+                    baseCol = Color.Lerp(baseCol, grassLit, patchWave * waveB * 0.14f * (1f - depthT * 0.7f));
+
+                    // Transição orgânica ondulada nos primeiros ~18px abaixo da borda real de bg_floresta.png
+                    float seamSpan = 14f + waveB * 10f;
+                    float seamBlend = 1f - Mathf.Clamp01(distBelowSeam / seamSpan);
+                    seamBlend = seamBlend * seamBlend * (3f - 2f * seamBlend);
+                    Color col = Color.Lerp(baseCol, seamAnchor[x], seamBlend);
+                    col.a = 1f;
+                    outPixels[row + x] = col;
+                }
+            }
+
+            // Pequenos tufos de grama em pé bem espaçados (estilo pixel art, NUNCA de cabeça para baixo)
+            Color tuftInk   = new Color(0.14f, 0.25f, 0.11f, 1f);
+            Color tuftMid   = new Color(0.28f, 0.48f, 0.19f, 1f);
+            Color tuftLight = new Color(0.45f, 0.67f, 0.26f, 1f);
+            Color speckWhite  = new Color(0.94f, 0.94f, 0.86f, 1f);
+            Color speckYellow = new Color(0.95f, 0.82f, 0.30f, 1f);
+
+            // 1. Tufinhos suaves costurando organicamente a borda entre bg_floresta.png e o solo texturizado
+            int seamTufts = 42;
+            for (int i = 0; i < seamTufts; i++)
+            {
+                int tx = 28 + Mathf.RoundToInt(TrailHash2(i * 37, 19) * (w - 56));
+                int ty = extraBottomRows - 9 + Mathf.RoundToInt(TrailHash2(i * 53, 29) * 10f);
+                int th = 8 + Mathf.RoundToInt(TrailHash2(i * 71, 41) * 7f);
+                DrawPixelArtGrassTuft(outPixels, w, totalH, tx, ty, th, tuftInk, tuftMid, tuftLight);
+            }
+
+            // 2. Pequenos tufos espaçados espalhados no solo inferior (com grande respiro entre eles)
+            int sparseTufts = 30;
+            for (int i = 0; i < sparseTufts; i++)
+            {
+                int tx = 36 + Mathf.RoundToInt(((i + 0.25f + TrailHash2(i * 43, 83) * 0.5f) / sparseTufts) * (w - 72));
+                int ty = 18 + Mathf.RoundToInt(TrailHash2(i * 61, 97) * Mathf.Max(12, extraBottomRows - 36));
+                int th = 7 + (i % 3) * 2;
+                DrawPixelArtGrassTuft(outPixels, w, totalH, tx, ty, th, tuftInk, tuftMid, tuftLight);
+
+                // Apenas 1 em cada 5 tufos ganha uma florzinha minúscula discreta (sem repetir faixas!)
+                if (i % 5 == 1 && ty > extraBottomRows * 0.30f)
+                {
+                    Color fc = (i % 10 == 1) ? speckWhite : speckYellow;
+                    DrawPixelArtDot(outPixels, w, totalH, tx + 2, ty + th - 1, 2, fc);
+                }
+            }
+
+            // Suaviza a emenda horizontal dos trechos de trilha alternados em flipX.
+            for (int y = 0; y < extraBottomRows + 8 && y < totalH; y++)
+            {
+                int row = y * w;
+                Color leftAnchor = outPixels[row + edgeSmooth];
+                Color rightAnchor = outPixels[row + (w - 1 - edgeSmooth)];
+                for (int dx = 0; dx < edgeSmooth; dx++)
+                {
+                    float t = dx / (float)edgeSmooth;
+                    outPixels[row + dx] = Color.Lerp(leftAnchor, outPixels[row + dx], t * 0.5f + 0.5f);
+                    outPixels[row + (w - 1 - dx)] = Color.Lerp(rightAnchor, outPixels[row + (w - 1 - dx)], t * 0.5f + 0.5f);
+                }
+            }
+
+            stripTex.SetPixels(outPixels);
             stripTex.Apply();
 
-            float ppu = src.height / Mathf.Max(0.1f, cameraWorldHeight);
+            // Pivô Y exato na antiga borda inferior (extraBottomRows / totalH):
+            // mantém a pista de terra em Y = -3.45f sem deslocar física, colisores, pontes ou colinas!
             cachedSeamlessRoadStripSprite = Sprite.Create(
                 stripTex,
-                new Rect(0, 0, w, stripH),
-                new Vector2(0.5f, 0f),
+                new Rect(0, 0, w, totalH),
+                new Vector2(0.5f, extraBottomRows / (float)totalH),
                 ppu);
             return cachedSeamlessRoadStripSprite;
         }
 
+        private static void DrawPixelArtGrassTuft(
+            Color[] buf, int w, int h, int cx, int baseY, int heightPx,
+            Color dark, Color mid, Color light)
+        {
+            for (int sx = -5; sx <= 5; sx++)
+                BlendTrailPx(buf, w, h, cx + sx, baseY - 1, dark, 0.36f * (1f - Mathf.Abs(sx) / 6f));
+
+            int[] bladeOffsets = { -3, 0, 3 };
+            float[] bladeLeans = { -0.35f, 0.05f, 0.35f };
+            for (int b = 0; b < 3; b++)
+            {
+                int bh = (b == 1) ? heightPx : Mathf.Max(5, heightPx - 2);
+                for (int step = 0; step < bh; step += 2)
+                {
+                    float t = step / (float)Mathf.Max(1, bh - 1);
+                    int px = cx + bladeOffsets[b] + Mathf.RoundToInt(bladeLeans[b] * step);
+                    int py = baseY + step;
+                    Color c = t < 0.40f ? dark : (t < 0.78f ? mid : light);
+                    float a = 0.85f;
+                    BlendTrailPx(buf, w, h, px, py, c, a);
+                    BlendTrailPx(buf, w, h, px + 1, py, c, a * 0.85f);
+                    BlendTrailPx(buf, w, h, px, py + 1, c, a);
+                    BlendTrailPx(buf, w, h, px + 1, py + 1, c, a * 0.75f);
+                }
+            }
+        }
+
+        private static void DrawPixelArtDot(Color[] buf, int w, int h, int cx, int cy, int size, Color col)
+        {
+            for (int dy = 0; dy < size; dy++)
+                for (int dx = 0; dx < size; dx++)
+                    BlendTrailPx(buf, w, h, cx + dx, cy + dy, col, 0.90f);
+        }
         private static float TrailHash2(int x, int y)
         {
             int n = x * 374761393 + y * 668265263;

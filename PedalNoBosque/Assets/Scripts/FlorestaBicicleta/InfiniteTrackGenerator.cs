@@ -63,6 +63,7 @@ namespace FlorestaBicicleta
         private Sprite roadStripSprite;
         private float bgTileWidth = 20f;
         private float bgBottomWorldY = -4.22f;
+        private float bgWorldY = 1.5f;
 
         private int nextSegmentIndex = 0;
         private float nextSegmentStartX = 0f;
@@ -94,6 +95,7 @@ namespace FlorestaBicicleta
                 // Subtrai apenas 0.008f (~0.5px) para eliminar fresta subpixel sem desalinhar a emenda espelhada (flipX) nem duplicar alfa!
                 bgTileWidth = Mathf.Max(8f, bgSprite.bounds.size.x - 0.008f);
                 bgBottomWorldY = 1.5f - cameraWorldHeight * 0.5f;
+                bgWorldY = 1.5f + (cameraWorldHeight - bgSprite.bounds.size.y) * 0.5f;
             }
 
             // Gera o fundo inicial, a pista física 1.0x e os primeiros 3 segmentos à frente
@@ -227,7 +229,7 @@ namespace FlorestaBicicleta
                     sr.sortingOrder = WorldDepth.BgMountains;
                     bgTiles[i] = bgObj;
                 }
-                bgObj.transform.position = new Vector3(parallaxShiftX + i * bgTileWidth, 1.5f, 5f);
+                bgObj.transform.position = new Vector3(parallaxShiftX + i * bgTileWidth, bgWorldY, 5f);
             }
 
             List<int> toRemove = null;

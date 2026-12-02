@@ -279,8 +279,10 @@ namespace FlorestaBicicleta
             var pm = PlayerProgressManager.Instance;
             if (pm == null || bikeSR == null) return;
 
-            var bikeDef = pm.GetEquippedDef(CustomizationCategory.Bicicletas);
-            bikeSR.color = bikeDef != null ? bikeDef.tintColor : Color.white;
+            // girl_bike.png é um único sprite composto (menina, capacete e bicicleta).
+            // Aplicar aqui a cor da bicicleta tinge também a menina e o capacete.
+            // Preserve a arte original até que a bicicleta tenha uma camada independente.
+            bikeSR.color = Color.white;
 
             if (customAccentBadgeSR != null)
             {
@@ -700,7 +702,6 @@ namespace FlorestaBicicleta
             bool bellPressed = false;
             bool jumpPressed = false;
             bool faroPressed = false;
-            bool explorePressed = false;
 
             if (inputLocked)
             {
@@ -722,7 +723,6 @@ namespace FlorestaBicicleta
                 jumpPressed = Keyboard.current.wKey.wasPressedThisFrame || Keyboard.current.upArrowKey.wasPressedThisFrame;
                 bellPressed = Keyboard.current.bKey.wasPressedThisFrame;
                 faroPressed = Keyboard.current.fKey.wasPressedThisFrame;
-                explorePressed = Keyboard.current.qKey.wasPressedThisFrame;
                 if (Keyboard.current.cKey.wasPressedThisFrame) PetPuppy();
             }
             else
@@ -733,7 +733,6 @@ namespace FlorestaBicicleta
             }
 
             if (faroPressed) SetFaroMode(!isFaroMode);
-            if (explorePressed) ToggleExploreMode();
             if (bellPressed) RingBell();
             if (jumpPressed) TriggerJump();
 
@@ -779,11 +778,25 @@ namespace FlorestaBicicleta
             // A bicicleta/menina NUNCA atravessa uma pedra sólida pelo chão — para/recua suavemente até saltar (W / Pular)!
             ResolveSolidObstacleCollisions(ref pos, moveX);
 
-            // Elevação física real ao atravessar a Ponte de Madeira arqueada ou a Subida/Descida das Montanhas
-            currentTrackElevation = trackGeneratorRef != null
-                ? trackGeneratorRef.GetTrackElevationAtX(pos.x, out currentTrackPitchDeg)
-                : 0f;
-            if (trackGeneratorRef == null) currentTrackPitchDeg = 0f;
+            // Elevação física real com amostragem nas DUAS rodas (-0.775m e +0.775m) sobre ponte, colinas e rampas:
+            // garante que ambos os pneus pareçam sempre apoiados no tabuleiro da ponte, na madeira da rampa e nas subidas!
+            if (trackGeneratorRef != null)
+            {
+                const float wheelHalfSpan = 0.775f;
+                float rearX = pos.x - wheelHalfSpan;
+                float frontX = pos.x + wheelHalfSpan;
+                float rearElev = trackGeneratorRef.GetTrackElevationAtX(rearX, out _)
+                               + JumpRamp.EvaluateActiveRampSurfaceAtX(rearX);
+                float frontElev = trackGeneratorRef.GetTrackElevationAtX(frontX, out _)
+                                + JumpRamp.EvaluateActiveRampSurfaceAtX(frontX);
+                currentTrackElevation = 0.5f * (rearElev + frontElev);
+                currentTrackPitchDeg = Mathf.Atan2(frontElev - rearElev, wheelHalfSpan * 2f) * Mathf.Rad2Deg;
+            }
+            else
+            {
+                currentTrackElevation = 0f;
+                currentTrackPitchDeg = 0f;
+            }
 
             pos.y = baseGroundY + currentTrackElevation + jumpHeight;
             if ((pos.x <= minX && currentSpeed < 0f) || (!infiniteRoad && pos.x >= maxX && currentSpeed > 0f))
@@ -1026,7 +1039,9 @@ namespace FlorestaBicicleta
         {
             if (visualRoot == null) return;
             float absSpd = Mathf.Abs(currentSpeed);
-            float combinedSlopeDeg = Mathf.Abs(currentTrackPitchDeg) > 0.1f ? currentTrackPitchDeg : slopeTiltDeg;
+            // A inclinação da trilha está no espaço do mundo (não inverte com flipX) e usa a altura real roda-a-roda!
+            float combinedSlopeDeg = trackGeneratorRef != null ? currentTrackPitchDeg : slopeTiltDeg;
+            float slopeAlignBlend = Mathf.Clamp01(Mathf.Abs(combinedSlopeDeg) / 2.2f);
             if (jumpHeight > 0.05f)
             {
                 // Inclina o nariz da bicicleta suavemente no ar durante o salto
@@ -1037,49 +1052,39 @@ namespace FlorestaBicicleta
             else if (absSpd > 0.15f)
             {
                 float freq = absSpd > 4.5f ? 14f : 7.5f;
-                float bob = Mathf.Abs(Mathf.Sin(Time.time * freq)) * 0.08f;
-                float tilt = combinedSlopeDeg * facingDir - Mathf.Clamp(currentSpeed / fastSpeed, -1f, 1f) * 2.0f;
+                float bobAmp = Mathf.Lerp(0.045f, 0.012f, slopeAlignBlend);
+                float bob = Mathf.Abs(Mathf.Sin(Time.time * freq)) * bobAmp;
+                // Em pontes, rampas e subidas zera a inclinação artificial para frente para o pneu dianteiro nunca afundar!
+                float forwardLean = -Mathf.Clamp(currentSpeed / Mathf.Max(1f, fastSpeed), -1f, 1f) * 1.8f * (1f - slopeAlignBlend);
+                float tilt = combinedSlopeDeg + forwardLean;
                 visualRoot.localPosition = new Vector3(0f, bob, 0f);
-                visualRoot.localRotation = Quaternion.Lerp(visualRoot.localRotation, Quaternion.Euler(0f, 0f, tilt), 8f * Time.deltaTime);
+                visualRoot.localRotation = Quaternion.Lerp(visualRoot.localRotation, Quaternion.Euler(0f, 0f, tilt), 16f * Time.deltaTime);
             }
             else
             {
-                visualRoot.localPosition = Vector3.Lerp(visualRoot.localPosition, Vector3.zero, 10f * Time.deltaTime);
-                visualRoot.localRotation = Quaternion.Lerp(visualRoot.localRotation, Quaternion.Euler(0f, 0f, combinedSlopeDeg * facingDir), 8f * Time.deltaTime);
+                visualRoot.localPosition = Vector3.Lerp(visualRoot.localPosition, Vector3.zero, 12f * Time.deltaTime);
+                visualRoot.localRotation = Quaternion.Lerp(visualRoot.localRotation, Quaternion.Euler(0f, 0f, combinedSlopeDeg), 16f * Time.deltaTime);
             }
         }
+
+        public const float DeliveryProximityRadius = 8.5f;
 
         public void ThrowFood()
         {
             if (Time.time - lastThrowTime < 0.35f) return;
 
-            bool isValidator = GameObject.Find("VerticalSliceValidator") != null;
-            if (!isValidator && foodBasket.Count == 0)
-            {
-                AutoRestockBasketAtKitchen();
-            }
-
-            if (foodBasket.Count == 0)
-            {
-                FlorestaSoundFX.Instance?.PlayWrong();
-                onInfoMessage?.Invoke("Toque em 'Cozinha do Bosque' no canto superior esquerdo para pegar lanches!");
-                return;
-            }
-
-            lastThrowTime = Time.time;
-
-            // Encontra o animal ou morador mais próximo dentro de 11 unidades (sem FindObjectsOfType!)
+            // Encontra o animal ou morador mais próximo dentro do mesmo raio exibido no HUD (8.5m)
             ForestAnimal targetAnimal = null;
-            float bestAnimalDist = 11f;
+            float bestAnimalDist = DeliveryProximityRadius;
             if (trackGeneratorRef != null)
             {
                 var animals = trackGeneratorRef.ActiveAnimals;
                 for (int i = 0; i < animals.Count; i++)
                 {
                     ForestAnimal a = animals[i];
-                    if (a == null) continue;
+                    if (a == null || a.isFullySatisfied) continue;
                     float d = Mathf.Abs(a.transform.position.x - transform.position.x);
-                    if (d < bestAnimalDist)
+                    if (d <= bestAnimalDist)
                     {
                         bestAnimalDist = d;
                         targetAnimal = a;
@@ -1088,7 +1093,7 @@ namespace FlorestaBicicleta
             }
 
             VillageResident targetResident = null;
-            float bestResidentDist = 11f;
+            float bestResidentDist = DeliveryProximityRadius;
             if (trackGeneratorRef != null)
             {
                 var residents = trackGeneratorRef.ActiveResidents;
@@ -1097,7 +1102,7 @@ namespace FlorestaBicicleta
                     VillageResident r = residents[i];
                     if (r == null || r.isHelped) continue;
                     float d = Mathf.Abs(r.transform.position.x - transform.position.x);
-                    if (d < bestResidentDist)
+                    if (d <= bestResidentDist)
                     {
                         bestResidentDist = d;
                         targetResident = r;
@@ -1105,37 +1110,27 @@ namespace FlorestaBicicleta
                 }
             }
 
+            if (targetAnimal == null && targetResident == null)
+            {
+                onInfoMessage?.Invoke("Aproxime-se de um animal para entregar o lanche!");
+                return;
+            }
+
             bool deliverToResident = targetResident != null && (targetAnimal == null || bestResidentDist < bestAnimalDist);
-
-            int basketIdx = 0;
-            if (deliverToResident)
+            FoodType wanted = deliverToResident ? targetResident.wantedFood : targetAnimal.wantedFood;
+            int basketIdx = foodBasket.IndexOf(wanted);
+            if (basketIdx < 0)
             {
-                int match = foodBasket.IndexOf(targetResident.wantedFood);
-                if (match >= 0) basketIdx = match;
-                else if (!isValidator)
-                {
-                    foodBasket[0] = targetResident.wantedFood;
-                    basketIdx = 0;
-                }
-            }
-            else if (targetAnimal != null && !targetAnimal.isFullySatisfied)
-            {
-                int match = foodBasket.IndexOf(targetAnimal.wantedFood);
-                if (match >= 0) basketIdx = match;
-                else if (!isValidator)
-                {
-                    foodBasket[0] = targetAnimal.wantedFood;
-                    basketIdx = 0;
-                }
+                // Sem o item pedido: preserva a cesta e a pontuação e orienta onde conseguir.
+                FlorestaSoundFX.Instance?.PlayWrong();
+                string foodName = FoodInfo.GetDisplayName(wanted);
+                onInfoMessage?.Invoke($"Falta {foodName}! Abra 'Cozinha do Bosque' para pegar.");
+                return;
             }
 
+            lastThrowTime = Time.time;
             FoodType chosen = foodBasket[basketIdx];
             foodBasket.RemoveAt(basketIdx);
-
-            if (!isValidator && foodBasket.Count < 3)
-            {
-                AutoRestockBasketAtKitchen();
-            }
 
             FlorestaSoundFX.Instance?.PlayThrow();
             Vector3 startPos = transform.position + new Vector3(facingDir * 0.9f, 1.8f, 0f);

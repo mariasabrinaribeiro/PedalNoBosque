@@ -305,7 +305,7 @@ namespace FlorestaBicicleta
             player.score += pts;
             PlayerProgressManager.Instance?.AddStars(stars);
             PlayerProgressManager.Instance?.RecordAdventureAction(kind);
-            if (player.isOnFoot && AllowsOnFootExploration)
+            if (AllowsOnFootExploration)
                 PlayerProgressManager.Instance?.RecordSkillProgress(PlayerSkillKind.Exploracao);
             FlorestaSoundFX.Instance?.PlayDiamond();
             StartCoroutine(BloomPopRoutine());

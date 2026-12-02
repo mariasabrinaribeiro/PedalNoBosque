@@ -422,13 +422,14 @@ namespace FlorestaBicicleta
             for (int i = 0; i < buf.Length; i++) buf[i] = Color.clear;
 
             Color ink = new Color(0.23f, 0.11f, 0.08f, 1f);
-            Color grassBright = new Color(0.54f, 0.77f, 0.26f, 1f);
-            Color grassMid    = new Color(0.37f, 0.62f, 0.21f, 1f);
-            Color grassDeep   = new Color(0.22f, 0.45f, 0.16f, 1f);
-            Color dirtSun     = new Color(0.87f, 0.72f, 0.49f, 1f);
-            Color dirtWarm    = new Color(0.79f, 0.61f, 0.39f, 1f);
-            Color dirtTrack   = new Color(0.67f, 0.49f, 0.30f, 1f);
-            Color dirtEdge    = new Color(0.55f, 0.40f, 0.24f, 1f);
+            Color grassBright = new Color(0.49f, 0.68f, 0.25f, 1f);
+            Color grassMid    = new Color(0.35f, 0.54f, 0.21f, 1f);
+            Color grassDeep   = new Color(0.23f, 0.39f, 0.17f, 1f);
+            // Paleta alinhada exatamente à trilha de bg_floresta.png (RGB 225,190,115) para eliminar corte vertical na entrada da colina!
+            Color dirtSun     = new Color(0.88f, 0.745f, 0.45f, 1f);
+            Color dirtWarm    = new Color(0.84f, 0.686f, 0.40f, 1f);
+            Color dirtTrack   = new Color(0.75f, 0.585f, 0.34f, 1f);
+            Color dirtEdge    = new Color(0.66f, 0.505f, 0.29f, 1f);
             Color woodDark    = new Color(0.46f, 0.25f, 0.12f, 1f);
             Color woodMid     = new Color(0.70f, 0.43f, 0.20f, 1f);
             Color woodLight   = new Color(0.88f, 0.61f, 0.34f, 1f);
@@ -445,30 +446,33 @@ namespace FlorestaBicicleta
                 float trailBotY = tireY - 8f + Mathf.Sin(t * 18f) * 1.4f;
                 float trailTopY = tireY + 39f + Mathf.Cos(t * 14f) * 1.6f;
 
-                // Fusão suave apenas nas pontas extremas (t < 0.055 e t > 0.945) — 100% opaco no corpo da colina!
-                float endFade = TerrainHeightProfile.SmoothRange(0f, 0.055f, t)
-                              * TerrainHeightProfile.SmoothRange(0f, 0.055f, 1f - t);
-                if (endFade <= 0.002f) continue;
+                // Fusão suave ampla (~3m em cada extremidade) + ponderação pela elevação real para eliminar
+                // qualquer divisão vertical abrupta ao entrar ou sair de Montanhas do Vento!
+                float endFade = TerrainHeightProfile.SmoothRange(0f, 0.12f, t)
+                              * TerrainHeightProfile.SmoothRange(0f, 0.12f, 1f - t);
+                float liftMask = TerrainHeightProfile.SmoothRange(0.01f, 0.18f, hWorld);
+                float combinedFade = endFade * Mathf.Lerp(0.35f, 1f, liftMask);
+                if (combinedFade <= 0.002f) continue;
 
-                // 1a. Encosta verde gramada 100% opaca abaixo da trilha curva (cobre completamente a pista plana por baixo!)
+                // 1a. Encosta verde gramada sob a trilha curva (desvanece suavemente na base e nas extremidades)
                 int slopeTop = Mathf.Min(h - 1, Mathf.CeilToInt(trailBotY + 4f));
                 for (int y = 0; y <= slopeTop; y++)
                 {
-                    float bottomFade = TerrainHeightProfile.SmoothRange(0f, 10f, y);
+                    float bottomFade = TerrainHeightProfile.SmoothRange(0f, 20f, y);
                     float vGrass = Mathf.Clamp01((y - 6f) / Mathf.Max(1f, trailBotY - 6f));
                     Color gc = Color.Lerp(grassDeep, grassMid, vGrass);
-                    if (vGrass > 0.55f) gc = Color.Lerp(gc, grassBright, (vGrass - 0.55f) * 1.3f);
+                    if (vGrass > 0.55f) gc = Color.Lerp(gc, grassBright, (vGrass - 0.55f) * 1.2f);
 
-                    float stripe = Mathf.Sin(x * 0.07f + y * 0.14f) * 0.045f + Mathf.Cos(x * 0.19f - y * 0.09f) * 0.03f;
+                    float stripe = Mathf.Sin(x * 0.07f + y * 0.14f) * 0.04f + Mathf.Cos(x * 0.19f - y * 0.09f) * 0.025f;
                     gc = new Color(
                         Mathf.Clamp01(gc.r + stripe),
-                        Mathf.Clamp01(gc.g + stripe * 1.1f),
+                        Mathf.Clamp01(gc.g + stripe * 1.05f),
                         Mathf.Clamp01(gc.b + stripe * 0.6f),
-                        endFade * bottomFade);
+                        endFade * liftMask * bottomFade);
                     buf[y * w + x] = gc;
                 }
 
-                // 1b. Trilha curva de terra dourada/canela Cozy Storybook 100% opaca acompanhando a subida e descida!
+                // 1b. Trilha curva de terra acompanhando a subida e descida com transição invisível para a pista plana
                 int tMin = Mathf.Max(0, Mathf.FloorToInt(trailBotY - 4f));
                 int tMax = Mathf.Min(h - 1, Mathf.CeilToInt(trailTopY + 5f));
                 for (int y = tMin; y <= tMax; y++)
@@ -483,20 +487,20 @@ namespace FlorestaBicicleta
                     Color tc = Color.Lerp(dirtWarm, dirtSun, TerrainHeightProfile.SmoothRange(0.15f, 0.90f, ridge));
 
                     float edgeDark = 1f - TerrainHeightProfile.SmoothRange(0f, 0.22f, Mathf.Min(vNorm, 1f - vNorm));
-                    tc = Color.Lerp(tc, dirtEdge, edgeDark * 0.62f);
+                    tc = Color.Lerp(tc, dirtEdge, edgeDark * 0.55f);
 
                     // Dois rastros suaves de pneu acompanhando exatamente a curva da subida e descida
                     float d1 = (y - (tireY + 22f)) / 5.2f;
                     float d2 = (y - (tireY + 6f)) / 5.2f;
-                    float trackW = Mathf.Clamp01((Mathf.Exp(-d1 * d1) + Mathf.Exp(-d2 * d2)) * 0.54f);
+                    float trackW = Mathf.Clamp01((Mathf.Exp(-d1 * d1) + Mathf.Exp(-d2 * d2)) * 0.42f);
                     tc = Color.Lerp(tc, dirtTrack, trackW);
 
-                    float gNoise = (Mathf.Sin(x * 0.37f + y * 0.53f) * Mathf.Cos(x * 0.21f - y * 0.41f)) * 0.04f;
+                    float gNoise = (Mathf.Sin(x * 0.37f + y * 0.53f) * Mathf.Cos(x * 0.21f - y * 0.41f)) * 0.035f;
                     tc = new Color(
                         Mathf.Clamp01(tc.r + gNoise),
                         Mathf.Clamp01(tc.g + gNoise * 0.9f),
                         Mathf.Clamp01(tc.b + gNoise * 0.8f),
-                        endFade);
+                        combinedFade);
 
                     Color prev = buf[y * w + x];
                     float outA = Mathf.Clamp01(prev.a * (1f - mask) + tc.a * mask);

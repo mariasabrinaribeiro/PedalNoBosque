@@ -1,14 +1,28 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace FlorestaBicicleta
 {
     /// <summary>
-    /// Rampa / lombada na pista que impulsiona a bicicleta para um salto suave no ar!
+    /// Rampa / lombada na pista que acompanha o contato real das rodas na madeira
+    /// e impulsiona a bicicleta para um salto suave no topo da rampa!
     /// </summary>
     public class JumpRamp : MonoBehaviour
     {
+        public static readonly List<JumpRamp> ActiveRamps = new List<JumpRamp>();
+
         public float launchVelocity = 9.2f;
         private float lastTriggerTime = -2f;
+
+        private void OnEnable()
+        {
+            if (!ActiveRamps.Contains(this)) ActiveRamps.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            ActiveRamps.Remove(this);
+        }
 
         public void Setup()
         {
@@ -16,10 +30,43 @@ namespace FlorestaBicicleta
             sr.sprite = CreateRampSprite();
             sr.sortingOrder = WorldDepth.JumpRamp;
 
+            // Colisor concentrado na crista de saída da rampa para a bike subir pela madeira
+            // com as rodas apoiadas antes de saltar (em vez de decolar 1m antes da rampa!).
             BoxCollider2D col = gameObject.AddComponent<BoxCollider2D>();
             col.isTrigger = true;
-            col.size = new Vector2(2.4f, 1.2f);
-            col.offset = new Vector2(0f, 0.3f);
+            col.size = new Vector2(0.82f, 1.15f);
+            col.offset = new Vector2(0.48f, 0.35f);
+        }
+
+        /// <summary>
+        /// Retorna a altura visual exata (em unidades de mundo acima da trilha) da superfície
+        /// de madeira da rampa mais próxima sob uma roda em worldX.
+        /// </summary>
+        public static float EvaluateActiveRampSurfaceAtX(float worldX)
+        {
+            float best = 0f;
+            for (int i = 0; i < ActiveRamps.Count; i++)
+            {
+                JumpRamp r = ActiveRamps[i];
+                if (r == null) continue;
+                float lx = worldX - r.transform.position.x;
+                // No sprite (220x96 @ 88 PPU), a madeira sobe de x=14 (-1.09u) até x=204 (+1.07u), altura 66/88 = 0.75u
+                if (lx < -1.09f || lx > 1.12f) continue;
+                if (lx <= 1.05f)
+                {
+                    float t = Mathf.Clamp01((lx + 1.09f) / 2.14f);
+                    float h = (4f / 88f) + Mathf.Pow(t, 1.28f) * (66f / 88f);
+                    if (h > best) best = h;
+                }
+                else
+                {
+                    // Queda suave no degrau traseiro para quem passar bem devagar sem saltar
+                    float dropT = 1f - Mathf.Clamp01((lx - 1.05f) / 0.07f);
+                    float h = dropT * (70f / 88f);
+                    if (h > best) best = h;
+                }
+            }
+            return best;
         }
 
         public bool CanTrigger()

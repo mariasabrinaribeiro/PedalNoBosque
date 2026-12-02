@@ -297,6 +297,10 @@ namespace FlorestaBicicleta
                 float sc = 0.50f + (i % 3) * 0.08f;
                 go.transform.localScale = new Vector3(sc, sc, 1f);
 
+                // Sombra de contato integrando as samambaias à base do prado contínuo
+                BiomePropsFactory.AddContactShadow(go.transform, new Vector3(0f, 0.02f, 0f),
+                    new Vector2(1.35f, 0.24f), 16);
+
                 GentleSway sway = go.AddComponent<GentleSway>();
                 sway.maxAngleDeg = 2.6f;
                 sway.speed = 1.2f + (i % 3) * 0.25f;
@@ -306,10 +310,10 @@ namespace FlorestaBicicleta
                     tr = go.transform,
                     sr = sr,
                     screenBaseX = -span * 0.5f + i * (span / count) + 1.8f,
-                    baseY = -4.58f + (i % 2) * 0.05f,
+                    baseY = -4.64f + (i % 2) * 0.08f,
                     parallax = 1.22f,
                     screenSpan = span,
-                    baseColor = new Color(0.94f, 0.99f, 0.90f, 0.88f),
+                    baseColor = new Color(0.88f, 0.95f, 0.82f, 0.92f),
                     phase = i * 1.4f
                 });
             }

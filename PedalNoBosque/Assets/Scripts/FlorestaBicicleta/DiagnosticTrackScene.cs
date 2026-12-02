@@ -70,13 +70,13 @@ namespace FlorestaBicicleta
             logObj.transform.position = new Vector3(originX + 29.5f, WorldDepth.PlayableGroundY, 0f);
             logObj.AddComponent<TrailObstacle>().Setup(TrailObstacle.ObstacleKind.Tronco);
 
-            // Estação 4: Banco + Placa para teste de desembarque (Q) e carinho (C)
-            SpawnMarker(diagnosticRoot.transform, originX + 38f, "4. DESCER (Q) / CARINHO (C)");
+            // Estação 4: Banco + Placa para teste de parada e carinho na bicicleta
+            SpawnMarker(diagnosticRoot.transform, originX + 38f, "4. PARAR / CARINHO (C)");
             SpawnDiagProp(diagnosticRoot.transform, BiomePropsFactory.LoadParkBenchSprite(),
                 new Vector3(originX + 38f, WorldDepth.UpperVergeY, 0f), 1.0f, WorldDepth.BenchAndFurniture);
 
             OnDiagnosticMessage?.Invoke(
-                "Circuito de Diagnóstico (F8) montado à sua frente! Teste: Decoração -> Pedra Sólida -> Rampa+Tronco -> Descer (Q). Aperte F9 para auditar!",
+                "Circuito de Diagnóstico (F8) montado à sua frente! Teste: Decoração -> Pedra Sólida -> Rampa+Tronco -> Pare e faça carinho (C). Aperte F9 para auditar!",
                 new Color(0.68f, 0.92f, 1f, 1f));
 
             validator?.RunFullAudit();

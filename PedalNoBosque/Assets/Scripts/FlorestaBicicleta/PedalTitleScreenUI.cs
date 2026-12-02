@@ -59,6 +59,7 @@ namespace FlorestaBicicleta
 
         // 4. Tela de Pausa
         private GameObject pausePanel;
+        private GameObject pauseBackdrop;
         private TextMeshProUGUI pauseTitleTMP;
         private TextMeshProUGUI pauseResumeTMP;
         private TextMeshProUGUI pauseRestartTMP;
@@ -109,6 +110,8 @@ namespace FlorestaBicicleta
         private Action onPlayClicked;
         public Action OnContinueSavedGame;
         public Action OnRestartChallengeRequested;
+        public Action OnRestartRideRequested;
+        public Func<bool> IsSpecialChallengeActiveProvider;
         public Action OnNextChallengeRequested;
         public Action OnReturnToExplorationRequested;
         public Action<bool> OnGameplayInputLockChanged;
@@ -244,6 +247,9 @@ namespace FlorestaBicicleta
             if (titleRoot != null) titleRoot.SetActive(newState == GameFlowState.TitleScreen);
             if (loadingPanel != null) loadingPanel.SetActive(newState == GameFlowState.Loading);
             if (pausePanel != null) pausePanel.SetActive(newState == GameFlowState.Paused);
+            if (pauseBackdrop != null)
+                pauseBackdrop.SetActive(newState == GameFlowState.Paused ||
+                    ((newState == GameFlowState.Settings || newState == GameFlowState.ExitConfirm) && stateBeforeModal == GameFlowState.Paused));
             if (missionCompletePanel != null) missionCompletePanel.SetActive(newState == GameFlowState.MissionComplete);
             if (challengeFailedPanel != null) challengeFailedPanel.SetActive(newState == GameFlowState.ChallengeFailed);
             if (settingsPanel != null) settingsPanel.SetActive(newState == GameFlowState.Settings);
@@ -353,6 +359,7 @@ namespace FlorestaBicicleta
         public void OpenPauseMenu()
         {
             if (CurrentState != GameFlowState.Playing) return;
+            RefreshPauseRestartLabel();
             FlorestaSoundFX.Instance?.PlayBell();
             SetFlowState(GameFlowState.Paused);
         }
@@ -495,40 +502,65 @@ namespace FlorestaBicicleta
 
         private void BuildPausePanel(Transform parent)
         {
+            pauseBackdrop = new GameObject("PauseBackdrop", typeof(RectTransform), typeof(Image));
+            pauseBackdrop.transform.SetParent(parent, false);
+            RectTransform backdropRect = pauseBackdrop.GetComponent<RectTransform>();
+            backdropRect.anchorMin = Vector2.zero;
+            backdropRect.anchorMax = Vector2.one;
+            backdropRect.offsetMin = Vector2.zero;
+            backdropRect.offsetMax = Vector2.zero;
+            Image backdropImage = pauseBackdrop.GetComponent<Image>();
+            backdropImage.color = new Color(0.035f, 0.075f, 0.065f, 0.30f);
+            backdropImage.raycastTarget = true;
+            pauseBackdrop.transform.SetAsLastSibling();
+
             pausePanel = CreateCard(parent, "PausePanel",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(460f, 350f),
+                Vector2.zero, new Vector2(430f, 350f),
                 new Color(0.97f, 0.94f, 0.88f, 0.99f));
 
             pauseTitleTMP = CreateTMP(pausePanel.transform, "PauseTitle", "Passeio Pausado",
                 28, new Vector2(0f, 126f), new Vector2(400f, 40f), new Color(0.18f, 0.38f, 0.28f, 1f));
 
             var btnResume = CreatePillButton(pausePanel.transform, "BtnPausaContinuar", "Continuar",
-                new Vector2(0f, 58f), new Vector2(280f, 46f),
-                new Color(0.28f, 0.62f, 0.42f, 0.98f), 19, ResumeFromPause);
+                new Vector2(0f, 60f), new Vector2(280f, 46f),
+                new Color(0.28f, 0.58f, 0.39f, 0.99f), 19, ResumeFromPause);
             pauseResumeTMP = btnResume.GetComponentInChildren<TextMeshProUGUI>();
 
-            var btnRestart = CreatePillButton(pausePanel.transform, "BtnPausaReiniciar", "Reiniciar Desafio",
-                new Vector2(0f, 2f), new Vector2(280f, 44f),
-                new Color(0.84f, 0.56f, 0.24f, 0.98f), 18, () =>
+            var btnSettings = CreatePillButton(pausePanel.transform, "BtnPausaConfiguracoes", "Configurações",
+                new Vector2(0f, 5f), new Vector2(280f, 44f),
+                new Color(0.86f, 0.81f, 0.68f, 1f), 18, () => OpenSettings(GameFlowState.Paused));
+            pauseSettingsTMP = btnSettings.GetComponentInChildren<TextMeshProUGUI>();
+            pauseSettingsTMP.color = new Color32(53, 67, 55, 255);
+
+            var btnRestart = CreatePillButton(pausePanel.transform, "BtnPausaReiniciar", "Reiniciar passeio",
+                new Vector2(0f, -50f), new Vector2(280f, 44f),
+                new Color(0.72f, 0.76f, 0.64f, 1f), 18, () =>
                 {
+                    bool challengeActive = IsSpecialChallengeActiveProvider != null && IsSpecialChallengeActiveProvider();
                     Time.timeScale = 1f;
                     SetFlowState(GameFlowState.Playing);
-                    OnRestartChallengeRequested?.Invoke();
+                    if (challengeActive) OnRestartChallengeRequested?.Invoke();
+                    else OnRestartRideRequested?.Invoke();
                 });
             pauseRestartTMP = btnRestart.GetComponentInChildren<TextMeshProUGUI>();
-
-            var btnSettings = CreatePillButton(pausePanel.transform, "BtnPausaConfiguracoes", "Configuracoes",
-                new Vector2(0f, -52f), new Vector2(280f, 44f),
-                new Color(0.32f, 0.52f, 0.64f, 0.98f), 18, () => OpenSettings(GameFlowState.Paused));
-            pauseSettingsTMP = btnSettings.GetComponentInChildren<TextMeshProUGUI>();
+            pauseRestartTMP.color = new Color32(53, 67, 55, 255);
 
             var btnMenu = CreatePillButton(pausePanel.transform, "BtnPausaMenuPrincipal", "Salvar e Voltar ao Menu",
-                new Vector2(0f, -108f), new Vector2(280f, 44f),
-                new Color(0.68f, 0.36f, 0.38f, 0.98f), 17, SaveAndReturnToMainMenu);
+                new Vector2(0f, -105f), new Vector2(280f, 44f),
+                new Color(0.91f, 0.88f, 0.80f, 1f), 17, SaveAndReturnToMainMenu);
             pauseMenuTMP = btnMenu.GetComponentInChildren<TextMeshProUGUI>();
+            pauseMenuTMP.color = new Color32(102, 83, 66, 255);
 
+            pauseBackdrop.SetActive(false);
             pausePanel.SetActive(false);
+        }
+
+        private void RefreshPauseRestartLabel()
+        {
+            if (pauseRestartTMP == null) return;
+            bool challengeActive = IsSpecialChallengeActiveProvider != null && IsSpecialChallengeActiveProvider();
+            pauseRestartTMP.text = LocalizationManager.Get(challengeActive ? "btn_restart_challenge" : "btn_restart_ride");
         }
 
         private void BuildMissionCompletePanel(Transform parent)
@@ -887,7 +919,7 @@ namespace FlorestaBicicleta
             if (closeParentsTMP != null) closeParentsTMP.text = LocalizationManager.Get("btn_close");
             if (pauseTitleTMP != null) pauseTitleTMP.text = LocalizationManager.Get("pause_title");
             if (pauseResumeTMP != null) pauseResumeTMP.text = LocalizationManager.Get("btn_resume");
-            if (pauseRestartTMP != null) pauseRestartTMP.text = LocalizationManager.Get("btn_restart_challenge");
+            RefreshPauseRestartLabel();
             if (pauseSettingsTMP != null) pauseSettingsTMP.text = LocalizationManager.Get("btn_settings");
             if (pauseMenuTMP != null) pauseMenuTMP.text = LocalizationManager.Get("btn_save_menu");
             if (settingsTitleTMP != null) settingsTitleTMP.text = LocalizationManager.Get("settings_title");

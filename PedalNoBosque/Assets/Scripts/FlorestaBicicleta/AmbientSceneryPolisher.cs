@@ -267,7 +267,11 @@ namespace FlorestaBicicleta
 
                 float sc = (i % 3 == 0) ? (0.36f + (i % 2) * 0.06f) : (0.68f + (i % 3) * 0.07f);
                 go.transform.localScale = new Vector3(sc, sc, 1f);
-                sr.color = new Color(0.94f, 0.98f, 0.90f, 0.92f);
+                sr.color = new Color(0.88f, 0.95f, 0.82f, 0.95f);
+
+                // Sombra de contato suave integrando cada planta à mesma base contínua do prado inferior
+                BiomePropsFactory.AddContactShadow(go.transform, new Vector3(0f, 0.02f, 0f),
+                    new Vector2(1.20f, 0.22f), WorldDepth.ForegroundBase - 1);
 
                 GentleSway sway = go.AddComponent<GentleSway>();
                 sway.maxAngleDeg = 2.4f;
@@ -278,7 +282,7 @@ namespace FlorestaBicicleta
                     tr = go.transform,
                     sr = sr,
                     screenBaseX = -totalScreenSpan * 0.5f + i * screenSpacing,
-                    y = WorldDepth.ForegroundEdgeY + (i % 2) * 0.04f,
+                    y = WorldDepth.ForegroundEdgeY + 0.14f + (i % 3) * 0.08f,
                     parallax = WorldDepth.ParallaxForeground,
                     screenSpan = totalScreenSpan,
                     variantIndex = i,
