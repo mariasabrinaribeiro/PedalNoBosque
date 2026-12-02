@@ -11,6 +11,7 @@ namespace FlorestaBicicleta
     /// - Plano 4 (Primeiro Plano — 1.28x): samambaias, cogumelos, flores grandes e pedras/raízes passando perto da câmera;
     /// - Vida e Movimento: pássaros voando no céu, borboletas coloridas e pétalas/folhas ao vento!
     /// </summary>
+    [DefaultExecutionOrder(20)]
     public class AmbientSceneryPolisher : MonoBehaviour
     {
         private class ParallaxProp
@@ -108,20 +109,23 @@ namespace FlorestaBicicleta
 
         private void BuildSkyClouds()
         {
-            const float cloudSpan = 42f;
-            for (int i = 0; i < 6; i++)
+            float[] cloudOffsets = { -19.5f, -10.8f, -1.2f, 8.6f, 17.8f };
+            float[] cloudHeights = { 3.55f, 4.15f, 3.15f, 4.05f, 3.45f };
+            float[] cloudScales = { 0.92f, 1.18f, 0.82f, 1.08f, 0.96f };
+            for (int i = 0; i < cloudOffsets.Length; i++)
             {
                 GameObject cObj = new GameObject($"NuvemDistante_{i}");
                 cObj.transform.SetParent(transform, false);
-                float startX = -cloudSpan * 0.5f + i * (cloudSpan / 6f) + Random.Range(-1.0f, 1.0f);
-                float y = Random.Range(3.4f, 5.1f);
+                float startX = cloudOffsets[i] + Random.Range(-0.9f, 0.9f);
+                float y = cloudHeights[i] + Random.Range(-0.18f, 0.18f);
                 cObj.transform.position = new Vector3(startX, y, 2f);
-                float sc = Random.Range(0.85f, 1.45f);
-                cObj.transform.localScale = new Vector3(sc, sc * 0.88f, 1f);
+                float sc = cloudScales[i];
+                cObj.transform.localScale = new Vector3(sc, sc * 0.84f, 1f);
 
                 SpriteRenderer sr = cObj.AddComponent<SpriteRenderer>();
                 sr.sprite = cloudSprite;
-                sr.color = new Color(1f, 0.99f, 0.97f, Random.Range(0.65f, 0.85f));
+                sr.flipX = (i % 2 == 1);
+                sr.color = new Color(1f, 0.99f, 0.97f, Random.Range(0.44f, 0.60f));
                 sr.sortingOrder = WorldDepth.SkyClouds;
 
                 clouds.Add(new CloudItem
@@ -129,7 +133,7 @@ namespace FlorestaBicicleta
                     tr = cObj.transform,
                     baseScreenX = startX,
                     windOffset = 0f,
-                    speed = Random.Range(0.08f, 0.16f),
+                    speed = Random.Range(0.06f, 0.12f),
                     y = y
                 });
             }
@@ -198,16 +202,16 @@ namespace FlorestaBicicleta
                     screenSpan = totalScreenSpan,
                     variantIndex = i + 1,
                     isTreeLayer = true,
-                    lastCycle = 0
+                    lastCycle = int.MinValue
                 });
             }
         }
 
-        /// <summary>Plano 2.5 — Árvores Próximas (paralaxe 0.85x): carvalhos ilustrados ancorados na grama atrás do meio-fio da estrada.</summary>
+        /// <summary>Plano 2.5 — Árvores Próximas: carvalhos ilustrados 100% fixos no solo (parallax 1.00x) para nunca deslizarem sobre a grama.</summary>
         private void BuildNearTreesLayer()
         {
-            float[] screenOffsets = { -27f, -15f, -2f, 11f, 23f };
-            const float totalScreenSpan = 60f;
+            float[] screenOffsets = { -32f, -18f, -3f, 13f, 28f };
+            const float totalScreenSpan = 76f;
 
             for (int i = 0; i < screenOffsets.Length; i++)
             {
@@ -235,10 +239,10 @@ namespace FlorestaBicicleta
                     sr = sr,
                     screenBaseX = screenOffsets[i],
                     y = -2.30f + (i % 2) * 0.06f,
-                    parallax = WorldDepth.ParallaxNearTrees,
+                    parallax = WorldDepth.ParallaxWorldLocked, // 1.00x fixo no mundo: troncos e sombras nunca andam sobre o gramado!
                     screenSpan = totalScreenSpan,
                     variantIndex = i,
-                    isTreeLayer = true,
+                    isTreeLayer = false, // Mantém sprite estável ao ir e voltar (sem piscar nem trocar forma no meio do passeio)
                     lastCycle = 0
                 });
             }
@@ -253,24 +257,26 @@ namespace FlorestaBicicleta
 
         private void BuildFlyingBirds()
         {
-            for (int i = 0; i < 8; i++)
+            float[] birdXs = { -11.5f, -4.8f, 2.6f, 9.4f, 15.2f };
+            float[] birdYs = { 2.65f, 3.25f, 2.35f, 3.10f, 2.55f };
+            for (int i = 0; i < birdXs.Length; i++)
             {
                 GameObject bObj = new GameObject($"PassaroCeu_{i}");
                 bObj.transform.SetParent(transform, false);
-                float y = Random.Range(2.2f, 4.5f);
-                bObj.transform.position = new Vector3(-11f + i * 4.5f, y, 0f);
-                float sc = Random.Range(0.52f, 0.88f);
+                float y = birdYs[i] + Random.Range(-0.18f, 0.18f);
+                bObj.transform.position = new Vector3(birdXs[i], y, 0f);
+                float sc = Random.Range(0.42f, 0.64f);
                 bObj.transform.localScale = new Vector3(sc, sc, 1f);
 
                 SpriteRenderer sr = bObj.AddComponent<SpriteRenderer>();
                 sr.sprite = birdSprite;
-                sr.color = new Color(0.24f, 0.30f, 0.38f, 0.80f);
+                sr.color = new Color(0.24f, 0.30f, 0.38f, 0.54f);
                 sr.sortingOrder = -12;
 
                 birds.Add(new BirdItem
                 {
                     tr = bObj.transform,
-                    speed = Random.Range(1.2f, 2.1f),
+                    speed = Random.Range(0.95f, 1.55f),
                     baseY = y,
                     phase = Random.Range(0f, Mathf.PI * 2f),
                     baseScale = sc
@@ -438,12 +444,17 @@ namespace FlorestaBicicleta
                 int cycle = Mathf.FloorToInt((raw + half) / span);
                 float screenOffset = Mathf.Repeat(raw + half, span) - half;
 
-                if (cycle != item.lastCycle)
+                if (item.lastCycle == int.MinValue)
                 {
                     item.lastCycle = cycle;
-                    if (item.isTreeLayer && item.sr != null)
+                }
+                else if (cycle != item.lastCycle)
+                {
+                    item.lastCycle = cycle;
+                    // Atualiza apenas a tonalidade atmosférica do bioma quando o item está bem fora do campo de visão,
+                    // preservando o sprite original da árvore para evitar sumiços/trocas abruptas ao ir e voltar.
+                    if (item.isTreeLayer && item.sr != null && Mathf.Abs(screenOffset) > half - 4f)
                     {
-                        item.sr.sprite = BiomePropsFactory.GetTreeForBiome(activeBiome, item.variantIndex);
                         item.sr.color = GetTreeColorForBiome(activeBiome, item.parallax);
                     }
                 }

@@ -45,6 +45,10 @@ namespace FlorestaBicicleta
         public List<string> discoveredAnimals = new List<string>();
         public List<string> visitedBiomes = new List<string>();
         public List<CollectibleSaveEntry> collectibles = new List<CollectibleSaveEntry>();
+        // Quantidades no estoque da cozinha e unidades atualmente guardadas na cesta da bicicleta.
+        public List<CollectibleSaveEntry> kitchenFoodStock = new List<CollectibleSaveEntry>();
+        public List<string> bikeBasket = new List<string>();
+        public bool hasSavedBikeBasket = false;
         public List<string> unlockedAchievements = new List<string>();
         public List<string> unlockedCustomizations = new List<string>();
         public List<string> unlockedRecipes = new List<string>();
@@ -326,6 +330,8 @@ namespace FlorestaBicicleta
             if (data.discoveredAnimals == null) data.discoveredAnimals = new List<string>();
             if (data.visitedBiomes == null) data.visitedBiomes = new List<string>();
             if (data.collectibles == null) data.collectibles = new List<CollectibleSaveEntry>();
+            if (data.kitchenFoodStock == null) data.kitchenFoodStock = new List<CollectibleSaveEntry>();
+            if (data.bikeBasket == null) data.bikeBasket = new List<string>();
             if (data.unlockedAchievements == null) data.unlockedAchievements = new List<string>();
             if (data.unlockedCustomizations == null) data.unlockedCustomizations = new List<string>();
             if (data.unlockedRecipes == null) data.unlockedRecipes = new List<string>();

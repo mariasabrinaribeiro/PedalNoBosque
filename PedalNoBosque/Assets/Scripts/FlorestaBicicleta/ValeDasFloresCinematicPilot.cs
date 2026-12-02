@@ -18,6 +18,7 @@ namespace FlorestaBicicleta
     ///   samambaias tropicais e flores silvestres na margem inferior sem obstruir a pista nem a HUD;
     /// - Preserva integralmente os outros 5 biomas (desvanece suavemente fora do Vale das Flores até aprovação!).
     /// </summary>
+    [DefaultExecutionOrder(20)]
     public class ValeDasFloresCinematicPilot : MonoBehaviour
     {
         private class ParallaxSprite
@@ -274,7 +275,7 @@ namespace FlorestaBicicleta
                     sr = sr,
                     screenBaseX = -span * 0.5f + i * (span / count),
                     baseY = isVine ? 6.22f : 6.08f,
-                    parallax = 1.22f,
+                    parallax = 1.00f,
                     screenSpan = span,
                     baseColor = new Color(0.96f, 0.99f, 0.92f, 0.85f),
                     phase = i * 0.8f
@@ -330,9 +331,11 @@ namespace FlorestaBicicleta
         {
             if (cam == null) return;
 
-            bool shouldBeActive = PilotEnabled && (activeBiome == BiomeType.CampoFlorido);
+            // Mantém as árvores e atmosfera do vale sempre estáveis ao ir e voltar entre segmentos
+            // (evita que os ipês de fundo sumam/reapareçam ao cruzar a divisa em x = 50).
+            bool shouldBeActive = PilotEnabled && activeBiome != BiomeType.BosqueDaLua;
             float targetWeight = shouldBeActive ? 1f : 0f;
-            pilotWeight = Mathf.MoveTowards(pilotWeight, targetWeight, 2.5f * Time.deltaTime);
+            pilotWeight = Mathf.MoveTowards(pilotWeight, targetWeight, 0.45f * Time.deltaTime);
 
             float camX = cam.transform.position.x;
             float camY = cam.transform.position.y;

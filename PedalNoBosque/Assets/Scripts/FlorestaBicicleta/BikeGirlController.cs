@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using FlorestaTopDown;
@@ -33,6 +34,7 @@ namespace FlorestaBicicleta
         public int happyCombo = 0;
         public float waterLevel = 100f;
         public float waterDrainPerSecond = 2.0f;
+        // A cesta comporta seis tipos diferentes; cada tipo pode ser empilhado em várias unidades.
         public int maxBasketSize = 6;
 
         public readonly List<FoodType> foodBasket = new List<FoodType>();
@@ -65,7 +67,10 @@ namespace FlorestaBicicleta
         private Transform visualRoot;
         private SpriteRenderer bikeSR;
         private SpriteRenderer basketDecorSR;
-        private const float BikeVisualRoadOffsetY = 0.30f;
+        // Plano visual de contato dos pneus acima de PlayableGroundY (mantém os pneus apoiados na terra em Y=-2.773
+        // após corrigir o pivô de girl_bike.png para a base exata dos pneus em y=68/1024, sem subir a bike na cena).
+        public const float TireVisualGroundOffsetY = 0.247f;
+        private const float BikeVisualRoadOffsetY = TireVisualGroundOffsetY;
         private SpriteRenderer basketPuppySR;
         private SpriteRenderer walkingGirlSR;
         private SpriteRenderer walkingPuppySR;
@@ -209,7 +214,7 @@ namespace FlorestaBicicleta
         public void AddFoodToBasketSmart(FoodType type, FoodType? preserveFood, out FoodType? replacedFood)
         {
             replacedFood = null;
-            if (foodBasket.Count >= maxBasketSize)
+            if (BasketUsedSlots >= maxBasketSize && !foodBasket.Contains(type))
             {
                 int removeIdx = -1;
                 for (int i = 0; i < foodBasket.Count; i++)
@@ -223,16 +228,46 @@ namespace FlorestaBicicleta
                 }
                 if (removeIdx < 0) return;
                 replacedFood = foodBasket[removeIdx];
-                foodBasket.RemoveAt(removeIdx);
+                FoodType evictedFood = replacedFood.Value;
+                foodBasket.RemoveAll(item => item == evictedFood);
             }
             foodBasket.Add(type);
         }
 
         public bool TryAddFoodToBasket(FoodType type)
         {
-            if (foodBasket.Count >= maxBasketSize) return false;
+            if (BasketUsedSlots >= maxBasketSize && !foodBasket.Contains(type)) return false;
             foodBasket.Add(type);
             return true;
+        }
+
+        public int BasketUsedSlots
+        {
+            get
+            {
+                HashSet<FoodType> types = new HashSet<FoodType>(foodBasket);
+                return types.Count;
+            }
+        }
+
+        public int CountFoodInBasket(FoodType type)
+        {
+            int count = 0;
+            for (int i = 0; i < foodBasket.Count; i++)
+                if (foodBasket[i] == type) count++;
+            return count;
+        }
+
+        public bool TryConsumeFood(FoodType type, int amount)
+        {
+            if (amount <= 0 || CountFoodInBasket(type) < amount) return false;
+            for (int i = foodBasket.Count - 1; i >= 0 && amount > 0; i--)
+            {
+                if (foodBasket[i] != type) continue;
+                foodBasket.RemoveAt(i);
+                amount--;
+            }
+            return amount == 0;
         }
 
         public bool TryConsumeFood(FoodType type)
@@ -243,7 +278,7 @@ namespace FlorestaBicicleta
         public string GetBasketSummary()
         {
             if (foodBasket.Count == 0)
-                return $"Cesta 0/{maxBasketSize} | Vazia (use a Cozinha)";
+                return $"Cesta 0/{maxBasketSize} tipos | Vazia (use a Cozinha)";
 
             List<FoodType> uniqueOrder = new List<FoodType>();
             Dictionary<FoodType, int> counts = new Dictionary<FoodType, int>();
@@ -274,7 +309,7 @@ namespace FlorestaBicicleta
 
             int extraTypes = uniqueOrder.Count - visible;
             string suffix = extraTypes > 0 ? $" (+{extraTypes})" : "";
-            return $"Cesta {foodBasket.Count}/{maxBasketSize}: {string.Join(", ", parts)}{suffix}";
+            return $"Cesta {uniqueOrder.Count}/{maxBasketSize} tipos · {foodBasket.Count} itens: {string.Join(", ", parts)}{suffix}";
         }
 
         private static string GetCompactFoodName(FoodType type)
@@ -723,6 +758,33 @@ namespace FlorestaBicicleta
                     && x >= 0 && y >= 0 && x < tex.width && y < tex.height) tex.SetPixel(x, y, color);
         }
 
+        /// <summary>
+        /// Permite pedalar no Android/mobile sem botões inferiores ocupando a cena:
+        /// tocar e segurar na região direita da tela (fora da UI) pedala para frente;
+        /// tocar e segurar na região esquerda volta/freia; soltar para suavemente.
+        /// </summary>
+        private static void ReadDirectTouchDriveInput(out bool touchForward, out bool touchReverse)
+        {
+            touchForward = false;
+            touchReverse = false;
+            Touchscreen ts = Touchscreen.current;
+            if (ts == null || Screen.width <= 0) return;
+
+            var touches = ts.touches;
+            for (int i = 0; i < touches.Count; i++)
+            {
+                var t = touches[i];
+                if (!t.press.isPressed) continue;
+                int touchId = t.touchId.ReadValue();
+                if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(touchId))
+                    continue;
+
+                float x = t.position.ReadValue().x;
+                if (x >= Screen.width * 0.36f) touchForward = true;
+                else touchReverse = true;
+            }
+        }
+
         private void Update()
         {
             float baseTargetSpeed = 0f;
@@ -737,15 +799,17 @@ namespace FlorestaBicicleta
                 return;
             }
 
+            ReadDirectTouchDriveInput(out bool touchForward, out bool touchReverse);
+
             if (Keyboard.current != null)
             {
                 bool right = Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed;
                 bool left = Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed;
                 bool shift = Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed;
 
-                if (uiFastPressed || (right && shift)) baseTargetSpeed = fastSpeed;
+                if (uiFastPressed || touchForward || (right && shift)) baseTargetSpeed = fastSpeed;
                 else if (uiSlowPressed || right) baseTargetSpeed = slowSpeed;
-                else if (uiReversePressed || left) baseTargetSpeed = reverseSpeed;
+                else if (uiReversePressed || touchReverse || left) baseTargetSpeed = reverseSpeed;
 
                 actionPressed = Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.eKey.wasPressedThisFrame;
                 jumpPressed = Keyboard.current.wKey.wasPressedThisFrame || Keyboard.current.upArrowKey.wasPressedThisFrame;
@@ -755,9 +819,9 @@ namespace FlorestaBicicleta
             }
             else
             {
-                if (uiFastPressed) baseTargetSpeed = fastSpeed;
+                if (uiFastPressed || touchForward) baseTargetSpeed = fastSpeed;
                 else if (uiSlowPressed) baseTargetSpeed = slowSpeed;
-                else if (uiReversePressed) baseTargetSpeed = reverseSpeed;
+                else if (uiReversePressed || touchReverse) baseTargetSpeed = reverseSpeed;
             }
 
             if (faroPressed) SetFaroMode(!isFaroMode);
@@ -790,9 +854,9 @@ namespace FlorestaBicicleta
             }
 
             Vector3 pos = transform.position;
-            bool footRight = uiFastPressed || uiSlowPressed || (Keyboard.current != null
+            bool footRight = uiFastPressed || uiSlowPressed || touchForward || (Keyboard.current != null
                 && (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed));
-            bool footLeft = uiReversePressed || (Keyboard.current != null
+            bool footLeft = uiReversePressed || touchReverse || (Keyboard.current != null
                 && (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed));
             float moveX = isOnFoot ? ((footRight ? 1f : 0f) - (footLeft ? 1f : 0f)) * 2f : currentSpeed;
             float nextX = pos.x + moveX * Time.deltaTime;
@@ -806,11 +870,11 @@ namespace FlorestaBicicleta
             // A bicicleta/menina NUNCA atravessa uma pedra sólida pelo chão — para/recua suavemente até saltar (W / Pular)!
             ResolveSolidObstacleCollisions(ref pos, moveX);
 
-            // Elevação física real com amostragem nas DUAS rodas (-0.775m e +0.775m) sobre ponte, colinas e rampas:
-            // garante que ambos os pneus pareçam sempre apoiados no tabuleiro da ponte, na madeira da rampa e nas subidas!
+            // Elevação física real com amostragem nas DUAS rodas (-0.842m e +0.842m, metade exata do entre-eixos de girl_bike.png em 1.10x)
+            // sobre ponte, colinas e rampas: garante apoio exato dos dois pneus na madeira sem afundar nem flutuar!
             if (trackGeneratorRef != null)
             {
-                const float wheelHalfSpan = 0.775f;
+                const float wheelHalfSpan = 0.842f;
                 float rearX = pos.x - wheelHalfSpan;
                 float frontX = pos.x + wheelHalfSpan;
                 float rearElev = trackGeneratorRef.GetTrackElevationAtX(rearX, out _)
@@ -1080,13 +1144,15 @@ namespace FlorestaBicicleta
             else if (absSpd > 0.15f)
             {
                 float freq = absSpd > 4.5f ? 14f : 7.5f;
-                float bobAmp = Mathf.Lerp(0.045f, 0.012f, slopeAlignBlend);
+                bool onElevatedDeck = currentTrackElevation > 0.005f;
+                float bobAmp = onElevatedDeck ? 0f : Mathf.Lerp(0.040f, 0.010f, slopeAlignBlend);
                 float bob = Mathf.Abs(Mathf.Sin(Time.time * freq)) * bobAmp;
                 // Em pontes, rampas e subidas zera a inclinação artificial para frente para o pneu dianteiro nunca afundar!
-                float forwardLean = -Mathf.Clamp(currentSpeed / Mathf.Max(1f, fastSpeed), -1f, 1f) * 1.8f * (1f - slopeAlignBlend);
+                float forwardLean = onElevatedDeck ? 0f : -Mathf.Clamp(currentSpeed / Mathf.Max(1f, fastSpeed), -1f, 1f) * 1.8f * (1f - slopeAlignBlend);
                 float tilt = combinedSlopeDeg + forwardLean;
                 visualRoot.localPosition = new Vector3(0f, BikeVisualRoadOffsetY + bob, 0f);
-                visualRoot.localRotation = Quaternion.Lerp(visualRoot.localRotation, Quaternion.Euler(0f, 0f, tilt), 16f * Time.deltaTime);
+                float rotSpeed = onElevatedDeck ? 32f : 18f;
+                visualRoot.localRotation = Quaternion.Lerp(visualRoot.localRotation, Quaternion.Euler(0f, 0f, tilt), rotSpeed * Time.deltaTime);
             }
             else
             {
@@ -1102,11 +1168,14 @@ namespace FlorestaBicicleta
 
         public void ThrowFood()
         {
-            if (Time.time - lastThrowTime < 0.35f) return;
+            // Debounceia também tentativas sem item ou fora de alcance, evitando mensagens e
+            // entregas acidentais em outro alvo quando a tela recebe um toque duplo.
+            if (Time.time - lastThrowTime < 0.65f) return;
+            lastThrowTime = Time.time;
 
-            // Encontra o animal ou morador mais próximo dentro do mesmo raio exibido no HUD (8.5m)
+            // Usa o mesmo critério de proximidade do HUD: primeiro o animal ou morador mais próximo.
             ForestAnimal targetAnimal = null;
-            float bestAnimalDist = DeliveryProximityRadius;
+            float bestAnimalDist = float.PositiveInfinity;
             if (trackGeneratorRef != null)
             {
                 var animals = trackGeneratorRef.ActiveAnimals;
@@ -1115,7 +1184,7 @@ namespace FlorestaBicicleta
                     ForestAnimal a = animals[i];
                     if (a == null || a.isFullySatisfied) continue;
                     float d = Mathf.Abs(a.transform.position.x - transform.position.x);
-                    if (d <= bestAnimalDist)
+                    if (d <= DeliveryProximityRadius && d < bestAnimalDist)
                     {
                         bestAnimalDist = d;
                         targetAnimal = a;
@@ -1124,7 +1193,7 @@ namespace FlorestaBicicleta
             }
 
             VillageResident targetResident = null;
-            float bestResidentDist = DeliveryProximityRadius;
+            float bestResidentDist = float.PositiveInfinity;
             if (trackGeneratorRef != null)
             {
                 var residents = trackGeneratorRef.ActiveResidents;
@@ -1133,7 +1202,7 @@ namespace FlorestaBicicleta
                     VillageResident r = residents[i];
                     if (r == null || r.isHelped) continue;
                     float d = Mathf.Abs(r.transform.position.x - transform.position.x);
-                    if (d <= bestResidentDist)
+                    if (d <= DeliveryProximityRadius && d < bestResidentDist)
                     {
                         bestResidentDist = d;
                         targetResident = r;
@@ -1149,35 +1218,69 @@ namespace FlorestaBicicleta
 
             bool deliverToResident = targetResident != null && (targetAnimal == null || bestResidentDist < bestAnimalDist);
             FoodType wanted = deliverToResident ? targetResident.wantedFood : targetAnimal.wantedFood;
-            int basketIdx = foodBasket.IndexOf(wanted);
-            if (basketIdx < 0)
+            int requiredAmount = deliverToResident ? 1 : Mathf.Max(1, targetAnimal.requiredMeals - targetAnimal.mealsEaten);
+            int availableAmount = CountFoodInBasket(wanted);
+            if (availableAmount < requiredAmount)
             {
-                // Sem o item pedido: preserva a cesta e a pontuação e orienta onde conseguir.
+                // A entrega é atômica: não consome nada se faltar qualquer unidade.
                 FlorestaSoundFX.Instance?.PlayWrong();
                 string foodName = FoodInfo.GetDisplayName(wanted);
-                onInfoMessage?.Invoke($"Falta {foodName}! Abra 'Cozinha do Bosque' para pegar.");
+                int missing = requiredAmount - availableAmount;
+                string unit = missing == 1 ? GetSingularFoodName(wanted) : PluralizeFoodName(foodName);
+                onInfoMessage?.Invoke($"Falta{(missing == 1 ? "" : "m")} {missing} {unit} na cesta.");
                 return;
             }
 
-            lastThrowTime = Time.time;
-            FoodType chosen = foodBasket[basketIdx];
-            foodBasket.RemoveAt(basketIdx);
+            if (!deliverToResident && targetAnimal.kind == ParkSpriteFactory.AnimalKind.Lobo && targetAnimal.isWolfCautious)
+            {
+                targetAnimal.ReceiveFoodBatch(wanted, requiredAmount);
+                onInfoMessage?.Invoke("O lobo ainda está assustado. Pedale devagar e tente novamente.");
+                return;
+            }
+
+            FoodType chosen = wanted;
+            if (!TryConsumeFood(chosen, requiredAmount)) return;
 
             FlorestaSoundFX.Instance?.PlayThrow();
+            if (!deliverToResident)
+            {
+                ForestAnimal.FeedResult result = targetAnimal.ReceiveFoodBatch(chosen, requiredAmount);
+                HandleAnimalFeedResult(targetAnimal, chosen, result);
+                return;
+            }
+
             Vector3 startPos = transform.position + new Vector3(facingDir * 0.9f, 1.8f, 0f);
             GameObject projObj = new GameObject("AlimentoArremessado");
+            Vector3 residentEndPos = targetResident.transform.position + new Vector3(0f, 1.2f, 0f);
+            projObj.AddComponent<SideFoodProjectile>().LaunchToResident(chosen, startPos, residentEndPos, targetResident, foodSprites[chosen], HandleResidentDelivery);
+        }
 
-            if (deliverToResident)
+        private static string PluralizeFoodName(string name)
+        {
+            switch (name.ToLowerInvariant())
             {
-                Vector3 endPos = targetResident.transform.position + new Vector3(0f, 1.2f, 0f);
-                projObj.AddComponent<SideFoodProjectile>().LaunchToResident(chosen, startPos, endPos, targetResident, foodSprites[chosen], HandleResidentDelivery);
+                case "mel": return "méis";
+                case "pão": return "pães";
+                case "maçã": return "maçãs";
+                case "cenoura": return "cenouras";
+                case "semente": return "sementes";
+                case "pipoca": return "pipocas";
+                case "coxinha": return "coxinhas";
+                case "suco": return "sucos";
+                case "refri": return "refris";
+                default: return name.EndsWith("s", System.StringComparison.OrdinalIgnoreCase) ? name : name + "s";
             }
-            else
+        }
+
+        private static string GetSingularFoodName(FoodType food)
+        {
+            switch (food)
             {
-                Vector3 endPos = targetAnimal != null
-                    ? targetAnimal.transform.position + new Vector3(0f, 1.0f, 0f)
-                    : transform.position + new Vector3(facingDir * 5.5f, 0.8f, 0f);
-                projObj.AddComponent<SideFoodProjectile>().Launch(chosen, startPos, endPos, targetAnimal, foodSprites[chosen], HandleFoodArrived);
+                case FoodType.Nozes: return "noz";
+                case FoodType.Sementes: return "semente";
+                case FoodType.FrutasSilvestres: return "fruta silvestre";
+                case FoodType.Doces: return "doce";
+                default: return FoodInfo.GetDisplayName(food).ToLowerInvariant();
             }
         }
 
@@ -1209,6 +1312,11 @@ namespace FlorestaBicicleta
         private void HandleFoodArrived(ForestAnimal animal, FoodType given)
         {
             ForestAnimal.FeedResult res = animal.ReceiveFood(given);
+            HandleAnimalFeedResult(animal, given, res);
+        }
+
+        private void HandleAnimalFeedResult(ForestAnimal animal, FoodType given, ForestAnimal.FeedResult res)
+        {
             switch (res)
             {
                 case ForestAnimal.FeedResult.AteNeedsMore:
@@ -1358,10 +1466,6 @@ namespace FlorestaBicicleta
             if (other.GetComponent<KitchenStation>() != null)
             {
                 isNearKitchen = true;
-                if (GameObject.Find("VerticalSliceValidator") == null && foodBasket.Count < maxBasketSize)
-                {
-                    AutoRestockBasketAtKitchen();
-                }
                 return;
             }
 
@@ -1477,7 +1581,7 @@ namespace FlorestaBicicleta
             if (trackGeneratorRef != null)
             {
                 var animals = trackGeneratorRef.ActiveAnimals;
-                for (int i = 0; i < animals.Count && foodBasket.Count < maxBasketSize; i++)
+                for (int i = 0; i < animals.Count && BasketUsedSlots < maxBasketSize; i++)
                 {
                     ForestAnimal a = animals[i];
                     if (a != null && !a.isFullySatisfied && Mathf.Abs(a.transform.position.x - transform.position.x) < 35f)
@@ -1491,7 +1595,7 @@ namespace FlorestaBicicleta
                 }
 
                 var residents = trackGeneratorRef.ActiveResidents;
-                for (int i = 0; i < residents.Count && foodBasket.Count < maxBasketSize; i++)
+                for (int i = 0; i < residents.Count && BasketUsedSlots < maxBasketSize; i++)
                 {
                     VillageResident r = residents[i];
                     if (r != null && !r.isHelped && Mathf.Abs(r.transform.position.x - transform.position.x) < 35f)
@@ -1516,7 +1620,7 @@ namespace FlorestaBicicleta
                 FoodType.Suco,
                 FoodType.Pao
             };
-            for (int i = 0; i < staples.Length && foodBasket.Count < maxBasketSize; i++)
+            for (int i = 0; i < staples.Length && BasketUsedSlots < maxBasketSize; i++)
             {
                 if (!foodBasket.Contains(staples[i]))
                 {
@@ -1524,7 +1628,7 @@ namespace FlorestaBicicleta
                     added++;
                 }
             }
-            for (int i = 0; foodBasket.Count < maxBasketSize; i++)
+            for (int i = 0; BasketUsedSlots < maxBasketSize; i++)
             {
                 foodBasket.Add(staples[i % staples.Length]);
                 added++;

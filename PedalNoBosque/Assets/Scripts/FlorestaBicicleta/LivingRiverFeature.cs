@@ -60,12 +60,11 @@ namespace FlorestaBicicleta
                 shimmerTr.localPosition = shimmerBasePos + new Vector3(drift, bob, 0f);
             }
 
-            // Balanço sutil da ponte quando a bicicleta cruza
+            // Mantém o tablado fixo na altura exata do perfil físico para os pneus nunca afundarem ou flutuarem na travessia.
             if (bridgeTr != null && bridgeSway > 0.001f)
             {
-                bridgeSway = Mathf.Lerp(bridgeSway, 0f, 4.5f * Time.deltaTime);
-                float dip = Mathf.Sin(Time.time * 15f) * bridgeSway;
-                bridgeTr.localPosition = bridgeBasePos + new Vector3(0f, dip, 0f);
+                bridgeSway = 0f;
+                bridgeTr.localPosition = bridgeBasePos;
             }
 
             // Ciclo do peixe em pool contido no vão central de água sob a ponte (nunca invade a margem direita!)

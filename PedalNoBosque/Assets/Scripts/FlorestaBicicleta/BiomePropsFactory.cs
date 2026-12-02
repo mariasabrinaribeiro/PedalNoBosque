@@ -590,18 +590,20 @@ namespace FlorestaBicicleta
         public static Sprite CreateRiverWaterSprite()
         {
             if (cachedRiver != null) return cachedRiver;
-            int w = 640, h = 84;
+            // A faixa d'água deve alcançar a base dos pilares da ponte e continuar abaixo da borda da câmera.
+            // 140 px / 72 PPU = 1,944 u; com o centro em Y=-0,84, o limite inferior fica em ~-4,83 no mundo.
+            int w = 640, h = 140;
+            float waterArtYScale = h / 84f;
             Texture2D tex = CreateBlankTex(w, h);
 
-            Color inkOutline = new Color(0.24f, 0.14f, 0.10f, 0.94f);
-            Color deepChannel = new Color(0.15f, 0.50f, 0.76f, 0.98f);
-            Color midWater = new Color(0.26f, 0.70f, 0.92f, 0.97f);
-            Color shallowCyan = new Color(0.48f, 0.85f, 0.98f, 0.96f);
-            Color foamWhite = new Color(0.93f, 0.99f, 1f, 0.94f);
-            Color bankGrassDark = new Color(0.26f, 0.48f, 0.16f, 0.98f);
-            Color bankGrassLight = new Color(0.46f, 0.70f, 0.24f, 0.98f);
-            Color stoneDark = new Color(0.60f, 0.56f, 0.50f, 1f);
-            Color stoneLight = new Color(0.84f, 0.80f, 0.72f, 1f);
+            Color inkOutline = new Color(0.18f, 0.14f, 0.12f, 0.92f);
+            Color deepChannel = new Color(0.13f, 0.42f, 0.66f, 0.99f);
+            Color midWater = new Color(0.20f, 0.56f, 0.79f, 0.98f);
+            Color shallowCyan = new Color(0.35f, 0.72f, 0.90f, 0.97f);
+            Color foamWhite = new Color(0.92f, 0.97f, 1f, 0.86f);
+            Color sparkleBlue = new Color(0.62f, 0.88f, 0.98f, 0.82f);
+            Color bankGrassDark = new Color(0.22f, 0.44f, 0.16f, 0.97f);
+            Color bankGrassLight = new Color(0.40f, 0.64f, 0.22f, 0.97f);
 
             for (int y = 0; y < h; y++)
             {
@@ -652,46 +654,95 @@ namespace FlorestaBicicleta
                 }
             }
 
-            // Fitas curvas de correnteza luminosa sob os pilares
-            for (int i = 0; i < 14; i++)
+            // Reflexos horizontais luminosos em camadas na superfície do lago (estilo ilustração de lago sereno)
+            for (int i = 0; i < 34; i++)
             {
-                int rx = 74 + (i * 43) % (w - 180);
-                int ry = 12 + (i * 13) % (h - 24);
-                int len = 26 + (i * 9) % 30;
+                int rx = 68 + (i * 53) % (w - 160);
+                int ry = 10 + (i * 17) % (h - 22);
+                int len = 18 + (i * 11) % 34;
+                bool bright = (i % 3 == 0);
+                Color reflCol = bright ? foamWhite : sparkleBlue;
+                float strength = bright ? 0.78f : 0.55f;
                 for (int lx = 0; lx < len; lx++)
                 {
                     int px = rx + lx;
-                    int py = ry + Mathf.RoundToInt(Mathf.Sin(lx * 0.22f + i) * 1.8f);
-                    if (px > 64 && px < w - 64 && py > 6 && py < h - 6)
+                    int py = ry + Mathf.RoundToInt(Mathf.Sin(lx * 0.18f + i) * 0.9f);
+                    if (px > 60 && px < w - 60 && py > 5 && py < h - 5)
                     {
+                        float endFade = Mathf.Sin((lx / (float)Mathf.Max(1, len - 1)) * Mathf.PI);
                         Color cur = tex.GetPixel(px, py);
-                        tex.SetPixel(px, py, Color.Lerp(cur, foamWhite, 0.72f));
+                        tex.SetPixel(px, py, Color.Lerp(cur, reflCol, strength * endFade));
+                        if (bright && py + 1 < h - 5)
+                        {
+                            Color curUp = tex.GetPixel(px, py + 1);
+                            tex.SetPixel(px, py + 1, Color.Lerp(curUp, sparkleBlue, 0.35f * endFade));
+                        }
                     }
                 }
             }
 
-            // Pedras polidas de rio contornadas nas duas margens
-            int[] sx = { 56, 74, w - 56, w - 74 };
-            int[] sy = { 24, 52, 26, 54 };
-            int[] srx = { 15, 12, 15, 12 };
-            int[] sry = { 8, 7, 8, 7 };
-            for (int i = 0; i < sx.Length; i++)
-            {
-                FillEllipse(tex, sx[i], sy[i], srx[i] + 2, sry[i] + 2, inkOutline);
-                FillEllipse(tex, sx[i], sy[i], srx[i], sry[i], stoneDark);
-                FillEllipse(tex, sx[i] - 2, sy[i] + 1, srx[i] - 3, sry[i] - 2, stoneLight);
-            }
+            // Pedras cinzas musgosas semi-submersas no lago com espuma branca na linha d'água (estilo referência)
+            Color lakeRockDark = new Color(0.36f, 0.39f, 0.42f, 1f);
+            Color lakeRockMid = new Color(0.52f, 0.55f, 0.57f, 1f);
+            Color lakeRockLight = new Color(0.68f, 0.71f, 0.72f, 1f);
+            Color mossDark = new Color(0.28f, 0.48f, 0.18f, 1f);
+            Color mossLight = new Color(0.48f, 0.70f, 0.24f, 1f);
 
-            // Vitórias-régias delicadas com flor de lótus na água abaixo da ponte
-            int[] lxArr = { 164, w - 168 };
-            int[] lyArr = { 26, 30 };
-            for (int i = 0; i < lxArr.Length; i++)
+            int[] rockXs = { 164, 218, 430, 494 };
+            int[] rockYs = {
+                Mathf.RoundToInt(38 * waterArtYScale),
+                Mathf.RoundToInt(44 * waterArtYScale),
+                Mathf.RoundToInt(42 * waterArtYScale),
+                Mathf.RoundToInt(36 * waterArtYScale)
+            };
+            int[] rockRxs = { 18, 28, 30, 17 };
+            int[] rockRys = { 11, 17, 18, 10 };
+
+            for (int i = 0; i < rockXs.Length; i++)
             {
-                FillEllipse(tex, lxArr[i], lyArr[i], 16, 6, inkOutline);
-                FillEllipse(tex, lxArr[i], lyArr[i], 14, 5, new Color(0.26f, 0.64f, 0.30f, 1f));
-                FillEllipse(tex, lxArr[i] - 2, lyArr[i] + 1, 8, 3, new Color(0.42f, 0.78f, 0.36f, 1f));
-                FillCircle(tex, lxArr[i] + 2, lyArr[i] + 2, 4, new Color(1f, 0.76f, 0.86f, 1f));
-                FillCircle(tex, lxArr[i] + 2, lyArr[i] + 2, 2, new Color(1f, 0.94f, 0.42f, 1f));
+                int cx = rockXs[i];
+                int cy = rockYs[i];
+                int rx = rockRxs[i];
+                int ry = rockRys[i];
+
+                // Espuma delicada na linha d'água contornando a base da pedra
+                FillEllipse(tex, cx, cy - ry + 3, rx + 8, 4, new Color(0.92f, 0.98f, 1f, 0.78f));
+                FillEllipse(tex, cx - 4, cy - ry + 1, rx + 4, 2, new Color(0.76f, 0.92f, 0.99f, 0.55f));
+
+                // Corpo arredondado da pedra semi-submersa (recortado reto na linha d'água)
+                for (int y = cy - ry + 3; y <= cy + ry + 2; y++)
+                {
+                    if (y < 2 || y >= h - 2) continue;
+                    for (int x = cx - rx - 2; x <= cx + rx + 2; x++)
+                    {
+                        if (x < 2 || x >= w - 2) continue;
+                        float nx = (x - cx) / (float)rx;
+                        float ny = (y - (cy - ry + 3)) / (float)(ry * 1.45f);
+                        float d = nx * nx + ny * ny;
+                        if (d > 1.14f) continue;
+
+                        if (d > 0.96f)
+                        {
+                            tex.SetPixel(x, y, inkOutline);
+                        }
+                        else
+                        {
+                            // Topo musgoso irregular
+                            float mossWave = Mathf.Sin(nx * 5.2f + i * 1.7f) * 0.14f;
+                            if (ny > 0.54f + mossWave)
+                            {
+                                Color mc = (ny > 0.74f + mossWave && nx < 0.3f) ? mossLight : mossDark;
+                                tex.SetPixel(x, y, mc);
+                            }
+                            else
+                            {
+                                Color rc = (nx < -0.25f && ny > 0.25f) ? lakeRockLight
+                                    : ((nx > 0.35f || ny < 0.18f) ? lakeRockDark : lakeRockMid);
+                                tex.SetPixel(x, y, rc);
+                            }
+                        }
+                    }
+                }
             }
 
             tex.Apply();
@@ -751,38 +802,41 @@ namespace FlorestaBicicleta
             Color stoneDark = new Color(0.62f, 0.57f, 0.50f, 1f);
             Color stoneMid = new Color(0.78f, 0.74f, 0.66f, 1f);
             Color stoneLight = new Color(0.91f, 0.87f, 0.80f, 1f);
-            Color grassDark = new Color(0.26f, 0.48f, 0.16f, 1f);
-            Color grassLight = new Color(0.48f, 0.72f, 0.24f, 1f);
+            Color baseContactShadow = new Color(0.14f, 0.24f, 0.18f, 0.42f);
 
             const int archPeakPx = 27; // 27 / 72 PPU = +0.375m no centro da ponte
             const int baseDeckTopY = 112;
 
-            // 1. Arco estrutural inferior de madeira e treliças sob o tablado
-            for (int x = 52; x <= w - 52; x++)
-            {
-                float t = (x - 52f) / (w - 104f);
-                int subArch = Mathf.RoundToInt(Mathf.Sin(t * Mathf.PI) * 34f);
-                int yBot = 38 + subArch;
-                int yTop = 54 + subArch;
-                FillRect(tex, x, yBot - 2, x, yTop + 2, ink);
-                FillRect(tex, x, yBot, x, yTop, woodDark);
-                FillRect(tex, x, yTop - 4, x, yTop, woodMid);
-            }
-
-            // 2. Quatro pilares robustos de carvalho mergulhando na água com anel de espuma na base
-            int[] pillars = { 104, 236, 404, 536 };
+            // 1. Dois pilares robustos de carvalho nas cabeceiras com mãos-francesas diagonais (suportes em arco)
+            // deixando o vão central do lago livre para destacar a água e as pedras musgosas, como na referência!
+            int[] pillars = { 92, w - 92 };
             for (int i = 0; i < pillars.Length; i++)
             {
                 int px = pillars[i];
+                int dirIn = i == 0 ? 1 : -1;
                 float t = Mathf.Clamp01((px - 18f) / (w - 36f));
                 int deckY = 82 + Mathf.RoundToInt(Mathf.Sin(t * Mathf.PI) * archPeakPx);
 
-                FillRect(tex, px - 13, 8, px + 13, deckY, ink);
-                FillRect(tex, px - 10, 10, px + 10, deckY - 1, woodDark);
-                FillRect(tex, px - 6, 10, px + 4, deckY - 1, woodMid);
-                FillRect(tex, px - 3, 10, px + 1, deckY - 1, woodLight);
-                FillRect(tex, px - 10, 10, px + 10, 24, woodShadow);
-                FillEllipse(tex, px, 10, 17, 4, new Color(0.92f, 0.99f, 1f, 0.88f));
+                // Mão-francesa diagonal (trava de madeira ligando o pilar ao arco inferior da ponte)
+                for (int step = 0; step <= 48; step++)
+                {
+                    int bx = px + dirIn * (10 + step);
+                    float bt = Mathf.Clamp01((bx - 18f) / (w - 36f));
+                    int targetY = 76 + Mathf.RoundToInt(Mathf.Sin(bt * Mathf.PI) * archPeakPx);
+                    int startY = 38;
+                    int by = Mathf.RoundToInt(Mathf.Lerp(startY, targetY, step / 48f));
+                    FillRect(tex, bx - 2, by - 7, bx + 2, by + 7, ink);
+                    FillRect(tex, bx - 1, by - 5, bx + 1, by + 5, woodDark);
+                    FillRect(tex, bx - 1, by - 2, bx + 1, by + 3, woodMid);
+                }
+
+                // Pilar vertical robusto com sombra de contato suave na base
+                FillEllipse(tex, px, 11, 18, 4, baseContactShadow);
+                FillRect(tex, px - 15, 10, px + 15, deckY, ink);
+                FillRect(tex, px - 12, 12, px + 12, deckY - 1, woodDark);
+                FillRect(tex, px - 7, 12, px + 5, deckY - 1, woodMid);
+                FillRect(tex, px - 4, 12, px + 1, deckY - 1, woodLight);
+                FillRect(tex, px - 12, 12, px + 12, 24, woodShadow);
             }
 
             // 3. Tablado transitável superior (yDeckTop = 112 + arch) e viga lateral esculpida ABAIXO dos pneus!
@@ -830,47 +884,56 @@ namespace FlorestaBicicleta
                 }
             }
 
-            // 4. Braçadeiras de ferro forjado sob a superfície do piso (sem travessas altas cobrindo as rodas!)
-            for (int px = 56; px <= w - 56; px += 76)
+            // 4. Chapas de madeira reforçadas com rebites metálicos claros ao longo da viga lateral (estilo referência)
+            for (int px = 78; px <= w - 78; px += 96)
             {
                 float t = (px - 18f) / (w - 36f);
                 int arch = Mathf.RoundToInt(Mathf.Sin(t * Mathf.PI) * archPeakPx);
                 int bBot = 78 + arch;
                 int bTop = 98 + arch;
-                FillRect(tex, px - 6, bBot, px + 6, bTop, ink);
-                FillRect(tex, px - 4, bBot + 2, px + 4, bTop - 2, ironDark);
-                FillCircle(tex, px, bBot + 6, 2, ironLight);
-                FillCircle(tex, px, bTop - 6, 2, ironLight);
+                FillRect(tex, px - 7, bBot, px + 7, bTop, ink);
+                FillRect(tex, px - 5, bBot + 2, px + 5, bTop - 2, woodLight);
+                FillRect(tex, px - 5, bBot + 2, px - 2, bTop - 2, woodMid);
+                FillCircle(tex, px, bBot + 6, 2, ironDark);
+                FillCircle(tex, px, bBot + 6, 1, new Color(0.84f, 0.86f, 0.90f, 1f));
+                FillCircle(tex, px, bTop - 6, 2, ironDark);
+                FillCircle(tex, px, bTop - 6, 1, new Color(0.84f, 0.86f, 0.90f, 1f));
             }
 
-            // 5. Cabeceiras de pedra esculpida, encaixe suave de terra/cascalho nas pontas e tufos de grama
+            // 5. Cabeceiras de pedra cinza musgosa esculpida e encaixe suave de terra nas pontas
             Color trailDirt = new Color(0.84f, 0.71f, 0.48f, 1f);
             Color trailDirtEdge = new Color(0.73f, 0.59f, 0.37f, 1f);
+            Color rockGrayDark = new Color(0.40f, 0.42f, 0.44f, 1f);
+            Color rockGrayMid = new Color(0.58f, 0.60f, 0.61f, 1f);
+            Color rockGrayLight = new Color(0.74f, 0.76f, 0.76f, 1f);
+            Color rockMossDark = new Color(0.30f, 0.50f, 0.20f, 1f);
+            Color rockMossLight = new Color(0.48f, 0.70f, 0.24f, 1f);
             for (int side = 0; side < 2; side++)
             {
-                int cx = side == 0 ? 30 : w - 30;
+                int cx = side == 0 ? 34 : w - 34;
                 int dirOut = side == 0 ? -1 : 1;
 
                 // Rampa discreta de terra compactada ligando o final das tábuas (y=112) à trilha arenosa
                 FillEllipse(tex, cx + dirOut * 8, 104, 22, 10, trailDirtEdge);
                 FillEllipse(tex, cx + dirOut * 10, 106, 18, 7, trailDirt);
 
-                // Bloco de pedra de apoio sob a extremidade da ponte
-                FillEllipse(tex, cx, 88, 27, 17, ink);
-                FillEllipse(tex, cx, 88, 24, 14, stoneDark);
-                FillEllipse(tex, cx, 91, 20, 10, stoneMid);
-                FillEllipse(tex, cx + dirOut * 3, 94, 13, 6, stoneLight);
+                // Bloco de pedra cinza musgosa de apoio sob a extremidade da ponte
+                FillEllipse(tex, cx, 84, 28, 18, ink);
+                FillEllipse(tex, cx, 84, 25, 15, rockGrayDark);
+                FillEllipse(tex, cx - dirOut * 2, 87, 21, 11, rockGrayMid);
+                FillEllipse(tex, cx + dirOut * 2, 91, 13, 6, rockGrayLight);
+                // Detalhe sutil de musgo natural no canto superior da pedra
+                FillEllipse(tex, cx + dirOut * 7, 94, 11, 5, rockMossDark);
+                FillEllipse(tex, cx + dirOut * 8, 96, 7, 3, rockMossLight);
 
-                // Tufos de grama integrando a base da cabeceira à margem verde
-                FillEllipse(tex, cx + dirOut * 4, 76, 26, 9, ink);
-                FillEllipse(tex, cx + dirOut * 4, 76, 23, 7, grassDark);
-                FillEllipse(tex, cx + dirOut * 5, 78, 16, 5, grassLight);
+                // Sombra suave de assentamento da cabeceira na margem
+                FillEllipse(tex, cx + dirOut * 2, 68, 24, 6, new Color(0.14f, 0.22f, 0.12f, 0.34f));
             }
 
             tex.Apply();
-            // O topo do piso nas cabeceiras fica exatamente na altura da base dos pneus.
-            // O pivot coincide com o ponto de apoio previsto pelo perfil da trilha: base em y=112 e arco de 27 px.
-            cachedBridge = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 112f / (float)h), 72f);
+            // O topo visível da madeira nas cabeceiras (yDeckTop + 2px de contorno = 114) coincide exatamente
+            // com o ponto de apoio dos pneus no perfil da trilha (arco de 27 px = +0.375 u no centro).
+            cachedBridge = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 114f / (float)h), 72f);
             return cachedBridge;
         }
 

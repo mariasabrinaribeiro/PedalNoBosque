@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using TMPro;
 using FlorestaTopDown;
 
 namespace FlorestaBicicleta
@@ -30,6 +31,7 @@ namespace FlorestaBicicleta
 
         private SpriteRenderer bodyRenderer;
         private SpriteRenderer statusIconRenderer;
+        private TextMeshPro requestQuantityText;
         private SpriteRenderer targetHighlightRenderer;
         private Transform statusIconTransform;
         private bool isHighlightedTarget = false;
@@ -123,6 +125,29 @@ namespace FlorestaBicicleta
             statusIconRenderer = iconObj.AddComponent<SpriteRenderer>();
             statusIconRenderer.sortingOrder = 12;
 
+            GameObject quantityObj = new GameObject("OrderQuantity");
+            quantityObj.transform.SetParent(iconObj.transform, false);
+            quantityObj.transform.localPosition = new Vector3(0f, -0.31f, -0.02f);
+            requestQuantityText = quantityObj.AddComponent<TextMeshPro>();
+            requestQuantityText.text = "\u00d73";
+            requestQuantityText.fontSize = 3.6f;
+            requestQuantityText.fontStyle = FontStyles.Bold;
+            requestQuantityText.alignment = TextAlignmentOptions.Center;
+            requestQuantityText.color = new Color32(73, 50, 28, 255);
+            requestQuantityText.outlineWidth = 0.18f;
+            requestQuantityText.outlineColor = new Color32(255, 249, 224, 255);
+            requestQuantityText.enableWordWrapping = false;
+            requestQuantityText.GetComponent<MeshRenderer>().sortingOrder = 13;
+
+            // Contorno e medalhão discreto atrás do balão de pedido para legibilidade limpa sobre o céu e a copa
+            GameObject badgeBgObj = new GameObject("OrderBubblePlate");
+            badgeBgObj.transform.SetParent(iconObj.transform, false);
+            badgeBgObj.transform.localPosition = new Vector3(0f, 0f, 0.01f);
+            badgeBgObj.transform.localScale = new Vector3(1.16f, 1.16f, 1f);
+            SpriteRenderer badgeBgSr = badgeBgObj.AddComponent<SpriteRenderer>();
+            badgeBgSr.sprite = GetOrCreateOrderBubblePlateSprite();
+            badgeBgSr.sortingOrder = 10;
+
             // Aro discreto de destaque quando este animal é o alvo ativo de entrega da jogadora
             GameObject ringObj = new GameObject("TargetHighlightRing");
             ringObj.transform.SetParent(iconObj.transform, false);
@@ -208,6 +233,12 @@ namespace FlorestaBicicleta
         private void UpdateBubble()
         {
             if (statusIconRenderer == null) return;
+            bool hasActiveFoodOrder = emotion == EmotionState.ComFome || emotion == EmotionState.Empolgado;
+            if (requestQuantityText != null)
+            {
+                requestQuantityText.text = $"\u00d7{Mathf.Max(1, requiredMeals - mealsEaten)}";
+                requestQuantityText.gameObject.SetActive(hasActiveFoodOrder);
+            }
             if (emotion == EmotionState.Saciado || emotion == EmotionState.Comendo || emotion == EmotionState.Cavando)
                 statusIconRenderer.sprite = iconHappy;
             else if (emotion == EmotionState.Chorando)
@@ -247,6 +278,46 @@ namespace FlorestaBicicleta
             }
         }
 
+        private static Sprite cachedOrderBubblePlateSprite;
+
+        private static Sprite GetOrCreateOrderBubblePlateSprite()
+        {
+            if (cachedOrderBubblePlateSprite != null) return cachedOrderBubblePlateSprite;
+            const int s = 64;
+            Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color[] px = new Color[s * s];
+            float half = (s - 1) * 0.5f;
+            Color fillCream = new Color(0.99f, 0.97f, 0.91f, 0.96f);
+            Color rimBrown = new Color(0.32f, 0.22f, 0.16f, 0.94f);
+            Color softShadow = new Color(0.10f, 0.12f, 0.10f, 0.24f);
+
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    float dx = (x - half) / half;
+                    float dy = (y - half) / half;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float ds = Mathf.Sqrt(dx * dx + (dy + 0.06f) * (dy + 0.06f));
+
+                    if (d <= 0.80f)
+                        px[y * s + x] = fillCream;
+                    else if (d <= 0.90f)
+                        px[y * s + x] = rimBrown;
+                    else if (ds <= 0.98f)
+                        px[y * s + x] = new Color(softShadow.r, softShadow.g, softShadow.b, softShadow.a * (1f - (ds - 0.88f) / 0.10f));
+                    else
+                        px[y * s + x] = Color.clear;
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            cachedOrderBubblePlateSprite = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 46f);
+            return cachedOrderBubblePlateSprite;
+        }
+
         private static Sprite GetOrCreateTargetRingSprite()
         {
             if (cachedTargetRingSprite != null) return cachedTargetRingSprite;
@@ -277,6 +348,16 @@ namespace FlorestaBicicleta
         {
             if (statusIconTransform != null)
             {
+                bool hasActiveFoodOrder = emotion == EmotionState.ComFome || emotion == EmotionState.Empolgado;
+                float playerDistance = trackedPlayer != null
+                    ? Mathf.Abs(trackedPlayer.position.x - transform.position.x)
+                    : float.PositiveInfinity;
+                // Balões ficam legíveis antes do raio de entrega (8,5 u), mostrando cada pedido visível no trecho.
+                bool revealOrder = hasActiveFoodOrder && playerDistance <= 24f;
+                statusIconTransform.gameObject.SetActive(revealOrder || !hasActiveFoodOrder);
+                if (requestQuantityText != null)
+                    requestQuantityText.gameObject.SetActive(revealOrder && hasActiveFoodOrder);
+
                 float targetBubbleY = bubbleBaseY;
                 // Quando a bicicleta passa ao lado do animal, sobe o balão suavemente acima do capacete da menina
                 // para jamais cobrir o rosto dela ou o cachorrinho na cesta!
@@ -428,6 +509,27 @@ namespace FlorestaBicicleta
         }
 
         public enum FeedResult { WrongFood, AteNeedsMore, FullySatisfied, TriggeredSquirrelSecret, AlreadyFull, WolfStartled }
+
+        public int RemainingOrderQuantity => Mathf.Max(0, requiredMeals - mealsEaten);
+
+        /// <summary>Aplica uma entrega completa em uma só interação. Quantidade insuficiente não altera o animal.</summary>
+        public FeedResult ReceiveFoodBatch(FoodType givenFood, int quantity)
+        {
+            if (isFullySatisfied || emotion == EmotionState.Saciado || emotion == EmotionState.Cavando)
+                return FeedResult.AlreadyFull;
+            if (kind == ParkSpriteFactory.AnimalKind.Lobo && isWolfCautious)
+            {
+                StartCoroutine(ShakeNoRoutine());
+                FlorestaSoundFX.Instance?.PlayAnimalVoice(kind);
+                return FeedResult.WolfStartled;
+            }
+            if (givenFood != wantedFood) return FeedResult.WrongFood;
+            if (quantity < RemainingOrderQuantity) return FeedResult.WrongFood;
+
+            // A entrega em lote conclui o pedido atual; ReceiveFood mantém os efeitos e recompensas existentes.
+            mealsEaten = Mathf.Max(0, requiredMeals - 1);
+            return ReceiveFood(givenFood);
+        }
 
         public FeedResult ReceiveFood(FoodType givenFood)
         {

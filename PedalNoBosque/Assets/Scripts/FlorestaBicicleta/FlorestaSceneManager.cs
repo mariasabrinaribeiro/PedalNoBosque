@@ -38,11 +38,14 @@ namespace FlorestaBicicleta
         private readonly Dictionary<FoodType, Sprite> foodSprites = new Dictionary<FoodType, Sprite>();
 
         // HUD
-        private TextMeshProUGUI scoreText;
-        private TextMeshProUGUI squirrelText;
+        private TextMeshProUGUI orderTitleText;
         private TextMeshProUGUI biomeSlopeText;
-        private TextMeshProUGUI distanceKmText;
+        private GameObject regionBannerObj;
+        private float regionBannerExpireTime = 0f;
+        private string lastShownRegionKey = "";
         private TextMeshProUGUI basketText;
+        private GameObject basketPopoverPanel;
+        private TextMeshProUGUI basketPopoverText;
         private TextMeshProUGUI nearbyOrderText;
         private TextMeshProUGUI messageText;
         private Slider waterSlider;
@@ -70,6 +73,23 @@ namespace FlorestaBicicleta
         private readonly Dictionary<FoodType, Image> kitchenFoodButtonImages = new Dictionary<FoodType, Image>();
         private readonly Dictionary<FoodType, Color> kitchenFoodButtonBaseColors = new Dictionary<FoodType, Color>();
         private readonly Dictionary<FoodType, RectTransform> kitchenFoodButtonRects = new Dictionary<FoodType, RectTransform>();
+        private readonly Dictionary<FoodType, TextMeshProUGUI> kitchenBasketQuantityLabels = new Dictionary<FoodType, TextMeshProUGUI>();
+        private readonly Dictionary<FoodType, TextMeshProUGUI> kitchenBasketStockLabels = new Dictionary<FoodType, TextMeshProUGUI>();
+        private readonly Dictionary<FoodType, GameObject> kitchenBasketCards = new Dictionary<FoodType, GameObject>();
+        private readonly Dictionary<FoodType, int> pendingBasketQuantities = new Dictionary<FoodType, int>();
+        private GameObject kitchenBasketTabRoot;
+        private GameObject kitchenRecipesTabRoot;
+        private TextMeshProUGUI kitchenPageLabel;
+        private Button kitchenPreviousPageButton;
+        private Button kitchenNextPageButton;
+        private int kitchenFoodPage;
+        private bool kitchenRecipesTabSelected;
+        private string lastPersistedBasket = null;
+        private static readonly FoodType[] KitchenFoodTypes =
+        {
+            FoodType.Nozes, FoodType.Cenoura, FoodType.Maca, FoodType.Mel, FoodType.Sementes, FoodType.FrutasSilvestres,
+            FoodType.Pao, FoodType.Suco, FoodType.Pipoca, FoodType.Coxinha, FoodType.Doces, FoodType.Refrigerante
+        };
         private GameObject kitchenOrderBadgeObj;
         private RectTransform kitchenOrderBadgeRect;
         private KitchenMiniGamePanel miniPrepPanel;
@@ -97,11 +117,13 @@ namespace FlorestaBicicleta
         private GameObject victoryPanel;
         private TextMeshProUGUI victoryScoreText;
         private GameObject messagePlate;
+        private GameObject comidaButtonObj;
         private Button comidaButton;
         private Image comidaButtonImage;
         private TextMeshProUGUI comidaButtonLabel;
         private Image openKitchenButtonImage;
         private FoodType? currentTargetWantedFood = null;
+        private int currentTargetRequiredAmount = 0;
         private bool missingItemForNearbyTarget = false;
 
         private float messageExpireTime = 0f;
@@ -323,6 +345,7 @@ namespace FlorestaBicicleta
 
         private void OnFoodDelivered(ForestAnimal animal, FoodType given, ForestAnimal.FeedResult res)
         {
+            PersistBasketIfChanged();
             string givenName = FoodInfo.GetDisplayName(given);
             string wantedName = FoodInfo.GetDisplayName(animal.wantedFood);
 
@@ -445,8 +468,11 @@ namespace FlorestaBicicleta
                 FoodType wanted = specialChallengeTarget.wantedFood;
                 if (!player.foodBasket.Contains(wanted))
                 {
-                    if (player.foodBasket.Count >= player.maxBasketSize)
-                        player.foodBasket.RemoveAt(0);
+                    if (player.BasketUsedSlots >= player.maxBasketSize)
+                    {
+                        FoodType evicted = player.foodBasket[0];
+                        player.foodBasket.RemoveAll(item => item == evicted);
+                    }
                     player.TryAddFoodToBasket(wanted);
                 }
             }
@@ -519,6 +545,12 @@ namespace FlorestaBicicleta
             specialChallengeWaitingForKitchenExit = false;
             specialChallengeKitchenExitArmed = false;
             specialChallengeTarget = null;
+            if (player != null)
+            {
+                player.SetUIReverse(false);
+                player.SetUISlow(false);
+                player.SetUIFast(false);
+            }
             if (progressManager != null && progressManager.Data != null)
             {
                 SaveSystem.Save(progressManager.Data);
@@ -537,6 +569,12 @@ namespace FlorestaBicicleta
             specialChallengeWaitingForKitchenExit = false;
             specialChallengeKitchenExitArmed = false;
             specialChallengeTarget = null;
+            if (player != null)
+            {
+                player.SetUIReverse(false);
+                player.SetUISlow(false);
+                player.SetUIFast(false);
+            }
             ResetHungerGameOverTracking(refillStarterBasket: false);
             ShowMessage("Exploração livre retomada! Pare perto dos animais para alimentá-los.", 3.5f);
         }
@@ -735,12 +773,25 @@ namespace FlorestaBicicleta
         {
             ResetHungerGameOverTracking(refillStarterBasket: false);
             if (player == null || progressManager == null || progressManager.Data == null) return;
+            RestoreBasketFromSave();
             float savedX = progressManager.Data.lastSavedPositionX;
             if (savedX > 1f)
             {
                 player.TeleportToX(savedX);
             }
             ShowMessage("Partida retomada de onde você parou! Bom passeio pelo bosque!", 4.2f, new Color(0.76f, 1f, 0.84f, 1f));
+        }
+
+        private void RestoreBasketFromSave()
+        {
+            if (player == null || progressManager?.Data == null || !progressManager.Data.hasSavedBikeBasket) return;
+            player.foodBasket.Clear();
+            for (int i = 0; i < progressManager.Data.bikeBasket.Count; i++)
+            {
+                if (System.Enum.TryParse(progressManager.Data.bikeBasket[i], out FoodType food))
+                    player.foodBasket.Add(food);
+            }
+            lastPersistedBasket = string.Join("|", progressManager.Data.bikeBasket);
         }
 
         private void ShowMessage(string msg, float duration, Color? color = null)
@@ -755,6 +806,8 @@ namespace FlorestaBicicleta
         private void LateUpdate()
         {
             if (player == null) return;
+            if (titleScreenUI != null && titleScreenUI.CurrentState == GameFlowState.Playing)
+                PersistBasketIfChanged();
 
             if (UnityEngine.InputSystem.Keyboard.current != null
                 && UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame
@@ -943,6 +996,14 @@ namespace FlorestaBicicleta
         {
             if (isPreparingFood || player == null) return;
 
+            if (!FoodInfo.NeedsPreparation(type))
+            {
+                ChangePendingBasketAmount(type, 1);
+                if (kitchenPrepStatus != null)
+                    kitchenPrepStatus.text = $"Selecionado: {FoodInfo.GetDisplayName(type)}. Confirme em Guardar na cesta.";
+                return;
+            }
+
             bool isValidator = GameObject.Find("VerticalSliceValidator") != null;
 
             if (isValidator && FoodInfo.NeedsPreparation(type))
@@ -971,26 +1032,25 @@ namespace FlorestaBicicleta
                 return;
             }
 
-            // Entrega e coleta facilitadas em todo o cenário: quando a cesta está 6/6, troca automaticamente um item não pedido!
-            player.AddFoodToBasketSmart(type, currentTargetWantedFood, out FoodType? replacedFood);
-            if (FoodInfo.NeedsPreparation(type))
-                progressManager?.RecordSkillProgress(PlayerSkillKind.Culinaria);
-            FlorestaSoundFX.Instance?.PlayHappy();
-            if (kitchenPrepStatus != null)
-                kitchenPrepStatus.text = replacedFood.HasValue
-                    ? $"{FoodInfo.GetDisplayName(type)} na cesta (trocou {FoodInfo.GetDisplayName(replacedFood.Value)})!"
-                    : $"{FoodInfo.GetDisplayName(type)} na cesta!";
+            StartCoroutine(PrepareFoodRoutine(type));
         }
 
         private void OnMiniPrepCompleted(FoodType type, bool isGourmet)
         {
             if (player == null) return;
+            if (player.BasketUsedSlots >= player.maxBasketSize && CountInBasket(type) == 0)
+            {
+                ShowMessage("A cesta já tem seis tipos de alimento. Libere um espaço antes de preparar outro prato.", 3.2f,
+                    new Color(1f, 0.82f, 0.52f, 1f));
+                return;
+            }
             if (!TryConsumeRecipeIngredients(type))
             {
                 ShowMessage(GetMissingRecipeIngredientsMessage(type), 3.0f, new Color(1f, 0.76f, 0.50f, 1f));
                 return;
             }
-            player.AddFoodToBasketSmart(type, currentTargetWantedFood, out _);
+            player.TryAddFoodToBasket(type);
+            PersistBasketIfChanged();
             if (isGourmet)
             {
                 player.score += 60;
@@ -1008,14 +1068,13 @@ namespace FlorestaBicicleta
         {
             if (player == null || isPreparingFood) return;
             FoodType[] quickKit = { FoodType.Nozes, FoodType.Maca, FoodType.Mel, FoodType.Sementes, FoodType.Pao, FoodType.FrutasSilvestres };
-            player.foodBasket.Clear();
-            for (int i = 0; i < quickKit.Length && i < player.maxBasketSize; i++)
-                player.AddFoodToBasket(quickKit[i]);
-
-            FlorestaSoundFX.Instance?.PlayHappy();
+            pendingBasketQuantities.Clear();
+            for (int i = 0; i < quickKit.Length; i++)
+                pendingBasketQuantities[quickKit[i]] = Mathf.Min(1, GetKitchenStock(quickKit[i]));
+            SelectKitchenTab(false);
+            RefreshKitchenBasketUI();
             if (kitchenPrepStatus != null)
-                kitchenPrepStatus.text = "Cesta cheia com o Kit Rápido da Floresta!";
-            ShowMessage("Estação de Abastecimento: Cesta abastecida rapidamente!", 2.6f, new Color(0.72f, 1f, 0.78f, 1f));
+                kitchenPrepStatus.text = "Kit selecionado. Toque em Guardar na cesta para confirmar.";
         }
 
         private static FoodType[] GetRecipeIngredients(FoodType recipe)
@@ -1036,8 +1095,14 @@ namespace FlorestaBicicleta
             if (player == null) return false;
             List<FoodType> ingredients = new List<FoodType>(GetRecipeIngredients(recipe));
             if (ingredients.Count == 0) return true;
+            Dictionary<FoodType, int> needed = new Dictionary<FoodType, int>();
             for (int i = 0; i < ingredients.Count; i++)
-                if (!player.foodBasket.Contains(ingredients[i])) return false;
+            {
+                if (!needed.ContainsKey(ingredients[i])) needed[ingredients[i]] = 0;
+                needed[ingredients[i]]++;
+            }
+            foreach (var item in needed)
+                if (GetKitchenStock(item.Key) < item.Value) return false;
             return true;
         }
 
@@ -1045,7 +1110,9 @@ namespace FlorestaBicicleta
         {
             if (player == null || !HasRecipeIngredients(recipe)) return false;
             FoodType[] ingredients = GetRecipeIngredients(recipe);
-            for (int i = 0; i < ingredients.Length; i++) player.TryConsumeFood(ingredients[i]);
+            for (int i = 0; i < ingredients.Length; i++) ChangeKitchenStock(ingredients[i], -1);
+            if (progressManager?.Data != null) SaveSystem.Save(progressManager.Data);
+            RefreshKitchenBasketUI();
             return true;
         }
 
@@ -1054,11 +1121,11 @@ namespace FlorestaBicicleta
             List<string> missing = new List<string>();
             List<FoodType> ingredients = new List<FoodType>(GetRecipeIngredients(recipe));
             for (int i = 0; i < ingredients.Count; i++)
-                if (player == null || !player.foodBasket.Contains(ingredients[i]))
+                if (player == null || GetKitchenStock(ingredients[i]) <= 0)
                     missing.Add(FoodInfo.GetDisplayName(ingredients[i]));
             return missing.Count == 0
-                ? "A cesta precisa ter espaço para guardar o prato pronto."
-                : "Para preparar, coloque na cesta: " + string.Join(", ", missing) + ".";
+                ? "O estoque da cozinha precisa ter os ingredientes e a cesta precisa de um espaço para o prato."
+                : "Faltam no estoque da cozinha: " + string.Join(", ", missing) + ".";
         }
 
         private void OnClickPlantSeeds()
@@ -1091,7 +1158,7 @@ namespace FlorestaBicicleta
             renderer.sprite = foodSprites[FoodType.FrutasSilvestres];
             renderer.color = Color.white;
             patch.transform.localScale = new Vector3(0.92f, 0.92f, 1f);
-            if (player != null && player.foodBasket.Count >= player.maxBasketSize)
+            if (player != null && player.BasketUsedSlots >= player.maxBasketSize && CountInBasket(FoodType.FrutasSilvestres) == 0)
                 ShowMessage("O canteiro amadureceu, mas a cesta está cheia. Libere espaço para colher.", 3.2f, new Color(0.90f, 0.78f, 1f, 1f));
             while (player != null && !player.TryAddFoodToBasket(FoodType.FrutasSilvestres))
                 yield return new WaitForSeconds(1f);
@@ -1109,6 +1176,14 @@ namespace FlorestaBicicleta
 
         private IEnumerator PrepareFoodRoutine(FoodType type)
         {
+            if (player == null) yield break;
+            if (!HasRecipeIngredients(type))
+            {
+                string msg = GetMissingRecipeIngredientsMessage(type);
+                if (kitchenPrepStatus != null) kitchenPrepStatus.text = msg;
+                ShowMessage(msg, 3.0f, new Color(1f, 0.76f, 0.50f, 1f));
+                yield break;
+            }
             isPreparingFood = true;
             string name = FoodInfo.GetDisplayName(type);
             float dur = 1.5f;
@@ -1127,11 +1202,22 @@ namespace FlorestaBicicleta
                 isPreparingFood = false;
                 yield break;
             }
-            player.AddFoodToBasketSmart(type, currentTargetWantedFood, out _);
+            if (!player.TryAddFoodToBasket(type))
+            {
+                // Se a cesta já tem 6 tipos, substitui automaticamente um item que não é o pedido ativo.
+                player.AddFoodToBasketSmart(type, currentTargetWantedFood, out _);
+            }
+            PersistBasketIfChanged();
+            RefreshKitchenBasketUI();
             progressManager?.RecordSkillProgress(PlayerSkillKind.Culinaria);
             FlorestaSoundFX.Instance?.PlayHappy();
             if (kitchenPrepStatus != null)
-                kitchenPrepStatus.text = $"{name} pronto na cesta!";
+            {
+                string orderNote = GetKitchenActiveOrderSummary();
+                kitchenPrepStatus.text = string.IsNullOrEmpty(orderNote)
+                    ? $"{name} pronto na cesta!"
+                    : $"{name} pronto! {orderNote}";
+            }
             isPreparingFood = false;
         }
 
@@ -1178,72 +1264,102 @@ namespace FlorestaBicicleta
             CanvasGroup gameplayHudGroup = gameplayHudRoot.GetComponent<CanvasGroup>();
             Transform hudRoot = gameplayHudRoot.transform;
 
-            const float sideMargin = 20f;
+            const float sideMargin = 18f;
             const float topMargin = 12f;
-            const float topBarHeight = 44f;
-            const float subBarHeight = 32f;
-            const float barGap = 6f;
-            const float topActionY = -(topMargin + topBarHeight + barGap + subBarHeight + 8f); // -102px
+            const float orderCardW = 376f;
+            const float orderCardH = 60f;
+            const float topActionY = -(topMargin + orderCardH + 8f); // -80px
 
-            // ── 1. Barra Superior Principal (responsiva com margens laterais seguras e alinhamento automático) ──
-            GameObject topBar = CreateStretchRoundedPanel(hudRoot, "TopBar",
-                sideMargin, -topMargin, sideMargin, topMargin + topBarHeight,
-                new Color(0.12f, 0.25f, 0.20f, 0.90f));
-            HorizontalLayoutGroup topLayout = topBar.AddComponent<HorizontalLayoutGroup>();
-            topLayout.padding = new RectOffset(14, 14, 4, 4);
-            topLayout.spacing = 10f;
-            topLayout.childAlignment = TextAnchor.MiddleCenter;
-            topLayout.childControlWidth = true;
-            topLayout.childControlHeight = true;
-            topLayout.childForceExpandWidth = false;
-            topLayout.childForceExpandHeight = false;
+            // ── 1. Bloco Topo Esquerdo: Cartão Compacto de Pedido + Progresso (duas linhas) ──
+            GameObject topLeftOrderCard = CreateRoundedCardPanel(hudRoot, "TopLeftOrderCard",
+                new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(sideMargin, -topMargin), new Vector2(orderCardW, orderCardH),
+                new Color(0.11f, 0.23f, 0.18f, 0.90f));
+            SetRectPivotTopLeft(topLeftOrderCard, new Vector2(sideMargin, -topMargin));
+            topLeftOrderCard.GetComponent<Image>().raycastTarget = false;
 
-            // Grupo Estrelas + Pontos
-            GameObject scoreGroup = CreateLayoutGroupContainer(topBar.transform, "ScoreGroup", 6f);
-            AddLayoutElement(scoreGroup, minW: 150f, prefW: 176f, prefH: 34f);
-            GameObject starIconObj = CreateUIIcon(scoreGroup.transform, "StarIcon", StorybookUISpriteFactory.UIIconKind.Star,
-                Vector2.zero, new Vector2(22f, 22f));
-            AddLayoutElement(starIconObj, minW: 22f, prefW: 22f, prefH: 22f);
-            scoreText = CreateSingleLineTMP(scoreGroup.transform, "ScoreText", "0 (0 pts)",
-                17, TextAlignmentOptions.Left, new Color(1f, 0.96f, 0.80f, 1f));
-            AddLayoutElement(scoreText.gameObject, minW: 118f, prefW: 146f, flexW: 1f, prefH: 32f);
+            orderTitleText = CreateSingleLineTMP(topLeftOrderCard.transform, "OrderTitle", "Esquilo · Nozes",
+                17, TextAlignmentOptions.Left, new Color(1f, 0.95f, 0.78f, 1f));
+            orderTitleText.rectTransform.anchorMin = new Vector2(0f, 1f);
+            orderTitleText.rectTransform.anchorMax = new Vector2(1f, 1f);
+            orderTitleText.rectTransform.pivot = new Vector2(0.5f, 1f);
+            orderTitleText.rectTransform.offsetMin = new Vector2(14f, -31f);
+            orderTitleText.rectTransform.offsetMax = new Vector2(-14f, -6f);
 
-            CreateTopBarDivider(topBar.transform, 20f);
+            nearbyOrderText = CreateSingleLineTMP(topLeftOrderCard.transform, "NearbyOrder", "0 de 6 entregues · 0 na cesta",
+                13, TextAlignmentOptions.Left, new Color(0.84f, 0.98f, 0.88f, 0.96f));
+            nearbyOrderText.rectTransform.anchorMin = new Vector2(0f, 0f);
+            nearbyOrderText.rectTransform.anchorMax = new Vector2(1f, 0f);
+            nearbyOrderText.rectTransform.pivot = new Vector2(0.5f, 0f);
+            nearbyOrderText.rectTransform.offsetMin = new Vector2(14f, 7f);
+            nearbyOrderText.rectTransform.offsetMax = new Vector2(-14f, 28f);
 
-            // Esquilo / Progresso
-            squirrelText = CreateSingleLineTMP(topBar.transform, "SquirrelText", "Esquilo 0/6",
-                16, TextAlignmentOptions.Center, new Color(1f, 0.90f, 0.58f, 0.98f));
-            AddLayoutElement(squirrelText.gameObject, minW: 108f, prefW: 126f, prefH: 32f);
+            // Ações logo abaixo do cartão de pedido (Topo Esquerdo): Cozinha do Bosque + Entregar
+            openKitchenButtonObj = CreateIconClickButton(hudRoot, "BtnAbrirCozinha", "Cozinha do Bosque",
+                StorybookUISpriteFactory.UIIconKind.Basket,
+                new Vector2(0f, 1f), new Vector2(sideMargin, topActionY), new Vector2(184f, 38f),
+                new Color(0.24f, 0.45f, 0.35f, 0.96f), 14,
+                () =>
+                {
+                    kitchenManuallyClosed = false;
+                    if (basketPopoverPanel != null) basketPopoverPanel.SetActive(false);
+                    FocusKitchenOnActiveOrder();
+                    if (kitchenPanel != null) kitchenPanel.SetActive(true);
+                    RefreshKitchenBasketUI();
+                    if (kitchenPrepStatus != null)
+                    {
+                        string summary = GetKitchenActiveOrderSummary();
+                        if (!string.IsNullOrEmpty(summary)) kitchenPrepStatus.text = summary;
+                    }
+                });
+            SetRectPivotTopLeft(openKitchenButtonObj, new Vector2(sideMargin, topActionY));
+            openKitchenButtonImage = openKitchenButtonObj.GetComponent<Image>();
+            openKitchenButtonObj.SetActive(false);
 
-            CreateTopBarDivider(topBar.transform, 20f);
+            // Botão "Entregar" sempre com rótulo fixo "Entregar", habilitado apenas na área de entrega com o pedido atendido na cesta.
+            comidaButtonObj = CreateIconClickButton(hudRoot, "BtnComida", "Entregar",
+                StorybookUISpriteFactory.UIIconKind.Basket,
+                new Vector2(0f, 1f), new Vector2(sideMargin + 192f, topActionY), new Vector2(138f, 38f),
+                new Color(0.20f, 0.58f, 0.34f, 0.99f), 15,
+                () =>
+                {
+                    if (missingItemForNearbyTarget) return;
+                    player.ThrowFood();
+                });
+            SetRectPivotTopLeft(comidaButtonObj, new Vector2(sideMargin + 192f, topActionY));
+            comidaButton = comidaButtonObj.GetComponent<Button>();
+            comidaButtonImage = comidaButtonObj.GetComponent<Image>();
+            comidaButtonLabel = comidaButtonObj.GetComponentInChildren<TextMeshProUGUI>();
+            comidaButtonObj.SetActive(true);
 
-            // Região Atual + Período do Dia (Centro flexível)
-            biomeSlopeText = CreateSingleLineTMP(topBar.transform, "BiomeSlopeText", "Vale das Flores | Manhã",
-                17, TextAlignmentOptions.Center, InfiniteTrackGenerator.GetBiomeAccentColor(BiomeType.CampoFlorido));
-            AddLayoutElement(biomeSlopeText.gameObject, minW: 190f, prefW: 280f, flexW: 1f, prefH: 32f);
+            // ── 2. Bloco Topo Direito: Cesta clicável, Barra de Água e Pausa ──
+            GameObject topRightBlock = CreateRoundedDock(hudRoot, "TopRightStatusBlock",
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-sideMargin, -topMargin), 48f, 6, 8f,
+                new Color(0.11f, 0.23f, 0.18f, 0.90f));
 
-            CreateTopBarDivider(topBar.transform, 20f);
+            GameObject basketBtnObj = CreateIconClickButton(topRightBlock.transform, "BtnCesta", "Cesta 0/6",
+                StorybookUISpriteFactory.UIIconKind.Basket,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(124f, 36f),
+                new Color(0.22f, 0.42f, 0.33f, 0.96f), 14, ToggleBasketPopover);
+            AddLayoutElement(basketBtnObj, minW: 124f, prefW: 124f, prefH: 36f);
+            basketText = basketBtnObj.GetComponentInChildren<TextMeshProUGUI>();
 
-            // Distância (km)
-            distanceKmText = CreateSingleLineTMP(topBar.transform, "DistanceKmText", "0.00 km",
-                17, TextAlignmentOptions.Center, new Color(1f, 0.96f, 0.72f, 1f));
-            AddLayoutElement(distanceKmText.gameObject, minW: 86f, prefW: 102f, prefH: 32f);
+            CreateTopBarDivider(topRightBlock.transform, 22f);
 
-            CreateTopBarDivider(topBar.transform, 20f);
-
-            // Grupo Água (Gota + Barra + %)
-            GameObject waterGroup = CreateLayoutGroupContainer(topBar.transform, "WaterGroup", 7f);
-            AddLayoutElement(waterGroup, minW: 176f, prefW: 192f, prefH: 34f);
+            // Grupo Água compacto (Gota + Barra + %)
+            GameObject waterGroup = CreateLayoutGroupContainer(topRightBlock.transform, "WaterGroup", 5f);
+            AddLayoutElement(waterGroup, minW: 146f, prefW: 146f, prefH: 34f);
 
             GameObject dropIconObj = CreateUIIcon(waterGroup.transform, "WaterDropIcon", StorybookUISpriteFactory.UIIconKind.WaterDrop,
-                Vector2.zero, new Vector2(22f, 22f));
-            AddLayoutElement(dropIconObj, minW: 22f, prefW: 22f, prefH: 22f);
+                Vector2.zero, new Vector2(19f, 19f));
+            AddLayoutElement(dropIconObj, minW: 19f, prefW: 19f, prefH: 19f);
 
             GameObject sliderObj = CreateRoundedPanel(waterGroup.transform, "WaterSlider",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(102f, 14f),
+                Vector2.zero, new Vector2(74f, 12f),
                 new Color(0.10f, 0.20f, 0.26f, 0.94f));
-            AddLayoutElement(sliderObj, minW: 88f, prefW: 102f, prefH: 14f);
+            AddLayoutElement(sliderObj, minW: 74f, prefW: 74f, prefH: 12f);
             waterSlider = sliderObj.AddComponent<Slider>();
             waterSlider.minValue = 0f; waterSlider.maxValue = 100f; waterSlider.value = 100f;
 
@@ -1263,80 +1379,47 @@ namespace FlorestaBicicleta
             waterSlider.fillRect = fRT;
 
             waterLabel = CreateSingleLineTMP(waterGroup.transform, "WaterLabel", "100%",
-                16, TextAlignmentOptions.Right, new Color(0.76f, 0.96f, 1f, 1f));
-            AddLayoutElement(waterLabel.gameObject, minW: 48f, prefW: 52f, prefH: 30f);
+                14, TextAlignmentOptions.Right, new Color(0.76f, 0.96f, 1f, 1f));
+            AddLayoutElement(waterLabel.gameObject, minW: 42f, prefW: 42f, prefH: 26f);
 
-            // ── 2. Sub-barra Secundária Compacta (Cesta condensada | Objetivo atual) ──
-            float subTop = topMargin + topBarHeight + barGap;
-            GameObject subBar = CreateStretchRoundedPanel(hudRoot, "SubBar",
-                sideMargin, -subTop, sideMargin, subTop + subBarHeight,
-                new Color(0.10f, 0.17f, 0.15f, 0.82f));
-            HorizontalLayoutGroup subLayout = subBar.AddComponent<HorizontalLayoutGroup>();
-            subLayout.padding = new RectOffset(14, 14, 3, 3);
-            subLayout.spacing = 12f;
-            subLayout.childAlignment = TextAnchor.MiddleCenter;
-            subLayout.childControlWidth = true;
-            subLayout.childControlHeight = true;
-            subLayout.childForceExpandWidth = false;
-            subLayout.childForceExpandHeight = false;
+            CreateTopBarDivider(topRightBlock.transform, 22f);
 
-            basketText = CreateSingleLineTMP(subBar.transform, "BasketText", "Cesta 0/6 | Vazia",
-                14, TextAlignmentOptions.Left, new Color(0.95f, 0.92f, 0.82f, 0.82f));
-            AddLayoutElement(basketText.gameObject, minW: 170f, prefW: 410f, flexW: 0.44f, prefH: 26f);
-
-            CreateTopBarDivider(subBar.transform, 15f);
-
-            nearbyOrderText = CreateSingleLineTMP(subBar.transform, "NearbyOrder", "Objetivo: aproxime-se de um animal",
-                16, TextAlignmentOptions.Right, new Color(1f, 0.96f, 0.78f, 1f));
-            AddLayoutElement(nearbyOrderText.gameObject, minW: 210f, prefW: 510f, flexW: 0.56f, prefH: 26f);
-
-            // ── 3. Linha de Ações Superiores (alinhada exatamente às margens da barra superior) ──
-            // Esquerda: Cozinha do Bosque (com ícone de cesta)
-            openKitchenButtonObj = CreateIconClickButton(hudRoot, "BtnAbrirCozinha", "Cozinha do Bosque",
-                StorybookUISpriteFactory.UIIconKind.Basket,
-                new Vector2(0f, 1f), new Vector2(sideMargin, topActionY), new Vector2(198f, 38f),
-                new Color(0.24f, 0.45f, 0.35f, 0.96f), 15,
-                () =>
-                {
-                    kitchenManuallyClosed = false;
-                    if (kitchenPanel != null) kitchenPanel.SetActive(true);
-                    if (kitchenPrepStatus != null && currentTargetWantedFood.HasValue)
-                    {
-                        kitchenPrepStatus.text = $"Pedido próximo: {FoodInfo.GetDisplayName(currentTargetWantedFood.Value)} — toque no item destacado!";
-                    }
-                });
-            SetRectPivotTopLeft(openKitchenButtonObj, new Vector2(sideMargin, topActionY));
-            openKitchenButtonImage = openKitchenButtonObj.GetComponent<Image>();
-            openKitchenButtonObj.SetActive(false);
-
-            // Direita: Opções secundárias e pausa; o sino permanece disponível pelo atalho B.
-            GameObject topRightGroup = CreateRoundedDock(hudRoot, "TopRightActionsDock",
-                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-sideMargin, topActionY + 4f), 46f, 5, 6f,
-                new Color(0.10f, 0.19f, 0.15f, 0.62f));
-
-            GameObject optionsBtn = CreateRoundedClickButton(topRightGroup.transform, "BtnOpcoes", "Opções",
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(98f, 36f),
-                new Color(0.26f, 0.45f, 0.35f, 0.96f), 15, ToggleSecondaryOptionsPanel);
-            AddLayoutElement(optionsBtn, minW: 98f, prefW: 98f, prefH: 36f);
-
-            GameObject pauseBtn = CreateRoundedClickButton(topRightGroup.transform, "BtnPausa", "Pausa",
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(88f, 36f),
-                new Color(0.30f, 0.46f, 0.58f, 0.96f), 15,
+            GameObject pauseBtn = CreateRoundedClickButton(topRightBlock.transform, "BtnPausa", "Pausa",
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(82f, 36f),
+                new Color(0.30f, 0.46f, 0.58f, 0.98f), 14,
                 () => titleScreenUI?.OpenPauseMenu());
-            AddLayoutElement(pauseBtn, minW: 88f, prefW: 88f, prefH: 36f);
+            AddLayoutElement(pauseBtn, minW: 82f, prefW: 82f, prefH: 36f);
 
-            BuildSecondaryOptionsPanel(hudRoot, sideMargin, topActionY - 46f);
-            BuildLastDeliveryPanel(hudRoot, sideMargin, topActionY - 46f);
+            GameObject optionsBtn = CreateRoundedClickButton(topRightBlock.transform, "BtnOpcoes", "···",
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(36f, 36f),
+                new Color(0.24f, 0.42f, 0.34f, 0.95f), 16, ToggleSecondaryOptionsPanel);
+            AddLayoutElement(optionsBtn, minW: 36f, prefW: 36f, prefH: 36f);
+
+            // Popover compacto dos itens da cesta (abre ao tocar em "Cesta 5/6")
+            BuildBasketPopoverPanel(hudRoot, sideMargin, -(topMargin + 54f));
+            BuildSecondaryOptionsPanel(hudRoot, sideMargin, -(topMargin + 54f));
+            BuildLastDeliveryPanel(hudRoot, sideMargin, -(topMargin + 54f));
             BuildSkillsPanel(hudRoot);
 
-            // Mensagem de feedback centralizada com largura segura (nunca sobrepõe botões laterais)
+            // ── 3. Banner Breve de Região no Topo Central (aparece ao entrar em uma região e some depois) ──
+            regionBannerObj = CreateRoundedPanel(hudRoot, "RegionBanner",
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -(topMargin + 17f)), new Vector2(286f, 34f),
+                new Color(0.11f, 0.22f, 0.17f, 0.86f));
+            regionBannerObj.GetComponent<Image>().raycastTarget = false;
+            biomeSlopeText = CreateSingleLineTMP(regionBannerObj.transform, "BiomeSlopeText", "Vale das Flores · Manhã",
+                15, TextAlignmentOptions.Center, InfiniteTrackGenerator.GetBiomeAccentColor(BiomeType.CampoFlorido));
+            biomeSlopeText.rectTransform.sizeDelta = new Vector2(266f, 28f);
+            regionBannerObj.SetActive(false);
+
+            // Mensagem de feedback centralizada abaixo do banner de região
             messagePlate = CreateRoundedPanel(hudRoot, "MessagePlate",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, topActionY - 19f), new Vector2(540f, 38f),
-                new Color(0.10f, 0.20f, 0.15f, 0.94f));
+                new Vector2(0f, topActionY - 19f), new Vector2(480f, 36f),
+                new Color(0.10f, 0.20f, 0.15f, 0.92f));
+            messagePlate.GetComponent<Image>().raycastTarget = false;
             messageText = CreateTMP(messagePlate.transform, "MessageText", "",
-                16, Vector2.zero, new Vector2(512f, 32f), TextAlignmentOptions.Center);
+                15, Vector2.zero, new Vector2(456f, 30f), TextAlignmentOptions.Center);
             messageText.enableWordWrapping = false;
             messageText.overflowMode = TextOverflowModes.Ellipsis;
             messageText.outlineColor = new Color32(20, 38, 30, 255);
@@ -1395,52 +1478,9 @@ namespace FlorestaBicicleta
             AddLayoutElement(petPuppyButtonObj, minW: 138f, prefW: 138f, prefH: 38f);
             petPuppyButtonObj.SetActive(false);
 
-            // ── 5. Três Grupos (Docks) Inferiores Padronizados com Margens Reais ──
-            const float bottomMargin = 14f;
-            const float dockHeight = 58f;
-            const float btnHeight = 46f;
-            Color dockBg = new Color(0.09f, 0.17f, 0.14f, 0.66f);
-
-            // Dock esquerdo: somente Pedalar. Inverter e variar o ritmo continuam
-            // disponíveis pelos atalhos A/← e D/→ do teclado.
-            GameObject driveDock = CreateRoundedDock(hudRoot, "BottomDriveDock",
-                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(sideMargin, bottomMargin), dockHeight, 6, 8f, dockBg);
-
-            GameObject btnPedalar = CreateIconHoldButton(driveDock.transform, "BtnRapido", "Pedalar",
-                StorybookUISpriteFactory.UIIconKind.Pedal,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(124f, btnHeight),
-                new Color(0.76f, 0.51f, 0.20f, 0.96f), 16,
-                () => { kitchenManuallyClosed = true; player.SetUIFast(true); },
-                () => player.SetUIFast(false));
-            AddLayoutElement(btnPedalar, minW: 124f, prefW: 124f, prefH: btnHeight);
-
-            // Dock Direito: Ações Principais (Pular, Entregar) — centro livre para destacar a bicicleta e o cachorro!
-            GameObject actionDock = CreateRoundedDock(hudRoot, "BottomActionDock",
-                new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(-sideMargin, bottomMargin), dockHeight, 6, 8f, dockBg);
-
-            GameObject btnPular = CreateIconClickButton(actionDock.transform, "BtnPular", "Pular",
-                StorybookUISpriteFactory.UIIconKind.Jump,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(114f, btnHeight),
-                new Color(0.24f, 0.54f, 0.68f, 0.95f), 16,
-                () => player.TriggerJump());
-            AddLayoutElement(btnPular, minW: 114f, prefW: 114f, prefH: btnHeight);
-            btnPular.SetActive(ShowPularButtonOnScreen);
-
-            GameObject comidaBtnObj = CreateIconClickButton(actionDock.transform, "BtnComida", "Entregar",
-                StorybookUISpriteFactory.UIIconKind.Basket,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(162f, btnHeight),
-                new Color(0.20f, 0.54f, 0.34f, 0.96f), 16,
-                () =>
-                {
-                    if (missingItemForNearbyTarget) return;
-                    player.ThrowFood();
-                });
-            AddLayoutElement(comidaBtnObj, minW: 162f, prefW: 162f, prefH: btnHeight);
-            comidaButton = comidaBtnObj.GetComponent<Button>();
-            comidaButtonImage = comidaBtnObj.GetComponent<Image>();
-            comidaButtonLabel = comidaBtnObj.GetComponentInChildren<TextMeshProUGUI>();
+            // ── 5. Faixa Inferior Livre (rosto da menina, cachorrinho na cesta e rodas sempre visíveis) ──
+            // No Android/mobile, tocar e segurar à direita da tela (fora da UI) pedala para frente e à esquerda freia/volta;
+            // no teclado, A/D, setas, Espaço/E e W continuam ativos.
 
             discoveryUI = gameObject.AddComponent<DiscoveryBookAndWorkshopUI>();
             discoveryUI.Build(hudRoot);
@@ -1458,9 +1498,25 @@ namespace FlorestaBicicleta
                 gameplayHudGroup.blocksRaycasts = !locked;
             };
             titleScreenUI.IsSpecialChallengeActiveProvider = () => isSpecialChallengeActive;
+            titleScreenUI.PauseStatsSummaryProvider = () =>
+            {
+                int stars = progressManager != null && progressManager.Data != null
+                    ? progressManager.Data.starsAvailable
+                    : (player != null ? player.starsCollected : 0);
+                int pts = player != null ? player.score : 0;
+                float km = player != null ? player.distanceKm : 0f;
+                string biome = InfiniteTrackGenerator.GetBiomeDisplayName(currentBiome);
+                return $"★ {stars}  ·  {pts} pts  ·  {km:0.00} km  ·  {biome}";
+            };
             titleScreenUI.OnContinueSavedGame += RestoreSavedSession;
             titleScreenUI.OnRestartChallengeRequested += () =>
             {
+                if (player != null)
+                {
+                    player.SetUIReverse(false);
+                    player.SetUISlow(false);
+                    player.SetUIFast(false);
+                }
                 if (gameOverTriggeredByHunger)
                 {
                     RestartAfterHungerGameOver();
@@ -1587,10 +1643,66 @@ namespace FlorestaBicicleta
             lastDeliveryPanel.SetActive(false);
         }
 
+        private void BuildBasketPopoverPanel(Transform parent, float sideMargin, float topY)
+        {
+            basketPopoverPanel = CreateRoundedCardPanel(parent, "BasketPopoverPanel",
+                new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-sideMargin, topY), new Vector2(268f, 132f),
+                new Color(0.97f, 0.94f, 0.88f, 0.98f));
+            RectTransform rt = basketPopoverPanel.GetComponent<RectTransform>();
+            rt.pivot = new Vector2(1f, 1f);
+            rt.anchoredPosition = new Vector2(-sideMargin, topY);
+
+            CreateTMP(basketPopoverPanel.transform, "BasketPopoverTitle", "Itens na Cesta",
+                14, new Vector2(0f, 44f), new Vector2(244f, 22f), TextAlignmentOptions.Left)
+                .color = new Color(0.18f, 0.36f, 0.26f, 1f);
+
+            basketPopoverText = CreateTMP(basketPopoverPanel.transform, "BasketPopoverBody", "Cesta vazia.",
+                13, new Vector2(0f, -10f), new Vector2(244f, 76f), TextAlignmentOptions.TopLeft);
+            basketPopoverText.color = new Color(0.24f, 0.22f, 0.18f, 1f);
+            basketPopoverText.enableWordWrapping = true;
+            basketPopoverText.lineSpacing = 4f;
+
+            basketPopoverPanel.SetActive(false);
+        }
+
+        private void ToggleBasketPopover()
+        {
+            if (basketPopoverPanel == null) return;
+            bool next = !basketPopoverPanel.activeSelf;
+            if (next && secondaryOptionsPanel != null) secondaryOptionsPanel.SetActive(false);
+            basketPopoverPanel.SetActive(next);
+            if (next) RefreshBasketPopoverText();
+        }
+
+        private void RefreshBasketPopoverText()
+        {
+            if (basketPopoverText == null || player == null) return;
+            if (player.foodBasket == null || player.foodBasket.Count == 0)
+            {
+                basketPopoverText.text = "Sua cesta está vazia.\nAbra a Cozinha do Bosque para preparar ou pegar lanches.";
+                return;
+            }
+            List<FoodType> order = new List<FoodType>();
+            Dictionary<FoodType, int> counts = new Dictionary<FoodType, int>();
+            for (int i = 0; i < player.foodBasket.Count; i++)
+            {
+                FoodType ft = player.foodBasket[i];
+                if (!counts.ContainsKey(ft)) { order.Add(ft); counts[ft] = 1; }
+                else counts[ft]++;
+            }
+            List<string> lines = new List<string>();
+            for (int i = 0; i < order.Count; i++)
+                lines.Add($"• {counts[order[i]]}x {FoodInfo.GetDisplayName(order[i])}");
+            basketPopoverText.text = string.Join("   ", lines);
+        }
+
         private void ToggleSecondaryOptionsPanel()
         {
             if (secondaryOptionsPanel == null) return;
-            secondaryOptionsPanel.SetActive(!secondaryOptionsPanel.activeSelf);
+            bool next = !secondaryOptionsPanel.activeSelf;
+            if (next && basketPopoverPanel != null) basketPopoverPanel.SetActive(false);
+            secondaryOptionsPanel.SetActive(next);
         }
 
         private void ToggleLastDeliveryConfirmation()
@@ -1653,27 +1765,28 @@ namespace FlorestaBicicleta
 
         private void BuildKitchenPanel(Transform canvasT)
         {
-            // Painel padronizado da Cozinha do Bosque alinhado à margem esquerda logo abaixo da SubBar
+            EnsureKitchenStock();
+            // Painel da Cozinha do Bosque alinhado à margem esquerda logo abaixo do cartão de pedido
             kitchenPanel = CreateRoundedCardPanel(canvasT, "KitchenPanel",
                 new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(20f, -102f), new Vector2(544f, 352f),
+                new Vector2(18f, -80f), new Vector2(544f, 404f),
                 new Color(0.97f, 0.94f, 0.88f, 0.97f));
-            SetRectPivotTopLeft(kitchenPanel, new Vector2(20f, -102f));
+            SetRectPivotTopLeft(kitchenPanel, new Vector2(18f, -80f));
 
             // Cabeçalho em verde-bosque padronizado com título à esquerda e botão Fechar alinhado à direita
             GameObject header = CreateRoundedCardPanel(kitchenPanel.transform, "KitchenHeader",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -26f), new Vector2(532f, 40f),
+                new Vector2(0f, -24f), new Vector2(532f, 38f),
                 new Color(0.22f, 0.43f, 0.33f, 1f));
 
             TextMeshProUGUI kTitle = CreateSingleLineTMP(header.transform, "KTitle", "Cozinha do Bosque",
                 18, TextAlignmentOptions.Left, new Color(1f, 0.97f, 0.88f, 1f));
             kTitle.rectTransform.anchoredPosition = new Vector2(-24f, 0f);
-            kTitle.rectTransform.sizeDelta = new Vector2(444f, 32f);
+            kTitle.rectTransform.sizeDelta = new Vector2(444f, 30f);
 
             CreateIconClickButton(header.transform, "BtnFecharCozinha", "",
                 StorybookUISpriteFactory.UIIconKind.CloseX,
-                new Vector2(1f, 0.5f), new Vector2(-22f, 0f), new Vector2(30f, 30f),
+                new Vector2(1f, 0.5f), new Vector2(-22f, 0f), new Vector2(28f, 28f),
                 new Color(0.76f, 0.34f, 0.40f, 0.98f), 15,
                 () =>
                 {
@@ -1681,108 +1794,160 @@ namespace FlorestaBicicleta
                     kitchenPanel.SetActive(false);
                 });
 
-            // 12 cartões uniformes (2 linhas x 6 colunas, 80x66 com espaçamento exato de 6px)
-            FoodType[] gridFoods =
+            // 12 cartões de ingredientes (2 linhas x 6 colunas, 80x66 com espaçamento de 6px)
+            CreateRoundedClickButton(kitchenPanel.transform, "BtnCestaTab", "Cesta",
+                new Vector2(0.5f, 0.5f), new Vector2(-72f, 112f), new Vector2(132f, 28f),
+                new Color(0.23f, 0.52f, 0.37f, 0.98f), 14, () => SelectKitchenTab(false));
+            CreateRoundedClickButton(kitchenPanel.transform, "BtnReceitasTab", "Receitas",
+                new Vector2(0.5f, 0.5f), new Vector2(72f, 112f), new Vector2(132f, 28f),
+                new Color(0.65f, 0.52f, 0.32f, 0.98f), 14, () => SelectKitchenTab(true));
+
+            kitchenBasketTabRoot = new GameObject("BasketStockTab", typeof(RectTransform));
+            kitchenBasketTabRoot.transform.SetParent(kitchenPanel.transform, false);
+            kitchenRecipesTabRoot = new GameObject("KitchenRecipesTab", typeof(RectTransform));
+            kitchenRecipesTabRoot.transform.SetParent(kitchenPanel.transform, false);
+            RectTransform basketRootRect = kitchenBasketTabRoot.GetComponent<RectTransform>();
+            RectTransform recipesRootRect = kitchenRecipesTabRoot.GetComponent<RectTransform>();
+            basketRootRect.anchorMin = basketRootRect.anchorMax = new Vector2(0.5f, 0.5f);
+            recipesRootRect.anchorMin = recipesRootRect.anchorMax = new Vector2(0.5f, 0.5f);
+            basketRootRect.pivot = recipesRootRect.pivot = new Vector2(0.5f, 0.5f);
+            basketRootRect.anchoredPosition = recipesRootRect.anchoredPosition = Vector2.zero;
+            basketRootRect.sizeDelta = recipesRootRect.sizeDelta = new Vector2(544f, 250f);
+
+            const float cardW = 160f;
+            const float cardH = 76f;
+            float[] colX = { -168f, 0f, 168f };
+            float[] rowY = { 48f, -38f };
+            for (int i = 0; i < KitchenFoodTypes.Length; i++)
             {
-                FoodType.Nozes, FoodType.Cenoura, FoodType.Maca, FoodType.Mel, FoodType.Sementes, FoodType.FrutasSilvestres,
-                FoodType.Pao, FoodType.Suco, FoodType.Pipoca, FoodType.Coxinha, FoodType.Doces, FoodType.Refrigerante
-            };
-
-            const float cardW = 80f;
-            const float cardH = 66f;
-            const float colStep = 86f; // 80 + 6px de espaçamento
-            const float rowStep = 72f; // 66 + 6px de espaçamento
-            const float firstColX = -215f; // Centralizado: -215 .. +215 (largura total = 510px dentro de 544px)
-            const float firstRowY = 87f;
-
-            for (int i = 0; i < gridFoods.Length; i++)
-            {
-                FoodType ft = gridFoods[i];
-                int col = i % 6;
-                int row = i / 6;
-                float x = firstColX + col * colStep;
-                float y = firstRowY - row * rowStep;
-
-                GameObject card = CreateRoundedCardPanel(kitchenPanel.transform, $"FoodCard_{ft}",
-                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2(x, y), new Vector2(cardW, cardH),
-                    row == 0 ? new Color(0.89f, 0.96f, 0.89f, 0.98f) : new Color(0.99f, 0.95f, 0.87f, 0.98f));
-
+                FoodType ft = KitchenFoodTypes[i];
+                int col = i % 3;
+                int row = (i % 6) / 3;
+                GameObject card = CreateRoundedCardPanel(kitchenBasketTabRoot.transform, $"FoodCard_{ft}",
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(colX[col], rowY[row]),
+                    new Vector2(cardW, cardH), row == 0 ? new Color(0.89f, 0.96f, 0.89f, 0.98f) : new Color(0.99f, 0.95f, 0.87f, 0.98f));
                 if (foodSprites.TryGetValue(ft, out Sprite fsp) && fsp != null)
                 {
                     GameObject imgObj = new GameObject("Icon");
                     imgObj.transform.SetParent(card.transform, false);
                     RectTransform irt = imgObj.AddComponent<RectTransform>();
-                    irt.anchoredPosition = new Vector2(0f, 10f);
-                    irt.sizeDelta = new Vector2(32f, 32f);
+                    irt.anchoredPosition = new Vector2(-61f, 17f);
+                    irt.sizeDelta = new Vector2(27f, 27f);
                     Image im = imgObj.AddComponent<Image>();
                     im.sprite = fsp;
                     im.preserveAspect = true;
                     im.raycastTarget = false;
                 }
-
-                TextMeshProUGUI lbl = CreateTMP(card.transform, "Lbl", GetKitchenCardLabel(ft),
-                    12, new Vector2(0f, -19f), new Vector2(cardW - 8f, 20f), TextAlignmentOptions.Center);
+                TextMeshProUGUI lbl = CreateTMP(card.transform, "Lbl", GetKitchenCardLabel(ft), 13,
+                    new Vector2(16f, 17f), new Vector2(106f, 22f), TextAlignmentOptions.Left);
                 lbl.color = new Color(0.18f, 0.17f, 0.15f, 1f);
                 lbl.enableWordWrapping = false;
                 lbl.overflowMode = TextOverflowModes.Ellipsis;
-                lbl.enableAutoSizing = true;
-                lbl.fontSizeMin = 9.5f;
-                lbl.fontSizeMax = 12.5f;
-
-                Button btn = card.AddComponent<Button>();
-                btn.onClick.AddListener(() => OnClickKitchenFood(ft));
-
+                TextMeshProUGUI stockLabel = CreateTMP(card.transform, "StockAndBasket", "Estoque 0 | Cesta 0", 10,
+                    new Vector2(8f, -3f), new Vector2(138f, 18f), TextAlignmentOptions.Center);
+                stockLabel.color = new Color(0.28f, 0.27f, 0.23f, 1f);
+                TextMeshProUGUI quantityLabel = CreateTMP(card.transform, "SelectedQuantity", "0", 14,
+                    new Vector2(7f, -27f), new Vector2(38f, 24f), TextAlignmentOptions.Center);
+                quantityLabel.color = new Color(0.18f, 0.34f, 0.24f, 1f);
+                CreateRoundedClickButton(card.transform, "BtnMenos", "−", new Vector2(0.5f, 0.5f),
+                    new Vector2(-25f, -27f), new Vector2(28f, 24f), new Color(0.73f, 0.66f, 0.53f, 1f), 16,
+                    () => ChangePendingBasketAmount(ft, -1));
+                CreateRoundedClickButton(card.transform, "BtnMais", "+", new Vector2(0.5f, 0.5f),
+                    new Vector2(39f, -27f), new Vector2(28f, 24f), new Color(0.32f, 0.63f, 0.42f, 1f), 16,
+                    () => ChangePendingBasketAmount(ft, 1));
+                kitchenBasketCards[ft] = card;
+                kitchenBasketQuantityLabels[ft] = quantityLabel;
+                kitchenBasketStockLabels[ft] = stockLabel;
                 RegisterKitchenFoodHighlightTarget(ft, card);
             }
 
-            // Divisor sutil entre Ingredientes e Receitas & Ações
-            GameObject kitchenDivider = CreatePanel(kitchenPanel.transform, "KitchenDivider",
+            GameObject prevPage = CreateRoundedClickButton(kitchenBasketTabRoot.transform, "BtnFoodPagePrevious", "<",
+                new Vector2(0.5f, 0.5f), new Vector2(-42f, -91f), new Vector2(42f, 24f), new Color(0.70f, 0.63f, 0.49f, 1f), 14,
+                () => { kitchenFoodPage = 0; RefreshKitchenBasketUI(); });
+            GameObject nextPage = CreateRoundedClickButton(kitchenBasketTabRoot.transform, "BtnFoodPageNext", ">",
+                new Vector2(0.5f, 0.5f), new Vector2(42f, -91f), new Vector2(42f, 24f), new Color(0.70f, 0.63f, 0.49f, 1f), 14,
+                () => { kitchenFoodPage = 1; RefreshKitchenBasketUI(); });
+            kitchenPreviousPageButton = prevPage.GetComponent<Button>();
+            kitchenNextPageButton = nextPage.GetComponent<Button>();
+            kitchenPageLabel = CreateTMP(kitchenBasketTabRoot.transform, "FoodPageLabel", "1/2", 12,
+                new Vector2(0f, -91f), new Vector2(60f, 22f), TextAlignmentOptions.Center);
+            kitchenPageLabel.color = new Color(0.25f, 0.24f, 0.20f, 1f);
+            CreateRoundedClickButton(kitchenBasketTabRoot.transform, "BtnGuardarNaCesta", "Guardar na cesta",
+                new Vector2(0.5f, 0.5f), new Vector2(143f, -145f), new Vector2(218f, 32f),
+                new Color(0.24f, 0.57f, 0.38f, 0.98f), 14, ConfirmBasketSelection);
+            kitchenBasketTabRoot.SetActive(true);
+            kitchenRecipesTabRoot.SetActive(false);
+            // Divisor sutil entre Ingredientes e seção de Receitas
+            GameObject kitchenDivider = CreatePanel(kitchenRecipesTabRoot.transform, "KitchenDivider",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -29f), new Vector2(510f, 2f),
+                new Vector2(0f, 1f), new Vector2(510f, 1.5f),
                 new Color(0.76f, 0.69f, 0.56f, 0.65f));
             kitchenDivider.GetComponent<Image>().raycastTarget = false;
 
-            // Pratos especiais e ações rápidas padronizados (2 linhas x 4 colunas, 122x36, espaçamento 7px)
-            const float recipeW = 122f;
-            const float recipeH = 36f;
-            const float rCol0 = -193.5f;
-            const float rColStep = 129f; // 122 + 7px
-            const float rRow0Y = -58f;
-            const float rRow1Y = -102f;
+            // Título discreto "Receitas" acima dos 6 pratos preparados (2 linhas x 3 colunas)
+            TextMeshProUGUI recipesHeader = CreateSingleLineTMP(kitchenRecipesTabRoot.transform, "RecipesSectionTitle", "Receitas",
+                12, TextAlignmentOptions.Left, new Color(0.42f, 0.36f, 0.28f, 0.92f));
+            recipesHeader.rectTransform.anchoredPosition = new Vector2(-180f, -12f);
+            recipesHeader.rectTransform.sizeDelta = new Vector2(150f, 18f);
 
-            GameObject sandwichRecipe = CreateRoundedClickButton(kitchenPanel.transform, "BtnPrepSanduiche", "Sanduíche",
+            const float recipeW = 164f;
+            const float recipeH = 34f;
+            const float rCol0 = -173f;
+            const float rColStep = 173f; // 164 + 9px
+            const float rRow0Y = -41f;
+            const float rRow1Y = -81f;
+
+            GameObject sandwichRecipe = CreateRoundedClickButton(kitchenRecipesTabRoot.transform, "BtnPrepSanduiche", "Sanduíche",
                 new Vector2(0.5f, 0.5f), new Vector2(rCol0 + 0 * rColStep, rRow0Y), new Vector2(recipeW, recipeH),
                 new Color(0.80f, 0.50f, 0.20f, 0.98f), 14,
                 () => OnClickKitchenFood(FoodType.Sanduiche));
-            GameObject hotDogRecipe = CreateRoundedClickButton(kitchenPanel.transform, "BtnPrepHotDog", "Hot Dog",
+            GameObject hotDogRecipe = CreateRoundedClickButton(kitchenRecipesTabRoot.transform, "BtnPrepHotDog", "Hot Dog",
                 new Vector2(0.5f, 0.5f), new Vector2(rCol0 + 1 * rColStep, rRow0Y), new Vector2(recipeW, recipeH),
                 new Color(0.78f, 0.34f, 0.44f, 0.98f), 14,
                 () => OnClickKitchenFood(FoodType.HotDog));
-            GameObject saladRecipe = CreateRoundedClickButton(kitchenPanel.transform, "BtnPrepSalada", "Salada (3)",
+            GameObject saladRecipe = CreateRoundedClickButton(kitchenRecipesTabRoot.transform, "BtnPrepSalada", "Salada (3)",
                 new Vector2(0.5f, 0.5f), new Vector2(rCol0 + 2 * rColStep, rRow0Y), new Vector2(recipeW, recipeH),
                 new Color(0.32f, 0.60f, 0.36f, 0.98f), 14,
                 () => OnClickKitchenFood(FoodType.SaladaFrutasBosque));
-            GameObject moonBasketRecipe = CreateRoundedClickButton(kitchenPanel.transform, "BtnPrepCestaLua", "Cesta Lua (8)",
-                new Vector2(0.5f, 0.5f), new Vector2(rCol0 + 3 * rColStep, rRow0Y), new Vector2(recipeW, recipeH),
+            GameObject moonBasketRecipe = CreateRoundedClickButton(kitchenRecipesTabRoot.transform, "BtnPrepCestaLua", "Cesta Lua (8)",
+                new Vector2(0.5f, 0.5f), new Vector2(rCol0 + 0 * rColStep, rRow1Y), new Vector2(recipeW, recipeH),
                 new Color(0.45f, 0.39f, 0.68f, 0.98f), 14,
                 () => OnClickKitchenFood(FoodType.CestaDaLua));
-            GameObject tartRecipe = CreateRoundedClickButton(kitchenPanel.transform, "BtnTortinha", "Tortinha (3)",
-                new Vector2(0.5f, 0.5f), new Vector2(rCol0 + 0 * rColStep, rRow1Y), new Vector2(recipeW, recipeH),
+            GameObject tartRecipe = CreateRoundedClickButton(kitchenRecipesTabRoot.transform, "BtnTortinha", "Tortinha (3)",
+                new Vector2(0.5f, 0.5f), new Vector2(rCol0 + 1 * rColStep, rRow1Y), new Vector2(recipeW, recipeH),
                 new Color(0.78f, 0.48f, 0.28f, 0.98f), 14,
                 () => OnClickKitchenFood(FoodType.TortinhaDeMaca));
-            GameObject jamRecipe = CreateRoundedClickButton(kitchenPanel.transform, "BtnGeleia", "Geleia (5)",
-                new Vector2(0.5f, 0.5f), new Vector2(rCol0 + 1 * rColStep, rRow1Y), new Vector2(recipeW, recipeH),
+            GameObject jamRecipe = CreateRoundedClickButton(kitchenRecipesTabRoot.transform, "BtnGeleia", "Geleia (5)",
+                new Vector2(0.5f, 0.5f), new Vector2(rCol0 + 2 * rColStep, rRow1Y), new Vector2(recipeW, recipeH),
                 new Color(0.55f, 0.32f, 0.64f, 0.98f), 14,
                 () => OnClickKitchenFood(FoodType.GeleiaSilvestre));
-            GameObject quickKit = CreateRoundedClickButton(kitchenPanel.transform, "BtnKitRapido", "Kit Rápido",
-                new Vector2(0.5f, 0.5f), new Vector2(rCol0 + 2 * rColStep, rRow1Y), new Vector2(recipeW, recipeH),
-                new Color(0.24f, 0.54f, 0.44f, 0.98f), 14,
+
+            // Faixa separada com tratamento próprio para ações auxiliares (Kit Rápido e Plantar na horta)
+            GameObject actionsBar = CreateRoundedCardPanel(kitchenRecipesTabRoot.transform, "KitchenActionsBar",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -127f), new Vector2(510f, 44f),
+                new Color(0.90f, 0.92f, 0.84f, 0.96f));
+            actionsBar.GetComponent<Image>().raycastTarget = false;
+
+            TextMeshProUGUI actionsHeader = CreateSingleLineTMP(actionsBar.transform, "ActionsSectionTitle", "Ações",
+                12, TextAlignmentOptions.Left, new Color(0.32f, 0.40f, 0.30f, 0.92f));
+            actionsHeader.rectTransform.anchoredPosition = new Vector2(-214f, 0f);
+            actionsHeader.rectTransform.sizeDelta = new Vector2(62f, 24f);
+
+            GameObject quickKit = CreateRoundedClickButton(actionsBar.transform, "BtnKitRapido", "Kit Rápido",
+                new Vector2(0.5f, 0.5f), new Vector2(-64f, 0f), new Vector2(186f, 32f),
+                new Color(0.24f, 0.48f, 0.52f, 0.96f), 13,
                 OnClickQuickRestockBasket);
-            GameObject plantButton = CreateRoundedClickButton(kitchenPanel.transform, "BtnPlantarSementes", "Plantar",
-                new Vector2(0.5f, 0.5f), new Vector2(rCol0 + 3 * rColStep, rRow1Y), new Vector2(recipeW, recipeH),
-                new Color(0.28f, 0.58f, 0.32f, 0.98f), 14,
+            GameObject plantButton = CreateRoundedClickButton(actionsBar.transform, "BtnPlantarSementes", "Plantar sementes",
+                new Vector2(0.5f, 0.5f), new Vector2(138f, 0f), new Vector2(204f, 32f),
+                new Color(0.84f, 0.92f, 0.78f, 1f), 13,
                 OnClickPlantSeeds);
+            TextMeshProUGUI plantLbl = plantButton.GetComponentInChildren<TextMeshProUGUI>();
+            if (plantLbl != null)
+            {
+                plantLbl.color = new Color(0.16f, 0.38f, 0.20f, 1f);
+                plantLbl.outlineWidth = 0f;
+            }
 
             foreach (GameObject recipeButton in new[] { sandwichRecipe, hotDogRecipe, saladRecipe, moonBasketRecipe, tartRecipe, jamRecipe, quickKit, plantButton })
             {
@@ -1827,12 +1992,12 @@ namespace FlorestaBicicleta
             // Faixa de rodapé com bom contraste
             GameObject statusStrip = CreateRoundedCardPanel(kitchenPanel.transform, "PrepStatusBar",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -146f), new Vector2(510f, 32f),
+                new Vector2(-108f, -159f), new Vector2(286f, 30f),
                 new Color(0.91f, 0.87f, 0.78f, 0.96f));
             statusStrip.GetComponent<Image>().raycastTarget = false;
 
             kitchenPrepStatus = CreateTMP(statusStrip.transform, "PrepStatus", "Toque em um cartão para colocar na cesta!",
-                14, Vector2.zero, new Vector2(490f, 24f), TextAlignmentOptions.Center);
+                14, Vector2.zero, new Vector2(270f, 24f), TextAlignmentOptions.Center);
             kitchenPrepStatus.color = new Color(0.22f, 0.20f, 0.16f, 1f);
             kitchenPrepStatus.enableWordWrapping = false;
             kitchenPrepStatus.overflowMode = TextOverflowModes.Ellipsis;
@@ -1840,6 +2005,8 @@ namespace FlorestaBicicleta
             miniPrepPanel = gameObject.AddComponent<KitchenMiniGamePanel>();
             miniPrepPanel.Build(canvasT, OnMiniPrepCompleted, ft => StartCoroutine(PrepareFoodRoutine(ft)));
 
+            RefreshKitchenBasketUI();
+            SelectKitchenTab(false);
             kitchenPanel.SetActive(false);
         }
 
@@ -1918,47 +2085,211 @@ namespace FlorestaBicicleta
 
         private int CountInBasket(FoodType type)
         {
-            if (player == null || player.foodBasket == null) return 0;
-            int count = 0;
-            for (int i = 0; i < player.foodBasket.Count; i++)
-                if (player.foodBasket[i] == type) count++;
-            return count;
+            return player != null ? player.CountFoodInBasket(type) : 0;
+        }
+
+        private static string FormatMissingFoodQuantity(FoodType food, int quantity)
+        {
+            string quantityLabel = FormatFoodQuantity(food, quantity);
+            return quantity == 1 ? $"Falta {quantityLabel}" : $"Faltam {quantityLabel}";
+        }
+
+        private static string FormatFoodQuantity(FoodType food, int quantity)
+        {
+            string name = FoodInfo.GetDisplayName(food).ToLowerInvariant();
+            string singular = food == FoodType.Nozes ? "noz"
+                : food == FoodType.Sementes ? "semente"
+                : food == FoodType.FrutasSilvestres ? "fruta silvestre"
+                : food == FoodType.Doces ? "doce"
+                : name;
+            if (quantity == 1) return $"1 {singular}";
+            string plural = food == FoodType.Mel ? "méis"
+                : food == FoodType.Pao ? "pães"
+                : food == FoodType.Maca ? "maçãs"
+                : food == FoodType.Cenoura ? "cenouras"
+                : food == FoodType.Sementes ? "sementes"
+                : name.EndsWith("s") ? name : name + "s";
+            return $"{quantity} {plural}";
+        }
+
+        private void EnsureKitchenStock()
+        {
+            if (progressManager?.Data == null) return;
+            List<CollectibleSaveEntry> stock = progressManager.Data.kitchenFoodStock;
+            for (int i = 0; i < KitchenFoodTypes.Length; i++)
+            {
+                string key = KitchenFoodTypes[i].ToString();
+                CollectibleSaveEntry entry = stock.Find(item => item != null && item.key == key);
+                if (entry == null)
+                    stock.Add(new CollectibleSaveEntry { key = key, count = 12 });
+                else
+                    entry.count = Mathf.Max(0, entry.count);
+            }
+        }
+
+        private int GetKitchenStock(FoodType food)
+        {
+            if (progressManager?.Data?.kitchenFoodStock == null) return 0;
+            CollectibleSaveEntry entry = progressManager.Data.kitchenFoodStock.Find(item => item != null && item.key == food.ToString());
+            return entry != null ? Mathf.Max(0, entry.count) : 0;
+        }
+
+        private void ChangeKitchenStock(FoodType food, int delta)
+        {
+            if (progressManager?.Data == null) return;
+            EnsureKitchenStock();
+            CollectibleSaveEntry entry = progressManager.Data.kitchenFoodStock.Find(item => item != null && item.key == food.ToString());
+            if (entry != null) entry.count = Mathf.Max(0, entry.count + delta);
+        }
+
+        private void ChangePendingBasketAmount(FoodType food, int delta)
+        {
+            int current = pendingBasketQuantities.TryGetValue(food, out int value) ? value : 0;
+            int selected = Mathf.Clamp(current + delta, 0, GetKitchenStock(food));
+            pendingBasketQuantities[food] = selected;
+            RefreshKitchenBasketUI();
+        }
+
+        private void RefreshKitchenBasketUI()
+        {
+            for (int i = 0; i < KitchenFoodTypes.Length; i++)
+            {
+                FoodType food = KitchenFoodTypes[i];
+                if (kitchenBasketCards.TryGetValue(food, out GameObject card) && card != null)
+                    card.SetActive(i / 6 == kitchenFoodPage);
+                int selected = pendingBasketQuantities.TryGetValue(food, out int amount) ? amount : 0;
+                if (kitchenBasketQuantityLabels.TryGetValue(food, out TextMeshProUGUI quantityLabel) && quantityLabel != null)
+                    quantityLabel.text = selected.ToString();
+                if (kitchenBasketStockLabels.TryGetValue(food, out TextMeshProUGUI stockLabel) && stockLabel != null)
+                    stockLabel.text = $"Estoque {GetKitchenStock(food)}  |  Cesta {CountInBasket(food)}";
+            }
+            if (kitchenPageLabel != null) kitchenPageLabel.text = $"{kitchenFoodPage + 1}/2";
+            if (kitchenPreviousPageButton != null) kitchenPreviousPageButton.interactable = kitchenFoodPage > 0;
+            if (kitchenNextPageButton != null) kitchenNextPageButton.interactable = kitchenFoodPage < 1;
+        }
+
+        private void SelectKitchenTab(bool recipes)
+        {
+            kitchenRecipesTabSelected = recipes;
+            if (kitchenBasketTabRoot != null) kitchenBasketTabRoot.SetActive(!recipes);
+            if (kitchenRecipesTabRoot != null) kitchenRecipesTabRoot.SetActive(recipes);
+        }
+
+        private void FocusKitchenOnActiveOrder()
+        {
+            if (!currentTargetWantedFood.HasValue) return;
+            FoodType wanted = currentTargetWantedFood.Value;
+            if (FoodInfo.NeedsPreparation(wanted))
+            {
+                SelectKitchenTab(true);
+                return;
+            }
+            SelectKitchenTab(false);
+            for (int i = 0; i < KitchenFoodTypes.Length; i++)
+            {
+                if (KitchenFoodTypes[i] == wanted)
+                {
+                    kitchenFoodPage = i / 6;
+                    break;
+                }
+            }
+        }
+
+        private string GetKitchenActiveOrderSummary()
+        {
+            if (!currentTargetWantedFood.HasValue || currentTargetRequiredAmount <= 0) return "";
+            FoodType wanted = currentTargetWantedFood.Value;
+            int inBasket = CountInBasket(wanted);
+            int missing = Mathf.Max(0, currentTargetRequiredAmount - inBasket);
+            string name = FoodInfo.GetDisplayName(wanted);
+            return missing > 0
+                ? $"Pedido: {name} ×{currentTargetRequiredAmount} · Na cesta: {inBasket} · {(missing == 1 ? "Falta 1" : $"Faltam {missing}")}"
+                : $"Pedido: {name} ×{currentTargetRequiredAmount} · Completo na cesta!";
+        }
+
+        private void ConfirmBasketSelection()
+        {
+            if (player == null || progressManager?.Data == null) return;
+            foreach (var selection in pendingBasketQuantities)
+            {
+                int amount = selection.Value;
+                if (amount <= 0) continue;
+                if (GetKitchenStock(selection.Key) < amount)
+                {
+                    if (kitchenPrepStatus != null) kitchenPrepStatus.text = $"Estoque insuficiente: {FoodInfo.GetDisplayName(selection.Key)}.";
+                    return;
+                }
+            }
+
+            foreach (var selection in pendingBasketQuantities)
+            {
+                int amount = selection.Value;
+                if (amount <= 0) continue;
+                ChangeKitchenStock(selection.Key, -amount);
+                for (int i = 0; i < amount; i++)
+                {
+                    if (!player.TryAddFoodToBasket(selection.Key))
+                        player.AddFoodToBasketSmart(selection.Key, currentTargetWantedFood, out _);
+                }
+            }
+            pendingBasketQuantities.Clear();
+            PersistBasketIfChanged();
+            SaveSystem.Save(progressManager.Data);
+            RefreshKitchenBasketUI();
+            if (kitchenPrepStatus != null)
+            {
+                string orderNote = GetKitchenActiveOrderSummary();
+                kitchenPrepStatus.text = string.IsNullOrEmpty(orderNote)
+                    ? "Itens guardados na cesta."
+                    : orderNote;
+            }
+            FlorestaSoundFX.Instance?.PlayHappy();
+        }
+
+        private void PersistBasketIfChanged()
+        {
+            if (player == null || progressManager?.Data == null) return;
+            List<string> items = new List<string>(player.foodBasket.Count);
+            for (int i = 0; i < player.foodBasket.Count; i++) items.Add(player.foodBasket[i].ToString());
+            string fingerprint = string.Join("|", items);
+            if (fingerprint == lastPersistedBasket) return;
+            progressManager.Data.bikeBasket = items;
+            progressManager.Data.hasSavedBikeBasket = true;
+            progressManager.Data.hasActiveSession = true;
+            progressManager.Data.lastSavedPositionX = player.transform.position.x;
+            SaveSystem.Save(progressManager.Data);
+            lastPersistedBasket = fingerprint;
         }
 
         private void UpdateHUD(ForestAnimal nearest, float nearestAnimalDist, VillageResident nearestResident, float nearestResidentDist)
         {
-            if (scoreText != null)
+            // Banner breve de região no topo central (exibido ao entrar em uma região ou mudar o período do dia)
+            string biomeName = InfiniteTrackGenerator.GetBiomeDisplayName(currentBiome);
+            string periodName = dayNightCycle != null ? DayNightCycleController.GetPeriodDisplayName(dayNightCycle.CurrentPeriod) : "Manhã";
+            string regionKey = $"{biomeName} · {periodName}";
+            if (regionKey != lastShownRegionKey)
             {
-                string comboTxt = player.happyCombo >= 3 ? $" x{player.happyCombo}" : "";
-                int savedStars = progressManager != null && progressManager.Data != null ? progressManager.Data.starsAvailable : player.starsCollected;
-                scoreText.text = $"{savedStars}  ({player.score} pts{comboTxt})";
+                lastShownRegionKey = regionKey;
+                if (biomeSlopeText != null)
+                {
+                    biomeSlopeText.text = regionKey;
+                    biomeSlopeText.color = InfiniteTrackGenerator.GetBiomeAccentColor(currentBiome);
+                }
+                if (regionBannerObj != null) regionBannerObj.SetActive(true);
+                regionBannerExpireTime = Time.time + 3.8f;
+            }
+            else if (regionBannerObj != null && regionBannerObj.activeSelf && Time.time > regionBannerExpireTime)
+            {
+                regionBannerObj.SetActive(false);
             }
 
-            if (squirrelText != null)
-            {
-                ForestAnimal sq = trackGenerator != null ? trackGenerator.PrimarySquirrel : null;
-                if (sq != null)
-                    squirrelText.text = $"Esquilo {sq.mealsEaten}/{sq.requiredMeals}";
-                else
-                    squirrelText.text = "Pedal no Bosque";
-            }
-
-            if (biomeSlopeText != null)
-            {
-                string biomeName = InfiniteTrackGenerator.GetBiomeDisplayName(currentBiome);
-                string periodName = dayNightCycle != null ? DayNightCycleController.GetPeriodDisplayName(dayNightCycle.CurrentPeriod) : "Dia";
-                biomeSlopeText.text = $"{biomeName} | {periodName}";
-                biomeSlopeText.color = InfiniteTrackGenerator.GetBiomeAccentColor(currentBiome);
-            }
-
-            if (distanceKmText != null)
-            {
-                distanceKmText.text = $"{player.distanceKm:0.00} km";
-            }
-            if (basketText != null) basketText.text = player.GetBasketSummary();
+            if (basketText != null && player != null)
+                basketText.text = $"Cesta {player.BasketUsedSlots}/{player.maxBasketSize}";
+            if (basketPopoverPanel != null && basketPopoverPanel.activeSelf)
+                RefreshBasketPopoverText();
 
             bool isValidator = GameObject.Find("VerticalSliceValidator") != null;
-            float maxRange = isValidator ? 4.5f : BikeGirlController.DeliveryProximityRadius;
+            float maxRange = BikeGirlController.DeliveryProximityRadius;
             bool animalInRange = nearest != null && !nearest.isFullySatisfied && nearestAnimalDist <= maxRange;
             bool residentInRange = nearestResident != null && !nearestResident.isHelped && nearestResidentDist <= maxRange;
             bool hasHungryTarget = animalInRange || residentInRange;
@@ -1966,15 +2297,34 @@ namespace FlorestaBicicleta
             ForestAnimal activeTargetAnimal = (hasHungryTarget && !pickResident) ? nearest : null;
             VillageResident activeTargetResident = (hasHungryTarget && pickResident) ? nearestResident : null;
 
+            // Fonte única de verdade para o pedido ativo (compartilhada entre HUD, Cozinha e botão Entregar)
             FoodType wantedFood = FoodType.Nozes;
-            if (activeTargetResident != null) wantedFood = activeTargetResident.wantedFood;
-            else if (activeTargetAnimal != null) wantedFood = activeTargetAnimal.wantedFood;
-            else if (nearest != null && !nearest.isFullySatisfied) wantedFood = nearest.wantedFood;
+            int requestedAmount = 0;
+            if (activeTargetResident != null)
+            {
+                wantedFood = activeTargetResident.wantedFood;
+                requestedAmount = 1;
+            }
+            else if (activeTargetAnimal != null)
+            {
+                wantedFood = activeTargetAnimal.wantedFood;
+                requestedAmount = activeTargetAnimal.RemainingOrderQuantity;
+            }
+            else if (nearest != null && !nearest.isFullySatisfied)
+            {
+                wantedFood = nearest.wantedFood;
+                requestedAmount = nearest.RemainingOrderQuantity;
+            }
+            else if (trackGenerator != null && trackGenerator.PrimarySquirrel != null && !trackGenerator.PrimarySquirrel.isFullySatisfied)
+            {
+                wantedFood = trackGenerator.PrimarySquirrel.wantedFood;
+                requestedAmount = trackGenerator.PrimarySquirrel.RemainingOrderQuantity;
+            }
 
-            currentTargetWantedFood = (hasHungryTarget || (nearest != null && !nearest.isFullySatisfied))
-                ? (FoodType?)wantedFood
-                : null;
-            bool hasWantedItem = hasHungryTarget && player != null && player.foodBasket.Contains(wantedFood);
+            currentTargetWantedFood = requestedAmount > 0 ? (FoodType?)wantedFood : null;
+            currentTargetRequiredAmount = requestedAmount;
+            int amountInBasket = requestedAmount > 0 ? CountInBasket(wantedFood) : 0;
+            bool hasWantedItem = hasHungryTarget && requestedAmount > 0 && amountInBasket >= requestedAmount;
             missingItemForNearbyTarget = hasHungryTarget && !hasWantedItem;
 
             // Destaca visualmente apenas o animal com o qual a jogadora pode interagir agora
@@ -1990,7 +2340,7 @@ namespace FlorestaBicicleta
                 }
             }
 
-            // Ações contextuais em área reservada do HUD inferior-central (sem cobrir animais nem duplicar no topo)
+            // Ações contextuais raras (Cavar com o Esquilo / Evento de Aventura)
             bool showDigNow = digSite != null && digSite.isActive && digSite.playerNearby && !digSite.isCompleted;
             if (digButtonObj != null)
             {
@@ -2007,88 +2357,113 @@ namespace FlorestaBicicleta
                     adventureEventButtonLabel.text = nearbyAdventureEvent.GetContextActionLabel(IsTouchControlMode());
             }
 
-            if (nearbyOrderText != null)
+            // Bloco Topo Esquerdo: reúne pedido + progresso em duas linhas claras
+            if (orderTitleText != null && nearbyOrderText != null)
             {
-                nearbyOrderText.color = new Color(0.84f, 1f, 0.88f, 0.98f);
+                orderTitleText.color = new Color(1f, 0.95f, 0.78f, 1f);
+                nearbyOrderText.color = new Color(0.84f, 0.98f, 0.88f, 0.96f);
                 bool showResident = nearestResident != null && (nearest == null || nearestResidentDist < nearestAnimalDist);
+
                 if (isSpecialChallengeActive)
                 {
-                    string targetOrder = specialChallengeTarget != null
-                        ? $"{specialChallengeTarget.animalName} ({FoodInfo.GetDisplayName(specialChallengeTarget.wantedFood)})"
-                        : "um amigo do bosque";
-                    nearbyOrderText.text = specialChallengeTimerStarted
-                        ? $"Desafio ({Mathf.CeilToInt(specialChallengeTimer)}s): {targetOrder}"
-                        : specialChallengeKitchenExitArmed
-                            ? $"Encomenda pronta: {targetOrder} · Saia da cozinha para iniciar"
-                            : $"Encomenda pronta: {targetOrder} · Passe pela cozinha para iniciar";
-                }
-                else if (showResident)
-                {
-                    if (nearestResident.isHelped)
+                    string targetName = specialChallengeTarget != null
+                        ? $"{specialChallengeTarget.animalName} · {FoodInfo.GetDisplayName(specialChallengeTarget.wantedFood)}"
+                        : "Encomenda Especial";
+                    orderTitleText.text = specialChallengeTimerStarted
+                        ? $"Desafio ({Mathf.CeilToInt(specialChallengeTimer)}s) · {targetName}"
+                        : targetName;
+                    if (specialChallengeTarget != null)
                     {
-                        nearbyOrderText.text = $"{nearestResident.residentName} · Missão concluída!";
+                        int inBasket = CountInBasket(specialChallengeTarget.wantedFood);
+                        nearbyOrderText.text = specialChallengeTimerStarted
+                            ? $"{specialChallengeTarget.mealsEaten} de {specialChallengeTarget.requiredMeals} entregues · {FormatFoodCountInBasket(specialChallengeTarget.wantedFood, inBasket)}"
+                            : (specialChallengeKitchenExitArmed ? "Saia da cozinha para iniciar o desafio" : "Passe pela cozinha para iniciar o desafio");
                     }
                     else
                     {
-                        string resFood = FoodInfo.GetDisplayName(nearestResident.wantedFood);
-                        bool hasResItem = player != null && player.foodBasket.Contains(nearestResident.wantedFood);
-                        nearbyOrderText.text = hasResItem
-                            ? $"{nearestResident.residentName} · {resFood} · Pronto! (+{nearestResident.starReward} est.)"
-                            : $"{nearestResident.residentName} · Falta 1 {resFood} · Cozinha";
-                        nearbyOrderText.color = hasResItem
+                        nearbyOrderText.text = "Entregue antes que o tempo acabe";
+                    }
+                }
+                else if (showResident)
+                {
+                    string resFood = FoodInfo.GetDisplayName(nearestResident.wantedFood);
+                    orderTitleText.text = $"{nearestResident.residentName} · {resFood}";
+                    if (nearestResident.isHelped)
+                    {
+                        nearbyOrderText.text = "Missão concluída!";
+                    }
+                    else
+                    {
+                        int inBasket = CountInBasket(nearestResident.wantedFood);
+                        nearbyOrderText.text = inBasket > 0
+                            ? $"{FormatFoodCountInBasket(nearestResident.wantedFood, inBasket)} · +{nearestResident.starReward} estrelas"
+                            : "0 na cesta · abra a Cozinha do Bosque";
+                        nearbyOrderText.color = inBasket > 0
                             ? new Color(0.82f, 1f, 0.84f, 1f)
                             : new Color(1f, 0.88f, 0.56f, 1f);
                     }
                 }
                 else if (nearest != null)
                 {
+                    string foodName = FoodInfo.GetDisplayName(nearest.wantedFood);
+                    orderTitleText.text = $"{nearest.animalName} · {foodName} ×{nearest.RemainingOrderQuantity}";
                     if (nearest.isCatFollowing)
-                        nearbyOrderText.text = "Gato acompanhando você pelo bosque";
+                    {
+                        orderTitleText.text = nearest.animalName;
+                        nearbyOrderText.text = "Acompanhando você pelo bosque";
+                    }
                     else if (nearest.isWolfCautious)
-                        nearbyOrderText.text = "Lobo assustado · Pedale devagar";
+                    {
+                        orderTitleText.text = nearest.animalName;
+                        nearbyOrderText.text = "Assustado · pedale devagar";
+                    }
                     else if (nearest.emotion == ForestAnimal.EmotionState.Saciado)
-                        nearbyOrderText.text = $"{nearest.animalName} · Saciado e feliz!";
+                    {
+                        orderTitleText.text = nearest.animalName;
+                        nearbyOrderText.text = $"{nearest.mealsEaten} de {nearest.requiredMeals} entregues · Saciado!";
+                    }
                     else if (nearest.emotion == ForestAnimal.EmotionState.Cavando)
-                        nearbyOrderText.text = "Esquilo cavando · Ajude a cavar!";
+                    {
+                        orderTitleText.text = "Esquilo cavando";
+                        nearbyOrderText.text = "Ajude a cavar o tesouro!";
+                    }
                     else
                     {
-                        string foodName = FoodInfo.GetDisplayName(nearest.wantedFood);
-                        int remaining = Mathf.Max(1, nearest.requiredMeals - nearest.mealsEaten);
+                        int req = nearest.RemainingOrderQuantity;
                         int inBasket = CountInBasket(nearest.wantedFood);
-                        if (inBasket <= 0)
-                        {
-                            string missingFoodName = nearest.wantedFood == FoodType.Sanduiche && remaining > 1
-                                ? "sandu\u00edches"
-                                : foodName.ToLowerInvariant();
-                            string missingPhrase = remaining == 1
-                                ? $"Falta 1 {foodName.ToLowerInvariant()}"
-                                : $"Faltam {remaining} {missingFoodName}";
-                            nearbyOrderText.text = $"{nearest.animalName} · Entregue {nearest.mealsEaten} de {nearest.requiredMeals} · {missingPhrase}";
-                            nearbyOrderText.color = new Color(1f, 0.88f, 0.56f, 1f);
-                        }
-                        else
-                        {
-                            string availability = $"{foodName} na cesta: {inBasket}";
-                            string actionState = nearestAnimalDist <= maxRange ? "Pronto" : "Aproxime-se";
-                            nearbyOrderText.text = $"{nearest.animalName} · Entregue {nearest.mealsEaten} de {nearest.requiredMeals} · {availability} · {actionState}";
-                            nearbyOrderText.color = nearestAnimalDist <= maxRange
-                                ? new Color(0.82f, 1f, 0.84f, 1f)
-                                : new Color(0.94f, 0.91f, 0.72f, 1f);
-                        }
+                        int missing = Mathf.Max(0, req - inBasket);
+                        nearbyOrderText.text = missing > 0
+                            ? $"Na cesta: {inBasket} · {(missing == 1 ? "Falta 1" : $"Faltam {missing}")}"
+                            : (nearestAnimalDist <= maxRange ? $"Pronto na cesta ({inBasket}/{req})" : $"Pronto na cesta ({inBasket}/{req}) · Aproxime-se");
+                        nearbyOrderText.color = missing > 0
+                            ? new Color(1f, 0.88f, 0.56f, 1f)
+                            : (nearestAnimalDist <= maxRange ? new Color(0.82f, 1f, 0.84f, 1f) : new Color(0.94f, 0.92f, 0.76f, 1f));
                     }
                 }
                 else
                 {
+                    ForestAnimal sq = trackGenerator != null ? trackGenerator.PrimarySquirrel : null;
                     if (hasStartedMovingOnRoad && (consecutiveMissedAnimals >= 10 || secondsSinceLastAnimalFed >= 2700f))
                     {
                         int minsLeft = Mathf.Max(1, Mathf.CeilToInt(Mathf.Max(0f, MaxSecondsWithoutFeedingOnRoad - secondsSinceLastAnimalFed) / 60f));
-                        nearbyOrderText.text = $"Alerta: alimente um animal ({minsLeft} min | {roadAnimalsFed}/{roadAnimalsPassed})";
+                        orderTitleText.text = "Alimente um animal";
+                        nearbyOrderText.text = $"Restam {minsLeft} min · {roadAnimalsFed}/{roadAnimalsPassed} alimentados";
                         nearbyOrderText.color = new Color(1f, 0.72f, 0.44f, 1f);
+                    }
+                    else if (sq != null && !sq.isFullySatisfied)
+                    {
+                        int req = sq.RemainingOrderQuantity;
+                        int inBasket = CountInBasket(sq.wantedFood);
+                        int missing = Mathf.Max(0, req - inBasket);
+                        orderTitleText.text = $"{sq.animalName} · {FoodInfo.GetDisplayName(sq.wantedFood)} ×{req}";
+                        nearbyOrderText.text = missing > 0
+                            ? $"Na cesta: {inBasket} · {(missing == 1 ? "Falta 1" : $"Faltam {missing}")}"
+                            : $"Pronto na cesta ({inBasket}/{req}) · Aproxime-se";
                     }
                     else
                     {
-                        nearbyOrderText.text = "Objetivo: aproxime-se de um animal";
-                        nearbyOrderText.color = new Color(0.84f, 1f, 0.88f, 0.98f);
+                        orderTitleText.text = "Pedal no Bosque";
+                        nearbyOrderText.text = "Aproxime-se de um animal na trilha";
                     }
                 }
             }
@@ -2120,6 +2495,7 @@ namespace FlorestaBicicleta
             }
             bool showFullKitchen = !kitchenManuallyClosed;
             if (kitchenPanel != null) kitchenPanel.SetActive(showFullKitchen);
+            if (showFullKitchen) RefreshKitchenBasketUI();
             UpdateKitchenOrderHighlight(showFullKitchen);
             if (openKitchenButtonObj != null) openKitchenButtonObj.SetActive(!showFullKitchen);
             if (openKitchenButtonImage != null)
@@ -2154,22 +2530,27 @@ namespace FlorestaBicicleta
             }
 
             bool canDeliverNow = hasHungryTarget && hasWantedItem;
+            bool showDeliverButton = !showFullKitchen;
+            if (comidaButtonObj != null && comidaButtonObj.activeSelf != showDeliverButton)
+            {
+                comidaButtonObj.SetActive(showDeliverButton);
+            }
             if (comidaButton != null)
             {
-                comidaButton.interactable = canDeliverNow;
+                comidaButton.interactable = showDeliverButton && canDeliverNow;
             }
             if (comidaButtonImage != null)
             {
                 comidaButtonImage.color = canDeliverNow
-                    ? new Color(0.20f, 0.56f, 0.34f, 0.98f)
-                    : new Color(0.36f, 0.35f, 0.38f, 0.62f);
+                    ? new Color(0.20f, 0.58f, 0.34f, 0.99f)
+                    : new Color(0.24f, 0.30f, 0.27f, 0.62f);
             }
             if (comidaButtonLabel != null)
             {
                 comidaButtonLabel.text = "Entregar";
                 comidaButtonLabel.color = canDeliverNow
                     ? Color.white
-                    : new Color(0.86f, 0.86f, 0.88f, 0.72f);
+                    : new Color(0.84f, 0.88f, 0.85f, 0.68f);
             }
 
             if (player.waterLevel < 25f && Time.time > messageExpireTime)
@@ -2352,9 +2733,27 @@ namespace FlorestaBicicleta
         {
             switch (ft)
             {
-                case FoodType.FrutasSilvestres: return "Frutas Silv.";
+                case FoodType.FrutasSilvestres: return "Frutas\nsilvestres";
                 case FoodType.Refrigerante:     return "Refri";
                 default:                        return FoodInfo.GetDisplayName(ft);
+            }
+        }
+
+        private static string FormatFoodCountInBasket(FoodType ft, int count)
+        {
+            if (count <= 0) return "0 na cesta";
+            switch (ft)
+            {
+                case FoodType.Nozes:            return count == 1 ? "1 noz na cesta" : $"{count} nozes na cesta";
+                case FoodType.Mel:              return count == 1 ? "1 mel na cesta" : $"{count} méis na cesta";
+                case FoodType.Maca:             return count == 1 ? "1 maçã na cesta" : $"{count} maçãs na cesta";
+                case FoodType.Cenoura:          return count == 1 ? "1 cenoura na cesta" : $"{count} cenouras na cesta";
+                case FoodType.Sementes:         return count == 1 ? "1 semente na cesta" : $"{count} sementes na cesta";
+                case FoodType.Sanduiche:        return count == 1 ? "1 sanduíche na cesta" : $"{count} sanduíches na cesta";
+                case FoodType.Coxinha:          return count == 1 ? "1 coxinha na cesta" : $"{count} coxinhas na cesta";
+                case FoodType.Doces:            return count == 1 ? "1 doce na cesta" : $"{count} doces na cesta";
+                case FoodType.FrutasSilvestres: return $"{count} frutas na cesta";
+                default:                        return $"{count} {FoodInfo.GetDisplayName(ft).ToLowerInvariant()} na cesta";
             }
         }
 
