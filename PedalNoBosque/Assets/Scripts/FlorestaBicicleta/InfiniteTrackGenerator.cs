@@ -536,9 +536,8 @@ namespace FlorestaBicicleta
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Esquilo, "Esquilo", 6, s + 18.0f, blocked);
             SpawnWaterColumn(p, s + 25f, blocked);
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Cachorrinho da Trilha", 2, s + 29.2f, blocked);
-            SpawnRampWithStars(p, s + 33.5f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.FilhoteUrso, "Família de Ursos", 3, s + 39.2f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Coelho, "Coelho", 2, s + 44.5f, blocked);
+            // Leave a clear delivery-to-jump interval after the trail dog; later biomes supply bears and rabbits.
+            SpawnRampWithStars(p, s + 41.5f, blocked);
 
             hasWater = true;
             hasKitchen = true;
@@ -701,7 +700,7 @@ namespace FlorestaBicicleta
             float s = seg.startX;
 
             // Conjunto integrado: Rio sob a ponte + Ponte de Madeira com piso superior no exato nível das rodas (WorldDepth.PlayableGroundY)
-            float bridgeCenterX = s + 22f;
+            float bridgeCenterX = s + TerrainHeightProfile.BridgeCenterOffset;
             GameObject riverGroup = new GameObject($"RioPonteIntegrada_{seg.index}");
             riverGroup.transform.SetParent(p, false);
             riverGroup.transform.position = new Vector3(bridgeCenterX, WorldDepth.PlayableGroundY, 0f);
@@ -746,12 +745,12 @@ namespace FlorestaBicicleta
             blocked.Add((bridgeCenterX - 8.5f, bridgeCenterX + 8.5f));
 
             // Coluna de água garantida na Região do Rio!
-            SpawnWaterColumn(p, s + 9f, blocked);
+            SpawnWaterColumn(p, s + 6.5f, blocked);
             hasWater = true;
 
             // Animais bem espaçados (>= 8m entre silhuetas) nas duas margens do rio para leitura clara sem amontoamento
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Cachorrinho do Rio", 2, s + 4.5f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Quati, "Quati", 3, s + 13.5f, blocked);
+            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Cachorrinho do Rio", 2, s + 2.5f, blocked);
+            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Quati, "Quati", 3, s + 11.5f, blocked);
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Sapo, "Sapo", 2, s + 28.8f, blocked);
             if (seg.index % 2 == 1)
             {
@@ -945,6 +944,15 @@ namespace FlorestaBicicleta
 
         private void SpawnRampWithStars(Transform parent, float rx, List<(float min, float max)> blocked)
         {
+            // Do not put a ramp in an animal's delivery or landing window.
+            for (int i = 0; i < ActiveAnimals.Count; i++)
+            {
+                ForestAnimal animal = ActiveAnimals[i];
+                if (animal == null) continue;
+                float delta = rx - animal.transform.position.x;
+                if (delta >= 0f ? delta < 10f : -delta < 8f) return;
+            }
+
             GameObject rObj = new GameObject($"RampaSalto_{rx:F0}");
             rObj.transform.SetParent(parent, false);
             rObj.transform.position = new Vector3(rx, WorldDepth.PlayableGroundY, 0f);
@@ -1021,6 +1029,16 @@ namespace FlorestaBicicleta
                 }
             }
 
+            // Keep delivery zones clear of playable ramp surfaces and landing space.
+            for (int i = 0; i < JumpRamp.ActiveRamps.Count; i++)
+            {
+                JumpRamp ramp = JumpRamp.ActiveRamps[i];
+                if (ramp == null) continue;
+                float delta = xPos - ramp.transform.position.x;
+                if (delta >= 0f ? delta < 10f : -delta < 8f)
+                    return;
+            }
+
             float hillElev = (seg.biome == BiomeType.Colinas) ? ComputeSegmentElevationAtX(seg, xPos, out _) : 0f;
             GameObject obj = new GameObject($"Animal_{displayName}_{seg.index}");
             obj.transform.SetParent(seg.root.transform, false);
@@ -1032,6 +1050,10 @@ namespace FlorestaBicicleta
 
             ForestAnimal a = obj.AddComponent<ForestAnimal>();
             a.Setup(kind, displayName, meals, foodSprites, happySp, crySp, tearSp, heartParticles);
+            if (displayName == "Cachorrinho da Trilha")
+                a.SetInitialFoodOrder(FoodType.Sanduiche);
+            else if (seg.biome == BiomeType.RegiaoDoRio && kind == ParkSpriteFactory.AnimalKind.Quati)
+                a.SetInitialFoodOrder(FoodType.Mel);
             seg.animals.Add(a);
             ActiveAnimals.Add(a);
 

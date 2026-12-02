@@ -20,7 +20,9 @@ namespace FlorestaBicicleta
         public const float SteepHillPeakHeight  = 1.32f;
 
         public const float BridgeCenterOffset = 22f;
-        public const float BridgeHalfSpan     = 4.25f;
+        // A superfície desenhada vai do pixel 18 ao 621 em 72 PPU (603 px / 72 = 8.375 u).
+        // O perfil físico usa a mesma meia extensão para as rodas alcançarem as duas cabeceiras sem degrau.
+        public const float BridgeHalfSpan     = 4.1875f;
         public const float BridgePeakHeight   = 0.375f;
 
         /// <summary>

@@ -58,15 +58,12 @@ namespace FlorestaBicicleta
         private GameObject openKitchenButtonObj;
         private GameObject skillsPanel;
         private GameObject secondaryOptionsPanel;
-        private GameObject bellButtonObj;
-        private TextMeshProUGUI toggleBellLabel;
         private GameObject lastDeliveryPanel;
         private TextMeshProUGUI lastDeliveryText;
         private TextMeshProUGUI toggleLastDeliveryLabel;
         private string savedLastDeliverySummary = "";
         private Color savedLastDeliveryColor = new Color(0.76f, 1f, 0.84f, 1f);
         private bool showLastDeliveryConfirmation = false;
-        private bool showBellButton = true;
         private float camVelX = 0f;
         private float camVelY = 0f;
         private TextMeshProUGUI kitchenPrepStatus;
@@ -276,7 +273,7 @@ namespace FlorestaBicicleta
 
             // Local Secreto de Terra Fofa para o Esquilo cavar Diamantes (posicionado junto ao esquilo que ativar!)
             GameObject digObj = new GameObject("LocalDiamantesEsquilo");
-            digObj.transform.position = new Vector3(15f, -2.45f, 0f);
+            digObj.transform.position = new Vector3(15f, WorldDepth.UpperVergeY, 0f);
             digSite = digObj.AddComponent<SideDiamondDigSite>();
             digSite.Setup(OnDiamondsVictory);
         }
@@ -337,15 +334,18 @@ namespace FlorestaBicicleta
                     break;
                 case ForestAnimal.FeedResult.FullySatisfied:
                     puppyCompanion?.TriggerHappy(3.5f);
-                    if (animal.kind == ParkSpriteFactory.AnimalKind.Gato)
+                    bool isNamedTrailDog = animal.animalName.Contains("Cachorr") || animal.animalName.Contains("Cão");
+                    if (animal.kind == ParkSpriteFactory.AnimalKind.Gato && !isNamedTrailDog)
                         ShowMessage("Miau! O Gato ficou super feliz e agora está acompanhando a sua bicicleta! +175 pts", 4.5f, new Color(1f, 0.82f, 0.94f, 1f));
+                    else if (isNamedTrailDog)
+                        ShowMessage("Au-au! O Cachorrinho da Trilha ficou feliz e está acompanhando você! +175 pts", 4.0f, new Color(0.84f, 1f, 0.86f, 1f));
                     else if (animal.kind == ParkSpriteFactory.AnimalKind.Lobo)
                         ShowMessage("O Lobo confiou em você e ficou seu amigo protetor na floresta! +220 pts", 4.2f, new Color(0.72f, 1f, 0.86f, 1f));
                     else
                         ShowMessage($"O {animal.animalName} está SUPER SACIADO e cheio de corações! +150 pts", 3.5f, new Color(0.68f, 1f, 0.75f, 1f));
                     break;
                 case ForestAnimal.FeedResult.TriggeredSquirrelSecret:
-                    ShowMessage("SEGREDO DO ESQUILO! Ele começou a CAVAR A TERRA! Vá até ele e ajude a cavar para achar DIAMANTES!", 7.0f, new Color(0.60f, 0.96f, 1f, 1f));
+                    ShowMessage("Entrega ao Esquilo concluída · +300 pts. Ele revelou uma toca secreta!", 3.4f, new Color(1f, 0.88f, 0.48f, 1f));
                     digSite.ActivateDigging(animal);
                     break;
                 case ForestAnimal.FeedResult.AlreadyFull:
@@ -399,7 +399,7 @@ namespace FlorestaBicicleta
 
         private void OnWaterRefilled()
         {
-            ShowMessage("Au-au! O cachorrinho bebeu água fresquinha na coluna! Sede 100%!", 2.8f, new Color(0.65f, 0.92f, 1f, 1f));
+            ShowMessage("O cachorrinho bebeu água.", 2.0f, new Color(0.65f, 0.92f, 1f, 1f));
         }
 
         private void OnDiamondsVictory()
@@ -788,7 +788,9 @@ namespace FlorestaBicicleta
 
             // Emoção e voz dos animais + detecção de moradores próximos (Etapa 5)
             ForestAnimal nearest = null;
-            float bestD = 9f;
+            float bestD = 15f;
+            ForestAnimal nearestAny = null;
+            float nearestAnyD = 15f;
             VillageResident nearestResident = null;
             float bestResD = 9f;
             if (trackGenerator != null)
@@ -805,11 +807,23 @@ namespace FlorestaBicicleta
                     {
                         ShowMessage("Cuidado! O Lobo se assustou com a velocidade! Diminua o ritmo para alimentá-lo!", 3.6f, new Color(1f, 0.72f, 0.48f, 1f));
                     }
-                    if (d < bestD)
+                    if (d < nearestAnyD)
+                    {
+                        nearestAnyD = d;
+                        nearestAny = a;
+                    }
+                    if (!a.isFullySatisfied && d < bestD)
                     {
                         bestD = d;
                         nearest = a;
                     }
+                }
+
+                // A hungry animal stays the active objective while a satisfied animal is still nearby.
+                if (nearest == null)
+                {
+                    nearest = nearestAny;
+                    bestD = nearestAnyD;
                 }
 
                 var activeResidents = trackGenerator.ActiveResidents;
@@ -1218,18 +1232,11 @@ namespace FlorestaBicicleta
             openKitchenButtonImage = openKitchenButtonObj.GetComponent<Image>();
             openKitchenButtonObj.SetActive(false);
 
-            // Direita: Grupo compacto (Opções secundárias agrupadas + Sino opcional + Pausa)
+            // Direita: Opções secundárias e pausa; o sino permanece disponível pelo atalho B.
             GameObject topRightGroup = CreateRoundedDock(hudRoot, "TopRightActionsDock",
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(-sideMargin, topActionY + 4f), 46f, 5, 6f,
                 new Color(0.10f, 0.19f, 0.15f, 0.62f));
-
-            bellButtonObj = CreateIconClickButton(topRightGroup.transform, "BtnSino", "Sino",
-                StorybookUISpriteFactory.UIIconKind.Bell,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(92f, 36f),
-                new Color(0.78f, 0.58f, 0.22f, 0.96f), 15,
-                () => player.RingBell());
-            AddLayoutElement(bellButtonObj, minW: 92f, prefW: 92f, prefH: 36f);
 
             GameObject optionsBtn = CreateRoundedClickButton(topRightGroup.transform, "BtnOpcoes", "Opções",
                 new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(98f, 36f),
@@ -1446,7 +1453,7 @@ namespace FlorestaBicicleta
         {
             secondaryOptionsPanel = CreateRoundedCardPanel(parent, "SecondaryOptionsPanel",
                 new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-sideMargin, topY), new Vector2(220f, 224f),
+                new Vector2(-sideMargin, topY), new Vector2(220f, 198f),
                 new Color(0.11f, 0.21f, 0.17f, 0.95f));
             RectTransform rt = secondaryOptionsPanel.GetComponent<RectTransform>();
             rt.pivot = new Vector2(1f, 1f);
@@ -1474,12 +1481,6 @@ namespace FlorestaBicicleta
                 new Color(0.32f, 0.52f, 0.62f, 0.96f), 14,
                 ToggleLastDeliveryConfirmation);
             toggleLastDeliveryLabel = lastDelBtn.GetComponentInChildren<TextMeshProUGUI>();
-
-            GameObject toggleBellBtn = CreateRoundedClickButton(secondaryOptionsPanel.transform, "BtnToggleSino", "Sino na tela: Visível",
-                new Vector2(0.5f, 1f), new Vector2(0f, -196f), new Vector2(196f, 36f),
-                new Color(0.76f, 0.56f, 0.22f, 0.96f), 14,
-                ToggleBellButtonVisibility);
-            toggleBellLabel = toggleBellBtn.GetComponentInChildren<TextMeshProUGUI>();
 
             secondaryOptionsPanel.SetActive(false);
         }
@@ -1535,14 +1536,6 @@ namespace FlorestaBicicleta
                 lastDeliveryPanel.SetActive(showLastDeliveryConfirmation);
             if (toggleLastDeliveryLabel != null)
                 toggleLastDeliveryLabel.text = showLastDeliveryConfirmation ? "Última entrega: Visível" : "Última entrega: Oculta";
-        }
-
-        private void ToggleBellButtonVisibility()
-        {
-            showBellButton = !showBellButton;
-            if (bellButtonObj != null) bellButtonObj.SetActive(showBellButton);
-            if (toggleBellLabel != null)
-                toggleBellLabel.text = showBellButton ? "Sino na tela: Visível" : "Sino na tela: Oculto";
         }
 
         private void BuildSkillsPanel(Transform parent)
@@ -1779,9 +1772,7 @@ namespace FlorestaBicicleta
             if (squirrelText != null)
             {
                 ForestAnimal sq = trackGenerator != null ? trackGenerator.PrimarySquirrel : null;
-                if (digSite != null && digSite.isActive && !digSite.isCompleted)
-                    squirrelText.text = $"Cavando {Mathf.RoundToInt(digSite.digProgress)}%";
-                else if (sq != null)
+                if (sq != null)
                     squirrelText.text = $"Esquilo {sq.mealsEaten}/{sq.requiredMeals}";
                 else
                     squirrelText.text = "Pedal no Bosque";
@@ -1895,15 +1886,23 @@ namespace FlorestaBicicleta
                         int inBasket = CountInBasket(nearest.wantedFood);
                         if (inBasket <= 0)
                         {
-                            string missingPhrase = remaining == 1 ? $"Falta 1 {foodName}" : $"Faltam {remaining} {foodName}";
-                            nearbyOrderText.text = $"{nearest.animalName} · {missingPhrase} · Cozinha";
+                            string missingFoodName = nearest.wantedFood == FoodType.Sanduiche && remaining > 1
+                                ? "sandu\u00edches"
+                                : foodName.ToLowerInvariant();
+                            string missingPhrase = remaining == 1
+                                ? $"Falta 1 {foodName.ToLowerInvariant()}"
+                                : $"Faltam {remaining} {missingFoodName}";
+                            nearbyOrderText.text = $"{nearest.animalName} · Entregue {nearest.mealsEaten} de {nearest.requiredMeals} · {missingPhrase}";
                             nearbyOrderText.color = new Color(1f, 0.88f, 0.56f, 1f);
                         }
                         else
                         {
-                            string readyTag = nearestAnimalDist <= maxRange ? "Pronto para entregar" : "Aproxime-se para entregar";
-                            nearbyOrderText.text = $"{nearest.animalName} · {foodName} ({nearest.mealsEaten}/{nearest.requiredMeals}) · {readyTag}";
-                            nearbyOrderText.color = new Color(0.82f, 1f, 0.84f, 1f);
+                            string availability = $"{foodName} na cesta: {inBasket}";
+                            string actionState = nearestAnimalDist <= maxRange ? "Pronto" : "Aproxime-se";
+                            nearbyOrderText.text = $"{nearest.animalName} · Entregue {nearest.mealsEaten} de {nearest.requiredMeals} · {availability} · {actionState}";
+                            nearbyOrderText.color = nearestAnimalDist <= maxRange
+                                ? new Color(0.82f, 1f, 0.84f, 1f)
+                                : new Color(0.94f, 0.91f, 0.72f, 1f);
                         }
                     }
                 }

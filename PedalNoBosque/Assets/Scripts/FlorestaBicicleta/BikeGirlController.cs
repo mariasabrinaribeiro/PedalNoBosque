@@ -107,6 +107,7 @@ namespace FlorestaBicicleta
         private System.Action<ForestAnimal, FoodType, ForestAnimal.FeedResult> onFoodDelivered;
         private System.Action<ForestAnimal> onAnimalRunOver;
         private System.Action onWaterRefilled;
+        private readonly HashSet<WaterColumn> waterColumnsUsedThisContact = new HashSet<WaterColumn>();
         private System.Action<string> onInfoMessage;
 
         public void Setup(
@@ -1344,6 +1345,7 @@ namespace FlorestaBicicleta
             WaterColumn water = other.GetComponent<WaterColumn>();
             if (water != null)
             {
+                waterColumnsUsedThisContact.Add(water);
                 RefillWater(water.transform.position);
                 return;
             }
@@ -1415,11 +1417,16 @@ namespace FlorestaBicicleta
         private void OnTriggerStay2D(Collider2D other)
         {
             WaterColumn water = other.GetComponent<WaterColumn>();
-            if (water != null && waterLevel < 98f) RefillWater(water.transform.position);
+            if (water != null && waterLevel < 98f && waterColumnsUsedThisContact.Add(water))
+                RefillWater(water.transform.position);
         }
 
         private void OnTriggerExit2D(Collider2D other)
         {
+            WaterColumn water = other.GetComponent<WaterColumn>();
+            if (water != null)
+                waterColumnsUsedThisContact.Remove(water);
+
             if (other.GetComponent<SlopeZone>() != null)
             {
                 slopeMultiplier = 1f;

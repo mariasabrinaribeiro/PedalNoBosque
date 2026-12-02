@@ -38,7 +38,7 @@ namespace FlorestaBicicleta
 
             GameObject bubbleObj = new GameObject("HumorCachorrinho");
             bubbleObj.transform.SetParent(bike.transform, false);
-            bubbleObj.transform.localPosition = new Vector3(0.95f, 2.55f, 0f);
+            bubbleObj.transform.localPosition = new Vector3(-0.72f * bike.FacingDirection, 2.42f, 0f);
             bubbleObj.transform.localScale = new Vector3(0.75f, 0.75f, 1f);
             moodBubbleTr = bubbleObj.transform;
 
@@ -121,7 +121,8 @@ namespace FlorestaBicicleta
             }
             else
             {
-                moodBubbleTr.localPosition = new Vector3(0.95f * bike.FacingDirection, 2.38f + bob, 0f);
+                // Keep the companion's mood marker above the rider's rear shoulder, apart from trail-animal orders ahead.
+                moodBubbleTr.localPosition = new Vector3(-0.72f * bike.FacingDirection, 2.42f + bob, 0f);
             }
         }
 

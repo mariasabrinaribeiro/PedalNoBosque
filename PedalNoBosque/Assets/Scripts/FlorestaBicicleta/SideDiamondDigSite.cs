@@ -26,9 +26,9 @@ namespace FlorestaBicicleta
             diamondSprite = ParkSpriteFactory.CreateDiamondSprite();
 
             SpriteRenderer sr = gameObject.AddComponent<SpriteRenderer>();
-            sr.sprite = ParkSpriteFactory.CreateDirtMoundSprite();
-            sr.sortingOrder = 4;
-            transform.localScale = new Vector3(1.1f, 0.7f, 1f);
+            sr.sprite = BiomePropsFactory.CreateDigSiteSoilPatchSprite();
+            sr.sortingOrder = WorldDepth.PropsBehindTrail;
+            transform.localScale = Vector3.one;
 
             BoxCollider2D col = gameObject.AddComponent<BoxCollider2D>();
             col.isTrigger = true;
@@ -45,8 +45,8 @@ namespace FlorestaBicicleta
 
             if (squirrel != null)
             {
-                transform.position = new Vector3(squirrel.transform.position.x + 2.4f, -2.45f, 0f);
-                squirrel.MoveToDigSpot(transform.position + new Vector3(1.3f, -0.2f, 0f));
+                transform.position = new Vector3(squirrel.transform.position.x + 2.4f, WorldDepth.UpperVergeY, 0f);
+                squirrel.MoveToDigSpot(transform.position + new Vector3(1.3f, 0f, 0f));
             }
 
             gameObject.SetActive(true);
@@ -73,8 +73,8 @@ namespace FlorestaBicicleta
                 );
             }
 
-            float sc = 1.1f + (digProgress / 100f) * 0.45f;
-            transform.localScale = new Vector3(sc, sc * 0.65f, 1f);
+            float sc = 1f + (digProgress / 100f) * 0.12f;
+            transform.localScale = new Vector3(sc, sc, 1f);
 
             if (digProgress >= 100f)
             {

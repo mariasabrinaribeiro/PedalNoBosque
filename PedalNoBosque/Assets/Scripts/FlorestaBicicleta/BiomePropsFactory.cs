@@ -46,6 +46,7 @@ namespace FlorestaBicicleta
         private static Sprite cachedRusticFence;
         private static Sprite cachedBirdhousePost;
         private static Sprite cachedAnimalBurrow;
+        private static Sprite cachedDigSiteSoilPatch;
         private static Sprite cachedPicnicCrate;
 
         /// <summary>
@@ -2872,6 +2873,48 @@ namespace FlorestaBicicleta
             tex.Apply();
             cachedAnimalBurrow = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.06f), 100f);
             return cachedAnimalBurrow;
+        }
+
+        /// <summary>Faixa baixa de terra revolvida para o segredo do esquilo, integrada visualmente a margem.</summary>
+        public static Sprite CreateDigSiteSoilPatchSprite()
+        {
+            if (cachedDigSiteSoilPatch != null) return cachedDigSiteSoilPatch;
+
+            const int w = 128;
+            const int h = 48;
+            Texture2D tex = CreateBlankTex(w, h);
+            Color outline = new Color(0.25f, 0.20f, 0.13f, 1f);
+            Color earthDark = new Color(0.39f, 0.29f, 0.18f, 1f);
+            Color earthMid = new Color(0.54f, 0.41f, 0.26f, 1f);
+            Color earthLight = new Color(0.64f, 0.50f, 0.33f, 1f);
+            Color mossDark = new Color(0.25f, 0.42f, 0.19f, 1f);
+            Color mossLight = new Color(0.40f, 0.58f, 0.25f, 1f);
+
+            FillEllipse(tex, 64, 23, 59, 18, outline);
+            FillEllipse(tex, 64, 24, 56, 15, earthDark);
+            FillEllipse(tex, 64, 26, 50, 12, earthMid);
+            FillEllipse(tex, 64, 28, 42, 8, earthLight);
+
+            // Small pixel flecks keep the soil from reading as a flat brown disc.
+            for (int i = 0; i < 22; i++)
+            {
+                int x = 20 + (i * 37) % 88;
+                int y = 17 + (i * 13) % 14;
+                float nx = (x - 64f) / 52f;
+                float ny = (y - 24f) / 14f;
+                if (nx * nx + ny * ny <= 0.78f)
+                    tex.SetPixel(x, y, (i % 2 == 0) ? earthDark : earthLight);
+            }
+
+            // A few low moss blades break the edge into the grassy verge.
+            FillEllipse(tex, 19, 19, 8, 5, mossDark);
+            FillEllipse(tex, 21, 22, 5, 4, mossLight);
+            FillEllipse(tex, 108, 18, 9, 5, mossDark);
+            FillEllipse(tex, 106, 21, 5, 4, mossLight);
+
+            tex.Apply();
+            cachedDigSiteSoilPatch = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 72f);
+            return cachedDigSiteSoilPatch;
         }
 
         /// <summary>

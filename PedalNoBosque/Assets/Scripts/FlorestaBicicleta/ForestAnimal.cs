@@ -143,6 +143,14 @@ namespace FlorestaBicicleta
             UpdateBubble();
         }
 
+        public void SetInitialFoodOrder(FoodType food)
+        {
+            if (mealsEaten > 0) return;
+            wantedFood = food;
+            emotion = EmotionState.ComFome;
+            UpdateBubble();
+        }
+
         private static FoodType[] GetSpeciesPreferredFoods(ParkSpriteFactory.AnimalKind k)
         {
             switch (k)
@@ -213,11 +221,11 @@ namespace FlorestaBicicleta
                 targetHighlightRenderer.enabled = isHighlightedTarget;
                 if (isHighlightedTarget)
                 {
-                    float pulse = 1.18f + Mathf.Sin(Time.time * 5.2f) * 0.08f;
+                    float pulse = 1.08f + Mathf.Sin(Time.time * 4.2f) * 0.035f;
                     targetHighlightRenderer.transform.localScale = new Vector3(pulse, pulse, 1f);
                     targetHighlightRenderer.color = playerHasItem
                         ? new Color(0.32f, 0.96f, 0.56f, 0.92f)
-                        : new Color(1.00f, 0.78f, 0.30f, 0.90f);
+                        : new Color(0.86f, 0.68f, 0.36f, 0.62f);
                 }
             }
         }
