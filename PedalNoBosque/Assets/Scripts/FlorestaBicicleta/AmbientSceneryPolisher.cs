@@ -244,52 +244,11 @@ namespace FlorestaBicicleta
             }
         }
 
-        /// <summary>Plano 4 — Vegetação de Primeiro Plano (paralaxe 1.18x): grama florida e samambaias na borda inferior mais próxima da câmera.</summary>
+        /// <summary>Plano 4 — Vegetação de Primeiro Plano: desativada para evitar canteiros cartunescos deslizando soltos sobre o solo pixel art.</summary>
         private void BuildForegroundLayer()
         {
-            // Vegetação decorativa rente à borda inferior da lente (Y = -4.34f, abaixo do meio-fio inferior da estrada),
-            // deslocando-se a 118% da câmera: sensação nítida e natural de velocidade sem escorregar sobre o terreno!
-            const int count = 12;
-            const float screenSpacing = 5.0f;
-            float totalScreenSpan = count * screenSpacing; // 60.0f
-
-            for (int i = 0; i < count; i++)
-            {
-                GameObject go = new GameObject($"PrimeiroPlano_{i}");
-                go.transform.SetParent(transform, false);
-                SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-                sr.sortingOrder = WorldDepth.ForegroundBase;
-
-                if (i % 3 == 0)
-                    sr.sprite = BiomePropsFactory.CreateForegroundFernSprite();
-                else
-                    sr.sprite = BiomePropsFactory.CreateFlowerPatchSprite(i);
-
-                float sc = (i % 3 == 0) ? (0.36f + (i % 2) * 0.06f) : (0.68f + (i % 3) * 0.07f);
-                go.transform.localScale = new Vector3(sc, sc, 1f);
-                sr.color = new Color(0.88f, 0.95f, 0.82f, 0.95f);
-
-                // Sombra de contato suave integrando cada planta à mesma base contínua do prado inferior
-                BiomePropsFactory.AddContactShadow(go.transform, new Vector3(0f, 0.02f, 0f),
-                    new Vector2(1.20f, 0.22f), WorldDepth.ForegroundBase - 1);
-
-                GentleSway sway = go.AddComponent<GentleSway>();
-                sway.maxAngleDeg = 2.4f;
-                sway.speed = 1.25f + (i % 3) * 0.22f;
-
-                foregroundProps.Add(new ParallaxProp
-                {
-                    tr = go.transform,
-                    sr = sr,
-                    screenBaseX = -totalScreenSpan * 0.5f + i * screenSpacing,
-                    y = WorldDepth.ForegroundEdgeY + 0.14f + (i % 3) * 0.08f,
-                    parallax = WorldDepth.ParallaxForeground,
-                    screenSpan = totalScreenSpan,
-                    variantIndex = i,
-                    isTreeLayer = false,
-                    lastCycle = 0
-                });
-            }
+            // A faixa inferior já é preenchida continuamente em pixel art com pequenos tufos fixos em EstradaFisica_*.
+            // Evitamos instanciar adesivos de flores/samambaias borradas em 1.18x deslizando sobre o gramado.
         }
 
         private void BuildFlyingBirds()

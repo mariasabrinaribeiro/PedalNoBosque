@@ -225,7 +225,8 @@ namespace FlorestaBicicleta
                     bgObj.transform.SetParent(transform, false);
                     SpriteRenderer sr = bgObj.AddComponent<SpriteRenderer>();
                     sr.sprite = bgSprite;
-                    sr.flipX = (Mathf.Abs(i) % 2 == 1);
+                    // Tile periódico verdadeiro (sem flipX!): elimina 100% do espelhamento borboleta nas árvores!
+                    sr.flipX = false;
                     sr.sortingOrder = WorldDepth.BgMountains;
                     bgTiles[i] = bgObj;
                 }
@@ -266,7 +267,8 @@ namespace FlorestaBicicleta
                     roadObj.transform.SetParent(transform, false);
                     SpriteRenderer rsr = roadObj.AddComponent<SpriteRenderer>();
                     rsr.sprite = stripSp;
-                    rsr.flipX = (Mathf.Abs(i) % 2 == 1);
+                    // Tile periódico verdadeiro (sem flipX!): elimina pedras e flores duplicadas em espelho na emenda!
+                    rsr.flipX = false;
                     rsr.sortingOrder = WorldDepth.RoadSurface; // 100% fixo no mundo físico!
                     roadTiles[i] = roadObj;
                 }
