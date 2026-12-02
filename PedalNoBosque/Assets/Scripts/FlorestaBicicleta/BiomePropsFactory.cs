@@ -858,8 +858,9 @@ namespace FlorestaBicicleta
             }
 
             tex.Apply();
-            // Pivot Y = 110/180: o topo transitável do piso (y=112) nas extremidades fica exatamente na altura da base dos pneus!
-            cachedBridge = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 110f / (float)h), 72f);
+            // O topo do piso nas cabeceiras fica exatamente na altura da base dos pneus.
+            // O pivot coincide com o ponto de apoio previsto pelo perfil da trilha: base em y=112 e arco de 27 px.
+            cachedBridge = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 112f / (float)h), 72f);
             return cachedBridge;
         }
 

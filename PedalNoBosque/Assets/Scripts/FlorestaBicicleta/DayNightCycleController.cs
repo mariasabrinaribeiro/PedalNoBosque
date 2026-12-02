@@ -252,11 +252,12 @@ namespace FlorestaBicicleta
 
             switch (period)
             {
-                case DayPeriod.Manha:     return new Color(1f, 0.95f, 0.82f, 0.08f);
-                case DayPeriod.Tarde:     return new Color(1f, 0.94f, 0.74f, 0.06f);
-                case DayPeriod.PorDoSol:  return new Color(0.98f, 0.52f, 0.24f, 0.18f);
-                case DayPeriod.Noite:     return new Color(0.06f, 0.10f, 0.28f, 0.36f);
-                case DayPeriod.Madrugada: return new Color(0.24f, 0.18f, 0.42f, 0.24f);
+                // Iluminação atmosférica sutil: preserva contraste da menina, bicicleta, cachorrinho e animais marrons!
+                case DayPeriod.Manha:     return Color.clear;
+                case DayPeriod.Tarde:     return Color.clear;
+                case DayPeriod.PorDoSol:  return new Color(0.98f, 0.62f, 0.36f, 0.06f);
+                case DayPeriod.Noite:     return new Color(0.06f, 0.10f, 0.28f, 0.30f);
+                case DayPeriod.Madrugada: return new Color(0.24f, 0.18f, 0.42f, 0.18f);
                 default:                  return Color.clear;
             }
         }

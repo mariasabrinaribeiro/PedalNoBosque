@@ -14,14 +14,14 @@ namespace FlorestaBicicleta
     public static class WorldDepth
     {
         // ─── Planos Verticais Oficiais (Coordenadas de Mundo) ────────
-        /// <summary>Piso físico da bicicleta, pneus, obstáculos físicos, rampas, tablado da ponte e base das colinas.</summary>
-        public const float PlayableGroundY = -3.45f;
+        /// <summary>Piso físico da bicicleta, pneus, obstáculos físicos, rampas, tablado da ponte e base das colinas (faixa arenosa de bg_floresta.png: Y = -3.18..-2.22).</summary>
+        public const float PlayableGroundY = -3.02f;
 
         /// <summary>Margem superior da trilha (atrás da faixa transitável): animais, moradores, bancos, barracas, pedras decorativas e placas.</summary>
-        public const float UpperVergeY = -2.42f;
+        public const float UpperVergeY = -2.26f;
 
         /// <summary>Base de árvores fixas no mundo (carvalhos e árvores de segmento) atrás da margem superior.</summary>
-        public const float WorldTreeY = -2.28f;
+        public const float WorldTreeY = -2.18f;
 
         /// <summary>Borda inferior mais próxima da câmera (vegetação ornamental de primeiro plano, abaixo da pista).</summary>
         public const float ForegroundEdgeY = -4.52f;

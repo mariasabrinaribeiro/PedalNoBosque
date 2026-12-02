@@ -53,33 +53,34 @@ namespace FlorestaBicicleta
         public bool isCompleted { get; private set; } = false;
         public bool puppyAlerted { get; private set; } = false;
 
-        public string ActionButtonLabel
+        public string ActionButtonLabel => GetContextActionLabel(Application.isMobilePlatform);
+
+        public string GetContextActionLabel(bool isTouchMode)
         {
-            get
+            string baseLabel;
+            switch (kind)
             {
-                switch (kind)
-                {
-                    case EventKind.FloresMurchas:       return "Regar Flores (Espaco)";
-                    case EventKind.PassaroCaido:        return "Ajudar Passarinho (Espaco)";
-                    case EventKind.PonteQuebrada:       return "Ajudar o castor na ponte (Espaço)";
-                    case EventKind.TesouroEscondido:    return "Abrir Tesouro (Espaco)";
-                    case EventKind.ToupeiraSubterranea: return "Ajudar Toupeira (Espaco)";
-                    case EventKind.TexugoOficina:       return "Oficina do Texugo (Espaco)";
-                    case EventKind.RatinhoCarteiro:     return "Entregar Carta (Espaco)";
-                    case EventKind.PicapauArvore:       return "Seguir Pica-pau (Espaco)";
-                    case EventKind.LimparRiacho:        return "Limpar Riacho (Espaco)";
-                    case EventKind.PegadasCachorro:     return "Seguir Pegadas (Espaco)";
-                    case EventKind.MusicaDaFloresta:    return "Tocar Musica (Espaco)";
-                    case EventKind.CuidadoraAbrigo:     return "Cuidar do Bichinho (Espaco)";
-                    case EventKind.EnigmaCoruja:        return "Ouvir Coruja (Espaco)";
-                    case EventKind.PonteCastorPronta:   return "Explorar ponte do castor (Espaco)";
-                    case EventKind.OuricoProcurandoAbrigo: return "Ajudar o ouriço (Espaço)";
-                    case EventKind.OuricoTocaBloqueada: return "Investigar a toca (Espaço)";
-                    case EventKind.OuricoReconstruirAbrigo: return "Liberar o abrigo (Espaço)";
-                    case EventKind.OuricoCelebraComAnimais: return "Participar do reencontro (Espaço)";
-                    default: return "Interagir (Espaco)";
-                }
+                case EventKind.FloresMurchas:            baseLabel = "Regar flores"; break;
+                case EventKind.PassaroCaido:             baseLabel = "Ajudar passarinho"; break;
+                case EventKind.PonteQuebrada:            baseLabel = "Ajudar castor na ponte"; break;
+                case EventKind.TesouroEscondido:         baseLabel = "Abrir tesouro"; break;
+                case EventKind.ToupeiraSubterranea:      baseLabel = "Ajudar toupeira"; break;
+                case EventKind.TexugoOficina:            baseLabel = "Oficina do texugo"; break;
+                case EventKind.RatinhoCarteiro:          baseLabel = "Entregar carta"; break;
+                case EventKind.PicapauArvore:            baseLabel = "Seguir pica-pau"; break;
+                case EventKind.LimparRiacho:             baseLabel = "Limpar riacho"; break;
+                case EventKind.PegadasCachorro:          baseLabel = "Seguir pegadas"; break;
+                case EventKind.MusicaDaFloresta:         baseLabel = "Tocar música"; break;
+                case EventKind.CuidadoraAbrigo:          baseLabel = "Cuidar do bichinho"; break;
+                case EventKind.EnigmaCoruja:             baseLabel = "Ouvir coruja"; break;
+                case EventKind.PonteCastorPronta:        baseLabel = "Ver ponte do castor"; break;
+                case EventKind.OuricoProcurandoAbrigo:   baseLabel = "Ajudar ouriço"; break;
+                case EventKind.OuricoTocaBloqueada:      baseLabel = "Investigar toca"; break;
+                case EventKind.OuricoReconstruirAbrigo:  baseLabel = "Liberar abrigo"; break;
+                case EventKind.OuricoCelebraComAnimais:  baseLabel = "Celebrar reencontro"; break;
+                default:                                 baseLabel = "Interagir"; break;
             }
+            return isTouchMode ? baseLabel : $"{baseLabel} · Espaço";
         }
 
         public string NearbyPrompt

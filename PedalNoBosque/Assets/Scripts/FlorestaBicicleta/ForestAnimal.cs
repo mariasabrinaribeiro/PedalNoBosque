@@ -30,7 +30,10 @@ namespace FlorestaBicicleta
 
         private SpriteRenderer bodyRenderer;
         private SpriteRenderer statusIconRenderer;
+        private SpriteRenderer targetHighlightRenderer;
         private Transform statusIconTransform;
+        private bool isHighlightedTarget = false;
+        private static Sprite cachedTargetRingSprite;
 
         private Dictionary<FoodType, Sprite> foodSprites;
         private Sprite iconHappy;
@@ -89,16 +92,29 @@ namespace FlorestaBicicleta
 
             GameObject iconObj = new GameObject("OrderBubble");
             iconObj.transform.SetParent(transform);
-            float heightStep = (Mathf.Abs(Mathf.RoundToInt(basePosition.x)) % 3) * 0.12f;
-            bubbleBaseY = ((kind == ParkSpriteFactory.AnimalKind.Esquilo || kind == ParkSpriteFactory.AnimalKind.Coelho
+            // Aproxima cada ícone do seu dono conforme a estatura real da espécie (sem flutuar longe nas copas)
+            bool isSmall = kind == ParkSpriteFactory.AnimalKind.Esquilo || kind == ParkSpriteFactory.AnimalKind.Coelho
                 || kind == ParkSpriteFactory.AnimalKind.Ourico || kind == ParkSpriteFactory.AnimalKind.Sapo
-                || kind == ParkSpriteFactory.AnimalKind.Passarinhos) ? 1.82f : 2.18f) + heightStep;
+                || kind == ParkSpriteFactory.AnimalKind.Passarinhos;
+            bool isTall = kind == ParkSpriteFactory.AnimalKind.Cervo || kind == ParkSpriteFactory.AnimalKind.FilhoteUrso
+                || kind == ParkSpriteFactory.AnimalKind.Lobo;
+            bubbleBaseY = isSmall ? 1.38f : (isTall ? 2.08f : 1.70f);
             iconObj.transform.localPosition = new Vector3(0f, bubbleBaseY, 0f);
-            iconObj.transform.localScale = new Vector3(0.68f, 0.68f, 1f);
+            iconObj.transform.localScale = new Vector3(0.62f, 0.62f, 1f);
             statusIconTransform = iconObj.transform;
 
             statusIconRenderer = iconObj.AddComponent<SpriteRenderer>();
             statusIconRenderer.sortingOrder = 12;
+
+            // Aro discreto de destaque quando este animal é o alvo ativo de entrega da jogadora
+            GameObject ringObj = new GameObject("TargetHighlightRing");
+            ringObj.transform.SetParent(iconObj.transform, false);
+            ringObj.transform.localPosition = Vector3.zero;
+            ringObj.transform.localScale = new Vector3(1.24f, 1.24f, 1f);
+            targetHighlightRenderer = ringObj.AddComponent<SpriteRenderer>();
+            targetHighlightRenderer.sprite = GetOrCreateTargetRingSprite();
+            targetHighlightRenderer.sortingOrder = 11;
+            targetHighlightRenderer.enabled = false;
 
             BoxCollider2D col = gameObject.AddComponent<BoxCollider2D>();
             col.isTrigger = true;
@@ -173,6 +189,63 @@ namespace FlorestaBicicleta
                 statusIconRenderer.sprite = iconCry;
             else if (foodSprites != null && foodSprites.TryGetValue(wantedFood, out Sprite sp))
                 statusIconRenderer.sprite = sp;
+        }
+
+        public void SetInteractionHighlight(bool isActiveTarget, bool playerHasItem)
+        {
+            isHighlightedTarget = isActiveTarget && !isFullySatisfied && emotion != EmotionState.Saciado;
+            if (statusIconTransform != null)
+            {
+                float targetScale = isHighlightedTarget ? 0.78f : 0.60f;
+                statusIconTransform.localScale = Vector3.Lerp(
+                    statusIconTransform.localScale,
+                    new Vector3(targetScale, targetScale, 1f),
+                    12f * Time.deltaTime);
+            }
+            if (statusIconRenderer != null)
+            {
+                Color c = Color.white;
+                c.a = isHighlightedTarget ? 1f : 0.80f;
+                statusIconRenderer.color = c;
+            }
+            if (targetHighlightRenderer != null)
+            {
+                targetHighlightRenderer.enabled = isHighlightedTarget;
+                if (isHighlightedTarget)
+                {
+                    float pulse = 1.18f + Mathf.Sin(Time.time * 5.2f) * 0.08f;
+                    targetHighlightRenderer.transform.localScale = new Vector3(pulse, pulse, 1f);
+                    targetHighlightRenderer.color = playerHasItem
+                        ? new Color(0.32f, 0.96f, 0.56f, 0.92f)
+                        : new Color(1.00f, 0.78f, 0.30f, 0.90f);
+                }
+            }
+        }
+
+        private static Sprite GetOrCreateTargetRingSprite()
+        {
+            if (cachedTargetRingSprite != null) return cachedTargetRingSprite;
+            const int s = 64;
+            Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color[] px = new Color[s * s];
+            float half = (s - 1) * 0.5f;
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    float d = Mathf.Sqrt((x - half) * (x - half) + (y - half) * (y - half)) / half;
+                    float ring = (d >= 0.72f && d <= 0.98f)
+                        ? Mathf.Sin(((d - 0.72f) / 0.26f) * Mathf.PI)
+                        : 0f;
+                    px[y * s + x] = new Color(1f, 1f, 1f, ring);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            cachedTargetRingSprite = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 42f);
+            return cachedTargetRingSprite;
         }
 
         private void Update()

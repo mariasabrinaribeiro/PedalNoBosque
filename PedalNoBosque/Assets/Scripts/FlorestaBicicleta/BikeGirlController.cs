@@ -143,7 +143,8 @@ namespace FlorestaBicicleta
             visualRoot = new GameObject("BikeVisual").transform;
             visualRoot.SetParent(transform);
             visualRoot.localPosition = Vector3.zero;
-            visualRoot.localScale = Vector3.one;
+            // Amplia menina, bicicleta e cachorro em conjunto sem deslocar o ponto de apoio das rodas.
+            visualRoot.localScale = Vector3.one * 1.10f;
             baseGroundY = WorldDepth.PlayableGroundY;
             Vector3 initPos = transform.position;
             initPos.y = baseGroundY;
@@ -196,7 +197,31 @@ namespace FlorestaBicicleta
 
         public void AddFoodToBasket(FoodType type)
         {
-            if (foodBasket.Count >= maxBasketSize) foodBasket.RemoveAt(0);
+            AddFoodToBasketSmart(type, null, out _);
+        }
+
+        /// <summary>
+        /// Adiciona o alimento na cesta. Se a cesta estiver 6/6 cheia com itens errados, libera espaço
+        /// trocando primeiro um item diferente do alimento desejado e do alimento preservado.
+        /// </summary>
+        public void AddFoodToBasketSmart(FoodType type, FoodType? preserveFood, out FoodType? replacedFood)
+        {
+            replacedFood = null;
+            if (foodBasket.Count >= maxBasketSize)
+            {
+                int removeIdx = 0;
+                for (int i = 0; i < foodBasket.Count; i++)
+                {
+                    FoodType candidate = foodBasket[i];
+                    if (candidate != type && (!preserveFood.HasValue || candidate != preserveFood.Value))
+                    {
+                        removeIdx = i;
+                        break;
+                    }
+                }
+                replacedFood = foodBasket[removeIdx];
+                foodBasket.RemoveAt(removeIdx);
+            }
             foodBasket.Add(type);
         }
 

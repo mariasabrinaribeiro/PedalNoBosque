@@ -197,7 +197,8 @@ namespace FlorestaBicicleta
                 go.transform.SetParent(transform, false);
                 SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = cachedGodRaySprite;
-                sr.sortingOrder = 14; // Acima dos personagens com transparência bem sutil (nunca ofusca!)
+                // Raios solares atrás dos animais e da protagonista para preservar o contraste no pôr do sol
+                sr.sortingOrder = WorldDepth.WorldTreesBehindTrail + 1;
                 float sx = 1.05f + (i % 2) * 0.35f;
                 go.transform.localScale = new Vector3(sx, 1.45f, 1f);
                 go.transform.localRotation = Quaternion.Euler(0f, 0f, -24f + (i % 2) * 4f);
@@ -437,11 +438,11 @@ namespace FlorestaBicicleta
                     canopyTint  = new Color(1.00f, 0.98f, 0.90f, 1f);
                     break;
                 case DayPeriod.PorDoSol:
-                    sunCol      = new Color(1f, 0.66f, 0.34f, 0.62f);
-                    mistCol     = new Color(1.00f, 0.80f, 0.64f, 1.08f);
-                    rayCol      = new Color(1.00f, 0.72f, 0.40f, 1.45f);
-                    shadowAlpha = 0.30f;
-                    canopyTint  = new Color(1.00f, 0.88f, 0.78f, 1f);
+                    sunCol      = new Color(1f, 0.72f, 0.44f, 0.34f);
+                    mistCol     = new Color(1.00f, 0.84f, 0.70f, 0.56f);
+                    rayCol      = new Color(1.00f, 0.78f, 0.50f, 0.58f);
+                    shadowAlpha = 0.22f;
+                    canopyTint  = new Color(0.96f, 0.90f, 0.84f, 1f);
                     break;
                 case DayPeriod.Noite:
                     sunCol      = new Color(0.70f, 0.84f, 1.00f, 0.24f);

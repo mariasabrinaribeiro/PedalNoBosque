@@ -91,7 +91,8 @@ namespace FlorestaBicicleta
             GameObject go = new GameObject("ArcoIrisBosque");
             go.transform.SetParent(transform, false);
             rainbowTr = go.transform;
-            rainbowTr.localScale = new Vector3(1.55f, 1.35f, 1f);
+            // Arco-íris delicado no céu superior sem invadir o contraste da protagonista e dos animais
+            rainbowTr.localScale = new Vector3(1.32f, 1.12f, 1f);
             rainbowSR = go.AddComponent<SpriteRenderer>();
             rainbowSR.sprite = CreateRainbowSprite();
             rainbowSR.sortingOrder = -15;
@@ -106,8 +107,9 @@ namespace FlorestaBicicleta
             mistTr.localScale = new Vector3(2.8f, 1.1f, 1f);
             mistSR = go.AddComponent<SpriteRenderer>();
             mistSR.sprite = CreateMistSprite();
-            mistSR.sortingOrder = 13;
-            mistSR.color = new Color(0.92f, 0.96f, 1f, 0f);
+            // Atrás dos animais e da bicicleta para não lavar as cores da protagonista
+            mistSR.sortingOrder = WorldDepth.WorldTreesBehindTrail + 1;
+            mistSR.color = new Color(0.95f, 0.97f, 1f, 0f);
         }
 
         private void BuildShootingStar()
@@ -140,9 +142,9 @@ namespace FlorestaBicicleta
                          || (currentBiome == BiomeType.TrilhaDaFloresta)
                          || (dayNight != null && dayNight.CurrentPeriod == DayPeriod.Madrugada);
 
-            rainAlpha = Mathf.Lerp(rainAlpha, wantRain ? 0.52f : 0f, 1.6f * Time.deltaTime);
-            rainbowAlpha = Mathf.Lerp(rainbowAlpha, wantRainbow ? 0.58f : 0f, 1.2f * Time.deltaTime);
-            mistAlpha = Mathf.Lerp(mistAlpha, wantMist ? 0.24f : 0f, 1.2f * Time.deltaTime);
+            rainAlpha = Mathf.Lerp(rainAlpha, wantRain ? 0.46f : 0f, 1.6f * Time.deltaTime);
+            rainbowAlpha = Mathf.Lerp(rainbowAlpha, wantRainbow ? 0.24f : 0f, 1.2f * Time.deltaTime);
+            mistAlpha = Mathf.Lerp(mistAlpha, wantMist ? 0.14f : 0f, 1.2f * Time.deltaTime);
 
             // Atualiza gotinhas de chuva (pool)
             for (int i = 0; i < rainPool.Count; i++)
@@ -163,10 +165,10 @@ namespace FlorestaBicicleta
                 r.sr.color = new Color(0.76f, 0.90f, 1f, rainAlpha);
             }
 
-            // Arco-íris suave no fundo
+            // Arco-íris suave no céu superior
             if (rainbowTr != null && rainbowSR != null)
             {
-                rainbowTr.position = new Vector3(camX + 2.5f, 2.2f, 2f);
+                rainbowTr.position = new Vector3(camX + 2.5f, 2.95f, 2f);
                 rainbowSR.color = new Color(1f, 1f, 1f, rainbowAlpha);
             }
 
