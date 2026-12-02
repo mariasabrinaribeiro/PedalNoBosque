@@ -310,17 +310,18 @@ namespace FlorestaBicicleta
 
         public void ApplyCustomizationVisuals()
         {
-            var pm = PlayerProgressManager.Instance;
-            if (pm == null || bikeSR == null) return;
-
             // Esta arte composta contém a ciclista e a bicicleta no mesmo sprite.
             // Aplicar o tint da bicicleta aqui também recolore pele e roupa; preserve
             // a ilustração original sem tonalidade verde ou de oficina em menina, bike e cachorro.
-            bikeSR.color = Color.white;
+            if (bikeSR != null) bikeSR.color = Color.white;
+            if (basketDecorSR != null) basketDecorSR.color = Color.white;
             if (basketPuppySR != null) basketPuppySR.color = Color.white;
             if (walkingGirlSR != null) walkingGirlSR.color = Color.white;
             if (walkingPuppySR != null) walkingPuppySR.color = Color.white;
             if (parkedBikeSR != null) parkedBikeSR.color = Color.white;
+
+            var pm = PlayerProgressManager.Instance;
+            if (pm == null || bikeSR == null) return;
 
             if (customBasketRenderer != null)
             {

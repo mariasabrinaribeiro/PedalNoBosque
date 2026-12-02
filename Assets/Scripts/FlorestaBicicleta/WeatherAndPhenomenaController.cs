@@ -94,7 +94,7 @@ namespace FlorestaBicicleta
             rainbowTr.localScale = new Vector3(1.55f, 1.35f, 1f);
             rainbowSR = go.AddComponent<SpriteRenderer>();
             rainbowSR.sprite = CreateRainbowSprite();
-            rainbowSR.sortingOrder = -15;
+            rainbowSR.sortingOrder = WorldDepth.WeatherRainbow;
             rainbowSR.color = new Color(1f, 1f, 1f, 0f);
         }
 
@@ -106,8 +106,9 @@ namespace FlorestaBicicleta
             mistTr.localScale = new Vector3(2.8f, 1.1f, 1f);
             mistSR = go.AddComponent<SpriteRenderer>();
             mistSR.sprite = CreateMistSprite();
-            mistSR.sortingOrder = 13;
-            mistSR.color = new Color(0.92f, 0.96f, 1f, 0f);
+            // Mantém a névoa atrás dos animais e da protagonista para nunca lavar as cores da menina ou da bike.
+            mistSR.sortingOrder = WorldDepth.WorldTreesBehindTrail + 1;
+            mistSR.color = new Color(0.96f, 0.97f, 0.99f, 0f);
         }
 
         private void BuildShootingStar()
@@ -170,12 +171,12 @@ namespace FlorestaBicicleta
                 rainbowSR.color = new Color(1f, 1f, 1f, rainbowAlpha);
             }
 
-            // Neblina delicada deslizando rente ao solo
+            // Neblina delicada deslizando rente ao solo (atrás da pista/protagonista)
             if (mistTr != null && mistSR != null)
             {
                 float drift = Mathf.Sin(Time.time * 0.4f) * 1.4f;
                 mistTr.position = new Vector3(camX + drift, -2.5f, 0f);
-                mistSR.color = new Color(0.92f, 0.96f, 1f, mistAlpha);
+                mistSR.color = new Color(0.96f, 0.97f, 0.99f, mistAlpha * 0.65f);
             }
 
             // Estrela cadente durante a Noite, Madrugada ou Bosque da Lua

@@ -118,7 +118,7 @@ namespace FlorestaBicicleta
             moonTransform = moonObj.transform;
             moonSR = moonObj.AddComponent<SpriteRenderer>();
             moonSR.sprite = CreateCrescentMoonSprite();
-            moonSR.sortingOrder = -17;
+            moonSR.sortingOrder = WorldDepth.SkyMoon;
             moonSR.color = new Color(1f, 0.98f, 0.86f, 0f);
 
             Sprite starSp = CreateTwinkleStarSprite();
@@ -130,7 +130,7 @@ namespace FlorestaBicicleta
                 sObj.transform.localScale = new Vector3(sc, sc, 1f);
                 SpriteRenderer sr = sObj.AddComponent<SpriteRenderer>();
                 sr.sprite = starSp;
-                sr.sortingOrder = -18;
+                sr.sortingOrder = WorldDepth.SkyStars;
                 sr.color = new Color(1f, 0.98f, 0.88f, 0f);
 
                 skyStars.Add(new SkyStarItem
@@ -252,11 +252,12 @@ namespace FlorestaBicicleta
 
             switch (period)
             {
-                case DayPeriod.Manha:     return new Color(1f, 0.95f, 0.82f, 0.08f);
-                case DayPeriod.Tarde:     return new Color(1f, 0.94f, 0.74f, 0.06f);
-                case DayPeriod.PorDoSol:  return new Color(0.98f, 0.52f, 0.24f, 0.18f);
-                case DayPeriod.Noite:     return new Color(0.06f, 0.10f, 0.28f, 0.36f);
-                case DayPeriod.Madrugada: return new Color(0.24f, 0.18f, 0.42f, 0.24f);
+                // Dia limpo sem véu amarelado sobre a protagonista (preserva as cores originais da menina, bike e cachorro).
+                case DayPeriod.Manha:     return Color.clear;
+                case DayPeriod.Tarde:     return Color.clear;
+                case DayPeriod.PorDoSol:  return new Color(0.98f, 0.54f, 0.28f, 0.14f);
+                case DayPeriod.Noite:     return new Color(0.06f, 0.10f, 0.28f, 0.32f);
+                case DayPeriod.Madrugada: return new Color(0.24f, 0.18f, 0.42f, 0.20f);
                 default:                  return Color.clear;
             }
         }

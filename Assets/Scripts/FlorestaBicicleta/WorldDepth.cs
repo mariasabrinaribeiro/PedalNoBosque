@@ -21,40 +21,43 @@ namespace FlorestaBicicleta
         public const float AnimalShoulderY = -2.55f;
 
         /// <summary>Camada 3 — Margem de grama imediatamente atrás do caminho de terra: placas, cercas, arbustos baixos, casinhas de pássaro e Coluna de Água.</summary>
-        public const float UpperVergeY = -2.26f;
+        public const float UpperVergeY = -2.40f;
 
-        /// <summary>Camada 2 — Estruturas grandes recuadas na linha do horizonte da trilha (Barraca da Cozinha e Bancos de Praça, longe da roda traseira).</summary>
-        public const float BackgroundStructureY = -2.06f;
+        /// <summary>Camada 2 — Estruturas grandes assentadas na borda da relva (Barraca da Cozinha e Bancos de Praça, firmes no chão e fora da pista).</summary>
+        public const float BackgroundStructureY = -2.38f;
 
-        /// <summary>Camada 2 — Base de árvores fixas no mundo atrás da margem superior.</summary>
-        public const float WorldTreeY = -2.02f;
+        /// <summary>Camada 2 — Base de árvores fixas no mundo ancoradas na margem superior de grama.</summary>
+        public const float WorldTreeY = -2.34f;
 
         /// <summary>Camada 5 — Prado inferior à frente da pista (flores e tufos presos ao chão em 1.00x).</summary>
         public const float ForegroundEdgeY = -4.15f;
 
         // ─── Fatores de Parallax Oficiais (Referencial Único: camX) ──
-        public const float ParallaxSkyClouds      = 0.06f; // Camada 1: Céu / Nuvens (0.05..0.15)
-        public const float ParallaxMountains      = 0.08f; // Panorama distante: movimento discreto, evita repetir a borda com frequência.
-        public const float ParallaxValleyMist     = 0.14f; // Camada 1: Névoa atmosférica entre montanhas e pinheiros
-        public const float ParallaxDistantForest  = 0.36f; // Camada 2: Floresta de fundo distante (0.35..0.50)
-        public const float ParallaxValleyIpes     = 0.42f; // Camada 2: Ipês floridos no vale (0.35..0.50)
-        public const float ParallaxMidgroundTrees = 0.48f; // Camada 2: Floresta de segundo plano (0.35..0.50)
+        public const float ParallaxSkyClouds      = 0.04f; // Camada 1A: Céu e nuvens distantes
+        public const float ParallaxMountains      = 0.12f; // Camada 1B: Montanhas nevadas ao fundo
+        public const float ParallaxValleyMist     = 0.18f; // Camada 1C: Névoa atmosférica no pé das montanhas
+        public const float ParallaxRollingHills   = 0.26f; // Camada 2A: Colinas verdes suaves do vale
+        public const float ParallaxDistantForest  = 0.46f; // Camada 2B: Bosques distantes compactos (menores que as árvores da trilha)
+        public const float ParallaxValleyIpes     = 0.42f; // Camada 2: Ipês floridos no vale (se reativados)
+        public const float ParallaxMidgroundTrees = 0.48f; // Camada 2: Floresta de segundo plano
         public const float ParallaxNearTrees      = 0.62f; // Camada 3: Árvores atrás da margem da trilha
-        public const float ParallaxWorldLocked    = 1.00f; // Camada 4: Trilha, chão, flores e animais (1.00 — travado com a bicicleta!)
+        public const float ParallaxWorldLocked    = 1.00f; // Camada 4: Trilha, chão, árvores grandes, barraca, flores e animais (1.00!)
         public const float ParallaxForeground     = 1.00f; // Camada 5 (chão/flores): anda junto com o chão e a bicicleta!
         public const float ParallaxFraming        = 1.12f; // Camada 5 (copa superior): moldura aérea suave no topo da tela
 
         // ─── Convenção Padronizada de SortingOrder ───────────────────
         // 1. FUNDO DISTANTE (-20..-12)
-        public const int BgMountains           = -20;
-        public const int SkyStars              = -18;
-        public const int SkyMoon               = -17;
+        public const int BgSky                 = -20;
+        public const int SkyStars              = -19;
+        public const int SkyMoon               = -19;
+        public const int BgMountains           = -18;
+        public const int ValleyMist            = -17;
+        public const int WeatherRainbow        = -16;
         public const int SkyClouds             = -16;
-        public const int SkySunBloom           = -15;
-        public const int WeatherRainbow        = -15;
-        public const int ValleyMist            = -14;
-        public const int DistantForest         = -13;
-        public const int SkyBirds              = -12;
+        public const int SkySunBloom           = -16;
+        public const int BgRollingHills        = -15;
+        public const int DistantForest         = -12;
+        public const int SkyBirds              = -11;
 
         // 2. FUNDO INTERMEDIÁRIO (-10..-7)
         public const int MidgroundTrees        = -10;

@@ -624,6 +624,22 @@ namespace FlorestaBicicleta
             if (ambientDogCache.TryGetValue(key, out Sprite cached) && cached != null)
                 return cached;
 
+            // Carrega o sprite ilustrado renderizado no Blender 5.3 (Cycles + Freestyle)
+            // mantendo o fallback procedural apenas se o recurso ainda não tiver sido importado.
+            Texture2D renderedTex = Resources.Load<Texture2D>($"Floresta/animal_cachorro_{key}");
+            if (renderedTex != null)
+            {
+                // No enquadramento ortográfico 768x768 do Blender, as patinhas apoiam em ~18.5% da base
+                // e o cachorrinho ocupa ~65% da altura útil -> 2.28u totais ≈ 1.48u visíveis no mundo.
+                Sprite renderedSp = Sprite.Create(
+                    renderedTex,
+                    new Rect(0, 0, renderedTex.width, renderedTex.height),
+                    new Vector2(0.50f, 0.185f),
+                    renderedTex.height / 2.28f);
+                ambientDogCache[key] = renderedSp;
+                return renderedSp;
+            }
+
             int w = 220, h = 210;
             Texture2D tex = BlankTex(w, h);
             Color ink = new Color(0.20f, 0.09f, 0.06f, 1f);

@@ -2226,7 +2226,8 @@ namespace FlorestaBicicleta
             {
                 Texture2D readable = MakeTextureReadableCopy(tex);
                 Texture2D solidTex = RepairAlphaHolesInMemory(readable);
-                cachedOakTree = Sprite.Create(solidTex, new Rect(0, 0, solidTex.width, solidTex.height), new Vector2(0.5f, 0.012f), 205f);
+                // 138 PPU => ~7.4u de altura nativa para as árvores da trilha se imporem sobre a barraca (4.45u) e a ciclista (3.3u).
+                cachedOakTree = Sprite.Create(solidTex, new Rect(0, 0, solidTex.width, solidTex.height), new Vector2(0.5f, 0.012f), 138f);
                 return cachedOakTree;
             }
             return null;
@@ -2300,7 +2301,7 @@ namespace FlorestaBicicleta
             outTex.wrapMode = TextureWrapMode.Clamp;
             outTex.SetPixels(pixels);
             outTex.Apply();
-            return Sprite.Create(outTex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.012f), 205f);
+            return Sprite.Create(outTex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.012f), 138f);
         }
 
         /// <summary>Caminhinho de terra curvo ligando a pista principal até a frente da Barraca da Cozinha.</summary>
@@ -2405,7 +2406,9 @@ namespace FlorestaBicicleta
         {
             if (source == null) return null;
             if (source.isReadable) return source;
-            RenderTexture rt = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32);
+            RenderTexture rt = RenderTexture.GetTemporary(
+                source.width, source.height, 0,
+                RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             Graphics.Blit(source, rt);
             RenderTexture prev = RenderTexture.active;
             RenderTexture.active = rt;

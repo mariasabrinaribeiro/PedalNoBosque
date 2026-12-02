@@ -126,7 +126,7 @@ namespace FlorestaBicicleta
                 go.transform.SetParent(transform, false);
                 SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = cachedMistRibbonSprite;
-                sr.sortingOrder = -14; // Entre montanhas (-20) e floresta distante (-13)
+                sr.sortingOrder = WorldDepth.ValleyMist; // Entre montanhas (-18) e colinas (-15)
                 sr.flipX = (i % 2 == 1);
                 float sc = 1.15f + (i % 3) * 0.18f;
                 go.transform.localScale = new Vector3(sc * 1.45f, sc * 0.85f, 1f);
@@ -136,10 +136,10 @@ namespace FlorestaBicicleta
                     tr = go.transform,
                     sr = sr,
                     screenBaseX = -span * 0.5f + i * (span / count),
-                    baseY = 0.65f + (i % 2) * 0.42f,
-                    parallax = WorldDepth.ParallaxMountains,
+                    baseY = 0.55f + (i % 2) * 0.35f,
+                    parallax = WorldDepth.ParallaxValleyMist,
                     screenSpan = span,
-                    baseColor = new Color(0.92f, 0.96f, 1f, 0.16f),
+                    baseColor = new Color(0.94f, 0.97f, 1f, 0.15f),
                     phase = i * 1.3f
                 });
             }
@@ -197,7 +197,8 @@ namespace FlorestaBicicleta
                 go.transform.SetParent(transform, false);
                 SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = cachedGodRaySprite;
-                sr.sortingOrder = 14; // Acima dos personagens com transparência bem sutil (nunca ofusca!)
+                // Raios solares suaves atrás da protagonista para iluminar a mata sem alterar a pele ou a bicicleta.
+                sr.sortingOrder = WorldDepth.WorldTreesBehindTrail + 1;
                 float sx = 1.05f + (i % 2) * 0.35f;
                 go.transform.localScale = new Vector3(sx, 1.45f, 1f);
                 go.transform.localRotation = Quaternion.Euler(0f, 0f, -24f + (i % 2) * 4f);
