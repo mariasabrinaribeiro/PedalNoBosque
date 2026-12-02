@@ -629,7 +629,7 @@ namespace FlorestaBicicleta
                 });
             failedRetryTMP = btnRetry.GetComponentInChildren<TextMeshProUGUI>();
 
-            var btnBack = CreatePillButton(challengeFailedPanel.transform, "BtnVoltarExploracao", "Voltar a Exploracao",
+            var btnBack = CreatePillButton(challengeFailedPanel.transform, "BtnVoltarExploracao", "Voltar à Exploração",
                 new Vector2(148f, -118f), new Vector2(270f, 58f),
                 new Color(0.28f, 0.60f, 0.42f, 0.98f), 22, () =>
                 {

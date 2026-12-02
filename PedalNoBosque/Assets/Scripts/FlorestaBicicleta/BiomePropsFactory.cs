@@ -843,19 +843,28 @@ namespace FlorestaBicicleta
                 FillCircle(tex, px, bTop - 6, 2, ironLight);
             }
 
-            // 5. Cabeceiras de pedra esculpida, marcos baixos nas pontas e tufos de grama
+            // 5. Cabeceiras de pedra esculpida, encaixe suave de terra/cascalho nas pontas e tufos de grama
+            Color trailDirt = new Color(0.84f, 0.71f, 0.48f, 1f);
+            Color trailDirtEdge = new Color(0.73f, 0.59f, 0.37f, 1f);
             for (int side = 0; side < 2; side++)
             {
                 int cx = side == 0 ? 30 : w - 30;
-                FillEllipse(tex, cx, 92, 26, 18, ink);
-                FillEllipse(tex, cx, 92, 23, 15, stoneDark);
-                FillEllipse(tex, cx, 95, 19, 11, stoneMid);
-                FillEllipse(tex, cx + (side == 0 ? -3 : 3), 98, 12, 7, stoneLight);
+                int dirOut = side == 0 ? -1 : 1;
 
-                // Tufos de grama e flores na base da cabeceira
-                FillEllipse(tex, cx, 78, 24, 9, ink);
-                FillEllipse(tex, cx, 78, 21, 7, grassDark);
-                FillEllipse(tex, cx, 80, 15, 5, grassLight);
+                // Rampa discreta de terra compactada ligando o final das tábuas (y=112) à trilha arenosa
+                FillEllipse(tex, cx + dirOut * 8, 104, 22, 10, trailDirtEdge);
+                FillEllipse(tex, cx + dirOut * 10, 106, 18, 7, trailDirt);
+
+                // Bloco de pedra de apoio sob a extremidade da ponte
+                FillEllipse(tex, cx, 88, 27, 17, ink);
+                FillEllipse(tex, cx, 88, 24, 14, stoneDark);
+                FillEllipse(tex, cx, 91, 20, 10, stoneMid);
+                FillEllipse(tex, cx + dirOut * 3, 94, 13, 6, stoneLight);
+
+                // Tufos de grama integrando a base da cabeceira à margem verde
+                FillEllipse(tex, cx + dirOut * 4, 76, 26, 9, ink);
+                FillEllipse(tex, cx + dirOut * 4, 76, 23, 7, grassDark);
+                FillEllipse(tex, cx + dirOut * 5, 78, 16, 5, grassLight);
             }
 
             tex.Apply();

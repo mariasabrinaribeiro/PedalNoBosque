@@ -24,6 +24,8 @@ namespace FlorestaBicicleta.EditorTools
         private const string MenuRoot = "Pedal no Bosque/Build, Deploy & Launch/";
         private const string DefaultBundleId = "com.wisocki.pedalnobosque";
         private const string MainScenePath = "Assets/Scenes/FlorestaBicicleta.unity";
+        private const string AppIconPath = "Assets/Icons/icone_pedal_no_bosque_1024.png";
+        private const string SplashTexturePath = "Assets/Resources/Floresta/abertura_bosque.png";
 
         private string productName = "Pedal no Bosque";
         private string companyName = "Wisocki";
@@ -452,13 +454,86 @@ namespace FlorestaBicicleta.EditorTools
             PlayerSettings.allowedAutorotateToLandscapeRight = true;
 
             // Configurações recomendadas de loja para Android e iPhone/iPad
+            PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
+            PlayerSettings.Android.renderOutsideSafeArea = true;
             PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneAndiPad;
             PlayerSettings.iOS.targetOSVersionString = "13.0";
 
+            // Ícone oficial e Splash Screen com cor verde-bosque
+            Texture2D iconTex = AssetDatabase.LoadAssetAtPath<Texture2D>(AppIconPath);
+            if (iconTex != null)
+            {
+#pragma warning disable CS0618
+                PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Unknown, new[] { iconTex });
+#pragma warning restore CS0618
+                var androidKinds = new[]
+                {
+                    UnityEditor.Android.AndroidPlatformIconKind.Adaptive,
+                    UnityEditor.Android.AndroidPlatformIconKind.Round,
+                    UnityEditor.Android.AndroidPlatformIconKind.Legacy
+                };
+                foreach (var kind in androidKinds)
+                {
+                    PlatformIcon[] icons = PlayerSettings.GetPlatformIcons(BuildTargetGroup.Android, kind);
+                    for (int i = 0; i < icons.Length; i++)
+                    {
+                        if (kind == UnityEditor.Android.AndroidPlatformIconKind.Adaptive)
+                            icons[i].SetTextures(iconTex, iconTex);
+                        else
+                            icons[i].SetTexture(iconTex);
+                    }
+                    PlayerSettings.SetPlatformIcons(BuildTargetGroup.Android, kind, icons);
+                }
+            }
+
+            PlayerSettings.SplashScreen.backgroundColor = new Color(0.1216f, 0.2314f, 0.1804f, 1f);
+            Texture2D splashTex = AssetDatabase.LoadAssetAtPath<Texture2D>(SplashTexturePath);
+            if (splashTex != null)
+            {
+                PlayerSettings.Android.splashScreenScale = AndroidSplashScreenScale.ScaleToFill;
+                SerializedObject ps = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
+                SerializedProperty prop = ps.FindProperty("androidSplashScreen");
+                if (prop != null)
+                {
+                    prop.objectReferenceValue = splashTex;
+                    ps.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+
             EnsureMainSceneInBuildSettings();
             AssetDatabase.SaveAssets();
+        }
+
+        [MenuItem(MenuRoot + "Otimizar Texturas Android (ASTC 6x6)", false, 25)]
+        public static void OptimizeAndroidTexturesForRelease()
+        {
+            string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Resources/Floresta", "Assets/Icons" });
+            int updated = 0;
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
+                if (importer == null) continue;
+
+                string file = Path.GetFileName(path);
+                bool isLargeBackdrop = file.StartsWith("bg_") || file.StartsWith("abertura_") || file.StartsWith("girl_bike");
+                int targetMax = isLargeBackdrop ? 2048 : 1024;
+
+                TextureImporterPlatformSettings androidSettings = importer.GetPlatformTextureSettings("Android");
+                androidSettings.name = "Android";
+                androidSettings.overridden = true;
+                androidSettings.maxTextureSize = targetMax;
+                androidSettings.format = TextureImporterFormat.ASTC_6x6;
+                androidSettings.textureCompression = TextureImporterCompression.Compressed;
+                androidSettings.compressionQuality = 50;
+                androidSettings.androidETC2FallbackOverride = AndroidETC2FallbackOverride.UseBuildSettings;
+                importer.SetPlatformTextureSettings(androidSettings);
+                importer.SaveAndReimport();
+                updated++;
+            }
+            Debug.Log($"[PedalNoBosque] Compressão Android ASTC 6x6 aplicada em {updated} texturas.");
         }
 
         private static string[] EnsureMainSceneInBuildSettings()

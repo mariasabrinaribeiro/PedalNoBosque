@@ -72,6 +72,14 @@ namespace FlorestaBicicleta
     public static class SaveSystem
     {
         private const int CurrentSaveVersion = 1;
+
+        private enum SaveReadStatus
+        {
+            Missing,
+            Valid,
+            Invalid
+        }
+
         private static string SaveDirectory
         {
             get
@@ -88,21 +96,31 @@ namespace FlorestaBicicleta
 
         public static PlayerSaveData Load()
         {
-            PlayerSaveData loaded = TryReadFile(PrimaryPath);
-            if (loaded != null)
+            PlayerSaveData loaded;
+            string readError;
+            SaveReadStatus primaryStatus = TryReadFile(PrimaryPath, out loaded, out readError);
+            if (primaryStatus == SaveReadStatus.Valid)
             {
                 Sanitize(loaded);
                 return loaded;
             }
+            if (primaryStatus == SaveReadStatus.Invalid)
+                LogReadFailure(PrimaryPath, readError);
 
-            // Se o arquivo principal estiver ausente ou corrompido, tenta recuperar do backup
-            loaded = TryReadFile(BackupPath);
-            if (loaded != null)
+            SaveReadStatus backupStatus = TryReadFile(BackupPath, out loaded, out readError);
+            if (backupStatus == SaveReadStatus.Valid)
             {
                 Sanitize(loaded);
+                if (primaryStatus == SaveReadStatus.Invalid && !TryQuarantinePrimary())
+                    return loaded;
                 WriteSave(loaded, preservePrevious: false);
                 return loaded;
             }
+            if (backupStatus == SaveReadStatus.Invalid)
+                LogReadFailure(BackupPath, readError);
+
+            if (primaryStatus == SaveReadStatus.Invalid && !TryQuarantinePrimary())
+                return CreateDefault();
 
             PlayerSaveData fresh = CreateDefault();
             Save(fresh);
@@ -145,9 +163,19 @@ namespace FlorestaBicicleta
                     stream.Flush(true);
                 }
 
-                if (preservePrevious && File.Exists(PrimaryPath) && TryReadFile(PrimaryPath) != null)
+                if (preservePrevious)
                 {
-                    File.Copy(PrimaryPath, BackupPath, true);
+                    string readError;
+                    SaveReadStatus previousStatus = TryReadFile(PrimaryPath, out _, out readError);
+                    if (previousStatus == SaveReadStatus.Valid)
+                    {
+                        File.Copy(PrimaryPath, BackupPath, true);
+                    }
+                    else if (previousStatus == SaveReadStatus.Invalid)
+                    {
+                        LogReadFailure(PrimaryPath, readError);
+                        if (!TryQuarantinePrimary()) return false;
+                    }
                 }
 
                 bool replaced = false;
@@ -202,20 +230,81 @@ namespace FlorestaBicicleta
             }
         }
 
-        private static PlayerSaveData TryReadFile(string path)
+        private static SaveReadStatus TryReadFile(string path, out PlayerSaveData data, out string error)
         {
+            data = null;
+            error = null;
+
+            string json;
             try
             {
-                if (!File.Exists(path)) return null;
-                string json = File.ReadAllText(path);
-                if (string.IsNullOrWhiteSpace(json)) return null;
-                PlayerSaveData data = JsonUtility.FromJson<PlayerSaveData>(json);
-                if (data == null || data.saveVersion <= 0) return null;
-                return data;
+                json = File.ReadAllText(path);
             }
-            catch
+            catch (FileNotFoundException)
             {
-                return null;
+                return SaveReadStatus.Missing;
+            }
+            catch (DirectoryNotFoundException)
+            {
+                return SaveReadStatus.Missing;
+            }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+                return SaveReadStatus.Invalid;
+            }
+
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                error = "O arquivo esta vazio.";
+                return SaveReadStatus.Invalid;
+            }
+
+            try
+            {
+                data = JsonUtility.FromJson<PlayerSaveData>(json);
+                if (data == null || data.saveVersion <= 0)
+                {
+                    data = null;
+                    error = "O JSON nao contem dados de save validos.";
+                    return SaveReadStatus.Invalid;
+                }
+                return SaveReadStatus.Valid;
+            }
+            catch (Exception ex)
+            {
+                data = null;
+                error = ex.Message;
+                return SaveReadStatus.Invalid;
+            }
+        }
+
+        private static void LogReadFailure(string path, string error)
+        {
+            Debug.LogWarning($"[PedalNoBosque.SaveSystem] Save invalido ou ilegivel em '{path}': {error}");
+        }
+
+        private static bool TryQuarantinePrimary()
+        {
+            string quarantinePath = PrimaryPath + ".corrupt-" + Guid.NewGuid().ToString("N");
+            try
+            {
+                File.Move(PrimaryPath, quarantinePath);
+                Debug.LogWarning($"[PedalNoBosque.SaveSystem] Save primario corrompido preservado em '{quarantinePath}'.");
+                return true;
+            }
+            catch (FileNotFoundException)
+            {
+                return true;
+            }
+            catch (DirectoryNotFoundException)
+            {
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[PedalNoBosque.SaveSystem] Nao foi possivel preservar o save primario corrompido: {ex.Message}");
+                return false;
             }
         }
 

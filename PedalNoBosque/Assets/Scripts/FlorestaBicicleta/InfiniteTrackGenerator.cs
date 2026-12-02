@@ -39,6 +39,8 @@ namespace FlorestaBicicleta
         private const float SpawnAheadDistance = 130f;
         private const float DespawnBehindDistance = 95f;
         private const float MinObstacleSpacing = 11f;
+        private const float RampAnimalClearanceBefore = 2.5f;
+        private const float RampAnimalClearanceAfter = 9.5f;
         private const float DistanceUnitsPerMeter = 1f / 2.5f; // 1 unidade = 2.5m => 200 unidades = 500m (0.5 km)
         private const float MilestoneStepUnits = 200f;         // Marco visual a cada 0.5 km
 
@@ -554,7 +556,7 @@ namespace FlorestaBicicleta
                 float elev = ComputeSegmentElevationAtX(seg, fx, out _);
                 float sc = 0.86f + ((i + variant) % 3) * 0.08f;
                 SpawnSwayingProp(parent, BiomePropsFactory.CreateFlowerPatchSprite(variant + i),
-                    new Vector3(fx, WorldDepth.UpperVergeY + 0.03f + elev, 0f), sc, WorldDepth.PropsBehindTrail, 1.4f);
+                    new Vector3(fx, WorldDepth.UpperVergeY - 0.03f + elev, 0f), sc, WorldDepth.PropsBehindTrail, 1.4f);
             }
         }
 
@@ -623,7 +625,7 @@ namespace FlorestaBicicleta
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Raposa, "Raposa", 3, s + 42.2f, blocked);
 
             // Animais têm prioridade; a rampa só nasce se houver folga após todas as áreas de entrega.
-            SpawnRampWithStars(p, s + 24f, blocked);
+            SpawnRampWithStars(p, s + 22f, blocked);
 
             if (seg.index % 2 == 1)
                 SpawnResident(seg, VillageResident.ResidentKind.FamiliaPiquenique, s + 45.8f, blocked);
@@ -680,7 +682,7 @@ namespace FlorestaBicicleta
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Gatinho da Colina", 2, s + 39.8f, blocked);
 
             // A rampa é avaliada depois dos animais para não suprimir alvos necessários por ordem de execução.
-            SpawnRampWithStars(p, s + 34f, blocked);
+            SpawnRampWithStars(p, s + 30.25f, blocked);
 
             // Água opcional no pé da colina
             if (segmentsSinceLastWater >= 1)
@@ -712,7 +714,7 @@ namespace FlorestaBicicleta
             waterObj.transform.localPosition = new Vector3(0f, -0.45f, 0f);
             SpriteRenderer waterSR = waterObj.AddComponent<SpriteRenderer>();
             waterSR.sprite = BiomePropsFactory.CreateRiverWaterSprite();
-            waterSR.sortingOrder = 1;
+            waterSR.sortingOrder = WorldDepth.RiverWater;
 
             // Camada de correnteza cintilante animada sob os pilares
             GameObject shimmerObj = new GameObject("CorrentezaBrilho");
@@ -720,7 +722,7 @@ namespace FlorestaBicicleta
             shimmerObj.transform.localPosition = new Vector3(0f, -0.43f, 0f);
             SpriteRenderer shimmerSR = shimmerObj.AddComponent<SpriteRenderer>();
             shimmerSR.sprite = BiomePropsFactory.CreateRiverShimmerSprite();
-            shimmerSR.sortingOrder = 2;
+            shimmerSR.sortingOrder = WorldDepth.RiverShimmer;
 
             // Ponte de madeira com piso transitável no topo (todas as vigas e pilares ficam ABAIXO dos pneus da bicicleta!)
             GameObject bridgeObj = new GameObject("PonteMadeira");
@@ -728,15 +730,19 @@ namespace FlorestaBicicleta
             bridgeObj.transform.localPosition = Vector3.zero;
             SpriteRenderer bridgeSR = bridgeObj.AddComponent<SpriteRenderer>();
             bridgeSR.sprite = BiomePropsFactory.CreateWoodenBridgeSprite();
-            bridgeSR.sortingOrder = 3;
+            bridgeSR.sortingOrder = WorldDepth.BridgeDeck;
+
+            // Sombras de contato discretas assentando as cabeceiras esquerda e direita da ponte sobre as pedras/margens
+            BiomePropsFactory.AddContactShadow(riverGroup.transform, new Vector3(-4.05f, -0.46f, 0f), new Vector2(1.55f, 0.28f), WorldDepth.RiverShimmer);
+            BiomePropsFactory.AddContactShadow(riverGroup.transform, new Vector3(4.05f, -0.46f, 0f), new Vector2(1.55f, 0.28f), WorldDepth.RiverShimmer);
 
             // Carvalhos ilustrados, arbustos, pedras musgosas e placas nas margens atrás do meio-fio da estrada
-            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(bridgeCenterX - 8.2f, WorldDepth.WorldTreeY, 0f), 0.72f, -4, 1.2f);
-            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(bridgeCenterX + 8.4f, WorldDepth.WorldTreeY, 0f), 0.68f, -4, 1.1f);
-            SpawnProp(p, BiomePropsFactory.CreateMossyStonesClusterSprite(), new Vector3(bridgeCenterX - 6.0f, WorldDepth.UpperVergeY, 0f), 0.94f, 1);
-            SpawnProp(p, BiomePropsFactory.CreateMossyLogAndFernsSprite(), new Vector3(bridgeCenterX + 6.4f, WorldDepth.UpperVergeY, 0f), 0.92f, 1);
-            SpawnProp(p, BiomePropsFactory.CreateDirectionalTrailSignSprite(1), new Vector3(s + 2.4f, WorldDepth.UpperVergeY, 0f), 0.94f, 1);
-            SpawnSwayingProp(p, BiomePropsFactory.CreateForestBushSprite(), new Vector3(s + 34.8f, WorldDepth.UpperVergeY, 0f), 0.90f, -1, 1.2f);
+            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(bridgeCenterX - 8.2f, WorldDepth.WorldTreeY, 0f), 0.72f, WorldDepth.WorldTreesBehindTrail, 1.2f);
+            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(bridgeCenterX + 8.4f, WorldDepth.WorldTreeY, 0f), 0.68f, WorldDepth.WorldTreesBehindTrail, 1.1f);
+            SpawnProp(p, BiomePropsFactory.CreateMossyStonesClusterSprite(), new Vector3(bridgeCenterX - 6.0f, WorldDepth.UpperVergeY, 0f), 0.94f, WorldDepth.PropsBehindTrail);
+            SpawnProp(p, BiomePropsFactory.CreateMossyLogAndFernsSprite(), new Vector3(bridgeCenterX + 6.4f, WorldDepth.UpperVergeY, 0f), 0.92f, WorldDepth.PropsBehindTrail);
+            SpawnProp(p, BiomePropsFactory.CreateDirectionalTrailSignSprite(1), new Vector3(s + 2.4f, WorldDepth.UpperVergeY, 0f), 0.94f, WorldDepth.PropsBehindTrail);
+            SpawnSwayingProp(p, BiomePropsFactory.CreateForestBushSprite(), new Vector3(s + 34.8f, WorldDepth.UpperVergeY, 0f), 0.90f, WorldDepth.WorldBushesBehind, 1.2f);
             SpawnMeadowFlowers(seg, p, s, seg.index + 2);
 
             // Vida na água (peixes em pool saltando + correnteza + balanço leve da madeira)
@@ -900,7 +906,7 @@ namespace FlorestaBicicleta
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Raposa, "Raposa", 3, s + 42.8f, blocked);
 
             // A rampa iluminada é opcional quando sua janela de salto alcança uma área de entrega.
-            SpawnRampWithStars(p, s + 25f, blocked);
+            SpawnRampWithStars(p, s + 24f, blocked);
 
             // Obstáculo natural seguro no final do segmento
             TrySpawnSafeObstacle(p, TrailObstacle.ObstacleKind.Raiz, s + 45.8f, blocked, obstacles);
@@ -918,6 +924,15 @@ namespace FlorestaBicicleta
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sp;
             sr.sortingOrder = sortOrder;
+
+            // Sombra de contato discreta sob adereços apoiados no chão (ignora bandeirolas aéreas)
+            if (pos.y < -1.0f)
+            {
+                float w = Mathf.Clamp(sp.bounds.size.x * 0.72f, 0.65f, 2.30f);
+                float h = Mathf.Clamp(w * 0.17f, 0.14f, 0.32f);
+                int shadowOrder = Mathf.Max(WorldDepth.RoadSurface + 1, sortOrder - 1);
+                BiomePropsFactory.AddContactShadow(go.transform, new Vector3(0f, 0.01f, 0f), new Vector2(w, h), shadowOrder);
+            }
         }
 
         private void SpawnSwayingProp(Transform parent, Sprite sp, Vector3 pos, float scale, int sortOrder, float maxAngleDeg)
@@ -933,6 +948,15 @@ namespace FlorestaBicicleta
             GentleSway sway = go.AddComponent<GentleSway>();
             sway.maxAngleDeg = maxAngleDeg;
             sway.speed = Random.Range(1.3f, 2.0f);
+
+            // Sombra de contato discreta sob árvores, arbustos e canteiros apoiados no solo
+            if (pos.y < -1.0f)
+            {
+                float w = Mathf.Clamp(sp.bounds.size.x * 0.62f, 0.70f, 2.45f);
+                float h = Mathf.Clamp(w * 0.16f, 0.14f, 0.34f);
+                int shadowOrder = Mathf.Max(WorldDepth.RoadSurface + 1, sortOrder - 1);
+                BiomePropsFactory.AddContactShadow(go.transform, new Vector3(0f, 0.01f, 0f), new Vector2(w, h), shadowOrder);
+            }
         }
 
         private void CreateSlope(Transform parent, SlopeZone.SlopeType type, float xCenter, float length)
@@ -945,13 +969,14 @@ namespace FlorestaBicicleta
 
         private void SpawnRampWithStars(Transform parent, float rx, List<(float min, float max)> blocked)
         {
-            // Do not put a ramp in an animal's delivery or landing window.
+            // Use the same directional clearance as animal spawning; the landing side is longer
+            // because the bike can travel about 9.5 units after triggering a ramp at full speed.
             for (int i = 0; i < ActiveAnimals.Count; i++)
             {
                 ForestAnimal animal = ActiveAnimals[i];
                 if (animal == null) continue;
-                float delta = rx - animal.transform.position.x;
-                if (delta >= 0f ? delta < 10f : -delta < 8f) return;
+                float animalDeltaFromRamp = animal.transform.position.x - rx;
+                if (IsWithinRampAnimalClearance(animalDeltaFromRamp)) return;
             }
 
             GameObject rObj = new GameObject($"RampaSalto_{rx:F0}");
@@ -971,6 +996,13 @@ namespace FlorestaBicicleta
                 stObj.transform.position = new Vector3(sx, sy, 0f);
                 stObj.AddComponent<AerialCollectible>().Setup(50);
             }
+        }
+
+        private static bool IsWithinRampAnimalClearance(float delta)
+        {
+            return delta < 0f
+                ? -delta < RampAnimalClearanceBefore
+                : delta < RampAnimalClearanceAfter;
         }
 
         private void SpawnKitchenStation(Transform parent, float kx, List<(float min, float max)> blocked, float elev = 0f)
@@ -1030,14 +1062,13 @@ namespace FlorestaBicicleta
                 }
             }
 
-            // Keep delivery zones clear of playable ramp surfaces and landing space.
+            // Keep animals clear of the ramp footprint and its full-speed landing distance.
             for (int i = 0; i < JumpRamp.ActiveRamps.Count; i++)
             {
                 JumpRamp ramp = JumpRamp.ActiveRamps[i];
                 if (ramp == null) continue;
-                float delta = xPos - ramp.transform.position.x;
-                if (delta >= 0f ? delta < 10f : -delta < 8f)
-                    return;
+                float animalDeltaFromRamp = xPos - ramp.transform.position.x;
+                if (IsWithinRampAnimalClearance(animalDeltaFromRamp)) return;
             }
 
             float hillElev = (seg.biome == BiomeType.Colinas) ? ComputeSegmentElevationAtX(seg, xPos, out _) : 0f;

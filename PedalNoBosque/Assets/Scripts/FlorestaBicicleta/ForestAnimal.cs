@@ -59,6 +59,8 @@ namespace FlorestaBicicleta
         private float picnicAttractionTime = 0f;
         private float picnicTargetX = 0f;
         private float bubbleBaseY = 1.55f;
+        private float currentBubbleY = 1.55f;
+        private Vector3 restScale = Vector3.one;
 
         public void Setup(
             ParkSpriteFactory.AnimalKind animalKind,
@@ -80,6 +82,7 @@ namespace FlorestaBicicleta
             heartParticles = heartParticleSprites;
 
             basePosition = transform.position;
+            restScale = transform.localScale;
             bobPhase = Random.Range(0f, Mathf.PI * 2f);
 
             bodyRenderer = gameObject.AddComponent<SpriteRenderer>();
@@ -87,8 +90,21 @@ namespace FlorestaBicicleta
             bodyRenderer.flipX = (Mathf.Abs(Mathf.RoundToInt(basePosition.x * 10f)) % 2 == 1);
             bodyRenderer.sortingOrder = 6;
 
-            // Sombra de contato suave diretamente sob as patinhas
-            BiomePropsFactory.AddContactShadow(transform, new Vector3(0f, 0.01f, 0f), new Vector2(0.88f, 0.20f), 5);
+            // Sombra de contato proporcional à largura real da espécie (evita que grupos como a Família de Ursos pareçam soltos)
+            Vector2 shadowSize;
+            if (kind == ParkSpriteFactory.AnimalKind.FilhoteUrso)
+                shadowSize = new Vector2(1.88f, 0.28f);
+            else if (kind == ParkSpriteFactory.AnimalKind.Cervo || kind == ParkSpriteFactory.AnimalKind.Lobo)
+                shadowSize = new Vector2(1.42f, 0.25f);
+            else if (kind == ParkSpriteFactory.AnimalKind.Passarinhos)
+                shadowSize = new Vector2(1.08f, 0.18f);
+            else if (kind == ParkSpriteFactory.AnimalKind.Esquilo || kind == ParkSpriteFactory.AnimalKind.Coelho
+                  || kind == ParkSpriteFactory.AnimalKind.Ourico || kind == ParkSpriteFactory.AnimalKind.Sapo)
+                shadowSize = new Vector2(0.80f, 0.18f);
+            else
+                shadowSize = new Vector2(1.04f, 0.22f);
+
+            BiomePropsFactory.AddContactShadow(transform, new Vector3(0f, 0.01f, 0f), shadowSize, WorldDepth.AnimalsAndResidents - 1);
 
             GameObject iconObj = new GameObject("OrderBubble");
             iconObj.transform.SetParent(transform);
@@ -99,6 +115,7 @@ namespace FlorestaBicicleta
             bool isTall = kind == ParkSpriteFactory.AnimalKind.Cervo || kind == ParkSpriteFactory.AnimalKind.FilhoteUrso
                 || kind == ParkSpriteFactory.AnimalKind.Lobo;
             bubbleBaseY = isSmall ? 1.38f : (isTall ? 2.08f : 1.70f);
+            currentBubbleY = bubbleBaseY;
             iconObj.transform.localPosition = new Vector3(0f, bubbleBaseY, 0f);
             iconObj.transform.localScale = new Vector3(0.62f, 0.62f, 1f);
             statusIconTransform = iconObj.transform;
@@ -260,9 +277,24 @@ namespace FlorestaBicicleta
         {
             if (statusIconTransform != null)
             {
+                float targetBubbleY = bubbleBaseY;
+                // Quando a bicicleta passa ao lado do animal, sobe o balão suavemente acima do capacete da menina
+                // para jamais cobrir o rosto dela ou o cachorrinho na cesta!
+                if (trackedPlayer != null)
+                {
+                    float dxPlayer = Mathf.Abs(trackedPlayer.position.x - transform.position.x);
+                    if (dxPlayer < 2.5f)
+                    {
+                        float clearHelmetY = Mathf.Max(bubbleBaseY, 2.55f);
+                        float tClear = Mathf.Clamp01((2.5f - dxPlayer) / 0.9f);
+                        targetBubbleY = Mathf.Lerp(bubbleBaseY, clearHelmetY, tClear);
+                    }
+                }
+                currentBubbleY = Mathf.Lerp(currentBubbleY, targetBubbleY, 12f * Time.deltaTime);
+
                 float spd = (emotion == EmotionState.Empolgado || emotion == EmotionState.Comendo) ? 7.5f : 3.4f;
                 float amp = (emotion == EmotionState.Empolgado || emotion == EmotionState.Comendo) ? 0.12f : 0.07f;
-                statusIconTransform.localPosition = new Vector3(0f, bubbleBaseY + Mathf.Sin(Time.time * spd + bobPhase) * amp, 0f);
+                statusIconTransform.localPosition = new Vector3(0f, currentBubbleY + Mathf.Sin(Time.time * spd + bobPhase) * amp, 0f);
             }
 
             // Lobo se acalma depois de alguns segundos quando a menina desacelera
@@ -531,27 +563,47 @@ namespace FlorestaBicicleta
 
         private IEnumerator EatAndHeartsRoutine(int heartCount, bool keepSaciado)
         {
+            Vector3 baseScale = restScale.sqrMagnitude > 0.01f ? restScale : Vector3.one;
+
             for (int i = 0; i < heartCount; i++)
             {
                 SpawnHeart(transform.position + new Vector3(Random.Range(-0.85f, 0.85f), Random.Range(1.5f, 2.4f), 0f));
-                if (i % 3 == 0) yield return new WaitForSeconds(0.07f);
+                if (i % 3 == 0) yield return new WaitForSeconds(0.06f);
             }
 
-            // Animação de mastigar e pular feliz!
-            for (int chew = 0; chew < 4; chew++)
+            // Squash-and-stretch elástico sutil ao mastigar e comemorar (preservando a escala natural da espécie!)
+            for (int chew = 0; chew < 3; chew++)
             {
+                float dur = 0.24f;
                 float t = 0f;
-                while (t < 0.20f)
+                while (t < dur)
                 {
                     t += Time.deltaTime;
-                    float s = Mathf.Sin((t / 0.20f) * Mathf.PI);
-                    transform.localScale = new Vector3(1f + s * 0.16f, 1f - s * 0.12f, 1f);
-                    transform.position = basePosition + new Vector3(0f, s * 0.35f, 0f);
+                    float u = Mathf.Clamp01(t / dur);
+                    float hop = Mathf.Sin(u * Mathf.PI);
+                    // Antecipação comprimida -> estica no topo do pulinho -> aterrissagem macia
+                    float stretch = Mathf.Sin(u * Mathf.PI * 2f) * 0.11f;
+                    float sx = baseScale.x * (1f - stretch);
+                    float sy = baseScale.y * (1f + stretch * 1.15f);
+                    transform.localScale = new Vector3(sx, sy, baseScale.z);
+                    transform.position = basePosition + new Vector3(0f, hop * 0.24f, 0f);
                     yield return null;
                 }
             }
 
-            transform.localScale = Vector3.one;
+            // Assentamento elástico final suave
+            float settleT = 0f;
+            while (settleT < 0.14f)
+            {
+                settleT += Time.deltaTime;
+                float u = Mathf.Clamp01(settleT / 0.14f);
+                float damp = Mathf.Sin(u * Mathf.PI) * (1f - u) * 0.08f;
+                transform.localScale = new Vector3(baseScale.x * (1f + damp), baseScale.y * (1f - damp), baseScale.z);
+                transform.position = basePosition;
+                yield return null;
+            }
+
+            transform.localScale = baseScale;
             transform.position = basePosition;
 
             if (!keepSaciado && emotion == EmotionState.Comendo)

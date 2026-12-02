@@ -162,6 +162,15 @@ namespace FlorestaBicicleta
                 clipBell = realBell;
                 usingRealBell = true;
             }
+
+            // Clipes curtos reais de SFX da Etapa 4 (fallback sintetizado preservado se ausentes)
+            clipHappy   = LoadClipTracked("Floresta/Audio/SFX/sfx_delivery_happy");
+            clipThrow   = LoadClipTracked("Floresta/Audio/SFX/sfx_throw_whoosh");
+            clipWater   = LoadClipTracked("Floresta/Audio/SFX/sfx_water_splash");
+            clipStar    = LoadClipTracked("Floresta/Audio/SFX/sfx_star_chime");
+            clipDiamond = LoadClipTracked("Floresta/Audio/SFX/sfx_diamond_fanfare");
+            clipDogBark = LoadClipTracked("Floresta/Audio/SFX/sfx_puppy_happy_bark");
+            clipWrong   = LoadClipTracked("Floresta/Audio/SFX/sfx_wrong_soft");
         }
 
         private AudioClip LoadClipTracked(string resourcePath)
@@ -174,7 +183,8 @@ namespace FlorestaBicicleta
         private void BuildSynthesizedClips()
         {
             // Sons dos animais
-            clipDogBark        = MakeDoubleBark(360f, 540f, 220f, 0.09f, 0.06f);
+            if (clipDogBark == null)
+                clipDogBark    = MakeDoubleBark(360f, 540f, 220f, 0.09f, 0.06f);
             clipThirstPant     = MakePantSound();
             clipCatMeow        = MakeCurveTone(new[] { 540f, 820f, 680f, 460f }, 0.36f, 0.45f);
             clipWolfHowl       = MakeCurveTone(new[] { 260f, 440f, 520f, 490f, 340f }, 0.72f, 0.50f);
@@ -191,20 +201,20 @@ namespace FlorestaBicicleta
             clipFrogRibbit     = MakeDoubleBark(280f, 440f, 240f, 0.08f, 0.09f);
             clipOwlHoot        = MakeCurveTone(new[] { 440f, 410f, 340f, 320f }, 0.56f, 0.44f);
 
-            // Efeitos da aventura (preserva sino real se carregado)
+            // Efeitos da aventura (preserva clipes reais quando carregados)
             if (clipBell == null)
                 clipBell = MakeArpeggio(new[] { 1318f, 1760f, 1318f, 1760f }, 0.055f);
 
-            clipThrow         = MakeCurveTone(new[] { 400f, 680f }, 0.11f, 0.38f);
-            clipHappy         = MakeArpeggio(new[] { 523f, 659f, 784f, 1046f }, 0.075f);
-            clipWrong         = MakeCurveTone(new[] { 280f, 180f }, 0.20f, 0.40f);
+            if (clipThrow == null)   clipThrow   = MakeCurveTone(new[] { 400f, 680f }, 0.11f, 0.38f);
+            if (clipHappy == null)   clipHappy   = MakeArpeggio(new[] { 523f, 659f, 784f, 1046f }, 0.075f);
+            if (clipWrong == null)   clipWrong   = MakeCurveTone(new[] { 280f, 180f }, 0.20f, 0.40f);
             clipCry           = MakeCurveTone(new[] { 520f, 380f, 450f, 260f }, 0.42f, 0.48f);
-            clipWater         = MakeArpeggio(new[] { 587f, 740f, 880f, 1174f }, 0.065f);
+            if (clipWater == null)   clipWater   = MakeArpeggio(new[] { 587f, 740f, 880f, 1174f }, 0.065f);
             clipDig           = MakeCurveTone(new[] { 190f, 105f }, 0.13f, 0.55f);
-            clipDiamond       = MakeArpeggio(new[] { 784f, 987f, 1174f, 1568f, 2093f }, 0.085f);
+            if (clipDiamond == null) clipDiamond = MakeArpeggio(new[] { 784f, 987f, 1174f, 1568f, 2093f }, 0.085f);
             clipJump          = MakeCurveTone(new[] { 320f, 760f }, 0.18f, 0.42f);
             clipBump          = MakeCurveTone(new[] { 170f, 85f }, 0.16f, 0.55f);
-            clipStar          = MakeArpeggio(new[] { 880f, 1174f, 1568f }, 0.06f);
+            if (clipStar == null)    clipStar    = MakeArpeggio(new[] { 880f, 1174f, 1568f }, 0.06f);
             clipMusicianTune  = MakeArpeggio(new[] { 523f, 659f, 784f, 987f, 1046f, 784f, 1046f }, 0.085f);
             clipVillagerHappy = MakeArpeggio(new[] { 587f, 740f, 880f, 1174f, 1480f }, 0.065f);
 

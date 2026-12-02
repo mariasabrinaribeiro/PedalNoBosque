@@ -69,14 +69,21 @@ namespace FlorestaBicicleta
         {
             switch (kind)
             {
-                case ParkSpriteFactory.AnimalKind.Esquilo: return new Vector2(0.46f, 0.0947f);
-                case ParkSpriteFactory.AnimalKind.Coelho:  return new Vector2(0.52f, 0.1143f);
-                case ParkSpriteFactory.AnimalKind.Gato:    return new Vector2(0.53f, 0.0967f);
-                case ParkSpriteFactory.AnimalKind.Lobo:    return new Vector2(0.56f, 0.0771f);
-                case ParkSpriteFactory.AnimalKind.Quati:   return new Vector2(0.53f, 0.0928f);
-                case ParkSpriteFactory.AnimalKind.Raposa:  return new Vector2(0.55f, 0.1338f);
-                case ParkSpriteFactory.AnimalKind.Cervo:   return new Vector2(0.48f, 0.1553f);
-                default:                                   return new Vector2(0.50f, 0.0947f);
+                case ParkSpriteFactory.AnimalKind.Esquilo:       return new Vector2(0.4600f, 0.0947f);
+                case ParkSpriteFactory.AnimalKind.Coelho:        return new Vector2(0.5200f, 0.1143f);
+                case ParkSpriteFactory.AnimalKind.Gato:          return new Vector2(0.5300f, 0.0967f);
+                case ParkSpriteFactory.AnimalKind.Lobo:          return new Vector2(0.5600f, 0.0771f);
+                case ParkSpriteFactory.AnimalKind.Quati:         return new Vector2(0.5300f, 0.0928f);
+                case ParkSpriteFactory.AnimalKind.Raposa:        return new Vector2(0.5500f, 0.1338f);
+                case ParkSpriteFactory.AnimalKind.Cervo:         return new Vector2(0.4800f, 0.1553f);
+                case ParkSpriteFactory.AnimalKind.FilhoteUrso:   return new Vector2(0.5083f, 0.1143f);
+                case ParkSpriteFactory.AnimalKind.Sapo:          return new Vector2(0.5190f, 0.1162f);
+                case ParkSpriteFactory.AnimalKind.Ourico:        return new Vector2(0.5259f, 0.1260f);
+                case ParkSpriteFactory.AnimalKind.Castor:        return new Vector2(0.5488f, 0.1113f);
+                case ParkSpriteFactory.AnimalKind.Guaxinim:      return new Vector2(0.5400f, 0.1172f);
+                case ParkSpriteFactory.AnimalKind.Passarinhos:   return new Vector2(0.5020f, 0.1924f);
+                case ParkSpriteFactory.AnimalKind.CorujaNoturna: return new Vector2(0.5142f, 0.1006f);
+                default:                                         return new Vector2(0.5000f, 0.0947f);
             }
         }
 

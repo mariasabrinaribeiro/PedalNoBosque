@@ -330,23 +330,54 @@ namespace FlorestaTopDown
 
         // ─── Os 7 Alimentos, Cozinha, Terra, Diamante e Corações ─────
 
+        private static readonly System.Collections.Generic.Dictionary<FoodType, Sprite> cachedFoodSprites =
+            new System.Collections.Generic.Dictionary<FoodType, Sprite>();
+
+        public static string GetFoodResourcePath(FoodType type)
+        {
+            return type switch
+            {
+                FoodType.Refrigerante       => "Floresta/food_refrigerante",
+                FoodType.Suco               => "Floresta/food_suco",
+                FoodType.Coxinha            => "Floresta/food_coxinha",
+                FoodType.Doces              => "Floresta/food_doces",
+                FoodType.Pipoca             => "Floresta/food_pipoca",
+                FoodType.Sanduiche          => "Floresta/food_sanduiche",
+                FoodType.HotDog             => "Floresta/food_hotdog",
+                FoodType.Nozes              => "Floresta/food_nozes",
+                FoodType.Cenoura            => "Floresta/food_cenoura",
+                FoodType.Maca               => "Floresta/food_maca",
+                FoodType.Mel                => "Floresta/food_mel",
+                FoodType.Sementes           => "Floresta/food_sementes",
+                FoodType.SaladaFrutasBosque => "Floresta/food_salada_frutas_bosque",
+                FoodType.CestaDaLua         => "Floresta/food_cesta_da_lua",
+                FoodType.FrutasSilvestres   => "Floresta/food_frutas_silvestres",
+                FoodType.Pao                => "Floresta/food_pao",
+                FoodType.GeleiaSilvestre    => "Floresta/food_geleia_silvestre",
+                FoodType.TortinhaDeMaca     => "Floresta/food_tortinha_de_maca",
+                _                           => null
+            };
+        }
+
         public static Sprite CreateFoodSprite(FoodType type)
         {
-            string illustratedPath = null;
-            if (type == FoodType.Sanduiche) illustratedPath = "Floresta/food_sanduiche";
-            else if (type == FoodType.HotDog) illustratedPath = "Floresta/food_hotdog";
+            if (cachedFoodSprites.TryGetValue(type, out Sprite cached) && cached != null)
+                return cached;
 
+            string illustratedPath = GetFoodResourcePath(type);
             if (!string.IsNullOrEmpty(illustratedPath))
             {
                 Texture2D illustratedFood = Resources.Load<Texture2D>(illustratedPath);
                 if (illustratedFood != null)
                 {
                     float ppu = illustratedFood.height / (64f / 58f);
-                    return Sprite.Create(
+                    Sprite sp = Sprite.Create(
                         illustratedFood,
                         new Rect(0, 0, illustratedFood.width, illustratedFood.height),
                         new Vector2(0.5f, 0.5f),
                         ppu);
+                    cachedFoodSprites[type] = sp;
+                    return sp;
                 }
             }
 

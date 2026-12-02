@@ -26,6 +26,7 @@ namespace FlorestaBicicleta
 
         private float idleTime = 0f;
         private float timedMoodRemaining = 0f;
+        private float celebrationPopTimer = 0f;
 
         public void Initialize(BikeGirlController controller)
         {
@@ -51,6 +52,50 @@ namespace FlorestaBicicleta
         {
             CurrentMood = PuppyMood.Feliz;
             timedMoodRemaining = duration;
+            celebrationPopTimer = 0.55f;
+            SpawnPuppyCelebrationHearts();
+        }
+
+        private void SpawnPuppyCelebrationHearts()
+        {
+            if (bike == null || iconHeart == null) return;
+            Vector3 origin = (bike.isOnFoot && bike.ActivePuppyTransform != null)
+                ? bike.ActivePuppyTransform.position + new Vector3(0f, 0.9f, 0f)
+                : bike.transform.position + new Vector3(0.55f * bike.FacingDirection, 1.55f, 0f);
+
+            for (int i = 0; i < 3; i++)
+            {
+                GameObject h = new GameObject("CoracaoCachorrinho");
+                h.transform.position = origin + new Vector3((i - 1) * 0.24f, i * 0.10f, 0f);
+                h.transform.localScale = new Vector3(0.42f, 0.42f, 1f);
+                SpriteRenderer sr = h.AddComponent<SpriteRenderer>();
+                sr.sprite = iconHeart;
+                sr.sortingOrder = 16;
+                sr.color = i == 1 ? new Color(1f, 0.84f, 0.40f, 1f) : new Color(1f, 0.56f, 0.72f, 1f);
+                StartCoroutine(AnimateCelebrationHeart(h, sr, new Vector3((i - 1) * 0.45f, 1.35f + i * 0.2f, 0f), 0.95f));
+            }
+        }
+
+        private System.Collections.IEnumerator AnimateCelebrationHeart(GameObject obj, SpriteRenderer sr, Vector3 velocity, float duration)
+        {
+            float elapsed = 0f;
+            Color baseCol = sr != null ? sr.color : Color.white;
+            while (elapsed < duration && obj != null)
+            {
+                elapsed += Time.deltaTime;
+                float u = Mathf.Clamp01(elapsed / duration);
+                obj.transform.position += velocity * Time.deltaTime;
+                float sc = 0.42f * (1f + Mathf.Sin(u * Mathf.PI) * 0.28f);
+                obj.transform.localScale = new Vector3(sc, sc, 1f);
+                if (sr != null)
+                {
+                    Color c = baseCol;
+                    c.a = 1f - u * u;
+                    sr.color = c;
+                }
+                yield return null;
+            }
+            if (obj != null) Destroy(obj);
         }
 
         public void TriggerCurious(float duration = 3.2f)
@@ -115,6 +160,17 @@ namespace FlorestaBicicleta
             }
 
             float bob = Mathf.Sin(Time.time * (displayMood == PuppyMood.Dormindo ? 1.8f : 5.2f)) * 0.08f;
+            if (celebrationPopTimer > 0f)
+            {
+                celebrationPopTimer = Mathf.Max(0f, celebrationPopTimer - Time.deltaTime);
+                float u = 1f - (celebrationPopTimer / 0.55f);
+                float pop = 1f + Mathf.Sin(u * Mathf.PI * 2f) * (1f - u) * 0.34f;
+                moodBubbleTr.localScale = new Vector3(0.75f * pop, 0.75f * pop, 1f);
+            }
+            else
+            {
+                moodBubbleTr.localScale = new Vector3(0.75f, 0.75f, 1f);
+            }
             if (bike.isOnFoot && bike.ActivePuppyTransform != null)
             {
                 moodBubbleTr.position = bike.ActivePuppyTransform.position + new Vector3(0f, 1.32f + bob, 0f);

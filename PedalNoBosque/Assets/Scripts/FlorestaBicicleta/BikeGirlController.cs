@@ -18,10 +18,10 @@ namespace FlorestaBicicleta
     public class BikeGirlController : MonoBehaviour
     {
         [Header("Velocidades")]
-        public float slowSpeed = 3.6f;
-        public float fastSpeed = 7.8f;
+        public float slowSpeed = 4.0f;
+        public float fastSpeed = 9.0f;
         public float reverseSpeed = -3.8f;
-        public float acceleration = 11f;
+        public float acceleration = 15f;
 
         [Header("Limites da Estrada")]
         public bool infiniteRoad = true;
@@ -65,6 +65,7 @@ namespace FlorestaBicicleta
         private Transform visualRoot;
         private SpriteRenderer bikeSR;
         private SpriteRenderer basketDecorSR;
+        private const float BikeVisualRoadOffsetY = 0.30f;
         private SpriteRenderer basketPuppySR;
         private SpriteRenderer walkingGirlSR;
         private SpriteRenderer walkingPuppySR;
@@ -143,8 +144,8 @@ namespace FlorestaBicicleta
 
             visualRoot = new GameObject("BikeVisual").transform;
             visualRoot.SetParent(transform);
-            visualRoot.localPosition = Vector3.zero;
-            // Amplia menina, bicicleta e cachorro em conjunto sem deslocar o ponto de apoio das rodas.
+            visualRoot.localPosition = new Vector3(0f, BikeVisualRoadOffsetY, 0f);
+            // Alinha visualmente os pneus à faixa de terra sem deslocar a raiz física nem seus colisores.
             visualRoot.localScale = Vector3.one * 1.10f;
             baseGroundY = WorldDepth.PlayableGroundY;
             Vector3 initPos = transform.position;
@@ -202,15 +203,15 @@ namespace FlorestaBicicleta
         }
 
         /// <summary>
-        /// Adiciona o alimento na cesta. Se a cesta estiver 6/6 cheia com itens errados, libera espaço
-        /// trocando primeiro um item diferente do alimento desejado e do alimento preservado.
+        /// Adiciona o alimento na cesta. Se estiver cheia, troca um item elegivel; se todos os itens
+        /// precisarem ser preservados, mantem a cesta intacta.
         /// </summary>
         public void AddFoodToBasketSmart(FoodType type, FoodType? preserveFood, out FoodType? replacedFood)
         {
             replacedFood = null;
             if (foodBasket.Count >= maxBasketSize)
             {
-                int removeIdx = 0;
+                int removeIdx = -1;
                 for (int i = 0; i < foodBasket.Count; i++)
                 {
                     FoodType candidate = foodBasket[i];
@@ -220,6 +221,7 @@ namespace FlorestaBicicleta
                         break;
                     }
                 }
+                if (removeIdx < 0) return;
                 replacedFood = foodBasket[removeIdx];
                 foodBasket.RemoveAt(removeIdx);
             }
@@ -413,7 +415,7 @@ namespace FlorestaBicicleta
             transform.position = bikePos;
             if (visualRoot != null)
             {
-                visualRoot.localPosition = Vector3.zero;
+                visualRoot.localPosition = new Vector3(0f, BikeVisualRoadOffsetY, 0f);
                 visualRoot.localRotation = Quaternion.identity;
             }
 
@@ -1072,7 +1074,7 @@ namespace FlorestaBicicleta
             {
                 // Inclina o nariz da bicicleta suavemente no ar durante o salto
                 float airTilt = Mathf.Clamp(verticalVelocity * 1.9f, -14f, 16f) * facingDir;
-                visualRoot.localPosition = Vector3.zero;
+                visualRoot.localPosition = new Vector3(0f, BikeVisualRoadOffsetY, 0f);
                 visualRoot.localRotation = Quaternion.Lerp(visualRoot.localRotation, Quaternion.Euler(0f, 0f, airTilt), 10f * Time.deltaTime);
             }
             else if (absSpd > 0.15f)
@@ -1083,12 +1085,15 @@ namespace FlorestaBicicleta
                 // Em pontes, rampas e subidas zera a inclinação artificial para frente para o pneu dianteiro nunca afundar!
                 float forwardLean = -Mathf.Clamp(currentSpeed / Mathf.Max(1f, fastSpeed), -1f, 1f) * 1.8f * (1f - slopeAlignBlend);
                 float tilt = combinedSlopeDeg + forwardLean;
-                visualRoot.localPosition = new Vector3(0f, bob, 0f);
+                visualRoot.localPosition = new Vector3(0f, BikeVisualRoadOffsetY + bob, 0f);
                 visualRoot.localRotation = Quaternion.Lerp(visualRoot.localRotation, Quaternion.Euler(0f, 0f, tilt), 16f * Time.deltaTime);
             }
             else
             {
-                visualRoot.localPosition = Vector3.Lerp(visualRoot.localPosition, Vector3.zero, 12f * Time.deltaTime);
+                visualRoot.localPosition = Vector3.Lerp(
+                    visualRoot.localPosition,
+                    new Vector3(0f, BikeVisualRoadOffsetY, 0f),
+                    12f * Time.deltaTime);
                 visualRoot.localRotation = Quaternion.Lerp(visualRoot.localRotation, Quaternion.Euler(0f, 0f, combinedSlopeDeg), 16f * Time.deltaTime);
             }
         }

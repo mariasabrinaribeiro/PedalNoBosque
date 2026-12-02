@@ -34,12 +34,12 @@ namespace FlorestaBicicleta
             if (shimmerTr != null) shimmerBasePos = shimmerTr.localPosition;
             if (bridgeTr != null) bridgeBasePos = bridgeTr.localPosition;
 
-            // Pré-aloca o peixe no pool
+            // Pré-aloca o peixe no pool (sempre atrás do tablado da ponte e das pedras das margens!)
             pooledFish = new GameObject("PeixeRio_Pool");
             pooledFish.transform.SetParent(transform, false);
             fishSR = pooledFish.AddComponent<SpriteRenderer>();
             fishSR.sprite = BiomePropsFactory.CreateFishSprite();
-            fishSR.sortingOrder = 5;
+            fishSR.sortingOrder = WorldDepth.RiverShimmer;
             pooledFish.SetActive(false);
 
             fishCooldown = Random.Range(1.4f, 3.2f);
@@ -52,11 +52,11 @@ namespace FlorestaBicicleta
 
         private void Update()
         {
-            // Movimento suave da correnteza e reflexos da água
+            // Movimento suave da correnteza contido dentro do leito do rio (sem vazar sobre as pedras da margem)
             if (shimmerTr != null)
             {
-                float drift = Mathf.Sin(Time.time * 1.9f) * 0.36f;
-                float bob = Mathf.Cos(Time.time * 2.8f) * 0.035f;
+                float drift = Mathf.Sin(Time.time * 1.9f) * 0.22f;
+                float bob = Mathf.Cos(Time.time * 2.8f) * 0.03f;
                 shimmerTr.localPosition = shimmerBasePos + new Vector3(drift, bob, 0f);
             }
 
@@ -68,15 +68,15 @@ namespace FlorestaBicicleta
                 bridgeTr.localPosition = bridgeBasePos + new Vector3(0f, dip, 0f);
             }
 
-            // Ciclo do peixe em pool (zero GC)
+            // Ciclo do peixe em pool contido no vão central de água sob a ponte (nunca invade a margem direita!)
             if (fishJumping)
             {
                 fishElapsed += Time.deltaTime;
                 float t = Mathf.Clamp01(fishElapsed / fishDuration);
-                float x = fishStartX + fishDir * t * 1.95f;
-                float y = -0.80f + Mathf.Sin(t * Mathf.PI) * 1.15f;
+                float x = Mathf.Clamp(fishStartX + fishDir * t * 1.35f, -2.55f, 2.55f);
+                float y = -0.96f + Mathf.Sin(t * Mathf.PI) * 0.62f;
                 pooledFish.transform.localPosition = new Vector3(x, y, 0f);
-                pooledFish.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Cos(t * Mathf.PI) * 40f * fishDir);
+                pooledFish.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Cos(t * Mathf.PI) * 34f * fishDir);
 
                 if (t >= 1f)
                 {
@@ -93,7 +93,7 @@ namespace FlorestaBicicleta
                     fishJumping = true;
                     fishElapsed = 0f;
                     fishDir = Random.value > 0.5f ? 1f : -1f;
-                    fishStartX = Random.Range(-3.0f, 3.0f);
+                    fishStartX = fishDir > 0f ? Random.Range(-2.1f, 0.8f) : Random.Range(-0.8f, 2.1f);
                     fishSR.flipX = fishDir < 0f;
                     pooledFish.SetActive(true);
                 }
