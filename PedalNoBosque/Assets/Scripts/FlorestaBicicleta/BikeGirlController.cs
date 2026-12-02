@@ -1345,8 +1345,8 @@ namespace FlorestaBicicleta
             WaterColumn water = other.GetComponent<WaterColumn>();
             if (water != null)
             {
-                waterColumnsUsedThisContact.Add(water);
-                RefillWater(water.transform.position);
+                if (waterColumnsUsedThisContact.Add(water))
+                    RefillWater(water.transform.position);
                 return;
             }
 

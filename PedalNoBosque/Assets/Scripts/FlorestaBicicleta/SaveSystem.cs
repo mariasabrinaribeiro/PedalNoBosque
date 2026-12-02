@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using UnityEngine;
 
 namespace FlorestaBicicleta
@@ -127,6 +128,7 @@ namespace FlorestaBicicleta
             if (data == null) return false;
             Sanitize(data);
 
+            string tempPath = null;
             try
             {
                 string dir = Path.GetDirectoryName(PrimaryPath);
@@ -134,20 +136,69 @@ namespace FlorestaBicicleta
                     Directory.CreateDirectory(dir);
 
                 string json = JsonUtility.ToJson(data, true);
+                tempPath = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".tmp");
+                using (FileStream stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                using (StreamWriter writer = new StreamWriter(stream, new UTF8Encoding(false)))
+                {
+                    writer.Write(json);
+                    writer.Flush();
+                    stream.Flush(true);
+                }
 
-                // Cria backup do arquivo anterior válido antes de sobrescrever
-                if (preservePrevious && File.Exists(PrimaryPath))
+                if (preservePrevious && File.Exists(PrimaryPath) && TryReadFile(PrimaryPath) != null)
                 {
                     File.Copy(PrimaryPath, BackupPath, true);
                 }
 
-                File.WriteAllText(PrimaryPath, json);
+                bool replaced = false;
+                if (File.Exists(PrimaryPath))
+                {
+                    try
+                    {
+                        File.Replace(tempPath, PrimaryPath, null);
+                        replaced = true;
+                    }
+                    catch (NotSupportedException ex)
+                    {
+                        Debug.LogWarning($"[PedalNoBosque.SaveSystem] File.Replace indisponivel; usando fallback: {ex.Message}");
+                    }
+                    catch (IOException ex)
+                    {
+                        Debug.LogWarning($"[PedalNoBosque.SaveSystem] File.Replace falhou; usando fallback: {ex.Message}");
+                    }
+                }
+
+                if (!replaced)
+                {
+                    if (File.Exists(PrimaryPath))
+                        File.Delete(PrimaryPath);
+                    File.Move(tempPath, PrimaryPath);
+                }
+
                 return true;
             }
             catch (Exception ex)
             {
                 Debug.LogWarning($"[PedalNoBosque.SaveSystem] Erro ao salvar progresso: {ex.Message}");
                 return false;
+            }
+            finally
+            {
+                if (!string.IsNullOrEmpty(tempPath) && File.Exists(tempPath))
+                {
+                    try
+                    {
+                        File.Delete(tempPath);
+                    }
+                    catch (IOException ex)
+                    {
+                        Debug.LogWarning($"[PedalNoBosque.SaveSystem] Erro ao remover arquivo temporario: {ex.Message}");
+                    }
+                    catch (UnauthorizedAccessException ex)
+                    {
+                        Debug.LogWarning($"[PedalNoBosque.SaveSystem] Sem permissao para remover arquivo temporario: {ex.Message}");
+                    }
+                }
             }
         }
 

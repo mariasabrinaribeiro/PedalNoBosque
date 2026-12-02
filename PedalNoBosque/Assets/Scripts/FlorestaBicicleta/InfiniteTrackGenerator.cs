@@ -618,12 +618,12 @@ namespace FlorestaBicicleta
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Coelho, "Coelho", 2, s + 19.5f, blocked);
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Passarinhos, "Passarinhos", 2, s + 21.8f, blocked);
 
-            // Rampa suave no meio do campo
-            SpawnRampWithStars(p, s + 24f, blocked);
-
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Esquilo, "Esquilo", 3, s + 31.5f, blocked);
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.FilhoteUrso, "Família de Ursos", 3, s + 37.5f, blocked);
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Raposa, "Raposa", 3, s + 42.2f, blocked);
+
+            // Animais têm prioridade; a rampa só nasce se houver folga após todas as áreas de entrega.
+            SpawnRampWithStars(p, s + 24f, blocked);
 
             if (seg.index % 2 == 1)
                 SpawnResident(seg, VillageResident.ResidentKind.FamiliaPiquenique, s + 45.8f, blocked);
@@ -671,8 +671,6 @@ namespace FlorestaBicicleta
             CreateSlope(p, SlopeZone.SlopeType.Descida, s + 24f, 12f);
             blocked.Add((s + 5f, s + 31f));
 
-            SpawnRampWithStars(p, s + 34f, blocked);
-
             // Animais na base, subida, topo e descida da montanha (Família de Ursos, Cervo, Raposa, Esquilo, Gato e Cachorrinho!)
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Cachorrinho da Trilha", 2, s + 4.2f, blocked);
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Cervo, "Cervo", 4, s + 13.0f, blocked);
@@ -680,6 +678,9 @@ namespace FlorestaBicicleta
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Raposa, "Raposa", 3, s + 25.0f, blocked);
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Esquilo, "Esquilo", 3, s + 28.4f, blocked);
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Gatinho da Colina", 2, s + 39.8f, blocked);
+
+            // A rampa é avaliada depois dos animais para não suprimir alvos necessários por ordem de execução.
+            SpawnRampWithStars(p, s + 34f, blocked);
 
             // Água opcional no pé da colina
             if (segmentsSinceLastWater >= 1)
@@ -894,12 +895,12 @@ namespace FlorestaBicicleta
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Cachorrinho", 2, s + 12.5f, blocked);
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.CorujaNoturna, "Coruja", 3, s + 17.5f, blocked);
 
-            // Rampa iluminada com estrelas bônus
-            SpawnRampWithStars(p, s + 25f, blocked);
-
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.FilhoteUrso, "Família de Ursos", 3, s + 33.5f, blocked);
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Cervo, "Cervo", 4, s + 39.2f, blocked);
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Raposa, "Raposa", 3, s + 42.8f, blocked);
+
+            // A rampa iluminada é opcional quando sua janela de salto alcança uma área de entrega.
+            SpawnRampWithStars(p, s + 25f, blocked);
 
             // Obstáculo natural seguro no final do segmento
             TrySpawnSafeObstacle(p, TrailObstacle.ObstacleKind.Raiz, s + 45.8f, blocked, obstacles);

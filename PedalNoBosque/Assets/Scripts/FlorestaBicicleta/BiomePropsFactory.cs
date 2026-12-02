@@ -2913,7 +2913,8 @@ namespace FlorestaBicicleta
             FillEllipse(tex, 106, 21, 5, 4, mossLight);
 
             tex.Apply();
-            cachedDigSiteSoilPatch = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 72f);
+            // Pivot na base da terra: em UpperVergeY, o sprite cresce para cima sem invadir a faixa das rodas.
+            cachedDigSiteSoilPatch = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.10f), 72f);
             return cachedDigSiteSoilPatch;
         }
 

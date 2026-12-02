@@ -568,11 +568,14 @@ namespace FlorestaBicicleta
             Texture2D illustrated = Resources.Load<Texture2D>($"Floresta/animal_cachorro_{key}");
             if (illustrated != null)
             {
-                const float targetWorldHeight = 1.58f;
+                const float targetWorldHeight = 1.56f;
+                Vector2 pivot = key == 0
+                    ? new Vector2(0.5205f, 0.1152f)
+                    : (key == 1 ? new Vector2(0.5371f, 0.1104f) : new Vector2(0.5298f, 0.1055f));
                 Sprite illustratedSprite = Sprite.Create(
                     illustrated,
                     new Rect(0, 0, illustrated.width, illustrated.height),
-                    new Vector2(0.50f, 0.1068f),
+                    pivot,
                     illustrated.height / targetWorldHeight);
                 ambientDogCache[key] = illustratedSprite;
                 return illustratedSprite;
