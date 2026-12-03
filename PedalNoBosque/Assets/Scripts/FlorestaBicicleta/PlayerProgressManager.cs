@@ -88,12 +88,14 @@ namespace FlorestaBicicleta
             BuildCustomizations();
             Data = SaveSystem.Load();
             RefreshSpecialRecipeUnlocks();
+            PlayStoreCatalog.ApplyEntitlementsToProgress(this);
         }
 
         public void ReloadFromDisk()
         {
             Data = SaveSystem.Load();
             RefreshSpecialRecipeUnlocks();
+            PlayStoreCatalog.ApplyEntitlementsToProgress(this);
         }
 
         private void OnApplicationPause(bool pause)
@@ -668,6 +670,31 @@ namespace FlorestaBicicleta
         {
             string id = GetEquippedId(cat);
             return Customizations.Find(c => c.id == id);
+        }
+
+        public bool UnlockCustomizationCategories(params CustomizationCategory[] categories)
+        {
+            if (Data == null || categories == null || categories.Length == 0) return false;
+            bool unlockedAny = false;
+            for (int i = 0; i < Customizations.Count; i++)
+            {
+                CustomizationItemDef def = Customizations[i];
+                if (def == null) continue;
+                bool matchesCategory = false;
+                for (int c = 0; c < categories.Length; c++)
+                {
+                    if (def.category == categories[c])
+                    {
+                        matchesCategory = true;
+                        break;
+                    }
+                }
+                if (!matchesCategory || Data.unlockedCustomizations.Contains(def.id)) continue;
+                Data.unlockedCustomizations.Add(def.id);
+                unlockedAny = true;
+            }
+            if (unlockedAny) OnCustomizationChanged?.Invoke();
+            return unlockedAny;
         }
 
         public bool TryUnlockOrToggleEquip(string itemId, out string feedback)

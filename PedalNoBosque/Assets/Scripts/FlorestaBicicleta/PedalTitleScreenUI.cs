@@ -103,6 +103,9 @@ namespace FlorestaBicicleta
         private int gateCorrectAnswer = 12;
 
         private GameObject parentsPanel;
+        private GameObject storePanel;
+        private TextMeshProUGUI storeStatusTMP;
+        private readonly TextMeshProUGUI[] storeBuyBtnLabels = new TextMeshProUGUI[3];
         private TextMeshProUGUI parentsInfoTMP;
         private TextMeshProUGUI resetBtnTMP;
         private TextMeshProUGUI closeParentsTMP;
@@ -250,6 +253,8 @@ namespace FlorestaBicicleta
             BuildExitConfirmPanel(canvasParent);
             BuildParentalGate(canvasParent);
             BuildParentsInfoPanel(canvasParent);
+            BuildStorePanel(canvasParent);
+            PlayStoreCatalog.EnsureInstance();
 
             LocalizationManager.OnLanguageChanged += RefreshLocalizedTexts;
             ApplySavedSettingsToRuntime();
@@ -980,8 +985,8 @@ namespace FlorestaBicicleta
                 15, new Vector2(0f, 18f), new Vector2(500f, 140f), new Color(0.26f, 0.24f, 0.22f, 1f));
 
             GameObject resetBtn = CreatePillButton(parentsPanel.transform, "BtnResetSave", LocalizationManager.Get("btn_reset"),
-                new Vector2(-115f, -104f), new Vector2(210f, 38f),
-                new Color(0.78f, 0.42f, 0.34f, 0.94f), 15, () =>
+                new Vector2(-175f, -104f), new Vector2(180f, 38f),
+                new Color(0.78f, 0.42f, 0.34f, 0.94f), 14, () =>
                 {
                     PlayerSaveData fresh = SaveSystem.CreateDefault();
                     SaveSystem.Save(fresh);
@@ -992,12 +997,111 @@ namespace FlorestaBicicleta
                 });
             resetBtnTMP = resetBtn.GetComponentInChildren<TextMeshProUGUI>();
 
+            CreatePillButton(parentsPanel.transform, "BtnOpenStore", "Pacotes & Loja",
+                new Vector2(12f, -104f), new Vector2(168f, 38f),
+                new Color(0.92f, 0.68f, 0.24f, 0.98f), 14, OpenStorePanel);
+
             GameObject closeBtn = CreatePillButton(parentsPanel.transform, "BtnCloseParents", LocalizationManager.Get("btn_close"),
-                new Vector2(130f, -104f), new Vector2(150f, 38f),
-                new Color(0.28f, 0.56f, 0.44f, 0.96f), 15, () => parentsPanel.SetActive(false));
+                new Vector2(188f, -104f), new Vector2(132f, 38f),
+                new Color(0.28f, 0.56f, 0.44f, 0.96f), 14, () => parentsPanel.SetActive(false));
             closeParentsTMP = closeBtn.GetComponentInChildren<TextMeshProUGUI>();
 
             parentsPanel.SetActive(false);
+        }
+
+        private void BuildStorePanel(Transform parent)
+        {
+            storePanel = CreateCard(parent, "StorePackagesPanel",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(640f, 430f),
+                new Color(0.97f, 0.94f, 0.88f, 0.99f));
+
+            CreateTMP(storePanel.transform, "StoreTitle", "PEDAL NO BOSQUE - Pacotes Extras",
+                20, new Vector2(0f, 178f), new Vector2(580f, 34f), new Color(0.18f, 0.38f, 0.28f, 1f));
+
+            for (int i = 0; i < PlayStoreCatalog.Bundles.Length; i++)
+            {
+                StoreBundleDef bundle = PlayStoreCatalog.Bundles[i];
+                float rowY = 98f - i * 84f;
+
+                GameObject rowCard = CreateCard(storePanel.transform, $"StoreRow_{i}",
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(0f, rowY), new Vector2(590f, 72f),
+                    new Color(0.91f, 0.87f, 0.78f, 0.96f));
+                rowCard.GetComponent<Image>().raycastTarget = false;
+
+                var titleTxt = CreateTMP(rowCard.transform, "Title", bundle.title,
+                    16, new Vector2(-88f, 14f), new Vector2(390f, 24f), new Color(0.16f, 0.32f, 0.24f, 1f));
+                titleTxt.alignment = TextAlignmentOptions.Left;
+
+                var descTxt = CreateTMP(rowCard.transform, "Desc", bundle.description,
+                    12, new Vector2(-88f, -13f), new Vector2(390f, 30f), new Color(0.32f, 0.28f, 0.22f, 1f));
+                descTxt.alignment = TextAlignmentOptions.Left;
+
+                StoreBundleKind capturedKind = bundle.kind;
+                GameObject buyBtn = CreatePillButton(rowCard.transform, $"BtnBuy_{i}", bundle.fallbackPrice,
+                    new Vector2(204f, 0f), new Vector2(146f, 42f),
+                    new Color(0.28f, 0.58f, 0.39f, 0.98f), 14, () =>
+                    {
+                        PlayStoreCatalog.EnsureInstance().PurchaseBundle(capturedKind);
+                        RefreshStoreLabels();
+                    });
+                storeBuyBtnLabels[i] = buyBtn.GetComponentInChildren<TextMeshProUGUI>();
+            }
+
+            storeStatusTMP = CreateTMP(storePanel.transform, "StoreStatus", "",
+                13, new Vector2(0f, -126f), new Vector2(580f, 38f), new Color(0.26f, 0.34f, 0.28f, 1f));
+
+            CreatePillButton(storePanel.transform, "BtnRestorePurchases", "Restaurar Compras",
+                new Vector2(-120f, -176f), new Vector2(210f, 38f),
+                new Color(0.32f, 0.52f, 0.68f, 0.96f), 14, () =>
+                {
+                    PlayStoreCatalog.EnsureInstance().RestorePurchases();
+                    RefreshStoreLabels();
+                });
+
+            CreatePillButton(storePanel.transform, "BtnCloseStore", LocalizationManager.Get("btn_close"),
+                new Vector2(140f, -176f), new Vector2(160f, 38f),
+                new Color(0.72f, 0.36f, 0.40f, 0.96f), 14, () => storePanel.SetActive(false));
+
+            PlayStoreCatalog catalog = PlayStoreCatalog.EnsureInstance();
+            catalog.OnEntitlementsUpdated += RefreshStoreLabels;
+            catalog.OnStoreFeedback += msg =>
+            {
+                if (storeStatusTMP != null) storeStatusTMP.text = msg;
+            };
+
+            storePanel.SetActive(false);
+        }
+
+        private void OpenStorePanel()
+        {
+            if (parentsPanel != null) parentsPanel.SetActive(false);
+            if (storePanel != null)
+            {
+                storePanel.SetActive(true);
+                storePanel.transform.SetAsLastSibling();
+                RefreshStoreLabels();
+            }
+        }
+
+        private void RefreshStoreLabels()
+        {
+            PlayStoreCatalog catalog = PlayStoreCatalog.EnsureInstance();
+            for (int i = 0; i < PlayStoreCatalog.Bundles.Length && i < storeBuyBtnLabels.Length; i++)
+            {
+                if (storeBuyBtnLabels[i] == null) continue;
+                StoreBundleDef bundle = PlayStoreCatalog.Bundles[i];
+                storeBuyBtnLabels[i].text = PlayStoreCatalog.HasBundle(bundle.kind)
+                    ? "Ativo ✓"
+                    : catalog.GetDisplayPrice(bundle);
+            }
+            if (storeStatusTMP != null && string.IsNullOrEmpty(storeStatusTMP.text))
+            {
+                storeStatusTMP.text = PlayStoreCatalog.IsBillingPackageEnabled
+                    ? "Compras únicas gerenciadas com segurança pelo Google Play."
+                    : "Catálogo preparado! Instale 'In-App Purchasing' no Package Manager para ativar o checkout do Google Play.";
+            }
         }
 
         private void OpenParentalGate()
