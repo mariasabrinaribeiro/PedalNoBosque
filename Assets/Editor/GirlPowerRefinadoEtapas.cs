@@ -3,7 +3,10 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 /// <summary>
 /// Execução por etapas para consolidar "Girl Power - Cenario Refinado" como cena principal do jogo de sorvete.
@@ -105,6 +108,93 @@ public static class GirlPowerRefinadoEtapas
 
         Debug.Log("[GirlPowerRefinadoEtapas - Etapa 1]\n" + summary);
         EditorUtility.DisplayDialog("Etapa 1 Concluída", summary, "OK");
+    }
+
+    [MenuItem("Girl Power/Etapa 2 - Limpar UI, Escalas, Bordas e Sincronizar HUD")]
+    public static void RunEtapa2()
+    {
+        string fullScenePath = Path.Combine(Directory.GetParent(Application.dataPath).FullName, RefinedScenePath);
+        if (!File.Exists(fullScenePath))
+        {
+            EditorUtility.DisplayDialog("Cena não encontrada", "Execute a Etapa 1 primeiro para gerar 'Girl Power - Cenario Refinado.unity'.", "OK");
+            return;
+        }
+
+        Scene scene = EditorSceneManager.OpenScene(RefinedScenePath, OpenSceneMode.Single);
+
+        // 1. Limpeza de UI incompatível (ATIRAR, menus arcade, painéis legados)
+        int cleanedUI = 0;
+        Canvas canvas = Object.FindObjectOfType<Canvas>(true);
+        if (canvas != null)
+        {
+            string[] incompatibleUI =
+            {
+                "Panel", "Pause", "Play", "Exit", "Button", "BtnShoot",
+                "MenuPanel", "HUDPanel", "MissionPanel", "Joystick",
+                "BossHealthBar", "DebugPanel", "GameplayControlToggle", "Vignette"
+            };
+            foreach (string uiName in incompatibleUI)
+            {
+                Transform child = canvas.transform.Find(uiName);
+                if (child != null && child.gameObject.activeSelf)
+                {
+                    child.gameObject.SetActive(false);
+                    cleanedUI++;
+                }
+            }
+
+            // 2. Correção de escala do Canvas para leitura na aba Game (1280x720, Match 0.5)
+            CanvasScaler scaler = canvas.GetComponent<CanvasScaler>();
+            if (scaler == null) scaler = canvas.gameObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1280f, 720f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0.5f;
+        }
+
+        // Garante EventSystem compatível com New Input System
+        EventSystem es = Object.FindObjectOfType<EventSystem>(true);
+        if (es != null)
+        {
+            StandaloneInputModule oldMod = es.GetComponent<StandaloneInputModule>();
+            if (oldMod != null) Object.DestroyImmediate(oldMod);
+            if (es.GetComponent<InputSystemUIInputModule>() == null)
+                es.gameObject.AddComponent<InputSystemUIInputModule>();
+        }
+
+        // 3. Correção de bordas e enquadramento da Main Camera
+        Camera mainCam = Camera.main;
+        if (mainCam != null)
+        {
+            mainCam.orthographic = true;
+            mainCam.orthographicSize = 6.0f;
+
+            SorveteCameraFollow camFollow = mainCam.GetComponent<SorveteCameraFollow>();
+            if (camFollow == null) camFollow = mainCam.gameObject.AddComponent<SorveteCameraFollow>();
+            camFollow.SetBounds(new Vector2(30f, 10f), new Vector2(70f, 38f));
+        }
+
+        // 4. Sincronia da HUD com o estado real de pedido/entrega
+        GameObject manager = GameObject.Find("SorveteGameManager");
+        if (manager == null) manager = new GameObject("SorveteGameManager");
+        if (manager.GetComponent<SorveteOrderManager>() == null) manager.AddComponent<SorveteOrderManager>();
+        if (manager.GetComponent<FlavorSelectionUI>() == null) manager.AddComponent<FlavorSelectionUI>();
+        if (manager.GetComponent<SorveteHUDController>() == null) manager.AddComponent<SorveteHUDController>();
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene, RefinedScenePath);
+        AssetDatabase.SaveAssets();
+
+        string summary =
+            "Etapa 2 concluída em 'Girl Power - Cenario Refinado':\n" +
+            $"- Elementos de UI incompatíveis desativados: {cleanedUI}\n" +
+            "- CanvasScaler padronizado para 1280x720 (Match 0.5) e EventSystem atualizado\n" +
+            "- Main Camera ajustada (orthographicSize 6.0) com limites de borda (30..70, 10..38)\n" +
+            "- SorveteGameManager configurado com SorveteOrderManager, FlavorSelectionUI e SorveteHUDController\n\n" +
+            "Pronto para avançar para a Etapa 3 quando confirmar.";
+
+        Debug.Log("[GirlPowerRefinadoEtapas - Etapa 2]\n" + summary);
+        EditorUtility.DisplayDialog("Etapa 2 Concluída", summary, "OK");
     }
 
     private static void EnsureBuildSettings(string refinedPath, string pedalPath)
