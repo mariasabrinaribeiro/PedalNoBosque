@@ -22,8 +22,8 @@ namespace FlorestaTopDown
             }
             sr.sortingOrder = 5;
 
-            // Sombra de contato suave diretamente sob a base de pedra
-            BiomePropsFactory.AddContactShadow(transform, new Vector3(0f, 0.01f, 0f), new Vector2(1.08f, 0.24f), 4);
+            // Sombra de contato suave e proporcional diretamente sob a base de pedra do bebedouro
+            BiomePropsFactory.AddContactShadow(transform, new Vector3(0f, 0.005f, 0f), new Vector2(1.26f, 0.26f), 4);
 
             CircleCollider2D col = gameObject.AddComponent<CircleCollider2D>();
             col.isTrigger = true;

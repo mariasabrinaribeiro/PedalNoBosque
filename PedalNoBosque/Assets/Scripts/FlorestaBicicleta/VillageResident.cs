@@ -43,7 +43,7 @@ namespace FlorestaBicicleta
         private static readonly Dictionary<ResidentKind, Sprite> residentPropCache =
             new Dictionary<ResidentKind, Sprite>();
         private static Sprite cachedMusicNote;
-        private const float BubbleBaseY = 1.84f;
+        private const float BubbleBaseY = 3.55f;
 
         public void Setup(
             ResidentKind residentKind,

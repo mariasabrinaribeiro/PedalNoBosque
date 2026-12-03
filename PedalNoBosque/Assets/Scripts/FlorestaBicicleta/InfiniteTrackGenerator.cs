@@ -545,18 +545,18 @@ namespace FlorestaBicicleta
             hasKitchen = true;
         }
 
-        // Canteiros extras de flores silvestres na margem superior, respeitando vão de rio/ponte e elevação de colinas!
+        // Canteiros extras de flores silvestres e vegetação rasteira na margem superior, respeitando rio/ponte e colinas
         private void SpawnMeadowFlowers(TrackSegment seg, Transform parent, float start, int variant)
         {
-            float[] offsets = { 2.0f, 16.4f, 26.8f, 36.6f, 44.2f };
+            float[] offsets = { 2.0f, 8.6f, 16.4f, 22.8f, 26.8f, 32.5f, 36.6f, 44.2f };
             for (int i = 0; i < offsets.Length; i++)
             {
                 float fx = start + offsets[i];
                 if (IsInsideRiverSpan(seg, fx)) continue;
                 float elev = ComputeSegmentElevationAtX(seg, fx, out _);
-                float sc = 0.86f + ((i + variant) % 3) * 0.08f;
+                float sc = 0.78f + ((i * 2 + variant) % 4) * 0.08f;
                 SpawnSwayingProp(parent, BiomePropsFactory.CreateFlowerPatchSprite(variant + i),
-                    new Vector3(fx, WorldDepth.UpperVergeY - 0.03f + elev, 0f), sc, WorldDepth.PropsBehindTrail, 1.4f);
+                    new Vector3(fx, WorldDepth.UpperVergeY + 0.14f + elev, 0f), sc, WorldDepth.PropsBehindTrail, 1.3f, flipX: (i % 2 == 1));
             }
         }
 
@@ -605,11 +605,10 @@ namespace FlorestaBicicleta
             SpawnBench(p, s + 11.5f);
 
             // Vegetação extra, casinha de pássaros, placa direcional, tronco musgoso e toca de animais
-            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(s + 9.2f, WorldDepth.WorldTreeY, 0f), 0.70f, WorldDepth.WorldTreesBehindTrail, 1.1f);
-            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(s + 34.5f, WorldDepth.WorldTreeY, 0f), 0.66f, WorldDepth.WorldTreesBehindTrail, 1.0f);
+            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(s + 9.2f, WorldDepth.WorldTreeY - 0.02f, 0f), 0.84f, WorldDepth.WorldTreesBehindTrail, 1.1f, flipX: false);
+            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(s + 35.4f, WorldDepth.WorldTreeY + 0.05f, 0f), 0.74f, WorldDepth.WorldTreesBehindTrail - 1, 1.0f, flipX: true);
             SpawnProp(p, BiomePropsFactory.CreateDirectionalTrailSignSprite(seg.index), new Vector3(s + 4.0f, WorldDepth.UpperVergeY, 0f), 0.94f, 1);
             SpawnProp(p, BiomePropsFactory.CreatePicnicBasketAndCrateSprite(), new Vector3(s + 13.4f, WorldDepth.UpperVergeY, 0f), 0.90f, 2);
-            SpawnProp(p, BiomePropsFactory.CreateBirdhousePostSprite(), new Vector3(s + 17.4f, WorldDepth.UpperVergeY, 0f), 0.94f, 1);
             SpawnProp(p, BiomePropsFactory.CreateMossyLogAndFernsSprite(), new Vector3(s + 28.8f, WorldDepth.UpperVergeY, 0f), 0.92f, 1);
             SpawnProp(p, BiomePropsFactory.CreateAnimalBurrowSprite(), new Vector3(s + 39.8f, WorldDepth.UpperVergeY, 0f), 0.92f, 1);
             SpawnSwayingProp(p, BiomePropsFactory.CreateForestBushSprite(), new Vector3(s + 44.0f, WorldDepth.UpperVergeY, 0f), 0.90f, -1, 1.2f);
@@ -659,8 +658,8 @@ namespace FlorestaBicicleta
             float e26 = ComputeSegmentElevationAtX(seg, s + 26f, out _);
             float e75 = ComputeSegmentElevationAtX(seg, s + 7.5f, out _);
             float e218 = ComputeSegmentElevationAtX(seg, s + 21.8f, out _);
-            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(s + 10f, WorldDepth.WorldTreeY + e10, 0f), 0.70f, WorldDepth.WorldTreesBehindTrail, 1.1f);
-            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(s + 26f, WorldDepth.WorldTreeY + e26, 0f), 0.68f, WorldDepth.WorldTreesBehindTrail, 1.0f);
+            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(s + 10.4f, WorldDepth.WorldTreeY + e10 - 0.02f, 0f), 0.84f, WorldDepth.WorldTreesBehindTrail, 1.1f, flipX: false);
+            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(s + 26.8f, WorldDepth.WorldTreeY + e26 + 0.05f, 0f), 0.74f, WorldDepth.WorldTreesBehindTrail - 1, 1.0f, flipX: true);
             SpawnProp(p, BiomePropsFactory.CreateDirectionalTrailSignSprite(2), new Vector3(s + 2.4f, WorldDepth.UpperVergeY + 0.04f, 0f), 0.95f, WorldDepth.PropsBehindTrail);
             SpawnProp(p, BiomePropsFactory.CreateMossyStonesClusterSprite(), new Vector3(s + 7.5f, WorldDepth.UpperVergeY + 0.03f + e75, 0f), 0.94f, WorldDepth.PropsBehindTrail);
             SpawnProp(p, BiomePropsFactory.CreateMossyLogAndFernsSprite(), new Vector3(s + 21.8f, WorldDepth.UpperVergeY + 0.03f + e218, 0f), 0.92f, WorldDepth.PropsBehindTrail);
@@ -702,10 +701,10 @@ namespace FlorestaBicicleta
             Transform p = seg.root.transform;
             float s = seg.startX;
 
-            // Conjunto integrado: Rio sob a ponte + Ponte de Madeira alinhada ao plano visual exato de contato dos pneus
-            // (PlayableGroundY + TireVisualGroundOffsetY), mantendo a mesma altura da terra na entrada e na saída sem degrau.
+            // Conjunto integrado: Rio sob a ponte + Ponte de Madeira alinhada para os pneus apoiarem sobre o topo das tábuas
+            // (reduz 0.18u no deckOffsetY para os pneus não afundarem na viga frontal nem ficarem na beira da água).
             float bridgeCenterX = s + TerrainHeightProfile.BridgeCenterOffset;
-            float deckOffsetY = BikeGirlController.TireVisualGroundOffsetY;
+            float deckOffsetY = BikeGirlController.TireVisualGroundOffsetY - 0.18f;
             GameObject riverGroup = new GameObject($"RioPonteIntegrada_{seg.index}");
             riverGroup.transform.SetParent(p, false);
             riverGroup.transform.position = new Vector3(bridgeCenterX, WorldDepth.PlayableGroundY, 0f);
@@ -739,12 +738,14 @@ namespace FlorestaBicicleta
             BiomePropsFactory.AddContactShadow(riverGroup.transform, new Vector3(4.05f, -0.46f + deckOffsetY, 0f), new Vector2(1.55f, 0.28f), WorldDepth.RiverShimmer);
 
             // Carvalhos ilustrados, arbustos, pedras musgosas e placas nas margens atrás do meio-fio da estrada
-            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(bridgeCenterX - 8.2f, WorldDepth.WorldTreeY - 0.05f, 0f), 0.72f, WorldDepth.WorldTreesBehindTrail, 1.2f);
-            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(bridgeCenterX + 8.4f, WorldDepth.WorldTreeY - 0.05f, 0f), 0.68f, WorldDepth.WorldTreesBehindTrail, 1.1f);
+            // Carvalhos menores e mais recuados assentam na margem sem competir com a ponte
+            // nem serem cortados abruptamente junto ao limite lateral da câmera.
+            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(bridgeCenterX - 9.6f, WorldDepth.UpperVergeY + 0.01f, 0f), 0.56f, WorldDepth.WorldBushesBehind, 0.9f, flipX: false);
+            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(bridgeCenterX + 9.0f, WorldDepth.UpperVergeY + 0.06f, 0f), 0.45f, WorldDepth.WorldBushesBehind - 1, 0.85f, flipX: true);
             SpawnProp(p, BiomePropsFactory.CreateMossyStonesClusterSprite(), new Vector3(bridgeCenterX - 6.0f, WorldDepth.UpperVergeY, 0f), 0.94f, WorldDepth.PropsBehindTrail);
             SpawnProp(p, BiomePropsFactory.CreateMossyLogAndFernsSprite(), new Vector3(bridgeCenterX + 6.4f, WorldDepth.UpperVergeY, 0f), 0.92f, WorldDepth.PropsBehindTrail);
             SpawnProp(p, BiomePropsFactory.CreateDirectionalTrailSignSprite(1), new Vector3(s + 2.4f, WorldDepth.UpperVergeY, 0f), 0.94f, WorldDepth.PropsBehindTrail);
-            SpawnSwayingProp(p, BiomePropsFactory.CreateForestBushSprite(), new Vector3(s + 34.8f, WorldDepth.UpperVergeY, 0f), 0.90f, WorldDepth.WorldBushesBehind, 1.2f);
+            SpawnSwayingProp(p, BiomePropsFactory.CreateForestBushSprite(), new Vector3(s + 36.2f, WorldDepth.UpperVergeY, 0f), 0.90f, WorldDepth.WorldBushesBehind, 1.2f);
             SpawnMeadowFlowers(seg, p, s, seg.index + 2);
 
             // Vida na água (peixes em pool saltando + correnteza + balanço leve da madeira)
@@ -784,8 +785,8 @@ namespace FlorestaBicicleta
             float s = seg.startX;
 
             // Carvalhos imponentes da mata atrás do meio-fio da trilha
-            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(s + 12f, WorldDepth.WorldTreeY, 0f), 0.72f, WorldDepth.WorldTreesBehindTrail, 1.1f);
-            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(s + 35f, WorldDepth.WorldTreeY, 0f), 0.68f, WorldDepth.WorldTreesBehindTrail, 1.0f);
+            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(s + 11.8f, WorldDepth.WorldTreeY - 0.02f, 0f), 0.64f, WorldDepth.WorldTreesBehindTrail, 1.1f, flipX: false);
+            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(s + 35.8f, WorldDepth.WorldTreeY + 0.05f, 0f), 0.53f, WorldDepth.WorldTreesBehindTrail - 1, 1.0f, flipX: true);
 
             // Vegetação densa e elementos de descoberta da floresta
             SpawnSwayingProp(p, BiomePropsFactory.CreateForestBushSprite(), new Vector3(s + 2.6f, WorldDepth.UpperVergeY, 0f), 0.94f, -1, 1.2f);
@@ -822,17 +823,14 @@ namespace FlorestaBicicleta
             Transform p = seg.root.transform;
             float s = seg.startX;
 
-            // Chalés enxaimel ilustrados espaçados harmoniosamente ao longo do meio-fio sem sobrepor bebedouro ou barraca
-            SpawnProp(p, BiomePropsFactory.CreateVillageCottageSprite(seg.index), new Vector3(s + 7.5f, WorldDepth.UpperVergeY, 0f), 1.0f, 1);
-            SpawnProp(p, BiomePropsFactory.CreateVillageCottageSprite(seg.index + 1), new Vector3(s + 41.5f, WorldDepth.UpperVergeY, 0f), 0.98f, 1);
+            // Chalés enxaimel ilustrados em proporção harmonizada com a barraca de madeira e assentados na margem
+            SpawnProp(p, BiomePropsFactory.CreateVillageCottageSprite(seg.index), new Vector3(s + 7.5f, WorldDepth.UpperVergeY, 0f), 0.92f, 1);
+            SpawnProp(p, BiomePropsFactory.CreateVillageCottageSprite(seg.index + 1), new Vector3(s + 41.5f, WorldDepth.UpperVergeY, 0f), 0.90f, 1);
 
-            // Postes de ferro forjado com lanterna, guirlandas de bandeirolas e banco de praça
+            // Postes de ferro forjado com lanterna e banco de praça (sem faixa de bandeirolas esticada no vazio entre casa e barraca)
             SpawnProp(p, BiomePropsFactory.CreateVillageLampSprite(), new Vector3(s + 3.2f, WorldDepth.UpperVergeY, 0f), 1.0f, 2);
             SpawnProp(p, BiomePropsFactory.CreateVillageLampSprite(), new Vector3(s + 21.0f, WorldDepth.UpperVergeY, 0f), 1.0f, 2);
             SpawnProp(p, BiomePropsFactory.CreateVillageLampSprite(), new Vector3(s + 36.8f, WorldDepth.UpperVergeY, 0f), 1.0f, 2);
-
-            SpawnProp(p, BiomePropsFactory.CreateVillageBuntingSprite(), new Vector3(s + 12.1f, 0.12f, 0f), 1.0f, 2);
-            SpawnProp(p, BiomePropsFactory.CreateVillageBuntingSprite(), new Vector3(s + 28.9f, 0.12f, 0f), 1.0f, 2);
 
             // Barraca da Cozinha garantida na Vila dos Viajantes (s + 15.5f)
             SpawnKitchenStation(p, s + 15.5f, blocked);
@@ -887,8 +885,8 @@ namespace FlorestaBicicleta
             float s = seg.startX;
 
             // Carvalhos, flores lunares, cogumelos encantados e elementos de descoberta ao longo da trilha noturna
-            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(s + 11f, WorldDepth.WorldTreeY, 0f), 0.72f, WorldDepth.WorldTreesBehindTrail, 1.1f);
-            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(s + 47f, WorldDepth.WorldTreeY, 0f), 0.66f, WorldDepth.WorldTreesBehindTrail, 1.0f);
+            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(s + 11.2f, WorldDepth.WorldTreeY - 0.02f, 0f), 0.84f, WorldDepth.WorldTreesBehindTrail, 1.1f, flipX: false);
+            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(s + 46.6f, WorldDepth.WorldTreeY + 0.05f, 0f), 0.72f, WorldDepth.WorldTreesBehindTrail - 1, 1.0f, flipX: true);
             SpawnSwayingProp(p, BiomePropsFactory.CreateMoonFlowerSprite(), new Vector3(s + 3.4f, WorldDepth.UpperVergeY, 0f), 0.95f, 1, 1.3f);
             SpawnProp(p, BiomePropsFactory.CreateGlowingMushroomSprite(), new Vector3(s + 9.4f, WorldDepth.UpperVergeY, 0f), 0.94f, 1);
             SpawnProp(p, BiomePropsFactory.CreateAnimalBurrowSprite(), new Vector3(s + 15.0f, WorldDepth.UpperVergeY, 0f), 0.92f, 1);
@@ -937,7 +935,7 @@ namespace FlorestaBicicleta
             }
         }
 
-        private void SpawnSwayingProp(Transform parent, Sprite sp, Vector3 pos, float scale, int sortOrder, float maxAngleDeg)
+        private void SpawnSwayingProp(Transform parent, Sprite sp, Vector3 pos, float scale, int sortOrder, float maxAngleDeg, bool flipX = false)
         {
             if (sp == null) return;
             GameObject go = new GameObject("PropVivo");
@@ -946,6 +944,7 @@ namespace FlorestaBicicleta
             go.transform.localScale = new Vector3(scale, scale, 1f);
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sp;
+            sr.flipX = flipX;
             sr.sortingOrder = sortOrder;
             GentleSway sway = go.AddComponent<GentleSway>();
             sway.maxAngleDeg = maxAngleDeg;
@@ -1025,7 +1024,18 @@ namespace FlorestaBicicleta
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = BiomePropsFactory.LoadParkBenchSprite();
             sr.sortingOrder = WorldDepth.BenchAndFurniture;
-            BiomePropsFactory.AddContactShadow(go.transform, new Vector3(0f, 0.01f, 0f), new Vector2(2.05f, 0.28f), WorldDepth.PropsBehindTrail);
+
+            // Sombras de contato suaves e separadas para ancorar o banco e o vaso ao solo sem deslocar os objetos
+            BiomePropsFactory.AddContactShadow(go.transform, new Vector3(-0.18f, 0.01f, 0f), new Vector2(1.88f, 0.25f), WorldDepth.PropsBehindTrail);
+            BiomePropsFactory.AddContactShadow(go.transform, new Vector3(0.96f, 0.01f, 0f), new Vector2(0.72f, 0.18f), WorldDepth.PropsBehindTrail);
+
+            // Complemento sutil de variedade botânica (lavanda, folhagem pendente e botões) no vaso ao lado do banco
+            GameObject potAccent = new GameObject("VasoFloresVariadas");
+            potAccent.transform.SetParent(go.transform, false);
+            potAccent.transform.localPosition = new Vector3(0.94f, 0.60f, 0f);
+            SpriteRenderer potSr = potAccent.AddComponent<SpriteRenderer>();
+            potSr.sprite = BiomePropsFactory.CreateBenchPotAccentSprite();
+            potSr.sortingOrder = WorldDepth.BenchAndFurniture + 1;
         }
 
         private void SpawnWaterColumn(Transform parent, float wx, List<(float min, float max)> blocked, float elev = 0f)

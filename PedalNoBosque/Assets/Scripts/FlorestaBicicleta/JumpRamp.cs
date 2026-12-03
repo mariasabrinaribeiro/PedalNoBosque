@@ -30,6 +30,9 @@ namespace FlorestaBicicleta
             sr.sprite = CreateRampSprite();
             sr.sortingOrder = WorldDepth.JumpRamp;
 
+            // Sombra de contato natural ancorando a rampa à trilha de terra (sem alterar colisor/física do salto)
+            BiomePropsFactory.AddContactShadow(transform, new Vector3(0.02f, 0.01f, 0f), new Vector2(2.38f, 0.30f), WorldDepth.JumpRamp - 1);
+
             // Colisor concentrado na crista de saída da rampa para a bike subir pela madeira
             // com as rodas apoiadas antes de saltar (em vez de decolar 1m antes da rampa!).
             BoxCollider2D col = gameObject.AddComponent<BoxCollider2D>();
@@ -80,7 +83,8 @@ namespace FlorestaBicicleta
         private static Sprite CreateRampSprite()
         {
             if (cachedSprite != null) return cachedSprite;
-            int w = 220, h = 96;
+            const int S = 2;
+            int w = 220 * S, h = 96 * S;
             Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
             tex.filterMode = FilterMode.Bilinear;
             tex.wrapMode = TextureWrapMode.Clamp;
@@ -88,62 +92,70 @@ namespace FlorestaBicicleta
             for (int i = 0; i < clear.Length; i++) clear[i] = Color.clear;
             tex.SetPixels(clear);
 
-            // Rampa de madeira esculpida e terra compactada com contorno #381A12 e tufos de grama (Cozy Storybook)
-            Color ink = new Color(0.22f, 0.10f, 0.07f, 1f);
-            Color woodDark = new Color(0.50f, 0.27f, 0.13f, 1f);
-            Color woodMid = new Color(0.72f, 0.44f, 0.21f, 1f);
-            Color woodLight = new Color(0.88f, 0.62f, 0.34f, 1f);
-            Color grassDark = new Color(0.24f, 0.48f, 0.16f, 1f);
-            Color grassLight = new Color(0.46f, 0.72f, 0.24f, 1f);
+            // Rampa de madeira de carvalho detalhada em resolução 2x (mesma geometria exata da superfície física!)
+            Color ink = new Color(0.26f, 0.15f, 0.09f, 0.84f);
+            Color woodShadow = new Color(0.40f, 0.22f, 0.11f, 1f);
+            Color woodDark = new Color(0.53f, 0.30f, 0.15f, 1f);
+            Color woodMid = new Color(0.71f, 0.45f, 0.23f, 1f);
+            Color woodLight = new Color(0.88f, 0.65f, 0.37f, 1f);
+            Color contactShadow = new Color(0.18f, 0.13f, 0.08f, 0.38f);
+            Color dirtBlend = new Color(0.76f, 0.62f, 0.40f, 0.64f);
+            Color rivet = new Color(0.32f, 0.24f, 0.20f, 0.85f);
 
-            for (int x = 14; x < w - 16; x++)
+            for (int x = 14 * S; x < w - 16 * S; x++)
             {
-                float t = (x - 14f) / (w - 30f);
+                float t = (x - 14f * S) / (w - 30f * S);
                 float curve = Mathf.Pow(t, 1.28f);
-                int maxY = Mathf.RoundToInt(14 + curve * (h - 30));
-                bool isPlankSep = ((x - 14) % 28 == 0);
+                int maxY = Mathf.RoundToInt((14f + curve * (96f - 30f)) * S);
+                int localX = x - 14 * S;
+                bool isPlankSep = (localX % (28 * S) < 2);
 
-                for (int y = 10; y <= maxY + 3; y++)
+                for (int y = 10 * S; y <= maxY + 3 * S; y++)
                 {
-                    if (y <= 12 || y >= maxY + 1 || x <= 16 || x >= w - 19 || isPlankSep)
+                    if (y <= 11 * S || y >= maxY + 1 * S || x <= 15 * S || x >= w - 17 * S || isPlankSep)
                     {
                         tex.SetPixel(x, y, ink);
                     }
-                    else if (y >= maxY - 5)
+                    else if (y >= maxY - 5 * S)
                     {
-                        tex.SetPixel(x, y, woodLight);
+                        float dt = (y - (maxY - 5f * S)) / (6f * S);
+                        tex.SetPixel(x, y, Color.Lerp(woodMid, woodLight, Mathf.Clamp01(dt)));
                     }
-                    else if (y <= 20)
+                    else if (y <= 17 * S)
                     {
-                        tex.SetPixel(x, y, woodDark);
+                        float bt = (y - 11f * S) / (6f * S);
+                        tex.SetPixel(x, y, Color.Lerp(woodShadow, woodDark, Mathf.Clamp01(bt)));
                     }
                     else
                     {
-                        tex.SetPixel(x, y, woodMid);
+                        float grain = Mathf.Sin(x * 0.03f + y * 0.18f) + Mathf.Sin(x * 0.018f - y * 0.11f) * 0.4f;
+                        Color wc = grain < -0.60f ? woodDark : woodMid;
+                        tex.SetPixel(x, y, wc);
                     }
                 }
-            }
 
-            // Tufos de grama contornados na base da rampa
-            int[] gx = { 34, 92, 162 };
-            for (int i = 0; i < gx.Length; i++)
-            {
-                int cx = gx[i];
-                for (int y = 6; y <= 20; y++)
+                // Rebites discretos no centro de cada tábua
+                if (localX % (28 * S) == 14 * S && maxY > 28 * S)
                 {
-                    for (int x = cx - 16; x <= cx + 16; x++)
-                    {
-                        float nx = (x - cx) / 16f;
-                        float ny = (y - 13f) / 7f;
-                        float d2 = nx * nx + ny * ny;
-                        if (d2 <= 1f)
-                            tex.SetPixel(x, y, d2 > 0.68f ? ink : (y > 13 ? grassLight : grassDark));
-                    }
+                    int ry = maxY - 9 * S;
+                    for (int dy = -2; dy <= 2; dy++)
+                        for (int dx = -2; dx <= 2; dx++)
+                            if (dx * dx + dy * dy <= 4) tex.SetPixel(x + dx, ry + dy, rivet);
+                }
+
+                // Sombra de contato limpa e transição suave de terra compactada junto à base da rampa
+                float edgeFade = Mathf.Sin(t * Mathf.PI);
+                for (int y = 5 * S; y < 11 * S; y++)
+                {
+                    float u = (y - 5f * S) / (6f * S);
+                    Color baseCol = u < 0.55f ? contactShadow : dirtBlend;
+                    float a = baseCol.a * edgeFade * Mathf.SmoothStep(0f, 1f, u);
+                    if (a > 0.02f) tex.SetPixel(x, y, new Color(baseCol.r, baseCol.g, baseCol.b, a));
                 }
             }
 
             tex.Apply();
-            cachedSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 10f / (float)h), 88f);
+            cachedSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 10f / 96f), 88f * S);
             return cachedSprite;
         }
     }

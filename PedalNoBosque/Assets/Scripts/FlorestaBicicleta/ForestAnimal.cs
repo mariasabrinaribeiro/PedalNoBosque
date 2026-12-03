@@ -30,6 +30,7 @@ namespace FlorestaBicicleta
         public bool isFullySatisfied => mealsEaten >= requiredMeals;
 
         private SpriteRenderer bodyRenderer;
+        private SpriteRenderer animalOutfitRenderer;
         private SpriteRenderer statusIconRenderer;
         private TextMeshPro requestQuantityText;
         private SpriteRenderer targetHighlightRenderer;
@@ -92,6 +93,28 @@ namespace FlorestaBicicleta
             bodyRenderer.flipX = (Mathf.Abs(Mathf.RoundToInt(basePosition.x * 10f)) % 2 == 1);
             bodyRenderer.sortingOrder = 6;
 
+            AttachAnimalPersonalizedOutfit();
+
+            // Passarinhos pousam no galho da árvore com casinha de passarinhos (muito mais natural do que no chão!)
+            if (kind == ParkSpriteFactory.AnimalKind.Passarinhos)
+            {
+                Sprite perchTreeSp = BiomePropsFactory.CreateBirdhousePostSprite();
+                if (perchTreeSp != null)
+                {
+                    GameObject perchObj = new GameObject("ArvoreCasinhaPassarinhos");
+                    perchObj.transform.SetParent(transform.parent, false);
+                    perchObj.transform.position = new Vector3(basePosition.x - 0.74f, basePosition.y, 0f);
+                    perchObj.transform.localScale = new Vector3(1.08f, 1.08f, 1f);
+                    SpriteRenderer perchSr = perchObj.AddComponent<SpriteRenderer>();
+                    perchSr.sprite = perchTreeSp;
+                    perchSr.sortingOrder = WorldDepth.PropsBehindTrail;
+                }
+
+                // Eleva os passarinhos exatamente sobre o topo do galho direito da árvore
+                basePosition = new Vector3(basePosition.x, basePosition.y + 1.40f, basePosition.z);
+                transform.position = basePosition;
+            }
+
             // Sombra de contato proporcional à largura real da espécie (evita que grupos como a Família de Ursos pareçam soltos)
             Vector2 shadowSize;
             if (kind == ParkSpriteFactory.AnimalKind.FilhoteUrso)
@@ -99,7 +122,7 @@ namespace FlorestaBicicleta
             else if (kind == ParkSpriteFactory.AnimalKind.Cervo || kind == ParkSpriteFactory.AnimalKind.Lobo)
                 shadowSize = new Vector2(1.42f, 0.25f);
             else if (kind == ParkSpriteFactory.AnimalKind.Passarinhos)
-                shadowSize = new Vector2(1.08f, 0.18f);
+                shadowSize = new Vector2(0.76f, 0.11f);
             else if (kind == ParkSpriteFactory.AnimalKind.Esquilo || kind == ParkSpriteFactory.AnimalKind.Coelho
                   || kind == ParkSpriteFactory.AnimalKind.Ourico || kind == ParkSpriteFactory.AnimalKind.Sapo)
                 shadowSize = new Vector2(0.80f, 0.18f);
@@ -116,19 +139,26 @@ namespace FlorestaBicicleta
                 || kind == ParkSpriteFactory.AnimalKind.Passarinhos;
             bool isTall = kind == ParkSpriteFactory.AnimalKind.Cervo || kind == ParkSpriteFactory.AnimalKind.FilhoteUrso
                 || kind == ParkSpriteFactory.AnimalKind.Lobo;
-            bubbleBaseY = isSmall ? 1.38f : (isTall ? 2.08f : 1.70f);
+            bubbleBaseY = kind == ParkSpriteFactory.AnimalKind.Lobo
+                ? 2.52f
+                : (isSmall ? 1.38f : (isTall ? 2.12f : 1.70f));
             currentBubbleY = bubbleBaseY;
             iconObj.transform.localPosition = new Vector3(0f, bubbleBaseY, 0f);
             iconObj.transform.localScale = new Vector3(0.62f, 0.62f, 1f);
             statusIconTransform = iconObj.transform;
 
-            statusIconRenderer = iconObj.AddComponent<SpriteRenderer>();
+            GameObject foodIconObj = new GameObject("OrderFoodIcon");
+            foodIconObj.transform.SetParent(iconObj.transform, false);
+            foodIconObj.transform.localPosition = new Vector3(0f, 0.05f, -0.01f);
+            foodIconObj.transform.localScale = new Vector3(0.86f, 0.86f, 1f);
+            statusIconRenderer = foodIconObj.AddComponent<SpriteRenderer>();
             statusIconRenderer.sortingOrder = 12;
 
             GameObject quantityObj = new GameObject("OrderQuantity");
             quantityObj.transform.SetParent(iconObj.transform, false);
-            quantityObj.transform.localPosition = new Vector3(0f, -0.31f, -0.02f);
+            quantityObj.transform.localPosition = new Vector3(0f, -0.34f, -0.02f);
             requestQuantityText = quantityObj.AddComponent<TextMeshPro>();
+            requestQuantityText.rectTransform.sizeDelta = new Vector2(1.4f, 0.55f);
             requestQuantityText.text = "\u00d73";
             requestQuantityText.fontSize = 3.6f;
             requestQuantityText.fontStyle = FontStyles.Bold;
@@ -137,7 +167,7 @@ namespace FlorestaBicicleta
             requestQuantityText.outlineWidth = 0.18f;
             requestQuantityText.outlineColor = new Color32(255, 249, 224, 255);
             requestQuantityText.enableWordWrapping = false;
-            requestQuantityText.GetComponent<MeshRenderer>().sortingOrder = 13;
+            requestQuantityText.sortingOrder = 13;
 
             // Contorno e medalhão discreto atrás do balão de pedido para legibilidade limpa sobre o céu e a copa
             GameObject badgeBgObj = new GameObject("OrderBubblePlate");
@@ -164,6 +194,56 @@ namespace FlorestaBicicleta
             col.offset = new Vector2(0f, 1.1f);
 
             PickNextFoodOrder();
+        }
+
+        private void AttachAnimalPersonalizedOutfit()
+        {
+            if (bodyRenderer == null) return;
+            // Evita poluir passarinhos muito pequenos em bando
+            if (kind == ParkSpriteFactory.AnimalKind.Passarinhos) return;
+
+            int seed = Mathf.Abs(Mathf.RoundToInt(basePosition.x * 13f) + (int)kind * 7);
+            StyleAccessoriesFactory.AnimalOutfitStyle style = (StyleAccessoriesFactory.AnimalOutfitStyle)(seed % 4);
+            Sprite outfitSp = StyleAccessoriesFactory.GetOrCreateAnimalOutfitSprite(style);
+            if (outfitSp == null) return;
+
+            float yPos;
+            float scale;
+            if (style == StyleAccessoriesFactory.AnimalOutfitStyle.CoroaFlores)
+            {
+                // Coroinha de flores sobre a cabeça do animal
+                if (kind == ParkSpriteFactory.AnimalKind.Cervo || kind == ParkSpriteFactory.AnimalKind.Lobo)
+                { yPos = 1.62f; scale = 0.86f; }
+                else if (kind == ParkSpriteFactory.AnimalKind.FilhoteUrso)
+                { yPos = 1.56f; scale = 0.92f; }
+                else if (kind == ParkSpriteFactory.AnimalKind.Esquilo || kind == ParkSpriteFactory.AnimalKind.Coelho
+                      || kind == ParkSpriteFactory.AnimalKind.Ourico || kind == ParkSpriteFactory.AnimalKind.Sapo)
+                { yPos = 0.96f; scale = 0.66f; }
+                else
+                { yPos = 1.18f; scale = 0.76f; }
+            }
+            else
+            {
+                // Bandana, colete floral ou lacinho no peito/pescoço do animal
+                if (kind == ParkSpriteFactory.AnimalKind.Cervo || kind == ParkSpriteFactory.AnimalKind.Lobo)
+                { yPos = 0.92f; scale = 0.92f; }
+                else if (kind == ParkSpriteFactory.AnimalKind.FilhoteUrso)
+                { yPos = 0.86f; scale = 0.98f; }
+                else if (kind == ParkSpriteFactory.AnimalKind.Esquilo || kind == ParkSpriteFactory.AnimalKind.Coelho
+                      || kind == ParkSpriteFactory.AnimalKind.Ourico || kind == ParkSpriteFactory.AnimalKind.Sapo)
+                { yPos = 0.48f; scale = 0.68f; }
+                else
+                { yPos = 0.64f; scale = 0.80f; }
+            }
+
+            GameObject outfitObj = new GameObject("AnimalOutfit");
+            outfitObj.transform.SetParent(transform, false);
+            outfitObj.transform.localPosition = new Vector3(0f, yPos, -0.005f);
+            outfitObj.transform.localScale = new Vector3(scale, scale, 1f);
+            animalOutfitRenderer = outfitObj.AddComponent<SpriteRenderer>();
+            animalOutfitRenderer.sprite = outfitSp;
+            animalOutfitRenderer.flipX = bodyRenderer.flipX;
+            animalOutfitRenderer.sortingOrder = 7;
         }
 
         private Sprite LoadSideAnimalSprite(ParkSpriteFactory.AnimalKind k)
@@ -233,6 +313,8 @@ namespace FlorestaBicicleta
         private void UpdateBubble()
         {
             if (statusIconRenderer == null) return;
+            statusIconRenderer.enabled = true;
+            statusIconRenderer.sortingOrder = 12;
             bool hasActiveFoodOrder = emotion == EmotionState.ComFome || emotion == EmotionState.Empolgado;
             if (requestQuantityText != null)
             {
@@ -240,11 +322,21 @@ namespace FlorestaBicicleta
                 requestQuantityText.gameObject.SetActive(hasActiveFoodOrder);
             }
             if (emotion == EmotionState.Saciado || emotion == EmotionState.Comendo || emotion == EmotionState.Cavando)
+            {
                 statusIconRenderer.sprite = iconHappy;
+            }
             else if (emotion == EmotionState.Chorando)
+            {
                 statusIconRenderer.sprite = iconCry;
-            else if (foodSprites != null && foodSprites.TryGetValue(wantedFood, out Sprite sp))
+            }
+            else
+            {
+                Sprite sp = null;
+                if (foodSprites != null) foodSprites.TryGetValue(wantedFood, out sp);
+                if (sp == null || sp.texture == null)
+                    sp = ParkSpriteFactory.CreateFoodSprite(wantedFood);
                 statusIconRenderer.sprite = sp;
+            }
         }
 
         public void SetInteractionHighlight(bool isActiveTarget, bool playerHasItem)
@@ -354,24 +446,30 @@ namespace FlorestaBicicleta
                     : float.PositiveInfinity;
                 // Balões ficam legíveis antes do raio de entrega (8,5 u), mostrando cada pedido visível no trecho.
                 bool revealOrder = hasActiveFoodOrder && playerDistance <= 24f;
+                if (revealOrder && statusIconRenderer != null
+                    && (statusIconRenderer.sprite == null || statusIconRenderer.sprite.texture == null))
+                {
+                    UpdateBubble();
+                }
                 statusIconTransform.gameObject.SetActive(revealOrder || !hasActiveFoodOrder);
                 if (requestQuantityText != null)
                     requestQuantityText.gameObject.SetActive(revealOrder && hasActiveFoodOrder);
 
                 float targetBubbleY = bubbleBaseY;
-                // Quando a bicicleta passa ao lado do animal, sobe o balão suavemente acima do capacete da menina
-                // para jamais cobrir o rosto dela ou o cachorrinho na cesta!
+                // Quando a bicicleta se aproxima ou passa ao lado do animal, eleva o balão bem acima do capacete da menina
+                // para jamais encostar no rosto dela, no capacete ou no cachorrinho na cesta!
                 if (trackedPlayer != null)
                 {
                     float dxPlayer = Mathf.Abs(trackedPlayer.position.x - transform.position.x);
-                    if (dxPlayer < 2.5f)
+                    if (dxPlayer < 3.8f)
                     {
-                        float clearHelmetY = Mathf.Max(bubbleBaseY, 2.55f);
-                        float tClear = Mathf.Clamp01((2.5f - dxPlayer) / 0.9f);
-                        targetBubbleY = Mathf.Lerp(bubbleBaseY, clearHelmetY, tClear);
+                        float scaleY = Mathf.Max(0.5f, Mathf.Abs(transform.localScale.y));
+                        float clearHelmetLocalY = Mathf.Max(bubbleBaseY, 3.85f / scaleY);
+                        float tClear = Mathf.Clamp01((3.8f - dxPlayer) / 1.4f);
+                        targetBubbleY = Mathf.Lerp(bubbleBaseY, clearHelmetLocalY, tClear);
                     }
                 }
-                currentBubbleY = Mathf.Lerp(currentBubbleY, targetBubbleY, 12f * Time.deltaTime);
+                currentBubbleY = Mathf.Lerp(currentBubbleY, targetBubbleY, 18f * Time.deltaTime);
 
                 float spd = (emotion == EmotionState.Empolgado || emotion == EmotionState.Comendo) ? 7.5f : 3.4f;
                 float amp = (emotion == EmotionState.Empolgado || emotion == EmotionState.Comendo) ? 0.12f : 0.07f;
@@ -447,7 +545,13 @@ namespace FlorestaBicicleta
                     float hop = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(Time.time * 2.1f + bobPhase)), 6f) * 0.42f;
                     transform.position = basePosition + new Vector3(0f, hop, 0f);
                 }
-                else if (kind == ParkSpriteFactory.AnimalKind.Passarinhos || kind == ParkSpriteFactory.AnimalKind.CorujaNoturna)
+                else if (kind == ParkSpriteFactory.AnimalKind.Passarinhos)
+                {
+                    // Pulinho delicado para cima sobre o galho (sem afundar abaixo da madeira!)
+                    float hop = Mathf.Abs(Mathf.Sin(Time.time * 3.8f + bobPhase)) * 0.045f;
+                    transform.position = basePosition + new Vector3(0f, hop, 0f);
+                }
+                else if (kind == ParkSpriteFactory.AnimalKind.CorujaNoturna)
                 {
                     float flutter = Mathf.Sin(Time.time * 4.5f + bobPhase) * 0.09f;
                     transform.position = basePosition + new Vector3(0f, flutter, 0f);

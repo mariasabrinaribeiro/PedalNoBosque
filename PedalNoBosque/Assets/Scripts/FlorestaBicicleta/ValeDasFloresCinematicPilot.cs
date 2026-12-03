@@ -166,22 +166,22 @@ namespace FlorestaBicicleta
                 sr.sprite = isYellow ? cachedYellowIpeSprite : cachedPurpleIpeSprite;
                 sr.flipX = (i % 3 == 1);
                 sr.sortingOrder = -9; // Acima da floresta distante (-13) e árvores intermediárias (-10), atrás da estrada (-6)
-                float sc = 0.52f + (i % 3) * 0.08f;
-                go.transform.localScale = new Vector3(sc, sc, 1f);
+                float sc = 0.62f + (i % 3) * 0.08f;
+                go.transform.localScale = new Vector3(sc, sc * (0.98f + (i % 2) * 0.06f), 1f);
 
                 GentleSway sway = go.AddComponent<GentleSway>();
-                sway.maxAngleDeg = 1.1f;
-                sway.speed = 0.9f + (i % 3) * 0.18f;
+                sway.maxAngleDeg = 1.0f;
+                sway.speed = 0.85f + (i % 3) * 0.16f;
 
                 floweringTrees.Add(new ParallaxSprite
                 {
                     tr = go.transform,
                     sr = sr,
                     screenBaseX = offsets[i],
-                    baseY = -2.26f + (i % 2) * 0.14f,
-                    parallax = 0.42f,
+                    baseY = -1.72f + (i % 2) * 0.16f,
+                    parallax = 0.34f,
                     screenSpan = span,
-                    baseColor = new Color(0.95f, 0.97f, 0.94f, 0.92f),
+                    baseColor = new Color(0.88f, 0.94f, 0.89f, 0.82f),
                     phase = i * 0.9f
                 });
             }
@@ -249,38 +249,7 @@ namespace FlorestaBicicleta
 
         private void BuildUpperCanopyAndVines()
         {
-            // Galhos frondosos de copa e cipós pendentes na borda superior da tela (Camada 6 — Primeiro Plano 122%)
-            // Posicionados em Y = 5.45..5.95 para emoldurar cinematograficamente SEM cobrir a pista nem a barra de topo!
-            const int count = 6;
-            const float span = 56f;
-            for (int i = 0; i < count; i++)
-            {
-                bool isVine = (i % 2 == 1);
-                GameObject go = new GameObject(isVine ? $"Piloto_CipoSuperior_{i}" : $"Piloto_CopaSuperior_{i}");
-                go.transform.SetParent(transform, false);
-                SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-                sr.sprite = isVine ? cachedHangingVineSprite : cachedCanopyBoughSprite;
-                sr.flipX = (i % 3 == 0);
-                sr.sortingOrder = 17;
-                float sc = isVine ? (0.56f + (i % 2) * 0.10f) : (0.76f + (i % 3) * 0.09f);
-                go.transform.localScale = new Vector3(sc, sc, 1f);
-
-                GentleSway sway = go.AddComponent<GentleSway>();
-                sway.maxAngleDeg = isVine ? 3.2f : 1.6f;
-                sway.speed = isVine ? 1.35f : 1.0f;
-
-                canopyFraming.Add(new ParallaxSprite
-                {
-                    tr = go.transform,
-                    sr = sr,
-                    screenBaseX = -span * 0.5f + i * (span / count),
-                    baseY = isVine ? 6.22f : 6.08f,
-                    parallax = 1.00f,
-                    screenSpan = span,
-                    baseColor = new Color(0.96f, 0.99f, 0.92f, 0.85f),
-                    phase = i * 0.8f
-                });
-            }
+            // Desativado para evitar copas e cipós soltos flutuando no meio do céu sobre a HUD e o banner.
         }
 
         private void BuildLowerTropicalFerns()

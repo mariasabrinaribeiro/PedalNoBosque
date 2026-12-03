@@ -133,39 +133,67 @@ namespace FlorestaBicicleta
             }
             else if (kind == ObstacleKind.Tronco)
             {
-                Color barkDark = new Color(0.44f, 0.23f, 0.11f, 1f);
-                Color barkMid = new Color(0.64f, 0.37f, 0.17f, 1f);
-                Color barkLight = new Color(0.80f, 0.52f, 0.25f, 1f);
-                Color ringLight = new Color(0.92f, 0.74f, 0.46f, 1f);
-                Color ringMid = new Color(0.76f, 0.52f, 0.28f, 1f);
+                Color softInk = new Color(0.24f, 0.14f, 0.09f, 0.86f);
+                Color barkShadow = new Color(0.32f, 0.17f, 0.09f, 1f);
+                Color barkDark = new Color(0.45f, 0.25f, 0.13f, 1f);
+                Color barkMid = new Color(0.62f, 0.38f, 0.19f, 1f);
+                Color barkLight = new Color(0.77f, 0.53f, 0.28f, 1f);
+                Color ringLight = new Color(0.92f, 0.77f, 0.52f, 1f);
+                Color ringMid = new Color(0.76f, 0.54f, 0.30f, 1f);
 
-                // Tronco cilíndrico de carvalho caído com textura de casca, musgo e anéis da madeira
-                Rect(28, 12, 132, 54, ink);
-                Rect(31, 16, 129, 50, barkDark);
-                Rect(31, 24, 129, 48, barkMid);
-                Rect(31, 38, 129, 47, barkLight);
+                // Sombra de contato em camadas suaves integrando o tronco à terra
+                Ellipse(80, 11, 62, 9, new Color(0.14f, 0.12f, 0.07f, 0.14f));
+                Ellipse(80, 11, 52, 6, new Color(0.12f, 0.10f, 0.06f, 0.26f));
 
-                // Veios longitudinais da casca
-                Rect(48, 22, 92, 25, ink);
-                Rect(64, 34, 114, 37, ink);
+                // Corpo do tronco com leve curvatura orgânica, sombreamento cilíndrico e veios naturais da casca
+                for (int x = 28; x <= 130; x++)
+                {
+                    float t = (x - 28f) / 102f;
+                    int curve = Mathf.RoundToInt(Mathf.Sin(t * Mathf.PI) * 2.2f);
+                    int yBot = 13 + curve;
+                    int yTop = 51 + curve - Mathf.RoundToInt(t * 2.0f);
+                    tex.SetPixel(x, yBot - 1, softInk);
+                    tex.SetPixel(x, yTop + 1, softInk);
+                    for (int y = yBot; y <= yTop; y++)
+                    {
+                        float ny = (y - yBot) / (float)Mathf.Max(1, yTop - yBot);
+                        float grain = Mathf.Sin(x * 0.11f + y * 0.42f) + Mathf.Sin(x * 0.05f - y * 0.24f) * 0.5f;
+                        Color c = Color.Lerp(barkShadow, barkMid, Mathf.SmoothStep(0.05f, 0.52f, ny));
+                        if (ny > 0.62f)
+                            c = Color.Lerp(c, barkLight, Mathf.SmoothStep(0.62f, 0.94f, ny));
+                        if (grain < -0.78f && ny > 0.16f && ny < 0.86f)
+                            c = Color.Lerp(c, barkDark, 0.65f);
+                        tex.SetPixel(x, y, c);
+                    }
+                }
 
-                // Extremidade direita arredondada da casca
-                Ellipse(129, 33, 14, 21, ink);
-                Ellipse(128, 33, 10, 17, barkMid);
+                // Extremidade direita arredondada e levemente sombreada
+                Ellipse(129, 31, 13, 19, softInk);
+                Ellipse(128, 31, 11, 17, barkDark);
+                Ellipse(126, 33, 8, 14, barkMid);
 
-                // Corte transversal da madeira à esquerda com anéis concêntricos
-                Ellipse(30, 33, 16, 21, ink);
-                Ellipse(30, 33, 12, 17, ringLight);
-                Ellipse(30, 33, 8, 11, ringMid);
-                Ellipse(30, 33, 3, 5, barkDark);
+                // Corte transversal da madeira à esquerda com anéis suaves
+                Ellipse(30, 32, 14, 19, softInk);
+                Ellipse(30, 32, 12, 17, ringLight);
+                Ellipse(30, 32, 9, 12, ringMid);
+                Ellipse(30, 32, 6, 8, ringLight);
+                Ellipse(30, 32, 3, 4, barkDark);
 
-                // Musgo verde e cogumelo pequeno sobre o tronco
-                Ellipse(84, 51, 24, 8, ink);
-                Ellipse(84, 51, 21, 5, mossDark);
-                Ellipse(82, 52, 14, 3, mossLight);
-                Circle(94, 58, 7, ink);
-                Circle(94, 58, 5, new Color(0.92f, 0.30f, 0.28f, 1f));
-                Circle(93, 59, 1, Color.white);
+                // Musgo suave sobre o dorso do tronco e pequeno cogumelo silvestre
+                Ellipse(84, 50, 21, 6, mossDark);
+                Ellipse(81, 52, 14, 4, mossLight);
+                Ellipse(69, 49, 8, 4, mossDark);
+                Rect(92, 52, 95, 58, new Color(0.94f, 0.89f, 0.78f, 1f));
+                Ellipse(94, 59, 6, 4, softInk);
+                Ellipse(94, 59, 5, 3, new Color(0.86f, 0.30f, 0.25f, 1f));
+                tex.SetPixel(92, 60, new Color(1f, 0.97f, 0.90f, 1f));
+                tex.SetPixel(96, 59, new Color(1f, 0.97f, 0.90f, 1f));
+
+                // Pequenos tufos de relva ancorando as pontas do tronco ao chão
+                Ellipse(42, 14, 7, 3, mossDark);
+                Ellipse(41, 15, 4, 2, mossLight);
+                Ellipse(118, 14, 8, 3, mossDark);
+                Ellipse(117, 15, 5, 2, mossLight);
             }
             else // Raiz
             {

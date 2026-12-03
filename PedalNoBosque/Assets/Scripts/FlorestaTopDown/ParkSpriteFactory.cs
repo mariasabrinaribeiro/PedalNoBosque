@@ -361,13 +361,19 @@ namespace FlorestaTopDown
 
         public static Sprite CreateFoodSprite(FoodType type)
         {
-            if (cachedFoodSprites.TryGetValue(type, out Sprite cached) && cached != null)
+            if (cachedFoodSprites.TryGetValue(type, out Sprite cached) && cached != null && cached.texture != null)
                 return cached;
 
             string illustratedPath = GetFoodResourcePath(type);
             if (!string.IsNullOrEmpty(illustratedPath))
             {
                 Texture2D illustratedFood = Resources.Load<Texture2D>(illustratedPath);
+                if (illustratedFood == null)
+                {
+                    Sprite loadedSp = Resources.Load<Sprite>(illustratedPath);
+                    if (loadedSp != null && loadedSp.texture != null)
+                        illustratedFood = loadedSp.texture;
+                }
                 if (illustratedFood != null)
                 {
                     float ppu = illustratedFood.height / (64f / 58f);
@@ -375,7 +381,9 @@ namespace FlorestaTopDown
                         illustratedFood,
                         new Rect(0, 0, illustratedFood.width, illustratedFood.height),
                         new Vector2(0.5f, 0.5f),
-                        ppu);
+                        ppu,
+                        0,
+                        SpriteMeshType.FullRect);
                     cachedFoodSprites[type] = sp;
                     return sp;
                 }

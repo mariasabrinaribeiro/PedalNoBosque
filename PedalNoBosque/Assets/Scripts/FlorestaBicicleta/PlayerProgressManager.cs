@@ -278,18 +278,20 @@ namespace FlorestaBicicleta
             Customizations.Add(new CustomizationItemDef { id = "acc_lanterna", category = CustomizationCategory.Acessorios, displayName = "Lanterna Dourada", badgeText = "Brilho", starCost = 5, tintColor = new Color(1f, 0.90f, 0.42f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "acc_borboletas", category = CustomizationCategory.Acessorios, displayName = "Enfeite Borboletas", badgeText = "Voo", starCost = 6, tintColor = new Color(0.62f, 0.92f, 1f, 1f) });
 
-            // Personagem
-            Customizations.Add(new CustomizationItemDef { id = "char_default", category = CustomizationCategory.Personagem, displayName = "Passeio Clássico", badgeText = "Padrão", starCost = 0, tintColor = Color.white });
+            // Personagem (Cabelo Longo Florido padrão + Rabo de Cavalo liberado de início para alternar quando quiser!)
+            Customizations.Add(new CustomizationItemDef { id = "char_default", category = CustomizationCategory.Personagem, displayName = "Cabelo Longo Florido", badgeText = "Longo", starCost = 0, tintColor = new Color(0.84f, 0.57f, 0.30f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "char_rabo_cavalo", category = CustomizationCategory.Personagem, displayName = "Rabo de Cavalo", badgeText = "Laço", starCost = 0, tintColor = new Color(1f, 0.52f, 0.72f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "char_chapeu", category = CustomizationCategory.Personagem, displayName = "Chapéu de Palha", badgeText = "Sol", starCost = 3, tintColor = new Color(1f, 0.90f, 0.56f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "char_laco", category = CustomizationCategory.Personagem, displayName = "Laço Lavanda", badgeText = "Lavanda", starCost = 4, tintColor = new Color(0.84f, 0.74f, 1f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "char_capa", category = CustomizationCategory.Personagem, displayName = "Capa Exploradora", badgeText = "Aventura", starCost = 6, tintColor = new Color(0.56f, 0.92f, 0.74f, 1f) });
 
-            // Cachorrinho
-            Customizations.Add(new CustomizationItemDef { id = "puppy_default", category = CustomizationCategory.Cachorrinho, displayName = "Cachorrinho Natural", badgeText = "Au-au", starCost = 0, tintColor = Color.white });
-            Customizations.Add(new CustomizationItemDef { id = "puppy_lenco", category = CustomizationCategory.Cachorrinho, displayName = "Lenço Vermelho", badgeText = "Lenço", starCost = 3, tintColor = new Color(1f, 0.42f, 0.46f, 1f) });
+            // Cachorrinho (roupinhas personalizadas já disponíveis para vestir o cachorrinho na cesta!)
+            Customizations.Add(new CustomizationItemDef { id = "puppy_default", category = CustomizationCategory.Cachorrinho, displayName = "Coleira de Flor", badgeText = "Flor", starCost = 0, tintColor = new Color(0.28f, 0.76f, 0.74f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "puppy_sueter", category = CustomizationCategory.Cachorrinho, displayName = "Suéter Listrado", badgeText = "Suéter", starCost = 0, tintColor = new Color(0.98f, 0.54f, 0.72f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "puppy_capinha", category = CustomizationCategory.Cachorrinho, displayName = "Capinha Real", badgeText = "Real", starCost = 0, tintColor = new Color(0.28f, 0.50f, 0.88f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "puppy_lenco", category = CustomizationCategory.Cachorrinho, displayName = "Bandana Vermelha", badgeText = "Lenço", starCost = 0, tintColor = new Color(1f, 0.42f, 0.46f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "puppy_coleira", category = CustomizationCategory.Cachorrinho, displayName = "Coleira Estrelinha", badgeText = "Estrela", starCost = 4, tintColor = new Color(1f, 0.88f, 0.34f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "puppy_oculos", category = CustomizationCategory.Cachorrinho, displayName = "Óculos de Aventura", badgeText = "Estiloso", starCost = 5, tintColor = new Color(0.48f, 0.84f, 1f, 1f) });
-            Customizations.Add(new CustomizationItemDef { id = "puppy_chapeu", category = CustomizationCategory.Cachorrinho, displayName = "Chapéu Explorador", badgeText = "Chapéu", starCost = 6, tintColor = new Color(0.82f, 0.64f, 0.40f, 1f) });
         }
 
         // ─── API de Progresso, Descobertas e Colecionáveis ───────────
@@ -642,7 +644,10 @@ namespace FlorestaBicicleta
 
         public bool IsCustomizationUnlocked(string itemId)
         {
-            return Data != null && Data.unlockedCustomizations.Contains(itemId);
+            if (Data == null) return false;
+            if (Data.unlockedCustomizations.Contains(itemId)) return true;
+            CustomizationItemDef def = Customizations.Find(c => c.id == itemId);
+            return def != null && def.starCost <= 0;
         }
 
         public string GetEquippedId(CustomizationCategory cat)

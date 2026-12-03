@@ -131,7 +131,7 @@ namespace FlorestaBicicleta
                 if (timedMoodRemaining <= 0f) CurrentMood = PuppyMood.Neutro;
             }
 
-            // Prioridade de estados emocionais do cachorrinho (100% sincronizado com o estado animado real!)
+            // Prioridade de estados emocionais do cachorrinho (sem balão "Z" poluindo o visual!)
             PuppyMood displayMood = CurrentMood;
             if (bike.CurrentPuppyAnimState == FlorestaSpriteFactory.PuppyAnimState.RecebendoCarinho)
                 displayMood = PuppyMood.Feliz;
@@ -140,11 +140,9 @@ namespace FlorestaBicicleta
             else if (displayMood == PuppyMood.Neutro)
             {
                 if (bike.waterLevel < 25f) displayMood = PuppyMood.Sede;
-                else if (idleTime > 8.0f && bike.CurrentPuppyAnimState == FlorestaSpriteFactory.PuppyAnimState.Descansando)
-                    displayMood = PuppyMood.Dormindo;
             }
 
-            if (displayMood == PuppyMood.Neutro)
+            if (displayMood == PuppyMood.Neutro || displayMood == PuppyMood.Dormindo)
             {
                 moodBubbleSR.enabled = false;
                 return;
@@ -155,30 +153,30 @@ namespace FlorestaBicicleta
             {
                 case PuppyMood.Feliz:    moodBubbleSR.sprite = iconHeart; break;
                 case PuppyMood.Curioso:  moodBubbleSR.sprite = isFaroMode ? iconEarsUp : iconSniff; break;
-                case PuppyMood.Dormindo: moodBubbleSR.sprite = iconSleep; break;
                 case PuppyMood.Sede:     moodBubbleSR.sprite = iconWater; break;
             }
 
-            float bob = Mathf.Sin(Time.time * (displayMood == PuppyMood.Dormindo ? 1.8f : 5.2f)) * 0.08f;
+            float bob = Mathf.Sin(Time.time * 5.2f) * 0.06f;
+            const float bubbleScale = 0.54f;
             if (celebrationPopTimer > 0f)
             {
                 celebrationPopTimer = Mathf.Max(0f, celebrationPopTimer - Time.deltaTime);
                 float u = 1f - (celebrationPopTimer / 0.55f);
-                float pop = 1f + Mathf.Sin(u * Mathf.PI * 2f) * (1f - u) * 0.34f;
-                moodBubbleTr.localScale = new Vector3(0.75f * pop, 0.75f * pop, 1f);
+                float pop = 1f + Mathf.Sin(u * Mathf.PI * 2f) * (1f - u) * 0.30f;
+                moodBubbleTr.localScale = new Vector3(bubbleScale * pop, bubbleScale * pop, 1f);
             }
             else
             {
-                moodBubbleTr.localScale = new Vector3(0.75f, 0.75f, 1f);
+                moodBubbleTr.localScale = new Vector3(bubbleScale, bubbleScale, 1f);
             }
             if (bike.isOnFoot && bike.ActivePuppyTransform != null)
             {
-                moodBubbleTr.position = bike.ActivePuppyTransform.position + new Vector3(0f, 1.32f + bob, 0f);
+                moodBubbleTr.position = bike.ActivePuppyTransform.position + new Vector3(0f, 1.25f + bob, 0f);
             }
             else
             {
-                // Keep the companion's mood marker above the rider's rear shoulder, apart from trail-animal orders ahead.
-                moodBubbleTr.localPosition = new Vector3(-0.72f * bike.FacingDirection, 2.42f + bob, 0f);
+                // Posiciona discretamente acima do cachorrinho na cestinha (nunca sobre o cabelo ou rosto da ciclista)
+                moodBubbleTr.localPosition = new Vector3(0.86f * bike.FacingDirection, 2.38f + bob, 0f);
             }
         }
 

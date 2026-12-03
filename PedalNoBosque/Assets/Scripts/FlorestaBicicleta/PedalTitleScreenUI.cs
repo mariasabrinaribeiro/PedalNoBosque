@@ -150,10 +150,16 @@ namespace FlorestaBicicleta
             var cream = new Color32(255, 246, 217, 255);
             var pine = new Color32(24, 65, 49, 255);
 
+            GameObject menuRim = CreateCard(content, "MenuCardRim",
+                Vector2.zero, Vector2.one, Vector2.zero, new Vector2(8f, 8f),
+                new Color(0.96f, 0.84f, 0.56f, 0.72f));
+            menuRim.transform.SetAsFirstSibling();
+            menuRim.GetComponent<Image>().raycastTarget = false;
+
             GameObject menuSurface = CreateCard(content, "MenuCardSurface",
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero,
-                new Color(0.055f, 0.17f, 0.13f, 0.92f));
-            menuSurface.transform.SetAsFirstSibling();
+                new Color(0.06f, 0.18f, 0.14f, 0.94f));
+            menuSurface.transform.SetSiblingIndex(1);
             menuSurface.GetComponent<Image>().raycastTarget = false;
 
             GameObject menuDivider = new GameObject("MenuDivider", typeof(RectTransform), typeof(Image));
@@ -246,7 +252,16 @@ namespace FlorestaBicicleta
         {
             CurrentState = newState;
 
-            if (titleRoot != null) titleRoot.SetActive(newState == GameFlowState.TitleScreen);
+            if (titleRoot != null)
+            {
+                bool showTitle = newState == GameFlowState.TitleScreen;
+                titleRoot.SetActive(showTitle);
+                if (showTitle)
+                {
+                    titleRoot.transform.SetAsLastSibling();
+                    AdaptCover();
+                }
+            }
             if (loadingPanel != null) loadingPanel.SetActive(newState == GameFlowState.Loading);
             if (pausePanel != null) pausePanel.SetActive(newState == GameFlowState.Paused);
             if (pauseBackdrop != null)
@@ -861,6 +876,15 @@ namespace FlorestaBicicleta
             if (sfxValueTMP != null) sfxValueTMP.text = $"{Mathf.RoundToInt(sVol * 100f)}%";
             if (controlsToggleTMP != null)
                 controlsToggleTMP.text = $"{LocalizationManager.Get("settings_ctrl")}: {(gentle ? "ON" : "OFF")}";
+        }
+
+        private void Start()
+        {
+            // Garante que a tela inicial esteja visível e no topo ao carregar a cena (sem abrir direto na gameplay)
+            if (CurrentState == GameFlowState.TitleScreen && titleRoot != null)
+            {
+                SetFlowState(GameFlowState.TitleScreen);
+            }
         }
 
         private void Update()

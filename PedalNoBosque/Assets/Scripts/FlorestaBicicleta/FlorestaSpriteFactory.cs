@@ -193,187 +193,174 @@ namespace FlorestaBicicleta
             int featherRows = 26;
             float ppu = src.height / Mathf.Max(0.1f, cameraWorldHeight);
             int extraBottomRows = Mathf.Max(176, Mathf.RoundToInt(2.40f * ppu));
-            int totalH = stripH + extraBottomRows;
 
             Color[] rawStrip = src.GetPixels(0, 0, rawW, stripH);
-            Color[] srcPixels = MakeHorizontallyPeriodic(rawStrip, rawW, stripH, out int w);
-
-            Texture2D stripTex = new Texture2D(w, totalH, TextureFormat.RGBA32, false);
-            stripTex.filterMode = FilterMode.Bilinear;
-            stripTex.wrapMode = TextureWrapMode.Repeat;
+            Color[] srcPixels1x = MakeHorizontallyPeriodic(rawStrip, rawW, stripH, out int w1x);
 
             // Transição alfa suave no topo da borda gramada superior (funde com CenarioFloresta_* que sobrepõe 38px)
             for (int y = stripH - featherRows; y < stripH; y++)
             {
                 float alpha = 1f - (y - (stripH - featherRows)) / (float)featherRows;
                 alpha = alpha * alpha * (3f - 2f * alpha);
-                int rowOffset = y * w;
-                for (int x = 0; x < w; x++)
+                int rowOffset = y * w1x;
+                for (int x = 0; x < w1x; x++)
                 {
-                    Color c = srcPixels[rowOffset + x];
+                    Color c = srcPixels1x[rowOffset + x];
                     c.a *= alpha;
-                    srcPixels[rowOffset + x] = c;
+                    srcPixels1x[rowOffset + x] = c;
                 }
             }
+
+            // Gera a faixa da estrada + grama frontal em resolução 2x (~145 PPU) para eliminar o aspecto borrado/pixelizado!
+            const int S = 2;
+            int w = w1x * S;
+            int stripH2 = stripH * S;
+            int extraBottomRows2 = extraBottomRows * S;
+            int totalH = stripH2 + extraBottomRows2;
+
+            Texture2D stripTex = new Texture2D(w, totalH, TextureFormat.RGBA32, false);
+            stripTex.filterMode = FilterMode.Bilinear;
+            stripTex.wrapMode = TextureWrapMode.Repeat;
 
             Color[] outPixels = new Color[w * totalH];
-            System.Array.Copy(srcPixels, 0, outPixels, extraBottomRows * w, srcPixels.Length);
-
-            // Amostra estreita das 3 linhas inferiores reais de bg_floresta.png (sem borrar 17px de largura!)
-            Color[] rawBottom = new Color[w];
-            int sampleRows = Mathf.Min(3, stripH);
-            for (int x = 0; x < w; x++)
+            // Copia a faixa superior de bg_floresta.png com interpolação bilinear suave para 2x (mantendo periodicidade horizontal)
+            for (int y = 0; y < stripH2; y++)
             {
-                float rr = 0f, gg = 0f, bb = 0f;
-                for (int sy = 0; sy < sampleRows; sy++)
+                float sy = (y + 0.5f) / S - 0.5f;
+                int y0 = Mathf.Clamp(Mathf.FloorToInt(sy), 0, stripH - 1);
+                int y1 = Mathf.Clamp(y0 + 1, 0, stripH - 1);
+                float fy = Mathf.Clamp01(sy - y0);
+                int dstRow = (extraBottomRows2 + y) * w;
+                int srcRow0 = y0 * w1x;
+                int srcRow1 = y1 * w1x;
+                for (int x = 0; x < w; x++)
                 {
-                    Color sc = srcPixels[sy * w + x];
-                    rr += sc.r; gg += sc.g; bb += sc.b;
+                    float sx = (x + 0.5f) / S - 0.5f;
+                    int x0 = ((Mathf.FloorToInt(sx) % w1x) + w1x) % w1x;
+                    int x1 = (x0 + 1) % w1x;
+                    float fx = sx - Mathf.Floor(sx);
+                    Color c0 = Color.Lerp(srcPixels1x[srcRow0 + x0], srcPixels1x[srcRow0 + x1], fx);
+                    Color c1 = Color.Lerp(srcPixels1x[srcRow1 + x0], srcPixels1x[srcRow1 + x1], fx);
+                    outPixels[dstRow + x] = Color.Lerp(c0, c1, fy);
                 }
-                float inv = 1f / sampleRows;
-                rawBottom[x] = new Color(rr * inv, gg * inv, bb * inv, 1f);
             }
 
-            Color[] seamAnchor = new Color[w];
-            for (int x = 0; x < w; x++)
-            {
-                float rr = 0f, gg = 0f, bb = 0f;
-                int cnt = 0;
-                for (int dx = -2; dx <= 2; dx++)
-                {
-                    int sx = (x + dx + w) % w;
-                    rr += rawBottom[sx].r; gg += rawBottom[sx].g; bb += rawBottom[sx].b;
-                    cnt++;
-                }
-                float inv = 1f / cnt;
-                seamAnchor[x] = new Color(rr * inv, gg * inv, bb * inv, 1f);
-            }
+            // Paleta limpa de prado ilustrado em resolução 2x (~145 PPU), sem arrastar/espelhar cores de flores para baixo!
+            Color grassTop   = new Color(0.33f, 0.55f, 0.20f, 1f);
+            Color grassMid   = new Color(0.28f, 0.48f, 0.18f, 1f);
+            Color soilMoss   = new Color(0.23f, 0.40f, 0.15f, 1f);
+            Color soilDeep   = new Color(0.18f, 0.33f, 0.13f, 1f);
+            Color grassLit   = new Color(0.47f, 0.68f, 0.25f, 1f);
+            Color grassShade = new Color(0.21f, 0.37f, 0.14f, 1f);
 
-            // Paleta nítida em resolução nativa 1:1 fiel à grama frontal de bg_floresta.png (sem blocos 3x3 borrados!)
-            Color grassUpper = new Color(0.35f, 0.54f, 0.21f, 1f); // #598A36
-            Color grassMid   = new Color(0.28f, 0.45f, 0.18f, 1f); // #47732E
-            Color soilMoss   = new Color(0.22f, 0.37f, 0.16f, 1f); // #385E29
-            Color soilDeep   = new Color(0.18f, 0.31f, 0.14f, 1f); // #2E4F24
-            Color grassLit   = new Color(0.48f, 0.67f, 0.25f, 1f); // #7AAB40
-            Color bladeDark  = new Color(0.19f, 0.34f, 0.14f, 1f);
-
-            for (int y = 0; y < extraBottomRows; y++)
+            // Extensão inferior limpa com ondas suaves de luz solar (zero escorrimento vertical / reflexo de água!)
+            int overlapIntoBg = 8 * S;
+            int maxBlendY = Mathf.Min(totalH - 1, extraBottomRows2 + overlapIntoBg);
+            for (int y = 0; y <= maxBlendY; y++)
             {
-                int distBelowSeam = extraBottomRows - 1 - y;
-                float depthT = distBelowSeam / (float)Mathf.Max(1, extraBottomRows - 1);
                 int row = y * w;
-
                 for (int x = 0; x < w; x++)
                 {
                     float u = x / (float)w; // Estritamente periódico [0..1) => ZERO emenda entre tiles!
+                    float waveA = Mathf.Sin(u * Mathf.PI * 6f + 0.4f) * 0.5f + 0.5f;
+                    float waveB = Mathf.Cos(u * Mathf.PI * 14f - 0.7f) * 0.5f + 0.5f;
+                    float seamJitter = ((waveA - 0.5f) * 5f + (waveB - 0.5f) * 2.5f) * S;
+                    float effectiveSeamY = extraBottomRows2 + 1.5f * S + seamJitter;
 
-                    float waveA = Mathf.Sin(u * Mathf.PI * 8f + 0.4f) * 0.5f + 0.5f;
-                    float waveB = Mathf.Cos(u * Mathf.PI * 18f - 0.7f) * 0.5f + 0.5f;
-                    float patchWave = Mathf.Sin(depthT * Mathf.PI * 2.4f + waveA * 2.2f) * 0.5f + 0.5f;
+                    if (y > effectiveSeamY + 6f * S) continue;
 
-                    Color baseCol = depthT < 0.34f
-                        ? Color.Lerp(grassUpper, grassMid, depthT / 0.34f)
+                    float distBelowSeam = Mathf.Max(0f, effectiveSeamY - y);
+                    float depthT = Mathf.Clamp01(distBelowSeam / Mathf.Max(1f, extraBottomRows2 - 1));
+
+                    // Degradê suave de grama ensolarada para sombra verde-musgo na base da tela
+                    Color baseCol = depthT < 0.32f
+                        ? Color.Lerp(grassTop, grassMid, depthT / 0.32f)
                         : (depthT < 0.72f
-                            ? Color.Lerp(grassMid, soilMoss, (depthT - 0.34f) / 0.38f)
+                            ? Color.Lerp(grassMid, soilMoss, (depthT - 0.32f) / 0.40f)
                             : Color.Lerp(soilMoss, soilDeep, (depthT - 0.72f) / 0.28f));
 
-                    // Micro-textura direcional de relva em resolução 1:1 (lâminas finas verticais nítidas)
-                    float bladeNoise = TrailHash2(x * 13 + 7, (y / 3) * 19 + 5);
-                    float fineGrain  = TrailHash2(x * 29 + 3, y * 31 + 11);
-                    if (bladeNoise > 0.72f && depthT < 0.85f)
-                        baseCol = Color.Lerp(baseCol, grassLit, 0.26f * (1f - depthT * 0.40f));
-                    else if (bladeNoise < 0.22f)
-                        baseCol = Color.Lerp(baseCol, bladeDark, 0.22f);
+                    // Manchas suaves e orgânicas de sol/sombra no gramado (sem ruído granulado vertical)
+                    float sunPatch = Mathf.Sin(u * Mathf.PI * 10f + depthT * 3.1f) * 0.5f + 0.5f;
+                    float softMod = sunPatch * waveA;
+                    baseCol = Color.Lerp(baseCol, grassLit, softMod * 0.14f * (1f - depthT * 0.55f));
+                    baseCol = Color.Lerp(baseCol, grassShade, (1f - waveB) * 0.08f * (0.4f + depthT * 0.6f));
+                    baseCol.a = 1f;
 
-                    if (fineGrain > 0.84f)
-                        baseCol = Color.Lerp(baseCol, grassLit, 0.12f);
-                    else if (fineGrain < 0.14f)
-                        baseCol = Color.Lerp(baseCol, soilDeep, 0.14f);
-
-                    baseCol = Color.Lerp(baseCol, grassLit, patchWave * waveB * 0.14f * (1f - depthT * 0.60f));
-
-                    // Transição curta e nítida nos primeiros ~6..10px abaixo de bg_floresta.png
-                    float seamSpan = 6f + waveB * 4f;
-                    float seamBlend = 1f - Mathf.Clamp01(distBelowSeam / seamSpan);
-                    seamBlend = seamBlend * seamBlend * (3f - 2f * seamBlend);
-                    Color col = Color.Lerp(baseCol, seamAnchor[x], seamBlend);
-                    col.a = 1f;
-                    outPixels[row + x] = col;
+                    if (y < extraBottomRows2)
+                    {
+                        outPixels[row + x] = baseCol;
+                    }
+                    else
+                    {
+                        float overT = Mathf.Clamp01((effectiveSeamY + 6f * S - y) / (9f * S));
+                        overT = overT * overT * (3f - 2f * overT) * 0.72f;
+                        Color orig = outPixels[row + x];
+                        Color merged = Color.Lerp(orig, baseCol, overT);
+                        merged.a = orig.a;
+                        outPixels[row + x] = merged;
+                    }
                 }
             }
 
-            // Pequenos tufos de grama em pé bem espaçados no estilo pixel art (sem sobrecarregar nem repetir flores)
-            Color tuftInk   = new Color(0.15f, 0.27f, 0.11f, 1f);
+            // Tufos nítidos e variados de lâminas de grama na costura e pelo gramado inferior (acabamento ilustrado!)
+            Color tuftInk   = new Color(0.15f, 0.28f, 0.11f, 1f);
             Color tuftMid   = new Color(0.32f, 0.54f, 0.20f, 1f);
-            Color tuftLight = new Color(0.52f, 0.74f, 0.27f, 1f);
-            Color speckWhite  = new Color(0.96f, 0.96f, 0.88f, 1f);
-            Color speckYellow = new Color(0.97f, 0.84f, 0.30f, 1f);
+            Color tuftLight = new Color(0.50f, 0.73f, 0.26f, 1f);
+            Color speckWhite  = new Color(0.97f, 0.96f, 0.89f, 1f);
+            Color speckYellow = new Color(0.98f, 0.85f, 0.30f, 1f);
 
-            int seamTufts = 38;
+            int seamTufts = 96;
             for (int i = 0; i < seamTufts; i++)
             {
-                int tx = 24 + Mathf.RoundToInt(TrailHash2(i * 37, 19) * (w - 48));
-                int ty = extraBottomRows - 8 + Mathf.RoundToInt(TrailHash2(i * 53, 29) * 9f);
-                int th = 8 + Mathf.RoundToInt(TrailHash2(i * 71, 41) * 7f);
+                int tx = 16 * S + Mathf.RoundToInt(TrailHash2(i * 37 + 11, 19) * (w - 32 * S));
+                int ty = extraBottomRows2 - 12 * S + Mathf.RoundToInt(TrailHash2(i * 53 + 7, 29) * 14f * S);
+                int th = (8 + Mathf.RoundToInt(TrailHash2(i * 71, 41) * 7f)) * S;
                 DrawPixelArtGrassTuft(outPixels, w, totalH, tx, ty, th, tuftInk, tuftMid, tuftLight);
             }
 
-            int sparseTufts = 26;
+            int sparseTufts = 32;
             for (int i = 0; i < sparseTufts; i++)
             {
-                int tx = 30 + Mathf.RoundToInt(((i + 0.25f + TrailHash2(i * 43, 83) * 0.5f) / sparseTufts) * (w - 60));
-                int ty = 18 + Mathf.RoundToInt(TrailHash2(i * 61, 97) * Mathf.Max(12, extraBottomRows - 36));
-                int th = 7 + (i % 3) * 2;
+                int tx = 30 * S + Mathf.RoundToInt(((i + 0.25f + TrailHash2(i * 43, 83) * 0.5f) / sparseTufts) * (w - 60 * S));
+                int ty = 18 * S + Mathf.RoundToInt(TrailHash2(i * 61, 97) * Mathf.Max(12 * S, extraBottomRows2 - 36 * S));
+                int th = (7 + (i % 3) * 2) * S;
                 DrawPixelArtGrassTuft(outPixels, w, totalH, tx, ty, th, tuftInk, tuftMid, tuftLight);
 
-                if (i % 5 == 1 && ty > extraBottomRows * 0.30f)
+                if (i % 5 == 1 && ty > extraBottomRows2 * 0.30f)
                 {
                     Color fc = (i % 10 == 1) ? speckWhite : speckYellow;
-                    DrawPixelArtDot(outPixels, w, totalH, tx + 2, ty + th - 1, 2, fc);
+                    DrawPixelArtDot(outPixels, w, totalH, tx + 3, ty + th - 2, 3, fc);
                 }
             }
 
-            // Suaviza organicamente a transição entre a faixa de terra da trilha e a grama frontal densa
-            // (estritamente periódico em u = x / w para manter zero emenda entre tiles)
-            int vergeBaseY = extraBottomRows + Mathf.Clamp(Mathf.RoundToInt(stripH * 0.265f), 28, stripH - 20);
-            for (int x = 0; x < w; x++)
+            // Detalhes sutis de superfície sobre a trilha de terra (pedriscos, folhas secas e marcas suaves — sem alterar o trajeto!)
+            int trailMinY = extraBottomRows2 + Mathf.RoundToInt(stripH2 * 0.30f);
+            int trailMaxY = extraBottomRows2 + Mathf.RoundToInt(stripH2 * 0.64f);
+            Color pebbleLight = new Color(0.86f, 0.78f, 0.62f, 0.82f);
+            Color pebbleShade = new Color(0.56f, 0.44f, 0.30f, 0.55f);
+            Color dryLeafGold = new Color(0.76f, 0.54f, 0.22f, 0.78f);
+            Color dryLeafMoss = new Color(0.46f, 0.54f, 0.22f, 0.72f);
+
+            for (int i = 0; i < 64; i++)
             {
-                float u = x / (float)w;
-                float organicOffset = Mathf.Sin(u * Mathf.PI * 10f + 0.35f) * 3.4f
-                                    + Mathf.Cos(u * Mathf.PI * 22f - 0.80f) * 1.9f;
-                int centerY = Mathf.Clamp(vergeBaseY + Mathf.RoundToInt(organicOffset), extraBottomRows + 12, totalH - 12);
-
-                Color grassSample = outPixels[(centerY - 7) * w + x];
-                Color dirtSample  = outPixels[(centerY + 7) * w + x];
-
-                for (int dy = -6; dy <= 6; dy++)
+                int px = 16 + Mathf.RoundToInt(TrailHash2(i * 41, 17) * (w - 32));
+                int py = trailMinY + Mathf.RoundToInt(TrailHash2(i * 59, 23) * Mathf.Max(4, trailMaxY - trailMinY));
+                bool isLeaf = (i % 3 == 0);
+                if (isLeaf)
                 {
-                    int py = centerY + dy;
-                    float t = (dy + 6f) / 12f; // 0 = lado da grama, 1 = lado da trilha de terra
-                    float smoothT = t * t * (3f - 2f * t);
-                    float grain = (TrailHash2((x / 2) * 19 + 5, (py / 2) * 23 + 11) - 0.5f) * 0.16f;
-                    float blend = Mathf.Clamp01(smoothT + grain);
-                    Color orig = outPixels[py * w + x];
-                    Color softened = Color.Lerp(grassSample, dirtSample, blend);
-                    // Mistura 52% com o pixel original para suavizar o degrau sem apagar o detalhe da pixel art
-                    float edgeWeight = (1f - Mathf.Abs(dy) / 7f) * 0.52f;
-                    Color finalCol = Color.Lerp(orig, softened, edgeWeight);
-                    finalCol.a = orig.a;
-                    outPixels[py * w + x] = finalCol;
+                    Color lc = (i % 6 == 0) ? dryLeafGold : dryLeafMoss;
+                    BlendTrailPx(outPixels, w, totalH, px - 1, py, lc, 0.65f);
+                    BlendTrailPx(outPixels, w, totalH, px, py, lc, 0.80f);
+                    BlendTrailPx(outPixels, w, totalH, px + 1, py + 1, lc, 0.72f);
+                    BlendTrailPx(outPixels, w, totalH, px + 2, py + 1, lc, 0.50f);
                 }
-            }
-
-            // Tufinhos discretos de grama quebrando a rigidez da borda inferior da trilha
-            int borderTufts = 42;
-            for (int i = 0; i < borderTufts; i++)
-            {
-                float u = (i + 0.2f + TrailHash2(i * 47, 13) * 0.6f) / borderTufts;
-                int tx = Mathf.Clamp(Mathf.RoundToInt(u * w), 10, w - 11);
-                float organicOffset = Mathf.Sin(u * Mathf.PI * 10f + 0.35f) * 3.4f
-                                    + Mathf.Cos(u * Mathf.PI * 22f - 0.80f) * 1.9f;
-                int ty = vergeBaseY + Mathf.RoundToInt(organicOffset) - 3 + (i % 3);
-                int th = 6 + (i % 4);
-                DrawPixelArtGrassTuft(outPixels, w, totalH, tx, ty, th, tuftInk, tuftMid, tuftLight);
+                else
+                {
+                    BlendTrailPx(outPixels, w, totalH, px, py - 1, pebbleShade, 0.48f);
+                    BlendTrailPx(outPixels, w, totalH, px + 1, py - 1, pebbleShade, 0.44f);
+                    BlendTrailPx(outPixels, w, totalH, px, py, pebbleLight, 0.78f);
+                    BlendTrailPx(outPixels, w, totalH, px + 1, py, pebbleLight, 0.70f);
+                }
             }
 
             stripTex.SetPixels(outPixels);
@@ -382,8 +369,8 @@ namespace FlorestaBicicleta
             cachedSeamlessRoadStripSprite = Sprite.Create(
                 stripTex,
                 new Rect(0, 0, w, totalH),
-                new Vector2(0.5f, extraBottomRows / (float)totalH),
-                ppu);
+                new Vector2(0.5f, extraBottomRows2 / (float)totalH),
+                ppu * S);
             return cachedSeamlessRoadStripSprite;
         }
 
@@ -391,25 +378,24 @@ namespace FlorestaBicicleta
             Color[] buf, int w, int h, int cx, int baseY, int heightPx,
             Color dark, Color mid, Color light)
         {
-            for (int sx = -5; sx <= 5; sx++)
-                BlendTrailPx(buf, w, h, cx + sx, baseY - 1, dark, 0.36f * (1f - Mathf.Abs(sx) / 6f));
+            for (int sx = -7; sx <= 7; sx++)
+                BlendTrailPx(buf, w, h, cx + sx, baseY - 1, dark, 0.32f * (1f - Mathf.Abs(sx) / 8f));
 
-            int[] bladeOffsets = { -3, 0, 3 };
-            float[] bladeLeans = { -0.35f, 0.05f, 0.35f };
+            int[] bladeOffsets = { -4, 0, 4 };
+            float[] bladeLeans = { -0.32f, 0.04f, 0.32f };
             for (int b = 0; b < 3; b++)
             {
-                int bh = (b == 1) ? heightPx : Mathf.Max(5, heightPx - 2);
-                for (int step = 0; step < bh; step += 2)
+                int bh = (b == 1) ? heightPx : Mathf.Max(8, heightPx - 4);
+                for (int step = 0; step < bh; step++)
                 {
                     float t = step / (float)Mathf.Max(1, bh - 1);
                     int px = cx + bladeOffsets[b] + Mathf.RoundToInt(bladeLeans[b] * step);
                     int py = baseY + step;
-                    Color c = t < 0.40f ? dark : (t < 0.78f ? mid : light);
-                    float a = 0.85f;
+                    Color c = t < 0.38f ? dark : (t < 0.76f ? mid : light);
+                    float a = 0.86f;
                     BlendTrailPx(buf, w, h, px, py, c, a);
-                    BlendTrailPx(buf, w, h, px + 1, py, c, a * 0.85f);
-                    BlendTrailPx(buf, w, h, px, py + 1, c, a);
-                    BlendTrailPx(buf, w, h, px + 1, py + 1, c, a * 0.75f);
+                    if (t < 0.65f)
+                        BlendTrailPx(buf, w, h, px + 1, py, c, a * 0.65f);
                 }
             }
         }

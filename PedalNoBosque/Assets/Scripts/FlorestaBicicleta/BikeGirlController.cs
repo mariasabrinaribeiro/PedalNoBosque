@@ -92,6 +92,13 @@ namespace FlorestaBicicleta
         public FlorestaSpriteFactory.PuppyAnimState CurrentPuppyAnimState { get; private set; } = FlorestaSpriteFactory.PuppyAnimState.NaCestinha;
         public Transform ActivePuppyTransform => (isOnFoot && walkingPuppySR != null) ? walkingPuppySR.transform : (basketPuppySR != null ? basketPuppySR.transform : transform);
         private SpriteRenderer customAccentBadgeSR;
+        private SpriteRenderer girlHairSR;
+        private SpriteRenderer girlTiaraSR;
+        private SpriteRenderer handlebarStreamersSR;
+        private SpriteRenderer rearWheelHubSR;
+        private SpriteRenderer frontWheelHubSR;
+        private SpriteRenderer puppyOutfitSR;
+        private float wheelHubSpinDeg = 0f;
         private float slopeMultiplier = 1f;
         private float slopeTiltDeg = 0f;
         private float currentTrackElevation = 0f;
@@ -181,7 +188,59 @@ namespace FlorestaBicicleta
             if (basketFrames != null && basketFrames.Length > 0) basketPuppySR.sprite = basketFrames[0];
             basketPuppySR.sortingOrder = WorldDepth.PlayerLocalPuppy;
 
-            // Adorno delicado para acessórios/enfeites equipados (Etapa 7)
+            // Cabelo comprido ilustrado / Rabo de cavalo (alinhado ao fluxo natural do cabelo original e bem longe da roda!)
+            GameObject hairObj = new GameObject("GirlHairStyle");
+            hairObj.transform.SetParent(visualRoot, false);
+            hairObj.transform.localPosition = new Vector3(-0.56f, 1.86f, 0f);
+            hairObj.transform.localScale = new Vector3(0.92f, 0.78f, 1f);
+            girlHairSR = hairObj.AddComponent<SpriteRenderer>();
+            girlHairSR.sprite = StyleAccessoriesFactory.GetOrCreateHairSprite(StyleAccessoriesFactory.HairStyle.CabeloComprido);
+            girlHairSR.color = new Color(1.12f, 1.04f, 0.96f, 1f);
+            girlHairSR.sortingOrder = WorldDepth.PlayerLocalBikeOrGirl - 1;
+
+            // Tiara dourada com enfeite de flores encaixada no capacete/cabeça
+            GameObject tiaraObj = new GameObject("GirlTiaraFlowers");
+            tiaraObj.transform.SetParent(visualRoot, false);
+            tiaraObj.transform.localPosition = new Vector3(-0.14f, 2.34f, 0f);
+            tiaraObj.transform.localScale = new Vector3(0.95f, 0.95f, 1f);
+            girlTiaraSR = tiaraObj.AddComponent<SpriteRenderer>();
+            girlTiaraSR.sprite = StyleAccessoriesFactory.GetOrCreateTiaraFlowersSprite();
+            girlTiaraSR.sortingOrder = WorldDepth.PlayerLocalBikeOrGirl + 1;
+
+            // Fitas delicadas no guidão (menores e posicionadas para não atravessar o braço da menina)
+            GameObject streamersObj = new GameObject("HandlebarStreamers");
+            streamersObj.transform.SetParent(visualRoot, false);
+            streamersObj.transform.localPosition = new Vector3(0.46f, 1.38f, 0f);
+            streamersObj.transform.localScale = new Vector3(0.58f, 0.58f, 1f);
+            handlebarStreamersSR = streamersObj.AddComponent<SpriteRenderer>();
+            handlebarStreamersSR.sprite = StyleAccessoriesFactory.GetOrCreateHandlebarStreamersSprite();
+            handlebarStreamersSR.sortingOrder = WorldDepth.PlayerLocalBikeOrGirl - 1;
+
+            // Florzinhas douradas nos cubos das duas rodas
+            GameObject rearHubObj = new GameObject("RearWheelFlowerHub");
+            rearHubObj.transform.SetParent(visualRoot, false);
+            rearHubObj.transform.localPosition = new Vector3(-0.842f, 0.56f, 0f);
+            rearWheelHubSR = rearHubObj.AddComponent<SpriteRenderer>();
+            rearWheelHubSR.sprite = StyleAccessoriesFactory.GetOrCreateWheelFlowerHubSprite();
+            rearWheelHubSR.sortingOrder = WorldDepth.PlayerLocalBikeOrGirl + 1;
+
+            GameObject frontHubObj = new GameObject("FrontWheelFlowerHub");
+            frontHubObj.transform.SetParent(visualRoot, false);
+            frontHubObj.transform.localPosition = new Vector3(0.842f, 0.56f, 0f);
+            frontWheelHubSR = frontHubObj.AddComponent<SpriteRenderer>();
+            frontWheelHubSR.sprite = StyleAccessoriesFactory.GetOrCreateWheelFlowerHubSprite();
+            frontWheelHubSR.sortingOrder = WorldDepth.PlayerLocalBikeOrGirl + 1;
+
+            // Roupinha personalizada encaixada no pescoço/peito do cachorrinho (acima da borda da cesta!)
+            GameObject puppyOutfitObj = new GameObject("PuppyOutfitLayer");
+            puppyOutfitObj.transform.SetParent(basketPuppyObj.transform, false);
+            puppyOutfitObj.transform.localPosition = new Vector3(0.01f, -0.02f, -0.005f);
+            puppyOutfitObj.transform.localScale = new Vector3(0.62f, 0.62f, 1f);
+            puppyOutfitSR = puppyOutfitObj.AddComponent<SpriteRenderer>();
+            puppyOutfitSR.sprite = StyleAccessoriesFactory.GetOrCreatePuppyOutfitSprite(StyleAccessoriesFactory.PuppyOutfitStyle.ColeiraFlor);
+            puppyOutfitSR.sortingOrder = WorldDepth.PlayerLocalPuppy + 1;
+
+            // Adorno legado mantido desativado para nunca flutuar flor solta na frente do rosto da menina
             GameObject badgeObj = new GameObject("CustomAccent");
             badgeObj.transform.SetParent(visualRoot, false);
             badgeObj.transform.localPosition = new Vector3(0.55f, 1.95f, 0f);
@@ -342,26 +401,54 @@ namespace FlorestaBicicleta
             var pm = PlayerProgressManager.Instance;
             if (pm == null || bikeSR == null) return;
 
-            // girl_bike.png é um único sprite composto (menina, capacete e bicicleta).
-            // Aplicar aqui a cor da bicicleta tinge também a menina e o capacete.
-            // Preserve a arte original até que a bicicleta tenha uma camada independente.
             bikeSR.color = Color.white;
 
-            if (customAccentBadgeSR != null)
+            // 1. Estilo do cabelo (Cabelo Longo Florido ou Rabo de Cavalo, ambos sempre altos e longe da roda!)
+            if (girlHairSR != null)
             {
-                var puppyDef = pm.GetEquippedDef(CustomizationCategory.Cachorrinho);
-                var accDef = pm.GetEquippedDef(CustomizationCategory.Acessorios);
-                bool hasCustomDecor = (puppyDef != null && puppyDef.id != "puppy_default")
-                                   || (accDef != null && accDef.id != "acc_default");
-                customAccentBadgeSR.enabled = hasCustomDecor;
-                if (hasCustomDecor)
-                {
-                    Color badgeCol = (puppyDef != null && puppyDef.id != "puppy_default")
-                        ? puppyDef.tintColor
-                        : accDef.tintColor;
-                    customAccentBadgeSR.color = badgeCol;
-                }
+                string charId = pm.GetEquippedId(CustomizationCategory.Personagem);
+                bool isPonytail = (charId == "char_rabo_cavalo");
+                StyleAccessoriesFactory.HairStyle hairStyle = isPonytail
+                    ? StyleAccessoriesFactory.HairStyle.RaboDeCavalo
+                    : StyleAccessoriesFactory.HairStyle.CabeloComprido;
+                girlHairSR.sprite = StyleAccessoriesFactory.GetOrCreateHairSprite(hairStyle);
+                girlHairSR.transform.localScale = isPonytail
+                    ? new Vector3(0.84f, 0.80f, 1f)
+                    : new Vector3(0.92f, 0.78f, 1f);
+                girlHairSR.color = new Color(1.12f, 1.04f, 0.96f, 1f);
+                girlHairSR.enabled = !isOnFoot;
             }
+
+            if (girlTiaraSR != null)
+                girlTiaraSR.enabled = !isOnFoot;
+
+            if (handlebarStreamersSR != null)
+                handlebarStreamersSR.enabled = !isOnFoot;
+
+            if (rearWheelHubSR != null)
+                rearWheelHubSR.enabled = !isOnFoot;
+
+            if (frontWheelHubSR != null)
+                frontWheelHubSR.enabled = !isOnFoot;
+
+            // 2. Roupinha personalizada do cachorrinho na cesta
+            if (puppyOutfitSR != null)
+            {
+                string puppyId = pm.GetEquippedId(CustomizationCategory.Cachorrinho);
+                StyleAccessoriesFactory.PuppyOutfitStyle outfitStyle = puppyId switch
+                {
+                    "puppy_lenco"   => StyleAccessoriesFactory.PuppyOutfitStyle.Bandana,
+                    "puppy_sueter"  => StyleAccessoriesFactory.PuppyOutfitStyle.Sueter,
+                    "puppy_capinha" => StyleAccessoriesFactory.PuppyOutfitStyle.Capinha,
+                    _               => StyleAccessoriesFactory.PuppyOutfitStyle.ColeiraFlor
+                };
+                puppyOutfitSR.sprite = StyleAccessoriesFactory.GetOrCreatePuppyOutfitSprite(outfitStyle);
+                puppyOutfitSR.enabled = !isOnFoot && puppyOutfitSR.sprite != null;
+            }
+
+            // Mantém o adorno legado desligado para não flutuar flor solta na frente do rosto
+            if (customAccentBadgeSR != null)
+                customAccentBadgeSR.enabled = false;
         }
 
         public void SetUISlow(bool pressed) => uiSlowPressed = pressed;
@@ -422,6 +509,12 @@ namespace FlorestaBicicleta
                 if (bikeSR != null) bikeSR.enabled = false;
                 if (basketDecorSR != null) basketDecorSR.enabled = false;
                 if (basketPuppySR != null) basketPuppySR.enabled = false;
+                if (girlHairSR != null) girlHairSR.enabled = false;
+                if (girlTiaraSR != null) girlTiaraSR.enabled = false;
+                if (handlebarStreamersSR != null) handlebarStreamersSR.enabled = false;
+                if (rearWheelHubSR != null) rearWheelHubSR.enabled = false;
+                if (frontWheelHubSR != null) frontWheelHubSR.enabled = false;
+                if (puppyOutfitSR != null) puppyOutfitSR.enabled = false;
                 if (customAccentBadgeSR != null) customAccentBadgeSR.enabled = false;
                 CreateFootVisuals();
                 CurrentPuppyAnimState = FlorestaSpriteFactory.PuppyAnimState.Feliz;
@@ -906,6 +999,49 @@ namespace FlorestaBicicleta
                 basketDecorSR.flipX = facingDir < 0f;
                 basketDecorSR.transform.localPosition = new Vector3(0.52f * facingDir, 1.05f, 0f);
             }
+
+            // Atualiza cabelo comprido / rabo de cavalo (alto e longe da roda!), tiara, fitas e florzinhas das rodas
+            if (!isOnFoot)
+            {
+                float speedNorm = Mathf.Clamp01(Mathf.Abs(currentSpeed) / Mathf.Max(1f, fastSpeed));
+                float flutter = Mathf.Sin(Time.time * (4.8f + speedNorm * 5.8f)) * (1.8f + speedNorm * 3.0f);
+                // Movimento suave acompanhando o caimento natural das mechas, sempre bem acima da roda traseira
+                float liftDeg = (-2.0f + speedNorm * 3.5f + flutter) * facingDir;
+                if (girlHairSR != null)
+                {
+                    girlHairSR.flipX = facingDir < 0f;
+                    girlHairSR.transform.localPosition = new Vector3(-0.56f * facingDir, 1.86f, 0f);
+                    girlHairSR.transform.localRotation = Quaternion.Euler(0f, 0f, -liftDeg);
+                }
+                if (girlTiaraSR != null)
+                {
+                    girlTiaraSR.flipX = facingDir < 0f;
+                    girlTiaraSR.transform.localPosition = new Vector3(-0.14f * facingDir, 2.34f, 0f);
+                }
+                if (handlebarStreamersSR != null)
+                {
+                    handlebarStreamersSR.flipX = facingDir < 0f;
+                    handlebarStreamersSR.transform.localPosition = new Vector3(0.46f * facingDir, 1.38f, 0f);
+                    float streamerWave = Mathf.Sin(Time.time * (6.5f + speedNorm * 8f) + 1.1f) * (3.0f + speedNorm * 5f);
+                    handlebarStreamersSR.transform.localRotation = Quaternion.Euler(0f, 0f, -(streamerWave * facingDir));
+                }
+                wheelHubSpinDeg -= currentSpeed * Time.deltaTime * 115f;
+                if (rearWheelHubSR != null)
+                {
+                    rearWheelHubSR.transform.localPosition = new Vector3(-0.842f * facingDir, 0.56f, 0f);
+                    rearWheelHubSR.transform.localRotation = Quaternion.Euler(0f, 0f, wheelHubSpinDeg);
+                }
+                if (frontWheelHubSR != null)
+                {
+                    frontWheelHubSR.transform.localPosition = new Vector3(0.842f * facingDir, 0.56f, 0f);
+                    frontWheelHubSR.transform.localRotation = Quaternion.Euler(0f, 0f, wheelHubSpinDeg);
+                }
+                if (puppyOutfitSR != null)
+                {
+                    puppyOutfitSR.flipX = facingDir < 0f;
+                    puppyOutfitSR.transform.localPosition = new Vector3(0.01f * facingDir, -0.02f, -0.005f);
+                }
+            }
             if (basketPuppySR != null && !isOnFoot)
             {
                 basketPuppySR.flipX = facingDir < 0f;
@@ -1166,6 +1302,62 @@ namespace FlorestaBicicleta
 
         public const float DeliveryProximityRadius = 8.5f;
 
+        /// <summary>
+        /// Fonte única de verdade para resolver qual animal ou morador faminto está no alcance de entrega.
+        /// Compartilhada entre o HUD (FlorestaSceneManager) e a entrega real (ThrowFood).
+        /// </summary>
+        public static void ResolveDeliveryTarget(
+            InfiniteTrackGenerator track,
+            float playerX,
+            float maxRadius,
+            out ForestAnimal targetAnimal,
+            out float bestAnimalDist,
+            out VillageResident targetResident,
+            out float bestResidentDist,
+            out bool pickResident)
+        {
+            targetAnimal = null;
+            bestAnimalDist = float.PositiveInfinity;
+            targetResident = null;
+            bestResidentDist = float.PositiveInfinity;
+            pickResident = false;
+
+            if (track == null) return;
+
+            var animals = track.ActiveAnimals;
+            for (int i = 0; i < animals.Count; i++)
+            {
+                ForestAnimal a = animals[i];
+                if (a == null || a.isFullySatisfied
+                    || a.emotion == ForestAnimal.EmotionState.Saciado
+                    || a.emotion == ForestAnimal.EmotionState.Cavando)
+                    continue;
+
+                float d = Mathf.Abs(a.transform.position.x - playerX);
+                if (d <= maxRadius && d < bestAnimalDist)
+                {
+                    bestAnimalDist = d;
+                    targetAnimal = a;
+                }
+            }
+
+            var residents = track.ActiveResidents;
+            for (int i = 0; i < residents.Count; i++)
+            {
+                VillageResident r = residents[i];
+                if (r == null || r.isHelped) continue;
+
+                float d = Mathf.Abs(r.transform.position.x - playerX);
+                if (d <= maxRadius && d < bestResidentDist)
+                {
+                    bestResidentDist = d;
+                    targetResident = r;
+                }
+            }
+
+            pickResident = targetResident != null && (targetAnimal == null || bestResidentDist < bestAnimalDist);
+        }
+
         public void ThrowFood()
         {
             // Debounceia também tentativas sem item ou fora de alcance, evitando mensagens e
@@ -1173,42 +1365,16 @@ namespace FlorestaBicicleta
             if (Time.time - lastThrowTime < 0.65f) return;
             lastThrowTime = Time.time;
 
-            // Usa o mesmo critério de proximidade do HUD: primeiro o animal ou morador mais próximo.
-            ForestAnimal targetAnimal = null;
-            float bestAnimalDist = float.PositiveInfinity;
-            if (trackGeneratorRef != null)
-            {
-                var animals = trackGeneratorRef.ActiveAnimals;
-                for (int i = 0; i < animals.Count; i++)
-                {
-                    ForestAnimal a = animals[i];
-                    if (a == null || a.isFullySatisfied) continue;
-                    float d = Mathf.Abs(a.transform.position.x - transform.position.x);
-                    if (d <= DeliveryProximityRadius && d < bestAnimalDist)
-                    {
-                        bestAnimalDist = d;
-                        targetAnimal = a;
-                    }
-                }
-            }
-
-            VillageResident targetResident = null;
-            float bestResidentDist = float.PositiveInfinity;
-            if (trackGeneratorRef != null)
-            {
-                var residents = trackGeneratorRef.ActiveResidents;
-                for (int i = 0; i < residents.Count; i++)
-                {
-                    VillageResident r = residents[i];
-                    if (r == null || r.isHelped) continue;
-                    float d = Mathf.Abs(r.transform.position.x - transform.position.x);
-                    if (d <= DeliveryProximityRadius && d < bestResidentDist)
-                    {
-                        bestResidentDist = d;
-                        targetResident = r;
-                    }
-                }
-            }
+            // Usa exatamente a mesma resolução de alvo do HUD e do botão Entregar.
+            ResolveDeliveryTarget(
+                trackGeneratorRef,
+                transform.position.x,
+                DeliveryProximityRadius,
+                out ForestAnimal targetAnimal,
+                out _,
+                out VillageResident targetResident,
+                out _,
+                out bool deliverToResident);
 
             if (targetAnimal == null && targetResident == null)
             {
@@ -1216,9 +1382,8 @@ namespace FlorestaBicicleta
                 return;
             }
 
-            bool deliverToResident = targetResident != null && (targetAnimal == null || bestResidentDist < bestAnimalDist);
             FoodType wanted = deliverToResident ? targetResident.wantedFood : targetAnimal.wantedFood;
-            int requiredAmount = deliverToResident ? 1 : Mathf.Max(1, targetAnimal.requiredMeals - targetAnimal.mealsEaten);
+            int requiredAmount = deliverToResident ? 1 : Mathf.Max(1, targetAnimal.RemainingOrderQuantity);
             int availableAmount = CountFoodInBasket(wanted);
             if (availableAmount < requiredAmount)
             {

@@ -119,9 +119,68 @@ namespace FlorestaBicicleta
                 case CollectibleKind.PedrasBrilhantes:
                 case CollectibleKind.TesourosSecretos:
                 default:
-                    Circle(48, 48, 22, ink);
-                    Circle(48, 48, 18, new Color(0.36f, 0.84f, 0.98f, 1f));
-                    Circle(43, 53, 8, new Color(0.84f, 0.98f, 1f, 1f));
+                    // Cristal facetado brilhante (evita aspecto de esfera azul lisa solta na trilha)
+                    Color aura = new Color(0.54f, 0.92f, 1f, 0.24f);
+                    Color gemEdge = new Color(0.14f, 0.34f, 0.52f, 0.92f);
+                    Color gemDeep = new Color(0.18f, 0.56f, 0.84f, 1f);
+                    Color gemMid = new Color(0.36f, 0.80f, 0.96f, 1f);
+                    Color gemBright = new Color(0.76f, 0.97f, 1f, 1f);
+                    Color gemSparkle = new Color(1f, 1f, 1f, 0.96f);
+
+                    for (int y = 14; y < s - 14; y++)
+                    {
+                        for (int x = 14; x < s - 14; x++)
+                        {
+                            float dx = (x - 48f) / 26f;
+                            float dy = (y - 48f) / 31f;
+                            float radial = Mathf.Sqrt(dx * dx + dy * dy);
+                            if (radial < 1.15f)
+                            {
+                                float aAura = Mathf.Clamp01((1.15f - radial) / 0.55f) * aura.a;
+                                tex.SetPixel(x, y, new Color(aura.r, aura.g, aura.b, aAura));
+                            }
+
+                            // Silhueta hexagonal/lapidada de cristal (mais estreita nas pontas superior e inferior)
+                            float diamond = Mathf.Abs(dx) * 1.18f + Mathf.Abs(dy) * 0.92f;
+                            float cutSides = Mathf.Abs(dx) * 1.45f;
+                            float shape = Mathf.Max(diamond, cutSides);
+                            if (shape <= 0.96f)
+                            {
+                                if (shape >= 0.84f)
+                                {
+                                    tex.SetPixel(x, y, gemEdge);
+                                }
+                                else if (dx < -0.05f && dy > 0.05f)
+                                {
+                                    tex.SetPixel(x, y, gemBright);
+                                }
+                                else if (dy > -0.08f && Mathf.Abs(dx) < 0.34f)
+                                {
+                                    tex.SetPixel(x, y, gemMid);
+                                }
+                                else if (dx > 0.10f || dy < -0.25f)
+                                {
+                                    tex.SetPixel(x, y, gemDeep);
+                                }
+                                else
+                                {
+                                    tex.SetPixel(x, y, gemMid);
+                                }
+                            }
+                        }
+                    }
+
+                    // Brilho especular discreto na faceta superior esquerda
+                    for (int d = -6; d <= 6; d++)
+                    {
+                        int sx = 41 + d;
+                        int sy = 57;
+                        if (sx >= 0 && sx < s) tex.SetPixel(sx, sy, gemSparkle);
+                        int vx = 41;
+                        int vy = 57 + d;
+                        if (vy >= 0 && vy < s) tex.SetPixel(vx, vy, gemSparkle);
+                    }
+                    Circle(41, 57, 2, gemSparkle);
                     break;
             }
 
