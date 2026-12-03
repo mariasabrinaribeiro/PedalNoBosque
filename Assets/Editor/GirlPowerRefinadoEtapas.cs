@@ -475,6 +475,98 @@ public static class GirlPowerRefinadoEtapas
         EditorUtility.DisplayDialog("Etapa 4 Concluída", summary, "OK");
     }
 
+    [MenuItem("Girl Power/Etapa 5 - Validar Enquadramento e Limpar Avisos")]
+    public static void RunEtapa5()
+    {
+        string fullScenePath = Path.Combine(Directory.GetParent(Application.dataPath).FullName, RefinedScenePath);
+        if (!File.Exists(fullScenePath))
+        {
+            EditorUtility.DisplayDialog("Cena não encontrada", "Execute a Etapa 1 primeiro para gerar 'Girl Power - Cenario Refinado.unity'.", "OK");
+            return;
+        }
+
+        Scene scene = EditorSceneManager.OpenScene(RefinedScenePath, OpenSceneMode.Single);
+
+        // 1. Remove scripts ausentes (Missing Script warnings)
+        int removedMissingScripts = 0;
+        foreach (GameObject root in scene.GetRootGameObjects())
+        {
+            foreach (Transform tr in root.GetComponentsInChildren<Transform>(true))
+            {
+                int count = GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(tr.gameObject);
+                if (count > 0)
+                {
+                    GameObjectUtility.RemoveMonoBehavioursWithMissingScript(tr.gameObject);
+                    removedMissingScripts += count;
+                }
+            }
+        }
+
+        // 2. Garante exatamente 1 AudioListener ativo (na Main Camera)
+        int disabledExtraListeners = 0;
+        Camera mainCam = Camera.main;
+        AudioListener[] listeners = Object.FindObjectsOfType<AudioListener>(true);
+        foreach (AudioListener al in listeners)
+        {
+            bool isMainCam = mainCam != null && al.gameObject == mainCam.gameObject;
+            if (!isMainCam && al.enabled)
+            {
+                al.enabled = false;
+                disabledExtraListeners++;
+            }
+        }
+        if (mainCam != null && mainCam.GetComponent<AudioListener>() == null)
+            mainCam.gameObject.AddComponent<AudioListener>();
+
+        // 3. Valida enquadramento na escala real (1x)
+        if (mainCam != null)
+        {
+            mainCam.orthographic = true;
+            mainCam.orthographicSize = 6.0f;
+            GameObject player = GameObject.Find("Player_Sorveteira");
+            if (player != null)
+                mainCam.transform.position = new Vector3(player.transform.position.x, player.transform.position.y, -10f);
+        }
+
+        // 4. Checklist de integridade da cena
+        bool hasPlayer = Object.FindObjectOfType<SorvetePlayerController>() != null;
+        bool hasCart = Object.FindObjectOfType<IceCreamCartStation>() != null;
+        bool hasFlorist = Object.FindObjectOfType<FloristCustomer>() != null;
+        bool hasOrderMgr = Object.FindObjectOfType<SorveteOrderManager>() != null;
+        bool hasHud = Object.FindObjectOfType<SorveteHUDController>() != null;
+        bool hasNoDriverPro = Object.FindObjectOfType<DriverPro>() == null;
+        bool hasNoDelivery = Object.FindObjectOfType<Delivery>() == null;
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene, RefinedScenePath);
+        AssetDatabase.SaveAssets();
+
+        string summary =
+            "Etapa 5 - Validação Final em 'Girl Power - Cenario Refinado':\n" +
+            $"- Missing scripts removidos: {removedMissingScripts}\n" +
+            $"- AudioListeners extras desativados: {disabledExtraListeners}\n" +
+            $"- Player_Sorveteira: {(hasPlayer ? "OK" : "FALTA")}\n" +
+            $"- IceCreamCartStation (carro parado): {(hasCart ? "OK" : "FALTA")}\n" +
+            $"- FloristCustomer: {(hasFlorist ? "OK" : "FALTA")}\n" +
+            $"- SorveteOrderManager + SorveteHUDController: {(hasOrderMgr && hasHud ? "OK" : "FALTA")}\n" +
+            $"- DriverPro/Delivery removidos: {(hasNoDriverPro && hasNoDelivery ? "OK" : "PENDENTE")}\n" +
+            "- Main Camera: orthographicSize 6.0 (pronta para aba Game na escala 1x)\n\n" +
+            "Dê Play na aba Game (escala 1x) e confira o Console limpo!";
+
+        Debug.Log("[GirlPowerRefinadoEtapas - Etapa 5]\n" + summary);
+        EditorUtility.DisplayDialog("Etapa 5 Concluída", summary, "OK");
+    }
+
+    [MenuItem("Girl Power/Executar Todas as Etapas (1 -> 5)")]
+    public static void RunAllEtapas()
+    {
+        RunEtapa1();
+        RunEtapa2();
+        RunEtapa3();
+        RunEtapa4();
+        RunEtapa5();
+    }
+
     private static void EnsureBuildSettings(string refinedPath, string pedalPath)
     {
         List<EditorBuildSettingsScene> scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
