@@ -8,6 +8,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/pedalnobosque.unity
     guid: 0764dd2abd8c07d41bffc8ed33fcca3c
+  - enabled: 1
+    path: Assets/Scenes/Girl power 1- Sorvete.unity
+    guid: de2c0491527f044f3b36e7339231d63e
   - enabled: 0
     path: Assets/Scenes/pedalnobosqueTopDown.unity
     guid: a47e957be3dd41c4a841fa64f71b257a
