@@ -113,7 +113,8 @@ public class GameUIController : MonoBehaviour
     {
         // Isola o fluxo do jogo de sorvete a pé da UI/spawners arcade do DriverPro
         if (FindObjectOfType<SorvetePlayerController>() != null) return;
-        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Girl power 1- Sorvete") return;
+        string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        if (sceneName == "Girl power 1- Sorvete" || sceneName == "Girl Power - Cenario Refinado") return;
 
         // Check if there is a player car in the scene. If so, this is a gameplay scene!
         DriverPro player = FindObjectOfType<DriverPro>();

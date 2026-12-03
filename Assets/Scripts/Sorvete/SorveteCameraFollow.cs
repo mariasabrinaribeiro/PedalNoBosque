@@ -42,6 +42,12 @@ public class SorveteCameraFollow : MonoBehaviour
         target = newTarget;
     }
 
+    public void SetBounds(Vector2 min, Vector2 max)
+    {
+        minBounds = min;
+        maxBounds = max;
+    }
+
     private void LateUpdate()
     {
         if (target == null) return;
