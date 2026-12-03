@@ -2,7 +2,7 @@
 
 Projeto Unity 2D independente. Abra esta pasta, que contém Assets, Packages e ProjectSettings, pelo Unity Hub com o Editor 2022.3.62f3.
 
-A cena principal é `Assets/Scenes/FlorestaBicicleta.unity`. Ela é a primeira e única cena habilitada para build. O protótipo de visão superior está em `Assets/Scenes/FlorestaBicicletaTopDown.unity`. Os dois modos compartilham tipos de alimentos e recursos gráficos.
+A cena principal é `Assets/Scenes/PedalNoBosque.unity`. Ela é a primeira e única cena habilitada para build. O protótipo de visão superior está em `Assets/Scenes/FlorestaBicicletaTopDown.unity`. Os dois modos compartilham tipos de alimentos e recursos gráficos.
 
 Para validar a versão importada, abra a cena principal e selecione **Tools → Pedal no Bosque → Validar cena**. O teste usa um perfil temporário e registra o resultado em `Temp/PedalPlayMode.log`.
 

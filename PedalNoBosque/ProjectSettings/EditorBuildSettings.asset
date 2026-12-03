@@ -6,6 +6,6 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/FlorestaBicicleta.unity
+    path: Assets/Scenes/PedalNoBosque.unity
     guid: 0764dd2abd8c07d41bffc8ed33fcca3c
   m_configObjects: {}

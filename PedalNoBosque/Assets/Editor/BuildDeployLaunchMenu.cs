@@ -23,7 +23,7 @@ namespace FlorestaBicicleta.EditorTools
     {
         private const string MenuRoot = "Pedal no Bosque/Build, Deploy & Launch/";
         private const string DefaultBundleId = "com.wisocki.pedalnobosque";
-        private const string MainScenePath = "Assets/Scenes/FlorestaBicicleta.unity";
+        private const string MainScenePath = "Assets/Scenes/PedalNoBosque.unity";
         private const string AppIconPath = "Assets/Icons/icone_pedal_no_bosque_1024.png";
         private const string SplashTexturePath = "Assets/Resources/Floresta/abertura_bosque.png";
 

@@ -181,7 +181,7 @@ namespace FlorestaBicicleta
             string sceneName = SceneManager.GetActiveScene().name;
             if (sceneName != "pedalnobosque" &&
                 sceneName != "pedalnobosqueTopDown" &&
-                sceneName != "FlorestaBicicleta" &&
+                sceneName != "PedalNoBosque" &&
                 sceneName != "FlorestaBicicletaTopDown") return;
             if (FindObjectOfType<FlorestaSceneManager>() != null) return;
 
