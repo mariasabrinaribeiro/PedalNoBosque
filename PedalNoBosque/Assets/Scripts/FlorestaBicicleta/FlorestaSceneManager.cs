@@ -38,6 +38,8 @@ namespace FlorestaBicicleta
         private readonly Dictionary<FoodType, Sprite> foodSprites = new Dictionary<FoodType, Sprite>();
 
         // HUD
+        private GameObject gameplayHudRootObj;
+        private CanvasGroup gameplayHudGroupRef;
         private TextMeshProUGUI orderTitleText;
         private Image orderFoodIconImage;
         private Image orderProgressFillImage;
@@ -621,7 +623,7 @@ namespace FlorestaBicicleta
             gameOverTriggeredByHunger = false;
             hasStartedMovingOnRoad = false;
 
-            if (refillStarterBasket && player != null)
+            if (player != null && (refillStarterBasket || player.foodBasket.Count == 0))
             {
                 FoodType[] starterKit = { FoodType.Nozes, FoodType.Maca, FoodType.Mel, FoodType.Sementes, FoodType.Pao, FoodType.Cenoura };
                 player.foodBasket.Clear();
@@ -685,6 +687,13 @@ namespace FlorestaBicicleta
             if (basketPopoverPanel != null && basketPopoverPanel.activeSelf) basketPopoverPanel.SetActive(false);
             if (victoryPanel != null && victoryPanel.activeSelf) victoryPanel.SetActive(false);
             if (messagePlate != null) messagePlate.SetActive(false);
+            if (gameplayHudRootObj != null) gameplayHudRootObj.SetActive(false);
+            if (gameplayHudGroupRef != null)
+            {
+                gameplayHudGroupRef.alpha = 0f;
+                gameplayHudGroupRef.interactable = false;
+                gameplayHudGroupRef.blocksRaycasts = false;
+            }
 
             if (progressManager != null && progressManager.Data != null)
             {
@@ -723,6 +732,8 @@ namespace FlorestaBicicleta
             if (!hasStartedMovingOnRoad) return;
 
             // 1. Avalia animais deixados para trás sem receber comida
+            // Se a cesta estiver totalmente vazia (0/6), orienta reabastecer na Cozinha sem penalizar como ignorado
+            bool basketEmpty = player.foodBasket == null || player.foodBasket.Count == 0;
             var activeAnimals = trackGenerator.ActiveAnimals;
             float playerX = player.transform.position.x;
             for (int i = 0; i < activeAnimals.Count; i++)
@@ -735,6 +746,11 @@ namespace FlorestaBicicleta
                 if (playerX - animal.transform.position.x > AnimalPassBehindThreshold)
                 {
                     evaluatedPassedAnimalIds.Add(id);
+                    if (basketEmpty)
+                    {
+                        ShowMessage("Sua cesta está vazia! Abra a Cozinha do Bosque para pegar lanches.", 3.6f, new Color(1f, 0.90f, 0.48f, 1f));
+                        continue;
+                    }
                     roadAnimalsPassed++;
 
                     if (animal.mealsEaten > 0 || animal.isFullySatisfied)
@@ -829,6 +845,12 @@ namespace FlorestaBicicleta
             {
                 if (System.Enum.TryParse(progressManager.Data.bikeBasket[i], out FoodType food))
                     player.foodBasket.Add(food);
+            }
+            if (player.foodBasket.Count == 0)
+            {
+                FoodType[] starterKit = { FoodType.Nozes, FoodType.Maca, FoodType.Mel, FoodType.Sementes, FoodType.Pao, FoodType.Cenoura };
+                for (int i = 0; i < starterKit.Length && i < player.maxBasketSize; i++)
+                    player.AddFoodToBasket(starterKit[i]);
             }
             lastPersistedBasket = string.Join("|", progressManager.Data.bikeBasket);
         }
@@ -1366,6 +1388,7 @@ namespace FlorestaBicicleta
             safeRT.offsetMax = Vector2.zero;
             safeRootObj.AddComponent<MobileSafeAreaFitter>();
             GameObject gameplayHudRoot = new GameObject("GameplayHudRoot", typeof(RectTransform), typeof(CanvasGroup));
+            gameplayHudRootObj = gameplayHudRoot;
             gameplayHudRoot.transform.SetParent(safeRootObj.transform, false);
             RectTransform gameplayHudRect = gameplayHudRoot.GetComponent<RectTransform>();
             gameplayHudRect.anchorMin = Vector2.zero;
@@ -1373,6 +1396,7 @@ namespace FlorestaBicicleta
             gameplayHudRect.offsetMin = Vector2.zero;
             gameplayHudRect.offsetMax = Vector2.zero;
             CanvasGroup gameplayHudGroup = gameplayHudRoot.GetComponent<CanvasGroup>();
+            gameplayHudGroupRef = gameplayHudGroup;
             Transform hudRoot = gameplayHudRoot.transform;
 
             const float sideMargin = 18f;
@@ -1717,6 +1741,7 @@ namespace FlorestaBicicleta
                     if (locked) player.StopMovementForUI();
                     player.inputLocked = locked;
                 }
+                if (gameplayHudRootObj != null) gameplayHudRootObj.SetActive(!locked);
                 gameplayHudGroup.alpha = locked ? 0f : 1f;
                 gameplayHudGroup.interactable = !locked;
                 gameplayHudGroup.blocksRaycasts = !locked;

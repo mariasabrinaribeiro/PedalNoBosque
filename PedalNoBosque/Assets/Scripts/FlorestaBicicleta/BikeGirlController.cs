@@ -197,6 +197,8 @@ namespace FlorestaBicicleta
             girlHairSR.sprite = StyleAccessoriesFactory.GetOrCreateHairSprite(StyleAccessoriesFactory.HairStyle.CabeloComprido);
             girlHairSR.color = Color.white;
             girlHairSR.sortingOrder = WorldDepth.PlayerLocalBikeOrGirl - 1;
+            // Extensão de cabelo comprido desativada (usa o cabelo natural da ilustração principal girl_bike.png)
+            girlHairSR.enabled = false;
 
             // Tiara dourada com enfeite de flores encaixada no capacete/cabeça
             GameObject tiaraObj = new GameObject("GirlTiaraFlowers");
@@ -403,20 +405,10 @@ namespace FlorestaBicicleta
 
             bikeSR.color = Color.white;
 
-            // 1. Estilo do cabelo (Cabelo Longo Florido ou Rabo de Cavalo, ambos sempre altos e longe da roda!)
+            // 1. Extensão de cabelo desativada para preservar o visual limpo do sprite principal da ciclista
             if (girlHairSR != null)
             {
-                string charId = pm.GetEquippedId(CustomizationCategory.Personagem);
-                bool isPonytail = (charId == "char_rabo_cavalo");
-                StyleAccessoriesFactory.HairStyle hairStyle = isPonytail
-                    ? StyleAccessoriesFactory.HairStyle.RaboDeCavalo
-                    : StyleAccessoriesFactory.HairStyle.CabeloComprido;
-                girlHairSR.sprite = StyleAccessoriesFactory.GetOrCreateHairSprite(hairStyle);
-                girlHairSR.transform.localScale = isPonytail
-                    ? new Vector3(0.84f, 0.80f, 1f)
-                    : new Vector3(0.92f, 0.78f, 1f);
-                girlHairSR.color = Color.white;
-                girlHairSR.enabled = !isOnFoot;
+                girlHairSR.enabled = false;
             }
 
             if (girlTiaraSR != null)
