@@ -197,6 +197,155 @@ public static class GirlPowerRefinadoEtapas
         EditorUtility.DisplayDialog("Etapa 2 Concluída", summary, "OK");
     }
 
+    [MenuItem("Girl Power/Etapa 3 - Percurso, Decoracao, Sorting Layers e Colisores")]
+    public static void RunEtapa3()
+    {
+        string fullScenePath = Path.Combine(Directory.GetParent(Application.dataPath).FullName, RefinedScenePath);
+        if (!File.Exists(fullScenePath))
+        {
+            EditorUtility.DisplayDialog("Cena não encontrada", "Execute a Etapa 1 primeiro para gerar 'Girl Power - Cenario Refinado.unity'.", "OK");
+            return;
+        }
+
+        Scene scene = EditorSceneManager.OpenScene(RefinedScenePath, OpenSceneMode.Single);
+
+        GameObject world = GameObject.Find("CenarioRefinado_MundoDosDoces");
+        if (world == null)
+        {
+            EditorUtility.DisplayDialog("Mundo não encontrado", "Grupo 'CenarioRefinado_MundoDosDoces' não encontrado na cena.", "OK");
+            return;
+        }
+
+        int updatedSorting = 0;
+        int adjustedColliders = 0;
+        int reducedDecor = 0;
+
+        // 1. Leitura espacial do percurso/superfícies -> Sorting Layer "Ground"
+        Transform chao = world.transform.Find("01_Chao_TresSuperficies");
+        if (chao != null)
+        {
+            foreach (SpriteRenderer sr in chao.GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                sr.sortingLayerName = "Ground";
+                updatedSorting++;
+            }
+        }
+
+        // 2. Praças de entrega/calçada -> Sorting Layer "GroundDetails"
+        Transform pracas = world.transform.Find("02_Pracas_De_Entrega");
+        if (pracas != null)
+        {
+            foreach (SpriteRenderer sr in pracas.GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                sr.sortingLayerName = "GroundDetails";
+                updatedSorting++;
+            }
+        }
+
+        // 3. Casas e quintais -> "PropsAndVehicles" + BoxCollider2D ajustado
+        Transform casas = world.transform.Find("03_Casas_E_Quintais");
+        if (casas != null)
+        {
+            foreach (SpriteRenderer sr in casas.GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                sr.sortingLayerName = "PropsAndVehicles";
+                updatedSorting++;
+
+                BoxCollider2D bc = sr.GetComponent<BoxCollider2D>();
+                if (bc != null)
+                {
+                    bc.isTrigger = false;
+                    adjustedColliders++;
+                }
+            }
+        }
+
+        // 4. Redução de repetições de decoração e ajuste de Sorting Layers / BoxCollider2D
+        Transform decor = world.transform.Find("04_Decoracao_E_Lagos");
+        if (decor != null)
+        {
+            List<Vector2> keptDecorPositions = new List<Vector2>();
+            List<GameObject> duplicatesToDisable = new List<GameObject>();
+
+            foreach (Transform tr in decor.GetComponentsInChildren<Transform>(true))
+            {
+                if (tr == decor) continue;
+                SpriteRenderer sr = tr.GetComponent<SpriteRenderer>();
+                if (sr == null) continue;
+
+                string lower = tr.name.ToLowerInvariant();
+                if (lower.Contains("lago") || lower.Contains("agua") || lower.Contains("pond"))
+                {
+                    sr.sortingLayerName = "GroundDetails";
+                    updatedSorting++;
+                }
+                else
+                {
+                    sr.sortingLayerName = "PropsAndVehicles";
+                    updatedSorting++;
+                }
+
+                // Desativa decorações repetidas muito próximas (< 1.1u) exceto brilhos/glows/cercas
+                if (!lower.Contains("glow") && !lower.Contains("sparkle") && !lower.Contains("cerca") && !lower.Contains("fence"))
+                {
+                    Vector2 p = tr.position;
+                    bool tooClose = false;
+                    for (int i = 0; i < keptDecorPositions.Count; i++)
+                    {
+                        if ((keptDecorPositions[i] - p).sqrMagnitude < 1.1f * 1.1f)
+                        {
+                            tooClose = true;
+                            break;
+                        }
+                    }
+
+                    if (tooClose && tr.gameObject.activeSelf)
+                        duplicatesToDisable.Add(tr.gameObject);
+                    else
+                        keptDecorPositions.Add(p);
+                }
+
+                BoxCollider2D bc = tr.GetComponent<BoxCollider2D>();
+                if (bc != null)
+                {
+                    bc.isTrigger = false;
+                    adjustedColliders++;
+                }
+            }
+
+            foreach (GameObject dup in duplicatesToDisable)
+            {
+                dup.SetActive(false);
+                reducedDecor++;
+            }
+        }
+
+        // 5. Limites externos -> BoxCollider2D sólido
+        Transform bounds = world.transform.Find("06_Limites_Externos");
+        if (bounds != null)
+        {
+            foreach (BoxCollider2D bc in bounds.GetComponentsInChildren<BoxCollider2D>(true))
+            {
+                bc.isTrigger = false;
+                adjustedColliders++;
+            }
+        }
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene, RefinedScenePath);
+        AssetDatabase.SaveAssets();
+
+        string summary =
+            "Etapa 3 concluída em 'Girl Power - Cenario Refinado':\n" +
+            $"- Sorting Layers padronizadas (Ground / GroundDetails / PropsAndVehicles): {updatedSorting}\n" +
+            $"- Decorações repetidas/aglomeradas desativadas: {reducedDecor}\n" +
+            $"- BoxCollider2D validados/ajustados: {adjustedColliders}\n\n" +
+            "Pronto para avançar para a Etapa 4 quando confirmar.";
+
+        Debug.Log("[GirlPowerRefinadoEtapas - Etapa 3]\n" + summary);
+        EditorUtility.DisplayDialog("Etapa 3 Concluída", summary, "OK");
+    }
+
     private static void EnsureBuildSettings(string refinedPath, string pedalPath)
     {
         List<EditorBuildSettingsScene> scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
