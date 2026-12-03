@@ -71,7 +71,7 @@ public static class GirlPowerRefinadoEtapas
             removedComponents++;
         }
 
-        // 3. Limpar objetos residuais/desativados herdados (ex: Carro1 desabilitado)
+        // 3. Limpar objetos residuais/desativados herdados (ex: Carro1 desabilitado, monstros e blocos 512*)
         int cleanedResidual = 0;
         GameObject car = GameObject.Find("carro");
         if (car != null)
@@ -89,6 +89,24 @@ public static class GirlPowerRefinadoEtapas
                 {
                     Object.DestroyImmediate(carro1.gameObject);
                     cleanedResidual++;
+                }
+            }
+        }
+
+        foreach (GameObject root in scene.GetRootGameObjects())
+        {
+            foreach (Transform tr in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (tr == null) continue;
+                string lower = tr.name.ToLowerInvariant();
+                if (lower.StartsWith("monster") || lower == "monstro" || lower == "tentaculos" ||
+                    lower.StartsWith("512dirt") || lower.StartsWith("512grass"))
+                {
+                    if (tr.gameObject.activeSelf)
+                    {
+                        tr.gameObject.SetActive(false);
+                        cleanedResidual++;
+                    }
                 }
             }
         }
