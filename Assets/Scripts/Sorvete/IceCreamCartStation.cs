@@ -6,7 +6,7 @@ using UnityEngine;
 /// Detecta a aproximação do jogador a pé e dispara a interação (sem movimentação de veículo).
 /// </summary>
 [RequireComponent(typeof(CircleCollider2D))]
-public class IceCreamCartStation : MonoBehaviour
+public class IceCreamCartStation : MonoBehaviour, ISorveteInteractable
 {
     [Header("Interação")]
     [SerializeField] private float interactionRadius = 2.2f;
@@ -109,7 +109,7 @@ public class IceCreamCartStation : MonoBehaviour
         if (player == null) return;
 
         PlayerInRange = true;
-        player.RegisterNearbyCart(this);
+        player.RegisterInteractable(this, transform);
         if (promptObj != null) promptObj.SetActive(true);
     }
 
@@ -119,9 +119,11 @@ public class IceCreamCartStation : MonoBehaviour
         if (player == null) return;
 
         PlayerInRange = false;
-        player.UnregisterNearbyCart(this);
+        player.UnregisterInteractable(this);
         if (promptObj != null) promptObj.SetActive(false);
     }
+
+    public string GetInteractPrompt() => promptMessage;
 
     public void Interact(SorvetePlayerController player)
     {

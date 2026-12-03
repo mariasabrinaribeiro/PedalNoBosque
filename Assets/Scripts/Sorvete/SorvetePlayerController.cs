@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -29,7 +30,7 @@ public class SorvetePlayerController : MonoBehaviour
     private Vector2 moveInput;
     private Vector2 mobileMoveInput;
     private bool mobileRunPressed;
-    private IceCreamCartStation nearbyCart;
+    private readonly List<(ISorveteInteractable target, Transform tr)> nearbyInteractables = new List<(ISorveteInteractable, Transform)>();
 
     public event Action OnInteractPressed;
 
@@ -59,10 +60,22 @@ public class SorvetePlayerController : MonoBehaviour
     public void SetMobileRun(bool running) => mobileRunPressed = running;
     public void TriggerInteract() => HandleInteract();
 
-    public void RegisterNearbyCart(IceCreamCartStation cart) => nearbyCart = cart;
-    public void UnregisterNearbyCart(IceCreamCartStation cart)
+    public void RegisterInteractable(ISorveteInteractable target, Transform targetTransform)
     {
-        if (nearbyCart == cart) nearbyCart = null;
+        if (target == null) return;
+        for (int i = 0; i < nearbyInteractables.Count; i++)
+        {
+            if (nearbyInteractables[i].target == target) return;
+        }
+        nearbyInteractables.Add((target, targetTransform));
+    }
+
+    public void UnregisterInteractable(ISorveteInteractable target)
+    {
+        for (int i = nearbyInteractables.Count - 1; i >= 0; i--)
+        {
+            if (nearbyInteractables[i].target == target) nearbyInteractables.RemoveAt(i);
+        }
     }
 
     private void Update()
@@ -111,9 +124,27 @@ public class SorvetePlayerController : MonoBehaviour
     {
         OnInteractPressed?.Invoke();
 
-        if (nearbyCart != null)
+        ISorveteInteractable closest = null;
+        float bestSqr = float.MaxValue;
+        for (int i = nearbyInteractables.Count - 1; i >= 0; i--)
         {
-            nearbyCart.Interact(this);
+            var entry = nearbyInteractables[i];
+            if (entry.target == null || entry.tr == null)
+            {
+                nearbyInteractables.RemoveAt(i);
+                continue;
+            }
+            float sqr = ((Vector2)entry.tr.position - (Vector2)transform.position).sqrMagnitude;
+            if (sqr < bestSqr)
+            {
+                bestSqr = sqr;
+                closest = entry.target;
+            }
+        }
+
+        if (closest != null)
+        {
+            closest.Interact(this);
         }
     }
 
