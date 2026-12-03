@@ -95,8 +95,11 @@ namespace FlorestaBicicleta
                 btn.onClick.AddListener(() => OnClickIngredient(slot));
 
                 TextMeshProUGUI lbl = MakeTMP(btnObj.transform, "Lbl", "Ingrediente", 15, Vector2.zero, new Vector2(160f, 36f));
-                lbl.outlineColor = new Color32(18, 28, 22, 180);
-                lbl.outlineWidth = 0.14f;
+                if (lbl.fontSharedMaterial != null)
+                {
+                    lbl.outlineColor = new Color32(18, 28, 22, 180);
+                    lbl.outlineWidth = 0.14f;
+                }
                 ingredientButtons[i] = btn;
                 ingredientLabels[i] = lbl;
                 ingredientBg[i] = img;
@@ -271,8 +274,11 @@ namespace FlorestaBicicleta
             Button btn = go.AddComponent<Button>();
             btn.onClick.AddListener(() => onClick());
             TextMeshProUGUI lbl = MakeTMP(go.transform, "Lbl", label, fontSize, Vector2.zero, new Vector2(Mathf.Max(24f, size.x - 16f), Mathf.Max(18f, size.y - 8f)));
-            lbl.outlineColor = new Color32(18, 28, 22, 180);
-            lbl.outlineWidth = 0.14f;
+            if (lbl.fontSharedMaterial != null)
+            {
+                lbl.outlineColor = new Color32(18, 28, 22, 180);
+                lbl.outlineWidth = 0.14f;
+            }
         }
     }
 }

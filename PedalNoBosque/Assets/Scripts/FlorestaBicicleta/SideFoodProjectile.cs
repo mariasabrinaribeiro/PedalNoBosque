@@ -31,7 +31,7 @@ namespace FlorestaBicicleta
             transform.position = from;
             SpriteRenderer sr = gameObject.AddComponent<SpriteRenderer>();
             sr.sprite = sp;
-            sr.sortingOrder = 18;
+            sr.sortingOrder = WorldDepth.FoodProjectile;
         }
 
         public void LaunchToResident(FoodType type, Vector3 from, Vector3 to, VillageResident resident, Sprite sp, System.Action<VillageResident, FoodType> arriveCb)
@@ -47,7 +47,7 @@ namespace FlorestaBicicleta
             transform.position = from;
             SpriteRenderer sr = gameObject.AddComponent<SpriteRenderer>();
             sr.sprite = sp;
-            sr.sortingOrder = 18;
+            sr.sortingOrder = WorldDepth.FoodProjectile;
         }
 
         private void Update()

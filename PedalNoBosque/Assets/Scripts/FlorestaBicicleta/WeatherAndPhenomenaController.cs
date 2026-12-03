@@ -80,7 +80,7 @@ namespace FlorestaBicicleta
                 go.transform.localRotation = Quaternion.Euler(0f, 0f, -14f);
                 SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = dropSp;
-                sr.sortingOrder = 15;
+                sr.sortingOrder = WorldDepth.WeatherRain;
                 sr.color = new Color(0.76f, 0.90f, 1f, 0f);
                 rainPool.Add(new RainDrop { tr = go.transform, sr = sr, speed = Random.Range(7.5f, 10.5f) });
             }
@@ -95,7 +95,7 @@ namespace FlorestaBicicleta
             rainbowTr.localScale = new Vector3(1.32f, 1.12f, 1f);
             rainbowSR = go.AddComponent<SpriteRenderer>();
             rainbowSR.sprite = CreateRainbowSprite();
-            rainbowSR.sortingOrder = -15;
+            rainbowSR.sortingOrder = WorldDepth.WeatherRainbow;
             rainbowSR.color = new Color(1f, 1f, 1f, 0f);
         }
 

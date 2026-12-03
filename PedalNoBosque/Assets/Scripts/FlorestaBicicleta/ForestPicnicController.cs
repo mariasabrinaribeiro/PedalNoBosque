@@ -150,7 +150,7 @@ namespace FlorestaBicicleta
             blanket.transform.localScale = new Vector3(2.3f, 0.72f, 1f);
             SpriteRenderer blanketRenderer = blanket.AddComponent<SpriteRenderer>();
             blanketRenderer.sprite = CreateBlanketSprite();
-            blanketRenderer.sortingOrder = 8;
+            blanketRenderer.sortingOrder = WorldDepth.PicnicBlanket;
 
             GameObject mealObject = new GameObject("ComidaPiquenique");
             mealObject.transform.SetParent(picnicVisual.transform, false);
@@ -160,7 +160,7 @@ namespace FlorestaBicicleta
             mealRenderer.sprite = meal == FoodType.CestaDaLua
                 ? (cachedMoonBasketSprite ?? (cachedMoonBasketSprite = ParkSpriteFactory.CreateFoodSprite(meal)))
                 : (cachedSaladSprite ?? (cachedSaladSprite = ParkSpriteFactory.CreateFoodSprite(meal)));
-            mealRenderer.sortingOrder = 10;
+            mealRenderer.sortingOrder = WorldDepth.PicnicBlanket + 1;
         }
 
         private static Sprite CreateBlanketSprite()

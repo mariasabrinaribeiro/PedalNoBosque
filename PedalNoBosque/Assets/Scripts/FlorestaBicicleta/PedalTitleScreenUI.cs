@@ -174,13 +174,19 @@ namespace FlorestaBicicleta
 
             brandTitleTMP = CreateTMP(content, "BrandTitle", "", 76, new Vector2(0, 186), new Vector2(550, 168), cream);
             brandTitleTMP.lineSpacing = -14;
-            brandTitleTMP.outlineColor = new Color32(22, 52, 40, 255);
-            brandTitleTMP.outlineWidth = 0.16f;
+            if (brandTitleTMP.fontSharedMaterial != null)
+            {
+                brandTitleTMP.outlineColor = new Color32(22, 52, 40, 255);
+                brandTitleTMP.outlineWidth = 0.16f;
+            }
 
             sloganTMP = CreateTMP(content, "Slogan", "", 25, new Vector2(0, 82), new Vector2(540, 46), cream);
             sloganTMP.fontStyle = FontStyles.Bold | FontStyles.Italic;
-            sloganTMP.outlineColor = new Color32(22, 52, 40, 255);
-            sloganTMP.outlineWidth = 0.24f;
+            if (sloganTMP.fontSharedMaterial != null)
+            {
+                sloganTMP.outlineColor = new Color32(22, 52, 40, 255);
+                sloganTMP.outlineWidth = 0.24f;
+            }
 
             // Botão Jogar (preserva contrato com VerticalSliceValidator: BtnJogar + filho Play)
             var play = CreatePillButton(content, "BtnJogar", "", new Vector2(0, 12), new Vector2(288, 66),
@@ -229,8 +235,11 @@ namespace FlorestaBicicleta
                 new Color(0.10f, 0.25f, 0.19f, 0.94f));
             progressBadgePlate.GetComponent<Image>().raycastTarget = false;
             progressBadgeTMP = CreateTMP(content, "ProgressBadge", "", 17, new Vector2(0, -280), new Vector2(530, 34), cream);
-            progressBadgeTMP.outlineColor = new Color32(22, 52, 40, 255);
-            progressBadgeTMP.outlineWidth = 0.22f;
+            if (progressBadgeTMP.fontSharedMaterial != null)
+            {
+                progressBadgeTMP.outlineColor = new Color32(22, 52, 40, 255);
+                progressBadgeTMP.outlineWidth = 0.22f;
+            }
 
             AdaptCover();
             BuildLoadingPanel(canvasParent);
@@ -277,8 +286,8 @@ namespace FlorestaBicicleta
                     if (bgImg != null)
                     {
                         bgImg.color = (newState == GameFlowState.ChallengeFailed || newState == GameFlowState.MissionComplete)
-                            ? new Color(0.03f, 0.07f, 0.06f, 0.52f)
-                            : new Color(0.035f, 0.075f, 0.065f, 0.34f);
+                            ? new Color(0.03f, 0.07f, 0.06f, 0.78f)
+                            : new Color(0.035f, 0.075f, 0.065f, 0.44f);
                     }
                     pauseBackdrop.transform.SetAsLastSibling();
                 }

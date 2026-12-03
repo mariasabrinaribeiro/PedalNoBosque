@@ -65,7 +65,7 @@ namespace FlorestaBicicleta
                 clod.transform.position = transform.position + new Vector3(Random.Range(-0.6f, 0.6f), 0.2f, 0f);
                 SpriteRenderer sr = clod.AddComponent<SpriteRenderer>();
                 sr.sprite = dirtParticleSprite;
-                sr.sortingOrder = 17;
+                sr.sortingOrder = WorldDepth.FeedbackParticles;
                 clod.AddComponent<FallingParticle>().Init(
                     new Vector3(Random.Range(-2.2f, 2.2f), Random.Range(2.0f, 3.8f), 0f),
                     gravity: -6.8f,
@@ -96,7 +96,7 @@ namespace FlorestaBicicleta
                     dia.transform.localScale = new Vector3(sc, sc, 1f);
                     SpriteRenderer sr = dia.AddComponent<SpriteRenderer>();
                     sr.sprite = diamondSprite;
-                    sr.sortingOrder = 20;
+                    sr.sortingOrder = WorldDepth.FeedbackParticles;
                     dia.AddComponent<FallingParticle>().Init(
                         new Vector3(Random.Range(-3.2f, 3.2f), Random.Range(2.8f, 5.2f), 0f),
                         gravity: -4.4f,

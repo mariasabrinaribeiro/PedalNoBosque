@@ -33,12 +33,11 @@ namespace FlorestaBicicleta
             // Sombra de contato natural ancorando a rampa à trilha de terra (sem alterar colisor/física do salto)
             BiomePropsFactory.AddContactShadow(transform, new Vector3(0.02f, 0.01f, 0f), new Vector2(2.38f, 0.30f), WorldDepth.JumpRamp - 1);
 
-            // Colisor concentrado na crista de saída da rampa para a bike subir pela madeira
-            // com as rodas apoiadas antes de saltar (em vez de decolar 1m antes da rampa!).
+            // Colisor alinhado ao instante em que a roda dianteira (+0.84u à frente do centro) alcança a crista da rampa
             BoxCollider2D col = gameObject.AddComponent<BoxCollider2D>();
             col.isTrigger = true;
-            col.size = new Vector2(0.82f, 1.15f);
-            col.offset = new Vector2(0.48f, 0.35f);
+            col.size = new Vector2(0.95f, 1.25f);
+            col.offset = new Vector2(0.18f, 0.45f);
         }
 
         /// <summary>
@@ -54,17 +53,17 @@ namespace FlorestaBicicleta
                 if (r == null) continue;
                 float lx = worldX - r.transform.position.x;
                 // No sprite (220x96 @ 88 PPU), a madeira sobe de x=14 (-1.09u) até x=204 (+1.07u), altura 66/88 = 0.75u
-                if (lx < -1.09f || lx > 1.12f) continue;
-                if (lx <= 1.05f)
+                if (lx < -1.09f || lx > 1.45f) continue;
+                if (lx <= 1.07f)
                 {
-                    float t = Mathf.Clamp01((lx + 1.09f) / 2.14f);
+                    float t = Mathf.Clamp01((lx + 1.09f) / 2.16f);
                     float h = (4f / 88f) + Mathf.Pow(t, 1.28f) * (66f / 88f);
                     if (h > best) best = h;
                 }
                 else
                 {
-                    // Queda suave no degrau traseiro para quem passar bem devagar sem saltar
-                    float dropT = 1f - Mathf.Clamp01((lx - 1.05f) / 0.07f);
+                    // Descida suave após a crista para a roda nunca atravessar o canto traseiro da rampa em baixa velocidade
+                    float dropT = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((lx - 1.07f) / 0.38f));
                     float h = dropT * (70f / 88f);
                     if (h > best) best = h;
                 }
@@ -92,65 +91,168 @@ namespace FlorestaBicicleta
             for (int i = 0; i < clear.Length; i++) clear[i] = Color.clear;
             tex.SetPixels(clear);
 
-            // Rampa de madeira de carvalho detalhada em resolução 2x (mesma geometria exata da superfície física!)
-            Color ink = new Color(0.26f, 0.15f, 0.09f, 0.84f);
-            Color woodShadow = new Color(0.40f, 0.22f, 0.11f, 1f);
-            Color woodDark = new Color(0.53f, 0.30f, 0.15f, 1f);
-            Color woodMid = new Color(0.71f, 0.45f, 0.23f, 1f);
-            Color woodLight = new Color(0.88f, 0.65f, 0.37f, 1f);
-            Color contactShadow = new Color(0.18f, 0.13f, 0.08f, 0.38f);
-            Color dirtBlend = new Color(0.76f, 0.62f, 0.40f, 0.64f);
-            Color rivet = new Color(0.32f, 0.24f, 0.20f, 0.85f);
+            // Rampa rústica de madeira estilo livro ilustrado (estrutura com prancha superior, pilares e mão-francesa)
+            Color ink = new Color(0.24f, 0.13f, 0.08f, 0.90f);
+            Color innerBackDark = new Color(0.32f, 0.18f, 0.09f, 1f);
+            Color innerBackMid = new Color(0.42f, 0.24f, 0.12f, 1f);
+            Color postDark = new Color(0.46f, 0.26f, 0.13f, 1f);
+            Color postMid = new Color(0.64f, 0.39f, 0.19f, 1f);
+            Color postLight = new Color(0.80f, 0.55f, 0.30f, 1f);
+            Color deckEdge = new Color(0.56f, 0.33f, 0.16f, 1f);
+            Color deckMid = new Color(0.76f, 0.51f, 0.27f, 1f);
+            Color deckSun = new Color(0.92f, 0.72f, 0.42f, 1f);
+            Color contactShadow = new Color(0.16f, 0.12f, 0.07f, 0.36f);
+            Color dirtWedge = new Color(0.79f, 0.64f, 0.40f, 0.85f);
+            Color rivet = new Color(0.30f, 0.23f, 0.19f, 0.92f);
+            Color rivetHi = new Color(0.62f, 0.56f, 0.50f, 0.85f);
 
-            for (int x = 14 * S; x < w - 16 * S; x++)
+            int xStart = 14 * S;
+            int xEnd = w - 16 * S;
+            int span = xEnd - xStart;
+            int deckThickness = 8 * S;
+
+            // 1. Transição suave de terra batida na entrada (esquerda) e aterro com pedrinha na base traseira (direita)
+            Color roadDirtMid = new Color(0.84f, 0.69f, 0.41f, 0.92f);
+            Color roadDirtShade = new Color(0.68f, 0.52f, 0.30f, 0.88f);
+            for (int x = 4 * S; x < xStart + 18 * S; x++)
             {
-                float t = (x - 14f * S) / (w - 30f * S);
-                float curve = Mathf.Pow(t, 1.28f);
-                int maxY = Mathf.RoundToInt((14f + curve * (96f - 30f)) * S);
-                int localX = x - 14 * S;
-                bool isPlankSep = (localX % (28 * S) < 2);
-
-                for (int y = 10 * S; y <= maxY + 3 * S; y++)
+                float u = Mathf.Clamp01((x - 4f * S) / (26f * S));
+                int topY = Mathf.RoundToInt((10f + u * u * 7f) * S);
+                for (int y = 9 * S; y <= topY; y++)
                 {
-                    if (y <= 11 * S || y >= maxY + 1 * S || x <= 15 * S || x >= w - 17 * S || isPlankSep)
+                    float a = Mathf.Sin(u * Mathf.PI * 0.85f) * 0.90f;
+                    Color dc = Color.Lerp(roadDirtShade, roadDirtMid, (y - 9f * S) / Mathf.Max(1f, topY - 9f * S));
+                    tex.SetPixel(x, y, new Color(dc.r, dc.g, dc.b, a));
+                }
+            }
+
+            // 2. Painel recuado + pilares verticais + viga inferior + travessa diagonal + prancha superior iluminada
+            int post1X = xStart + Mathf.RoundToInt(span * 0.56f);
+            int post2X = xEnd - 8 * S;
+            int postHalfW = 6 * S;
+
+            for (int x = xStart; x < xEnd; x++)
+            {
+                float t = (x - (float)xStart) / span;
+                float curve = Mathf.Pow(t, 1.28f);
+                // Entrada esquerda afinada rente ao solo (sem degrau vertical duro na ponta de entrada!)
+                float entryTaper = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.08f));
+                int maxY = Mathf.RoundToInt((10f + entryTaper * 4f + curve * (96f - 30f)) * S);
+                int deckBotY = Mathf.Max(10 * S, maxY - Mathf.RoundToInt(deckThickness * Mathf.Lerp(0.35f, 1f, entryTaper)));
+                int localX = x - xStart;
+
+                bool inPost1 = Mathf.Abs(x - post1X) <= postHalfW;
+                bool inPost2 = Mathf.Abs(x - post2X) <= postHalfW;
+                bool isPostBorder = Mathf.Abs(Mathf.Abs(x - post1X) - postHalfW) <= 1
+                                 || Mathf.Abs(Mathf.Abs(x - post2X) - postHalfW) <= 1;
+
+                // Travessa diagonal rústica ligando o pé do pilar 1 ao topo do pilar 2
+                float braceT = Mathf.Clamp01((x - (float)post1X) / Mathf.Max(1f, post2X - post1X));
+                int braceY = Mathf.RoundToInt(Mathf.Lerp(17f * S, 64f * S, braceT));
+                bool onBraceArea = x >= post1X + postHalfW - 2 && x <= post2X - postHalfW + 2;
+
+                for (int y = 10 * S; y <= maxY + 2 * S; y++)
+                {
+                    // Contorno externo superior e lateral direita (entrada esquerda funde suavemente na terra!)
+                    if (y <= 11 * S || y >= maxY + 1 * S || x >= xEnd - 2)
                     {
-                        tex.SetPixel(x, y, ink);
+                        Color edgeCol = (y <= 11 * S) ? new Color(ink.r, ink.g, ink.b, 0.55f) : ink;
+                        tex.SetPixel(x, y, edgeCol);
+                        continue;
                     }
-                    else if (y >= maxY - 5 * S)
+
+                    // Prancha superior espessa onde os pneus realmente rodam (madeira mel iluminada)
+                    if (y >= deckBotY)
                     {
-                        float dt = (y - (maxY - 5f * S)) / (6f * S);
-                        tex.SetPixel(x, y, Color.Lerp(woodMid, woodLight, Mathf.Clamp01(dt)));
+                        if (y <= deckBotY + 1)
+                        {
+                            tex.SetPixel(x, y, ink);
+                        }
+                        else if ((localX % (22 * S) < 2) && y > deckBotY + 2)
+                        {
+                            tex.SetPixel(x, y, deckEdge);
+                        }
+                        else
+                        {
+                            float dt = (y - (float)deckBotY) / Mathf.Max(1f, maxY - deckBotY);
+                            Color dc = Color.Lerp(deckEdge, deckMid, Mathf.SmoothStep(0.05f, 0.45f, dt));
+                            if (dt > 0.50f) dc = Color.Lerp(dc, deckSun, Mathf.SmoothStep(0.50f, 0.95f, dt));
+                            tex.SetPixel(x, y, dc);
+                        }
+                        continue;
                     }
-                    else if (y <= 17 * S)
+
+                    // Viga horizontal na base + pilares verticais robustos
+                    bool inBottomBeam = y <= 17 * S;
+                    bool inBrace = onBraceArea && Mathf.Abs(y - braceY) <= 4 * S;
+
+                    if (inPost1 || inPost2)
                     {
-                        float bt = (y - 11f * S) / (6f * S);
-                        tex.SetPixel(x, y, Color.Lerp(woodShadow, woodDark, Mathf.Clamp01(bt)));
+                        if (isPostBorder)
+                        {
+                            tex.SetPixel(x, y, ink);
+                        }
+                        else
+                        {
+                            int pxCenter = inPost1 ? post1X : post2X;
+                            float pxNorm = (x - (pxCenter - postHalfW)) / (float)(postHalfW * 2);
+                            Color pc = pxNorm < 0.30f ? postDark : (pxNorm > 0.72f ? postLight : postMid);
+                            if (y > deckBotY - 5 * S) pc = Color.Lerp(pc, postDark, 0.45f); // Sombra sob a prancha
+                            tex.SetPixel(x, y, pc);
+                        }
+                    }
+                    else if (inBottomBeam)
+                    {
+                        if (y >= 16 * S) tex.SetPixel(x, y, ink);
+                        else tex.SetPixel(x, y, y < 13 * S ? postDark : postMid);
+                    }
+                    else if (inBrace)
+                    {
+                        if (Mathf.Abs(y - braceY) >= 4 * S - 1) tex.SetPixel(x, y, ink);
+                        else tex.SetPixel(x, y, y > braceY ? postLight : postMid);
                     }
                     else
                     {
-                        float grain = Mathf.Sin(x * 0.03f + y * 0.18f) + Mathf.Sin(x * 0.018f - y * 0.11f) * 0.4f;
-                        Color wc = grain < -0.60f ? woodDark : woodMid;
-                        tex.SetPixel(x, y, wc);
+                        // Fundo recuado em madeira sombreada (dá profundidade 3D sem parecer triângulo chapado)
+                        float grain = Mathf.Sin(x * 0.04f + y * 0.22f);
+                        bool plankGap = (y % (12 * S) < 2);
+                        Color bc = plankGap ? ink : (grain < -0.55f ? innerBackDark : innerBackMid);
+                        if (y > deckBotY - 6 * S) bc = Color.Lerp(bc, innerBackDark, 0.55f);
+                        tex.SetPixel(x, y, bc);
                     }
                 }
 
-                // Rebites discretos no centro de cada tábua
-                if (localX % (28 * S) == 14 * S && maxY > 28 * S)
+                // Rebites metálicos discretos fixando a prancha nos pilares
+                if ((x == post1X || x == post2X) && maxY > 34 * S)
                 {
-                    int ry = maxY - 9 * S;
+                    int ry = maxY - 4 * S;
                     for (int dy = -2; dy <= 2; dy++)
                         for (int dx = -2; dx <= 2; dx++)
-                            if (dx * dx + dy * dy <= 4) tex.SetPixel(x + dx, ry + dy, rivet);
+                            if (dx * dx + dy * dy <= 5)
+                                tex.SetPixel(x + dx, ry + dy, (dx < 0 && dy > 0) ? rivetHi : rivet);
                 }
 
-                // Sombra de contato limpa e transição suave de terra compactada junto à base da rampa
+                // Sombra de contato limpa junto à base da rampa
                 float edgeFade = Mathf.Sin(t * Mathf.PI);
-                for (int y = 5 * S; y < 11 * S; y++)
+                for (int y = 4 * S; y < 10 * S; y++)
                 {
-                    float u = (y - 5f * S) / (6f * S);
-                    Color baseCol = u < 0.55f ? contactShadow : dirtBlend;
-                    float a = baseCol.a * edgeFade * Mathf.SmoothStep(0f, 1f, u);
-                    if (a > 0.02f) tex.SetPixel(x, y, new Color(baseCol.r, baseCol.g, baseCol.b, a));
+                    float u = (y - 4f * S) / (6f * S);
+                    float a = contactShadow.a * edgeFade * Mathf.SmoothStep(0f, 1f, u);
+                    if (a > 0.02f) tex.SetPixel(x, y, new Color(contactShadow.r, contactShadow.g, contactShadow.b, a));
+                }
+            }
+
+            // 3. Aterro suave de terra batida ancorando o pé direito da rampa à estrada (elimina corte vertical seco na saída!)
+            for (int x = xEnd - 4 * S; x < w - 4 * S; x++)
+            {
+                float u = Mathf.Clamp01((x - (xEnd - 4f * S)) / (16f * S));
+                int topY = Mathf.RoundToInt((10f + (1f - u) * (1f - u) * 14f) * S);
+                for (int y = 9 * S; y <= topY; y++)
+                {
+                    float v = (y - 9f * S) / Mathf.Max(1f, topY - 9f * S);
+                    float a = (1f - u) * 0.88f;
+                    Color dc = Color.Lerp(roadDirtShade, roadDirtMid, v);
+                    tex.SetPixel(x, y, new Color(dc.r, dc.g, dc.b, a));
                 }
             }
 

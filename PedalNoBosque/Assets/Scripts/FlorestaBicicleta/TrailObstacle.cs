@@ -65,6 +65,12 @@ namespace FlorestaBicicleta
 
         private static Sprite CreateObstacleSprite(ObstacleKind kind)
         {
+            if (kind == ObstacleKind.Tronco)
+            {
+                Sprite storybookLog = BiomePropsFactory.CreateTrailLogSprite();
+                if (storybookLog != null) return storybookLog;
+            }
+
             int w = 160, h = 96;
             Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
             tex.filterMode = FilterMode.Bilinear;

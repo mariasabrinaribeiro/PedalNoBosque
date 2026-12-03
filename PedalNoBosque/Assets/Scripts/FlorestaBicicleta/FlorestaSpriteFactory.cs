@@ -102,16 +102,16 @@ namespace FlorestaBicicleta
             return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, pivotY), ppu);
         }
 
-        private const int PeriodicSeamOverlapPx = 96;
+        private const int PeriodicSeamOverlapPx = 192;
 
         /// <summary>
         /// Converte uma imagem horizontal em um tile verdadeiramente periódico (sem precisar de flipX!),
-        /// fundindo suavemente os últimos PeriodicSeamOverlapPx pixels sobre os primeiros.
-        /// Elimina 100% do efeito borboleta espelhado nas árvores, pedras e flores!
+        /// fundindo suavemente os últimos PeriodicSeamOverlapPx pixels sobre os primeiros com curva
+        /// quíntica C2 e ondulação orgânica por linha para eliminar qualquer linha vertical ou recorte.
         /// </summary>
-        private static Color[] MakeHorizontallyPeriodic(Color[] src, int srcW, int h, out int outW)
+        private static Color[] MakeHorizontallyPeriodic(Color[] src, int srcW, int h, out int outW, bool organicWave = true)
         {
-            int overlap = Mathf.Clamp(PeriodicSeamOverlapPx, 16, srcW / 4);
+            int overlap = Mathf.Clamp(PeriodicSeamOverlapPx, 32, srcW / 4);
             outW = srcW - overlap;
             Color[] dst = new Color[outW * h];
 
@@ -119,15 +119,28 @@ namespace FlorestaBicicleta
             {
                 int sRow = y * srcW;
                 int dRow = y * outW;
+                int waveShift = organicWave
+                    ? Mathf.RoundToInt(Mathf.Sin(y * 0.035f) * 10f + Mathf.Cos(y * 0.085f) * 5f)
+                    : 0;
+
                 for (int x = 0; x < outW; x++)
                 {
-                    if (x < overlap)
+                    // Região de fusão ampla com pequena ondulação lateral para evitar borda reta perceptível
+                    int shiftedX = x + waveShift;
+                    if (shiftedX >= 0 && shiftedX < overlap)
                     {
-                        float t = x / (float)overlap;
-                        t = t * t * (3f - 2f * t);
-                        Color rightWrap = src[sRow + (srcW - overlap + x)];
+                        float t = Mathf.Clamp01(shiftedX / (float)overlap);
+                        // Curva quíntica (derivada 1ª e 2ª nulas nas extremidades => sem faixa de Mach)
+                        t = t * t * t * (t * (t * 6f - 15f) + 10f);
+                        int rightIdx = Mathf.Clamp(srcW - overlap + x, 0, srcW - 1);
+                        Color rightWrap = src[sRow + rightIdx];
                         Color leftOrig = src[sRow + x];
                         dst[dRow + x] = Color.Lerp(rightWrap, leftOrig, t);
+                    }
+                    else if (shiftedX < 0)
+                    {
+                        int rightIdx = Mathf.Clamp(srcW - overlap + x, 0, srcW - 1);
+                        dst[dRow + x] = src[sRow + rightIdx];
                     }
                     else
                     {
@@ -140,8 +153,8 @@ namespace FlorestaBicicleta
 
         /// <summary>
         /// Carrega a paisagem de bg_floresta.png como tile periódico contínuo (flipX = false),
-        /// estendendo o recorte inferior 38px por trás do fade superior de EstradaFisica_*
-        /// para eliminar a linha escura traseira sem jamais duplicar a estrada ou espelhar árvores.
+        /// estendendo o recorte inferior 38px por trás do fade superior de EstradaFisica_* e
+        /// prolongando o céu superior para eliminar qualquer recorte retangular nas bordas.
         /// </summary>
         public static Sprite LoadForestBackgroundSprite(float cameraWorldHeight)
         {
@@ -159,22 +172,39 @@ namespace FlorestaBicicleta
             int minSafeBgY = Mathf.Clamp(Mathf.RoundToInt(h * 0.165f), 0, groundStripHeight);
             int bgStartY = Mathf.Max(minSafeBgY, groundStripHeight - 38);
             int sceneryHeight = h - bgStartY;
+            int skyPadRows = 96;
+            int totalH = sceneryHeight + skyPadRows;
 
             Color[] rawPixels = src.GetPixels(0, bgStartY, w, sceneryHeight);
-            Color[] periodicPixels = MakeHorizontallyPeriodic(rawPixels, w, sceneryHeight, out int outW);
+            Color[] periodicPixels = MakeHorizontallyPeriodic(rawPixels, w, sceneryHeight, out int outW, organicWave: true);
 
-            Texture2D seamlessTex = new Texture2D(outW, sceneryHeight, TextureFormat.RGBA32, false);
+            Color[] paddedPixels = new Color[outW * totalH];
+            System.Array.Copy(periodicPixels, 0, paddedPixels, 0, outW * sceneryHeight);
+
+            // Estende suavemente o topo do céu sem alterar a altura do horizonte/montanhas
+            int topSrcRow = (sceneryHeight - 1) * outW;
+            for (int py = 0; py < skyPadRows; py++)
+            {
+                int dstRow = (sceneryHeight + py) * outW;
+                for (int x = 0; x < outW; x++)
+                    paddedPixels[dstRow + x] = periodicPixels[topSrcRow + x];
+            }
+
+            Texture2D seamlessTex = new Texture2D(outW, totalH, TextureFormat.RGBA32, false);
             seamlessTex.filterMode = FilterMode.Bilinear;
             seamlessTex.wrapMode = TextureWrapMode.Repeat;
-            seamlessTex.SetPixels(periodicPixels);
+            seamlessTex.SetPixels(paddedPixels);
             seamlessTex.Apply();
 
             float ppu = h / Mathf.Max(0.1f, cameraWorldHeight);
+            float pivotY = (sceneryHeight * 0.5f) / totalH;
             cachedSeamlessBgSprite = Sprite.Create(
                 seamlessTex,
-                new Rect(0, 0, outW, sceneryHeight),
-                new Vector2(0.5f, 0.5f),
-                ppu);
+                new Rect(0, 0, outW, totalH),
+                new Vector2(0.5f, pivotY),
+                ppu,
+                0,
+                SpriteMeshType.FullRect);
             return cachedSeamlessBgSprite;
         }
 
@@ -192,7 +222,8 @@ namespace FlorestaBicicleta
             int stripH = Mathf.Clamp(Mathf.RoundToInt(src.height * 0.216f), 150, src.height);
             int featherRows = 26;
             float ppu = src.height / Mathf.Max(0.1f, cameraWorldHeight);
-            int extraBottomRows = Mathf.Max(176, Mathf.RoundToInt(2.40f * ppu));
+            // Margem inferior compacta (0.65u) com folga segura abaixo da câmera sem bloco verde vazio extenso
+            int extraBottomRows = Mathf.Max(56, Mathf.RoundToInt(0.65f * ppu));
 
             Color[] rawStrip = src.GetPixels(0, 0, rawW, stripH);
             Color[] srcPixels1x = MakeHorizontallyPeriodic(rawStrip, rawW, stripH, out int w1x);
@@ -309,26 +340,26 @@ namespace FlorestaBicicleta
             Color speckWhite  = new Color(0.97f, 0.96f, 0.89f, 1f);
             Color speckYellow = new Color(0.98f, 0.85f, 0.30f, 1f);
 
-            int seamTufts = 96;
+            int seamTufts = 104;
             for (int i = 0; i < seamTufts; i++)
             {
-                int tx = 16 * S + Mathf.RoundToInt(TrailHash2(i * 37 + 11, 19) * (w - 32 * S));
+                int tx = Mathf.RoundToInt(TrailHash2(i * 37 + 11, 19) * w);
                 int ty = extraBottomRows2 - 12 * S + Mathf.RoundToInt(TrailHash2(i * 53 + 7, 29) * 14f * S);
                 int th = (8 + Mathf.RoundToInt(TrailHash2(i * 71, 41) * 7f)) * S;
                 DrawPixelArtGrassTuft(outPixels, w, totalH, tx, ty, th, tuftInk, tuftMid, tuftLight);
             }
 
-            int sparseTufts = 32;
+            int sparseTufts = 20;
             for (int i = 0; i < sparseTufts; i++)
             {
-                int tx = 30 * S + Mathf.RoundToInt(((i + 0.25f + TrailHash2(i * 43, 83) * 0.5f) / sparseTufts) * (w - 60 * S));
-                int ty = 18 * S + Mathf.RoundToInt(TrailHash2(i * 61, 97) * Mathf.Max(12 * S, extraBottomRows2 - 36 * S));
+                int tx = Mathf.RoundToInt(((i + 0.20f + TrailHash2(i * 43, 83) * 0.6f) / sparseTufts) * w);
+                int ty = 8 * S + Mathf.RoundToInt(TrailHash2(i * 61, 97) * Mathf.Max(8 * S, extraBottomRows2 - 20 * S));
                 int th = (7 + (i % 3) * 2) * S;
                 DrawPixelArtGrassTuft(outPixels, w, totalH, tx, ty, th, tuftInk, tuftMid, tuftLight);
 
-                if (i % 5 == 1 && ty > extraBottomRows2 * 0.30f)
+                if (i % 4 == 1 && ty > extraBottomRows2 * 0.25f)
                 {
-                    Color fc = (i % 10 == 1) ? speckWhite : speckYellow;
+                    Color fc = (i % 8 == 1) ? speckWhite : speckYellow;
                     DrawPixelArtDot(outPixels, w, totalH, tx + 3, ty + th - 2, 3, fc);
                 }
             }
@@ -343,7 +374,7 @@ namespace FlorestaBicicleta
 
             for (int i = 0; i < 64; i++)
             {
-                int px = 16 + Mathf.RoundToInt(TrailHash2(i * 41, 17) * (w - 32));
+                int px = Mathf.RoundToInt(TrailHash2(i * 41, 17) * w);
                 int py = trailMinY + Mathf.RoundToInt(TrailHash2(i * 59, 23) * Mathf.Max(4, trailMaxY - trailMinY));
                 bool isLeaf = (i % 3 == 0);
                 if (isLeaf)
@@ -370,7 +401,9 @@ namespace FlorestaBicicleta
                 stripTex,
                 new Rect(0, 0, w, totalH),
                 new Vector2(0.5f, extraBottomRows2 / (float)totalH),
-                ppu * S);
+                ppu * S,
+                0,
+                SpriteMeshType.FullRect);
             return cachedSeamlessRoadStripSprite;
         }
 
@@ -421,8 +454,10 @@ namespace FlorestaBicicleta
 
         private static void BlendTrailPx(Color[] buf, int w, int h, int x, int y, Color col, float alpha)
         {
-            if (x < 0 || x >= w || y < 0 || y >= h || alpha <= 0.001f) return;
-            int idx = y * w + x;
+            if (y < 0 || y >= h || alpha <= 0.001f || w <= 0) return;
+            // Envolve horizontalmente (módulo w) para que tufos e pedriscos cruzem a borda do tile sem recorte reto!
+            int wx = ((x % w) + w) % w;
+            int idx = y * w + wx;
             Color dst = buf[idx];
             float a = Mathf.Clamp01(alpha);
             buf[idx] = new Color(

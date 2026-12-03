@@ -152,7 +152,7 @@ namespace FlorestaBicicleta
             foodIconObj.transform.localPosition = new Vector3(0f, 0.05f, -0.01f);
             foodIconObj.transform.localScale = new Vector3(0.86f, 0.86f, 1f);
             statusIconRenderer = foodIconObj.AddComponent<SpriteRenderer>();
-            statusIconRenderer.sortingOrder = 12;
+            statusIconRenderer.sortingOrder = WorldDepth.AnimalOrderBubble;
 
             GameObject quantityObj = new GameObject("OrderQuantity");
             quantityObj.transform.SetParent(iconObj.transform, false);
@@ -167,16 +167,16 @@ namespace FlorestaBicicleta
             requestQuantityText.outlineWidth = 0.18f;
             requestQuantityText.outlineColor = new Color32(255, 249, 224, 255);
             requestQuantityText.enableWordWrapping = false;
-            requestQuantityText.sortingOrder = 13;
+            requestQuantityText.sortingOrder = WorldDepth.AnimalOrderBubble + 1;
 
-            // Contorno e medalhão discreto atrás do balão de pedido para legibilidade limpa sobre o céu e a copa
+            // Contorno e medalhão discreto atrás do balão de pedido (acima de PlayerSortingGroup = 10 para não conflitar com a bike)
             GameObject badgeBgObj = new GameObject("OrderBubblePlate");
             badgeBgObj.transform.SetParent(iconObj.transform, false);
             badgeBgObj.transform.localPosition = new Vector3(0f, 0f, 0.01f);
             badgeBgObj.transform.localScale = new Vector3(1.16f, 1.16f, 1f);
             SpriteRenderer badgeBgSr = badgeBgObj.AddComponent<SpriteRenderer>();
             badgeBgSr.sprite = GetOrCreateOrderBubblePlateSprite();
-            badgeBgSr.sortingOrder = 10;
+            badgeBgSr.sortingOrder = WorldDepth.AnimalOrderBubble - 1;
 
             // Aro discreto de destaque quando este animal é o alvo ativo de entrega da jogadora
             GameObject ringObj = new GameObject("TargetHighlightRing");
@@ -185,7 +185,7 @@ namespace FlorestaBicicleta
             ringObj.transform.localScale = new Vector3(1.24f, 1.24f, 1f);
             targetHighlightRenderer = ringObj.AddComponent<SpriteRenderer>();
             targetHighlightRenderer.sprite = GetOrCreateTargetRingSprite();
-            targetHighlightRenderer.sortingOrder = 11;
+            targetHighlightRenderer.sortingOrder = WorldDepth.AnimalOrderBubble;
             targetHighlightRenderer.enabled = false;
 
             BoxCollider2D col = gameObject.AddComponent<BoxCollider2D>();
@@ -553,7 +553,8 @@ namespace FlorestaBicicleta
                 }
                 else if (kind == ParkSpriteFactory.AnimalKind.CorujaNoturna)
                 {
-                    float flutter = Mathf.Sin(Time.time * 4.5f + bobPhase) * 0.09f;
+                    // Balanço discreto apenas para cima a partir da base (nunca afunda nem flutua solta no solo)
+                    float flutter = Mathf.Abs(Mathf.Sin(Time.time * 3.2f + bobPhase)) * 0.035f;
                     transform.position = basePosition + new Vector3(0f, flutter, 0f);
                 }
             }
@@ -586,7 +587,7 @@ namespace FlorestaBicicleta
             if (playerTransform != null) trackedPlayer = playerTransform;
 
             // Comportamento especial do Lobo: assusta-se se a bicicleta chegar rápido demais!
-            if (kind == ParkSpriteFactory.AnimalKind.Lobo && isClose && !isFullySatisfied && Mathf.Abs(playerSpeed) > 4.6f)
+            if (kind == ParkSpriteFactory.AnimalKind.Lobo && isClose && !isFullySatisfied && Mathf.Abs(playerSpeed) > 8.5f)
             {
                 bool justStartled = !isWolfCautious;
                 isWolfCautious = true;
@@ -868,7 +869,7 @@ namespace FlorestaBicicleta
             go.transform.localScale = new Vector3(sc, sc, 1f);
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = heartParticles[Random.Range(0, heartParticles.Length)];
-            sr.sortingOrder = 19;
+            sr.sortingOrder = WorldDepth.FeedbackParticles;
             go.AddComponent<FallingParticle>().Init(
                 new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(1.5f, 2.7f), 0f),
                 gravity: 0.4f,

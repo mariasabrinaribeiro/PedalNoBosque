@@ -219,7 +219,7 @@ namespace FlorestaBicicleta
                     sr.sprite = noteSp;
                 else if (starParticles != null && starParticles.Length > 0)
                     sr.sprite = starParticles[Random.Range(0, starParticles.Length)];
-                sr.sortingOrder = 19;
+                sr.sortingOrder = WorldDepth.FeedbackParticles;
                 p.AddComponent<FallingParticle>().Init(
                     new Vector3(Random.Range(-0.9f, 0.9f), Random.Range(1.6f, 2.8f), 0f),
                     gravity: 0.25f,

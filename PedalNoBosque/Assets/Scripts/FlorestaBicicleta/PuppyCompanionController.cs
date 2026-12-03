@@ -131,18 +131,14 @@ namespace FlorestaBicicleta
                 if (timedMoodRemaining <= 0f) CurrentMood = PuppyMood.Neutro;
             }
 
-            // Prioridade de estados emocionais do cachorrinho (sem balão "Z" poluindo o visual!)
+            // Prioridade de estados emocionais do cachorrinho (sem balão "Z" nem gota azul solta sobre a cabeça!)
             PuppyMood displayMood = CurrentMood;
             if (bike.CurrentPuppyAnimState == FlorestaSpriteFactory.PuppyAnimState.RecebendoCarinho)
                 displayMood = PuppyMood.Feliz;
             else if (isFaroMode)
                 displayMood = PuppyMood.Curioso;
-            else if (displayMood == PuppyMood.Neutro)
-            {
-                if (bike.waterLevel < 25f) displayMood = PuppyMood.Sede;
-            }
 
-            if (displayMood == PuppyMood.Neutro || displayMood == PuppyMood.Dormindo)
+            if (displayMood == PuppyMood.Neutro || displayMood == PuppyMood.Dormindo || displayMood == PuppyMood.Sede)
             {
                 moodBubbleSR.enabled = false;
                 return;
@@ -153,7 +149,6 @@ namespace FlorestaBicicleta
             {
                 case PuppyMood.Feliz:    moodBubbleSR.sprite = iconHeart; break;
                 case PuppyMood.Curioso:  moodBubbleSR.sprite = isFaroMode ? iconEarsUp : iconSniff; break;
-                case PuppyMood.Sede:     moodBubbleSR.sprite = iconWater; break;
             }
 
             float bob = Mathf.Sin(Time.time * 5.2f) * 0.06f;

@@ -19,10 +19,10 @@ namespace FlorestaBicicleta
     public class BikeGirlController : MonoBehaviour
     {
         [Header("Velocidades")]
-        public float slowSpeed = 4.0f;
-        public float fastSpeed = 9.0f;
-        public float reverseSpeed = -3.8f;
-        public float acceleration = 15f;
+        public float slowSpeed = 7.2f;
+        public float fastSpeed = 12.2f;
+        public float reverseSpeed = -5.6f;
+        public float acceleration = 22f;
 
         [Header("Limites da Estrada")]
         public bool infiniteRoad = true;
@@ -195,7 +195,7 @@ namespace FlorestaBicicleta
             hairObj.transform.localScale = new Vector3(0.92f, 0.78f, 1f);
             girlHairSR = hairObj.AddComponent<SpriteRenderer>();
             girlHairSR.sprite = StyleAccessoriesFactory.GetOrCreateHairSprite(StyleAccessoriesFactory.HairStyle.CabeloComprido);
-            girlHairSR.color = new Color(1.12f, 1.04f, 0.96f, 1f);
+            girlHairSR.color = Color.white;
             girlHairSR.sortingOrder = WorldDepth.PlayerLocalBikeOrGirl - 1;
 
             // Tiara dourada com enfeite de flores encaixada no capacete/cabeça
@@ -415,7 +415,7 @@ namespace FlorestaBicicleta
                 girlHairSR.transform.localScale = isPonytail
                     ? new Vector3(0.84f, 0.80f, 1f)
                     : new Vector3(0.92f, 0.78f, 1f);
-                girlHairSR.color = new Color(1.12f, 1.04f, 0.96f, 1f);
+                girlHairSR.color = Color.white;
                 girlHairSR.enabled = !isOnFoot;
             }
 
@@ -851,31 +851,156 @@ namespace FlorestaBicicleta
                     && x >= 0 && y >= 0 && x < tex.width && y < tex.height) tex.SetPixel(x, y, color);
         }
 
-        /// <summary>
-        /// Permite pedalar no Android/mobile sem botões inferiores ocupando a cena:
-        /// tocar e segurar na região direita da tela (fora da UI) pedala para frente;
-        /// tocar e segurar na região esquerda volta/freia; soltar para suavemente.
-        /// </summary>
-        private static void ReadDirectTouchDriveInput(out bool touchForward, out bool touchReverse)
+        // Estado de gestos táteis para celular (arrasto horizontal = pedalar/voltar, arrasto cima = pular, toque = entregar)
+        private int activeTouchId = -1;
+        private Vector2 touchStartPos;
+        private float touchStartTime;
+        private float touchMaxTravelPx;
+        private bool touchDragging;
+        private bool touchSwipeJumped;
+        private bool touchStartedOverUI;
+        private bool touchSceneGesturesSuppressed;
+
+        public void SetTouchSceneGesturesSuppressed(bool suppressed)
         {
+            touchSceneGesturesSuppressed = suppressed;
+            if (suppressed) ResetTouchGestureState();
+        }
+
+        private void ResetTouchGestureState()
+        {
+            activeTouchId = -1;
+            touchMaxTravelPx = 0f;
+            touchDragging = false;
+            touchSwipeJumped = false;
+            touchStartedOverUI = false;
+        }
+
+        public void StopMovementForUI()
+        {
+            currentSpeed = 0f;
+            uiSlowPressed = false;
+            uiFastPressed = false;
+            uiReversePressed = false;
+            ResetTouchGestureState();
+        }
+
+        /// <summary>
+        /// Controles táteis naturais para celular (sem poluir a cena com botões inferiores):
+        /// - Arrastar o dedo para a direita: pedala para frente (mais longe = mais rápido);
+        /// - Arrastar o dedo para a esquerda: volta / freia;
+        /// - Arrastar o dedo para cima: pula obstáculos;
+        /// - Toque rápido na tela (fora da UI e sem deslocamento de arrasto): entrega comida / interage com o evento próximo!
+        /// </summary>
+        private void ReadDirectTouchDriveInput(
+            out float touchTargetSpeed,
+            out bool touchForward,
+            out bool touchReverse,
+            out bool touchJumpPressed,
+            out bool touchTapDeliver)
+        {
+            touchTargetSpeed = 0f;
             touchForward = false;
             touchReverse = false;
+            touchJumpPressed = false;
+            touchTapDeliver = false;
+
             Touchscreen ts = Touchscreen.current;
-            if (ts == null || Screen.width <= 0) return;
+            if (ts == null || Screen.width <= 0 || touchSceneGesturesSuppressed)
+            {
+                ResetTouchGestureState();
+                return;
+            }
+
+            float minDragPx = Mathf.Max(20f, Screen.width * 0.020f);
+            float maxDragPx = Mathf.Max(95f, Screen.width * 0.11f);
+            float swipeUpPx = Mathf.Max(55f, Screen.height * 0.075f);
 
             var touches = ts.touches;
+            bool trackedFound = false;
+
             for (int i = 0; i < touches.Count; i++)
             {
                 var t = touches[i];
-                if (!t.press.isPressed) continue;
-                int touchId = t.touchId.ReadValue();
-                if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(touchId))
-                    continue;
+                int tid = t.touchId.ReadValue();
+                bool pressed = t.press.isPressed;
+                bool justPressed = t.press.wasPressedThisFrame;
+                bool justReleased = t.press.wasReleasedThisFrame;
 
-                float x = t.position.ReadValue().x;
-                if (x >= Screen.width * 0.36f) touchForward = true;
-                else touchReverse = true;
+                if (activeTouchId == -1)
+                {
+                    if (!justPressed) continue;
+                    bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(tid);
+                    if (overUI) continue;
+
+                    activeTouchId = tid;
+                    touchStartPos = t.position.ReadValue();
+                    touchStartTime = Time.unscaledTime;
+                    touchMaxTravelPx = 0f;
+                    touchDragging = false;
+                    touchSwipeJumped = false;
+                    touchStartedOverUI = false;
+                    trackedFound = true;
+                    break;
+                }
+
+                if (tid != activeTouchId) continue;
+                trackedFound = true;
+
+                Vector2 curPos = t.position.ReadValue();
+                Vector2 delta = curPos - touchStartPos;
+                float dist = delta.magnitude;
+                if (dist > touchMaxTravelPx) touchMaxTravelPx = dist;
+
+                // Qualquer deslocamento acima do limiar trava o gesto como arrasto (nunca dispara ThrowFood ao soltar!)
+                if (touchMaxTravelPx >= minDragPx)
+                    touchDragging = true;
+
+                if (pressed)
+                {
+                    if (!touchSwipeJumped && delta.y >= swipeUpPx && delta.y > Mathf.Abs(delta.x) * 1.15f)
+                    {
+                        touchSwipeJumped = true;
+                        touchDragging = true;
+                        touchJumpPressed = true;
+                    }
+
+                    if (Mathf.Abs(delta.x) >= minDragPx)
+                    {
+                        touchDragging = true;
+                        if (delta.x > 0f)
+                        {
+                            touchForward = true;
+                            float u = Mathf.Clamp01((delta.x - minDragPx) / Mathf.Max(1f, maxDragPx - minDragPx));
+                            touchTargetSpeed = Mathf.Lerp(slowSpeed, fastSpeed, u);
+                        }
+                        else
+                        {
+                            touchReverse = true;
+                            touchTargetSpeed = reverseSpeed;
+                        }
+                    }
+                }
+                else if (justReleased)
+                {
+                    float heldSec = Time.unscaledTime - touchStartTime;
+                    bool overUINow = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(tid);
+                    if (!touchStartedOverUI && !overUINow && !touchDragging && !touchSwipeJumped
+                        && touchMaxTravelPx < minDragPx && heldSec <= 0.32f)
+                    {
+                        touchTapDeliver = true;
+                    }
+                    ResetTouchGestureState();
+                }
+                else
+                {
+                    ResetTouchGestureState();
+                }
+                break;
             }
+
+            if (activeTouchId != -1 && !trackedFound)
+                ResetTouchGestureState();
         }
 
         private void Update()
@@ -888,11 +1013,20 @@ namespace FlorestaBicicleta
 
             if (inputLocked)
             {
+                ResetTouchGestureState();
                 currentSpeed = Mathf.MoveTowards(currentSpeed, 0f, acceleration * 2f * Time.deltaTime);
                 return;
             }
 
-            ReadDirectTouchDriveInput(out bool touchForward, out bool touchReverse);
+            ReadDirectTouchDriveInput(
+                out float touchTargetSpeed,
+                out bool touchForward,
+                out bool touchReverse,
+                out bool touchJumpPressed,
+                out bool touchTapDeliver);
+
+            if (touchJumpPressed) jumpPressed = true;
+            if (touchTapDeliver) actionPressed = true;
 
             if (Keyboard.current != null)
             {
@@ -900,21 +1034,25 @@ namespace FlorestaBicicleta
                 bool left = Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed;
                 bool shift = Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed;
 
-                if (uiFastPressed || touchForward || (right && shift)) baseTargetSpeed = fastSpeed;
+                if (uiFastPressed || (right && shift)) baseTargetSpeed = fastSpeed;
+                else if (touchForward || touchReverse) baseTargetSpeed = touchTargetSpeed;
                 else if (uiSlowPressed || right) baseTargetSpeed = slowSpeed;
-                else if (uiReversePressed || touchReverse || left) baseTargetSpeed = reverseSpeed;
+                else if (uiReversePressed || left) baseTargetSpeed = reverseSpeed;
 
-                actionPressed = Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.eKey.wasPressedThisFrame;
-                jumpPressed = Keyboard.current.wKey.wasPressedThisFrame || Keyboard.current.upArrowKey.wasPressedThisFrame;
+                if (Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.eKey.wasPressedThisFrame)
+                    actionPressed = true;
+                if (Keyboard.current.wKey.wasPressedThisFrame || Keyboard.current.upArrowKey.wasPressedThisFrame)
+                    jumpPressed = true;
                 bellPressed = Keyboard.current.bKey.wasPressedThisFrame;
                 faroPressed = Keyboard.current.fKey.wasPressedThisFrame;
                 if (Keyboard.current.cKey.wasPressedThisFrame) PetPuppy();
             }
             else
             {
-                if (uiFastPressed || touchForward) baseTargetSpeed = fastSpeed;
+                if (uiFastPressed) baseTargetSpeed = fastSpeed;
+                else if (touchForward || touchReverse) baseTargetSpeed = touchTargetSpeed;
                 else if (uiSlowPressed) baseTargetSpeed = slowSpeed;
-                else if (uiReversePressed || touchReverse) baseTargetSpeed = reverseSpeed;
+                else if (uiReversePressed) baseTargetSpeed = reverseSpeed;
             }
 
             if (faroPressed) SetFaroMode(!isFaroMode);
@@ -1555,7 +1693,8 @@ namespace FlorestaBicicleta
             var obs = TrailObstacle.ActiveObstacles;
             if (obs == null || obs.Count == 0) return;
 
-            float playerHalfWidth = isOnFoot ? 0.32f : 0.48f;
+            // Largura real da bicicleta (pneu dianteiro/traseiro) para nunca parar com a roda em cima do tronco
+            float playerHalfWidth = isOnFoot ? 0.32f : 0.90f;
             for (int i = 0; i < obs.Count; i++)
             {
                 TrailObstacle ob = obs[i];
@@ -1636,9 +1775,9 @@ namespace FlorestaBicicleta
 
             // Rampa / Lombada de salto!
             JumpRamp ramp = other.GetComponent<JumpRamp>();
-            if (ramp != null && Mathf.Abs(currentSpeed) > 2.2f && ramp.CanTrigger())
+            if (ramp != null && currentSpeed > 1.2f && ramp.CanTrigger())
             {
-                float boostVel = ramp.launchVelocity + Mathf.Clamp(Mathf.Abs(currentSpeed) * 0.25f, 0f, 2.2f);
+                float boostVel = ramp.launchVelocity + Mathf.Clamp(Mathf.Abs(currentSpeed) * 0.22f, 0f, 2.2f);
                 TriggerJump(boostVel);
                 onInfoMessage?.Invoke("Uhuu! Salto na rampa!");
                 return;
@@ -1677,7 +1816,7 @@ namespace FlorestaBicicleta
             if (animal != null)
             {
                 // Só atropela se passar RÁPIDO por cima do animal! Passando devagar, respeita o bichinho.
-                if (Mathf.Abs(currentSpeed) > 4.2f && animal.OnRunOver())
+                if (Mathf.Abs(currentSpeed) > 9.8f && animal.OnRunOver())
                 {
                     score = Mathf.Max(0, score - 50);
                     happyCombo = 0;

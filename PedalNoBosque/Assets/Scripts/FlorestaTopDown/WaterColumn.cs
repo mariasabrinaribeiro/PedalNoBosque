@@ -14,16 +14,25 @@ namespace FlorestaTopDown
             Texture2D tex = Resources.Load<Texture2D>("Floresta/coluna_agua");
             if (tex != null)
             {
-                sr.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.0758f), tex.height / 2.25f);
+                tex.filterMode = FilterMode.Bilinear;
+                tex.wrapMode = TextureWrapMode.Clamp;
+                // Proporção harmonizada de bebedouro de parque (1.68u de altura, coerente com a ciclista e a barraca)
+                sr.sprite = Sprite.Create(
+                    tex,
+                    new Rect(0, 0, tex.width, tex.height),
+                    new Vector2(0.5f, 0.0758f),
+                    tex.height / 1.68f,
+                    0,
+                    SpriteMeshType.FullRect);
             }
             else
             {
                 sr.sprite = ParkSpriteFactory.CreateWaterColumnSprite();
             }
-            sr.sortingOrder = 5;
+            sr.sortingOrder = WorldDepth.InteractiveStations;
 
             // Sombra de contato suave e proporcional diretamente sob a base de pedra do bebedouro
-            BiomePropsFactory.AddContactShadow(transform, new Vector3(0f, 0.005f, 0f), new Vector2(1.26f, 0.26f), 4);
+            BiomePropsFactory.AddContactShadow(transform, new Vector3(0.02f, 0.01f, 0f), new Vector2(0.96f, 0.20f), WorldDepth.InteractiveStations - 1);
 
             CircleCollider2D col = gameObject.AddComponent<CircleCollider2D>();
             col.isTrigger = true;

@@ -487,22 +487,22 @@ namespace FlorestaBicicleta
             if (!isSteep && cachedHillGentle != null) return cachedHillGentle;
             if (isSteep && cachedHillSteep != null) return cachedHillSteep;
 
-            const int w = 960;
-            const int h = 256;
-            const float ppu = 40f;
-            const int baseTireY = 48; // Y = WorldDepth.PlayableGroundY (-3.45f) — contato exato dos pneus!
+            // Resolução 1.5x (1440x384 @ 60 PPU = mesmos 24u x 6.4u): elimina cerca pixelada e grama embaçada!
+            const float S = 1.5f;
+            const int w = 1440;
+            const int h = 384;
+            const float ppu = 60f;
+            const int baseTireY = 72; // 48 * 1.5f — contato exato dos pneus!
 
             Texture2D tex = CreateBlankTex(w, h);
             Color[] buf = new Color[w * h];
             for (int i = 0; i < buf.Length; i++) buf[i] = Color.clear;
 
-            Color ink = new Color(0.23f, 0.11f, 0.08f, 1f);
-            Color grassOutline = new Color(0.15f, 0.30f, 0.12f, 0.90f);
-            Color grassSunlit  = new Color(0.54f, 0.74f, 0.25f, 1f);
-            Color grassBright  = new Color(0.45f, 0.66f, 0.23f, 1f);
+            Color ink = new Color(0.24f, 0.13f, 0.08f, 0.92f);
+            Color grassSunlit  = new Color(0.54f, 0.75f, 0.26f, 1f);
+            Color grassBright  = new Color(0.44f, 0.65f, 0.23f, 1f);
             Color grassMid     = new Color(0.32f, 0.52f, 0.19f, 1f);
-            Color grassDeep    = new Color(0.23f, 0.40f, 0.16f, 1f);
-            // Paleta alinhada exatamente à trilha de bg_floresta.png (RGB 225,190,115) para eliminar corte vertical na entrada da colina!
+            Color grassDeep    = new Color(0.22f, 0.39f, 0.16f, 1f);
             Color dirtSun     = new Color(0.89f, 0.755f, 0.46f, 1f);
             Color dirtWarm    = new Color(0.84f, 0.690f, 0.405f, 1f);
             Color dirtTrack   = new Color(0.76f, 0.595f, 0.345f, 1f);
@@ -513,57 +513,52 @@ namespace FlorestaBicicleta
             Color pebbleDark  = new Color(0.62f, 0.47f, 0.28f, 0.55f);
             Color pebbleLight = new Color(0.93f, 0.83f, 0.58f, 0.55f);
 
-            // 1. Pinta a encosta gramada + trilha curva usando TerrainHeightProfile.EvaluateHill e SmoothRange!
+            // 1. Pinta a encosta gramada nítida + trilha curva usando TerrainHeightProfile.EvaluateHill!
             for (int x = 0; x < w; x++)
             {
                 float t = x / (float)(w - 1);
                 float hWorld = TerrainHeightProfile.EvaluateHill(t, peakHeight, out _);
                 float tireY = baseTireY + hWorld * ppu;
-                // Alinha exatamente às bordas inferior (-3.65) e superior (-2.47) da trilha plana!
-                float trailBotY = tireY - 8f + Mathf.Sin(t * 18f) * 1.4f;
-                float trailTopY = tireY + 39f + Mathf.Cos(t * 14f) * 1.6f;
+                float trailBotY = tireY - 8f * S + Mathf.Sin(t * 18f) * 1.4f * S;
+                float trailTopY = tireY + 39f * S + Mathf.Cos(t * 14f) * 1.6f * S;
 
-                // Fusão suave ampla (~3,8m em cada extremidade) + ponderação pela elevação real para eliminar
-                // qualquer recorte vertical ou bloco sobreposto entre a trilha plana e a subida!
                 float endFade = TerrainHeightProfile.SmoothRange(0f, 0.16f, t)
                               * TerrainHeightProfile.SmoothRange(0f, 0.16f, 1f - t);
                 float liftMask = TerrainHeightProfile.SmoothRange(0.01f, 0.18f, hWorld);
                 float combinedFade = endFade * Mathf.Lerp(0.32f, 1f, liftMask);
                 if (combinedFade <= 0.002f) continue;
 
-                // 1a. Encosta verde gramada opaca estilo livro ilustrado (cobre a costura da estrada plana sem vazar transparência)
-                int slopeTop = Mathf.Min(h - 1, Mathf.CeilToInt(trailBotY + 3f));
-                float baseWave = Mathf.Sin(t * 24f) * 2.2f + Mathf.Cos(t * 48f) * 1.2f;
+                // 1a. Encosta verde gramada opaca e texturizada (alta nitidez, sem aspecto borrado)
+                int slopeTop = Mathf.Min(h - 1, Mathf.CeilToInt(trailBotY + 3f * S));
+                float baseWave = (Mathf.Sin(t * 24f) * 2.2f + Mathf.Cos(t * 48f) * 1.2f) * S;
                 for (int y = 0; y <= slopeTop; y++)
                 {
-                    // Feather curto apenas nos últimos ~10 px da base para não deixar a faixa de flores de baixo vazar no meio da encosta
-                    float bottomFade = TerrainHeightProfile.SmoothRange(0f, 10f + Mathf.Max(0f, baseWave), y);
+                    float bottomFade = TerrainHeightProfile.SmoothRange(0f, 10f * S + Mathf.Max(0f, baseWave), y);
                     if (bottomFade <= 0.002f) continue;
                     float vGrass = Mathf.Clamp01(y / Mathf.Max(1f, trailBotY));
-                    // Transição luminosa: topo da encosta ensolarado descendo para verde prado rico
                     Color gc = Color.Lerp(grassDeep, grassMid, TerrainHeightProfile.SmoothRange(0.05f, 0.50f, vGrass));
                     gc = Color.Lerp(gc, grassBright, TerrainHeightProfile.SmoothRange(0.45f, 0.88f, vGrass));
-                    // Faixa ensolarada suave logo abaixo da borda da estrada
                     float topRim = TerrainHeightProfile.SmoothRange(0.84f, 1.0f, vGrass);
                     gc = Color.Lerp(gc, grassSunlit, topRim * 0.55f);
 
-                    // Ondas suaves de relevo iluminado (sem ruído granulado pixelado)
-                    float hillWave = Mathf.Sin(x * 0.032f + y * 0.045f) * 0.028f + Mathf.Cos(x * 0.068f - y * 0.025f) * 0.018f;
+                    // Textura fina de relva ensolarada em camadas (evita gradiente liso embaçado!)
+                    float bladeTex = Mathf.Sin(x * 0.24f + Mathf.Sin(y * 0.07f) * 2.2f) * 0.022f
+                                   + Mathf.Sin(x * 0.032f + y * 0.045f) * 0.024f;
                     gc = new Color(
-                        Mathf.Clamp01(gc.r + hillWave),
-                        Mathf.Clamp01(gc.g + hillWave * 1.15f),
-                        Mathf.Clamp01(gc.b + hillWave * 0.65f),
+                        Mathf.Clamp01(gc.r + bladeTex),
+                        Mathf.Clamp01(gc.g + bladeTex * 1.15f),
+                        Mathf.Clamp01(gc.b + bladeTex * 0.65f),
                         Mathf.Clamp01(endFade * liftMask * bottomFade));
                     buf[y * w + x] = gc;
                 }
 
-                // 1b. Trilha curva de terra acompanhando a subida e descida com grão orgânico (sem padrão xadrez!)
-                int tMin = Mathf.Max(0, Mathf.FloorToInt(trailBotY - 3f));
-                int tMax = Mathf.Min(h - 1, Mathf.CeilToInt(trailTopY + 4f));
+                // 1b. Trilha curva de terra acompanhando a subida e descida
+                int tMin = Mathf.Max(0, Mathf.FloorToInt(trailBotY - 3f * S));
+                int tMax = Mathf.Min(h - 1, Mathf.CeilToInt(trailTopY + 4f * S));
                 for (int y = tMin; y <= tMax; y++)
                 {
-                    float inBot = TerrainHeightProfile.SmoothRange(trailBotY - 2.5f, trailBotY + 2.0f, y);
-                    float inTop = 1f - TerrainHeightProfile.SmoothRange(trailTopY - 2.5f, trailTopY + 3.0f, y);
+                    float inBot = TerrainHeightProfile.SmoothRange(trailBotY - 2.5f * S, trailBotY + 2.0f * S, y);
+                    float inTop = 1f - TerrainHeightProfile.SmoothRange(trailTopY - 2.5f * S, trailTopY + 3.0f * S, y);
                     float mask = inBot * inTop;
                     if (mask <= 0.002f) continue;
 
@@ -572,18 +567,16 @@ namespace FlorestaBicicleta
                     Color tc = Color.Lerp(dirtWarm, dirtSun, TerrainHeightProfile.SmoothRange(0.15f, 0.90f, ridge));
 
                     float edgeDark = 1f - TerrainHeightProfile.SmoothRange(0f, 0.20f, Mathf.Min(vNorm, 1f - vNorm));
-                    tc = Color.Lerp(tc, dirtEdge, edgeDark * 0.42f);
+                    tc = Color.Lerp(tc, dirtEdge, edgeDark * 0.40f);
 
-                    // Dois rastros suaves de pneu acompanhando exatamente a curva da subida e descida
-                    float d1 = (y - (tireY + 22f)) / 5.2f;
-                    float d2 = (y - (tireY + 6f)) / 5.2f;
-                    float trackW = Mathf.Clamp01((Mathf.Exp(-d1 * d1) + Mathf.Exp(-d2 * d2)) * 0.30f);
+                    float d1 = (y - (tireY + 22f * S)) / (5.2f * S);
+                    float d2 = (y - (tireY + 6f * S)) / (5.2f * S);
+                    float trackW = Mathf.Clamp01((Mathf.Exp(-d1 * d1) + Mathf.Exp(-d2 * d2)) * 0.28f);
                     tc = Color.Lerp(tc, dirtTrack, trackW);
 
-                    // Grão fino sutil de areia (muito discreto e coerente com a estrada plana)
                     int dh = (x * 1664525 + y * 1013904223);
                     dh = (dh ^ (dh >> 13)) * 1274126177;
-                    float gNoise = (((dh ^ (dh >> 16)) & 0x7FFFFFFF) / 2147483647f - 0.5f) * 0.032f;
+                    float gNoise = (((dh ^ (dh >> 16)) & 0x7FFFFFFF) / 2147483647f - 0.5f) * 0.028f;
                     tc = new Color(
                         Mathf.Clamp01(tc.r + gNoise),
                         Mathf.Clamp01(tc.g + gNoise * 0.92f),
@@ -600,7 +593,7 @@ namespace FlorestaBicicleta
 
             tex.SetPixels(buf);
 
-            // 2. Pedrinhas discretas de terra batida (sem bolinhas cinzas repetidas!) + tufos de grama e flores silvestres ilustradas
+            // 2. Pedrinhas discretas de terra batida
             for (int i = 0; i < 18; i++)
             {
                 float t = 0.10f + (i / 17f) * 0.80f;
@@ -609,70 +602,57 @@ namespace FlorestaBicicleta
                 if (hWorld < 0.08f) continue;
                 int tireY = Mathf.RoundToInt(baseTireY + hWorld * ppu);
 
-                // Pequenos seixos sutis na cor da estrada (bem naturais)
-                int stY = tireY + ((i * 7) % 21) - 2;
-                FillEllipse(tex, sx, stY, 3 + (i % 2), 1, pebbleDark);
-                FillEllipse(tex, sx, stY + 1, 2, 1, pebbleLight);
+                int stY = tireY + Mathf.RoundToInt((((i * 7) % 21) - 2) * S);
+                FillEllipse(tex, sx, stY, Mathf.RoundToInt((3 + (i % 2)) * S), 2, pebbleDark);
+                FillEllipse(tex, sx, stY + 1, Mathf.RoundToInt(2 * S), 1, pebbleLight);
             }
 
-            // 2b. Borda orgânica de folhinhas e tufos de grama ao longo da margem inferior da estrada curva
-            int tuftCount = 54;
+            // 2b. Transição orgânica e nítida de relva ensolarada na borda inferior (sem borda escura serrilhada!)
+            Color softEdgeMid = new Color(0.36f, 0.58f, 0.21f, 0.92f);
+            Color softEdgeSun = new Color(0.56f, 0.76f, 0.28f, 0.94f);
+            Color softBladeShade = new Color(0.27f, 0.47f, 0.18f, 0.86f);
+            int tuftCount = 56;
             for (int i = 0; i < tuftCount; i++)
             {
-                float t = 0.09f + (i / (float)(tuftCount - 1)) * 0.82f;
+                float jitter = (((i * 17) % 7) - 3) * 0.0020f;
+                float t = Mathf.Clamp(0.08f + (i / (float)(tuftCount - 1)) * 0.84f + jitter, 0.08f, 0.92f);
                 float hWorld = TerrainHeightProfile.EvaluateHill(t, peakHeight, out _);
-                if (hWorld < 0.06f) continue;
+                if (hWorld < 0.05f) continue;
 
                 int gx = Mathf.RoundToInt(t * (w - 1));
                 float tireY = baseTireY + hWorld * ppu;
-                int botEdgeY = Mathf.RoundToInt(tireY - 8f + Mathf.Sin(t * 18f) * 1.4f);
+                int botEdgeY = Mathf.RoundToInt(tireY - 8f * S + Mathf.Sin(t * 18f) * 1.4f * S);
 
-                // Sombra sutil sob o tufo + lâminas curvas de grama estilo storybook
-                int blades = 3 + (i % 3);
+                FillEllipse(tex, gx, botEdgeY - 3, Mathf.RoundToInt((7 + (i % 3) * 2) * S), Mathf.RoundToInt(3 * S), softEdgeMid);
+                FillEllipse(tex, gx - 2, botEdgeY - 1, Mathf.RoundToInt((5 + (i % 2) * 2) * S), Mathf.RoundToInt(2 * S), softEdgeSun);
+
+                int blades = 2 + (i % 3);
                 for (int b = 0; b < blades; b++)
                 {
-                    float offset = (b - (blades - 1) * 0.5f) * 3.2f;
-                    float lean = (b - (blades - 1) * 0.5f) * 2.4f + ((i % 2 == 0) ? 0.8f : -0.8f);
-                    int bh = 7 + ((i * 3 + b * 5) % 6);
-                    Color bladeCol = (b == blades / 2) ? grassSunlit : ((b % 2 == 0) ? grassBright : grassMid);
+                    float offset = (b - (blades - 1) * 0.5f) * 3.8f * S;
+                    float lean = ((b - (blades - 1) * 0.5f) * 2.6f + ((i % 2 == 0) ? 1.0f : -1.0f)) * S;
+                    float bh = (5 + ((i * 5 + b * 3) % 6)) * S;
+                    Color bladeCol = (b == blades / 2) ? grassSunlit : ((b % 2 == 0) ? softEdgeSun : grassBright);
                     float bx = gx + offset;
-                    float by = botEdgeY - 3;
+                    float by = botEdgeY - 4;
                     DrawCurvedBranch(tex, new Vector2(bx, by), new Vector2(bx + lean * 0.55f, by + bh * 0.55f),
-                        new Vector2(bx + lean, by + bh), 2.3f, 0.8f, grassOutline, bladeCol);
+                        new Vector2(bx + lean, by + bh), 2.2f, 0.7f, softBladeShade, bladeCol);
                 }
 
-                // Tufos extras e flores silvestres ilustradas espalhados na encosta verde abaixo da estrada
-                if (hWorld > 0.25f && i % 3 == 0)
+                // Tufos delicados de relva espalhados pela encosta verde (dá nitidez natural sem losangos!)
+                if (hWorld > 0.20f && (i % 2 == 0))
                 {
-                    int slopeY = Mathf.Clamp(botEdgeY - 12 - ((i * 11) % 22), 14, botEdgeY - 8);
-                    DrawCurvedBranch(tex, new Vector2(gx - 3, slopeY - 2), new Vector2(gx - 4.5f, slopeY + 2.5f),
-                        new Vector2(gx - 5.5f, slopeY + 6), 2.1f, 0.7f, grassOutline, grassMid);
-                    DrawCurvedBranch(tex, new Vector2(gx + 1, slopeY - 2), new Vector2(gx + 2.0f, slopeY + 3.0f),
-                        new Vector2(gx + 2.8f, slopeY + 7), 2.1f, 0.7f, grassOutline, grassBright);
-                    DrawCurvedBranch(tex, new Vector2(gx + 4, slopeY - 2), new Vector2(gx + 5.8f, slopeY + 2.0f),
-                        new Vector2(gx + 7.2f, slopeY + 5), 1.9f, 0.7f, grassOutline, grassSunlit);
-
-                    if (i % 6 == 0)
-                    {
-                        Color petalCol = ((i / 6) % 3 == 0)
-                            ? new Color(1.00f, 0.90f, 0.30f, 0.96f)
-                            : (((i / 6) % 3 == 1)
-                                ? new Color(0.98f, 0.98f, 0.93f, 0.96f)
-                                : new Color(0.96f, 0.62f, 0.78f, 0.96f));
-                        Color centerCol = new Color(0.95f, 0.64f, 0.14f, 1f);
-                        int fx = gx + ((i % 4) - 2);
-                        int fy = slopeY + 7;
-                        FillCircle(tex, fx, fy, 4, grassOutline);
-                        FillCircle(tex, fx - 2, fy, 2, petalCol);
-                        FillCircle(tex, fx + 2, fy, 2, petalCol);
-                        FillCircle(tex, fx, fy - 2, 2, petalCol);
-                        FillCircle(tex, fx, fy + 2, 2, petalCol);
-                        FillCircle(tex, fx, fy, 1, centerCol);
-                    }
+                    int slopeY = Mathf.Clamp(botEdgeY - Mathf.RoundToInt((14 + ((i * 19) % 30)) * S), 14, botEdgeY - 12);
+                    DrawCurvedBranch(tex, new Vector2(gx - 4, slopeY - 3), new Vector2(gx - 7f, slopeY + 4f),
+                        new Vector2(gx - 9f, slopeY + 9f), 2.1f, 0.7f, softBladeShade, grassMid);
+                    DrawCurvedBranch(tex, new Vector2(gx + 1, slopeY - 3), new Vector2(gx + 3f, slopeY + 5f),
+                        new Vector2(gx + 5f, slopeY + 11f), 2.2f, 0.7f, softBladeShade, grassBright);
+                    DrawCurvedBranch(tex, new Vector2(gx + 6, slopeY - 3), new Vector2(gx + 9f, slopeY + 3f),
+                        new Vector2(gx + 12f, slopeY + 8f), 1.9f, 0.7f, softBladeShade, grassSunlit);
                 }
             }
 
-            // 3. Cercado rústico de madeira acompanhando exatamente a margem superior da trilha curva
+            // 3. Cercado rústico de madeira nítido (1.5x) acompanhando a margem superior da trilha curva
             int postCount = 12;
             int[] postXs = new int[postCount];
             int[] postBots = new int[postCount];
@@ -681,35 +661,39 @@ namespace FlorestaBicicleta
                 float t = 0.08f + (i / (float)(postCount - 1)) * 0.84f;
                 float hWorld = TerrainHeightProfile.EvaluateHill(t, peakHeight, out _);
                 postXs[i] = Mathf.RoundToInt(t * (w - 1));
-                postBots[i] = Mathf.RoundToInt(baseTireY + hWorld * ppu + 38f);
+                postBots[i] = Mathf.RoundToInt(baseTireY + hWorld * ppu + 38f * S);
             }
 
             for (int i = 0; i < postCount - 1; i++)
             {
-                Vector2 aTop = new Vector2(postXs[i], postBots[i] + 30f);
-                Vector2 bTop = new Vector2(postXs[i + 1], postBots[i + 1] + 30f);
-                Vector2 mTop = (aTop + bTop) * 0.5f + new Vector2(0f, -1.5f);
-                DrawCurvedBranch(tex, aTop, mTop, bTop, 3.2f, 3.2f, ink, woodMid);
+                Vector2 aTop = new Vector2(postXs[i], postBots[i] + 30f * S);
+                Vector2 bTop = new Vector2(postXs[i + 1], postBots[i + 1] + 30f * S);
+                Vector2 mTop = (aTop + bTop) * 0.5f + new Vector2(0f, -1.8f * S);
+                DrawCurvedBranch(tex, aTop, mTop, bTop, 4.6f, 4.6f, ink, woodMid);
+                DrawCurvedBranch(tex, aTop + new Vector2(0f, 1.5f), mTop + new Vector2(0f, 1.5f), bTop + new Vector2(0f, 1.5f), 1.6f, 1.6f, woodMid, woodLight);
 
-                Vector2 aLow = new Vector2(postXs[i], postBots[i] + 15f);
-                Vector2 bLow = new Vector2(postXs[i + 1], postBots[i + 1] + 15f);
-                Vector2 mLow = (aLow + bLow) * 0.5f + new Vector2(0f, -1.5f);
-                DrawCurvedBranch(tex, aLow, mLow, bLow, 3.0f, 3.0f, ink, woodDark);
+                Vector2 aLow = new Vector2(postXs[i], postBots[i] + 15f * S);
+                Vector2 bLow = new Vector2(postXs[i + 1], postBots[i + 1] + 15f * S);
+                Vector2 mLow = (aLow + bLow) * 0.5f + new Vector2(0f, -1.8f * S);
+                DrawCurvedBranch(tex, aLow, mLow, bLow, 4.2f, 4.2f, ink, woodDark);
+                DrawCurvedBranch(tex, aLow + new Vector2(0f, 1.2f), mLow + new Vector2(0f, 1.2f), bLow + new Vector2(0f, 1.2f), 1.4f, 1.4f, woodDark, woodMid);
             }
 
             for (int i = 0; i < postCount; i++)
             {
                 int px = postXs[i];
                 int pBot = postBots[i];
-                int pTop = pBot + 40;
-                FillRect(tex, px - 5, pBot, px + 5, pTop, ink);
-                FillRect(tex, px - 3, pBot + 2, px + 3, pTop - 2, woodDark);
-                FillRect(tex, px - 2, pBot + 2, px + 1, pTop - 2, woodMid);
-                FillCircle(tex, px, pTop + 1, 5, ink);
-                FillCircle(tex, px, pTop + 1, 3, woodLight);
+                int pTop = pBot + Mathf.RoundToInt(40f * S);
+                int hw = Mathf.RoundToInt(4.8f * S);
+                FillRect(tex, px - hw - 2, pBot, px + hw + 2, pTop, ink);
+                FillRect(tex, px - hw, pBot + 2, px + hw, pTop - 2, woodDark);
+                FillRect(tex, px - hw + 2, pBot + 2, px + 2, pTop - 2, woodMid);
+                FillRect(tex, px + 2, pBot + 2, px + hw - 1, pTop - 2, woodLight);
+                FillEllipse(tex, px, pTop + 1, hw + 2, Mathf.RoundToInt(4.2f * S), ink);
+                FillEllipse(tex, px, pTop + 1, hw, Mathf.RoundToInt(2.8f * S), woodLight);
 
-                FillEllipse(tex, px, pBot + 1, 10, 4, grassDeep);
-                FillEllipse(tex, px, pBot + 3, 7, 3, grassBright);
+                FillEllipse(tex, px, pBot + 2, Mathf.RoundToInt(10f * S), Mathf.RoundToInt(4f * S), grassDeep);
+                FillEllipse(tex, px, pBot + 4, Mathf.RoundToInt(7f * S), Mathf.RoundToInt(2.6f * S), grassBright);
             }
 
             tex.Apply();
@@ -720,85 +704,84 @@ namespace FlorestaBicicleta
             return sp;
         }
 
-        /// <summary>Faixa de rio cristalino estilo livro ilustrado, contida sob o tablado da ponte sem invadir o corrimão.</summary>
+        /// <summary>Rio cristalino estilo livro ilustrado fluindo sob a ponte até abaixo da borda da câmera, com margens orgânicas em perspectiva.</summary>
         public static Sprite CreateRiverWaterSprite()
         {
             if (cachedRiver != null) return cachedRiver;
-            // A faixa d'água deve alcançar a base dos pilares da ponte e continuar abaixo da borda da câmera.
-            // 140 px / 72 PPU = 1,944 u; com o centro em Y=-0,84, o limite inferior fica em ~-4,83 no mundo.
-            int w = 640, h = 140;
-            float waterArtYScale = h / 84f;
+            // 680x210 @ 72 PPU (~9.44u x 2.92u): cobre toda a largura da ponte e flui naturalmente para fora da borda inferior da câmera!
+            int w = 680, h = 210;
+            float waterArtYScale = h / 115f;
             Texture2D tex = CreateBlankTex(w, h);
 
-            Color inkOutline = new Color(0.18f, 0.14f, 0.12f, 0.92f);
-            Color deepChannel = new Color(0.13f, 0.42f, 0.66f, 0.99f);
-            Color midWater = new Color(0.20f, 0.56f, 0.79f, 0.98f);
-            Color shallowCyan = new Color(0.35f, 0.72f, 0.90f, 0.97f);
-            Color foamWhite = new Color(0.92f, 0.97f, 1f, 0.86f);
-            Color sparkleBlue = new Color(0.62f, 0.88f, 0.98f, 0.82f);
-            Color bankGrassDark = new Color(0.22f, 0.43f, 0.16f, 0.98f);
-            Color bankGrassMid = new Color(0.31f, 0.54f, 0.20f, 0.98f);
-            Color bankGrassLight = new Color(0.45f, 0.68f, 0.25f, 0.98f);
-            Color bankEarth = new Color(0.46f, 0.36f, 0.22f, 0.95f);
+            Color inkOutline = new Color(0.18f, 0.14f, 0.12f, 0.88f);
+            Color deepChannel = new Color(0.11f, 0.36f, 0.60f, 0.99f);
+            Color midWater = new Color(0.19f, 0.56f, 0.80f, 0.99f);
+            Color shallowCyan = new Color(0.32f, 0.72f, 0.91f, 0.98f);
+            Color foamWhite = new Color(0.93f, 0.98f, 1f, 0.84f);
+            Color sparkleBlue = new Color(0.64f, 0.89f, 0.99f, 0.78f);
+            Color bankGrassDark = new Color(0.20f, 0.41f, 0.15f, 0.98f);
+            Color bankGrassMid = new Color(0.31f, 0.55f, 0.20f, 0.98f);
+            Color bankGrassLight = new Color(0.46f, 0.70f, 0.25f, 0.96f);
+            Color bankEarth = new Color(0.47f, 0.36f, 0.22f, 0.96f);
 
             for (int y = 0; y < h; y++)
             {
-                float ny = y / (float)(h - 1);
-                // Margens orgânicas em curva natural (sem trapézio reto recortado!)
-                float waveL = Mathf.Sin(ny * Mathf.PI * 1.4f + 0.3f) * 18f + Mathf.Sin(ny * Mathf.PI * 3.2f) * 5f;
-                float waveR = Mathf.Sin(ny * Mathf.PI * 1.3f - 0.2f) * 18f + Mathf.Cos(ny * Mathf.PI * 3.0f) * 5f;
-                float leftBank = 46f + waveL + (1f - ny) * 14f;
-                float rightBank = (w - 47f) - waveR - (1f - ny) * 14f;
+                float ny = y / (float)(h - 1); // 0 = base (fora da câmera), 1 = topo (sob o arco da ponte)
+                // Perspectiva natural: rio contido sob os arcos/pedras da ponte no topo e abrindo suavemente em direção à base da tela!
+                float perspExpand = (1f - ny) * 62f;
+                float waveL = Mathf.Sin(ny * Mathf.PI * 1.6f + 0.4f) * 12f + Mathf.Sin(ny * Mathf.PI * 3.5f) * 3.5f;
+                float waveR = Mathf.Sin(ny * Mathf.PI * 1.5f - 0.3f) * 12f + Mathf.Cos(ny * Mathf.PI * 3.2f) * 3.5f;
+                float leftBank = 122f - perspExpand + waveL;
+                float rightBank = (w - 123f) + perspExpand - waveR;
 
-                // Sombra mais profunda sob o tablado da ponte e água turquesa luminosa no centro
-                Color waterRow = ny > 0.58f
-                    ? Color.Lerp(midWater, deepChannel, (ny - 0.58f) / 0.42f)
-                    : Color.Lerp(shallowCyan, midWater, ny / 0.58f);
-
-                // Fusão superior suave sob a ponte
-                float topFade = Mathf.Clamp01((h - 1 - y) / 8f);
+                // Sombra fresca sob o tablado da ponte e água turquesa ensolarada conforme o rio avança
+                Color waterRow = ny > 0.62f
+                    ? Color.Lerp(midWater, deepChannel, (ny - 0.62f) / 0.38f)
+                    : Color.Lerp(shallowCyan, midWater, ny / 0.62f);
 
                 for (int x = 0; x < w; x++)
                 {
-                    float nx = x / (float)(w - 1);
-                    // Margem inferior ondulada integrando o rio ao gramado (elimina corte reto horizontal!)
-                    float bottomShoreY = 18f + Mathf.Sin(nx * Mathf.PI * 5f + 0.4f) * 5f + Mathf.Cos(nx * Mathf.PI * 11f) * 2.5f;
-                    float distBottom = y - bottomShoreY;
+                    // Topo do rio acompanha suavemente o arco da ponte (evita água vazando acima das cabeceiras laterais!)
+                    float nxCenter = (x - w * 0.5f) / (w * 0.44f);
+                    float archDropPx = Mathf.Clamp01(nxCenter * nxCenter) * 36f;
+                    float topLimitY = (h - 1f) - archDropPx;
+                    if (y > topLimitY) continue;
+                    float topFade = Mathf.Clamp01((topLimitY - y) / 10f);
+
                     float distLeft = x - leftBank;
                     float distRight = rightBank - x;
                     float minSideDist = Mathf.Min(distLeft, distRight);
-                    float minShoreDist = Mathf.Min(minSideDist, distBottom);
 
-                    if (minShoreDist < -16f) continue;
+                    if (minSideDist < -22f) continue;
 
-                    if (minShoreDist < -3f)
+                    if (minSideDist < -4f)
                     {
-                        // Borda externa gramada suave fundindo-se ao gramado inferior
-                        float gt = Mathf.Clamp01((minShoreDist + 16f) / 13f);
+                        // Borda externa gramada suave fundindo as margens laterais ao prado
+                        float gt = Mathf.Clamp01((minSideDist + 22f) / 18f);
                         Color gc = Color.Lerp(bankGrassLight, bankGrassDark, gt);
                         gc.a = gt * gt * topFade;
                         tex.SetPixel(x, y, gc);
                     }
-                    else if (minShoreDist < 1.5f)
+                    else if (minSideDist < 2f)
                     {
                         // Pequena margem de terra úmida / musgo na linha d'água
-                        float et = Mathf.Clamp01((minShoreDist + 3f) / 4.5f);
-                        Color ec = Color.Lerp(bankGrassMid, bankEarth, et * 0.65f);
-                        ec.a = 0.94f * topFade;
+                        float et = Mathf.Clamp01((minSideDist + 4f) / 6f);
+                        Color ec = Color.Lerp(bankGrassMid, bankEarth, et * 0.68f);
+                        ec.a = 0.96f * topFade;
                         tex.SetPixel(x, y, ec);
                     }
-                    else if (minShoreDist < 6.5f)
+                    else if (minSideDist < 8f)
                     {
-                        // Espuma delicada e água rasa na borda
-                        float ft = (minShoreDist - 1.5f) / 5f;
+                        // Espuma delicada e água rasa abraçando as margens laterais
+                        float ft = (minSideDist - 2f) / 6f;
                         Color fc = Color.Lerp(foamWhite, shallowCyan, ft);
                         fc.a *= topFade;
                         tex.SetPixel(x, y, fc);
                     }
                     else
                     {
-                        float centerFactor = Mathf.Clamp01((minShoreDist - 6.5f) / 48f);
-                        float ripple = Mathf.Sin(x * 0.06f + y * 0.16f) * 0.032f;
+                        float centerFactor = Mathf.Clamp01((minSideDist - 8f) / 56f);
+                        float ripple = Mathf.Sin(x * 0.055f + y * 0.14f) * 0.030f;
                         Color c = Color.Lerp(shallowCyan, waterRow, centerFactor);
                         c.r = Mathf.Clamp01(c.r + ripple);
                         c.g = Mathf.Clamp01(c.g + ripple);
@@ -809,37 +792,49 @@ namespace FlorestaBicicleta
                 }
             }
 
-            // Tufinhos de grama e juncos discretos ao longo das margens do rio para integração orgânica
-            for (int i = 0; i < 18; i++)
+            // Juncos e tufinhos de capim ribeirinho orgânicos abraçando as margens laterais esquerda e direita
+            for (int side = 0; side < 2; side++)
             {
-                int gx = 64 + i * 30 + (i % 3) * 4;
-                int gy = 14 + Mathf.RoundToInt(Mathf.Sin(i * 1.3f) * 4f);
-                FillEllipse(tex, gx, gy, 11, 4, bankGrassDark);
-                FillEllipse(tex, gx - 2, gy + 2, 7, 3, bankGrassLight);
+                for (int r = 0; r < 5; r++)
+                {
+                    float ny = 0.14f + r * 0.17f;
+                    int ry = Mathf.RoundToInt(ny * (h - 1));
+                    float perspExpand = (1f - ny) * 38f;
+                    int rx = side == 0
+                        ? Mathf.RoundToInt(70f - perspExpand + Mathf.Sin(ny * Mathf.PI * 1.6f + 0.4f) * 14f)
+                        : Mathf.RoundToInt((w - 71f) + perspExpand - Mathf.Sin(ny * Mathf.PI * 1.5f - 0.3f) * 14f);
+                    int lean = (side == 0) ? 7 : -7;
+                    DrawCurvedBranch(tex, new Vector2(rx, ry), new Vector2(rx + lean * 0.5f, ry + 12), new Vector2(rx + lean, ry + 22), 2.6f, 0.9f, bankGrassDark, bankGrassLight);
+                    DrawCurvedBranch(tex, new Vector2(rx - lean * 0.4f, ry + 2), new Vector2(rx, ry + 14), new Vector2(rx + lean * 0.4f, ry + 25), 2.4f, 0.8f, bankGrassDark, bankGrassMid);
+                }
             }
 
-            // Reflexos horizontais luminosos em camadas na superfície do lago (estilo ilustração de lago sereno)
-            for (int i = 0; i < 34; i++)
+            // Reflexos horizontais luminosos em camadas na superfície do rio
+            for (int i = 0; i < 40; i++)
             {
-                int rx = 68 + (i * 53) % (w - 160);
-                int ry = 10 + (i * 17) % (h - 22);
-                int len = 18 + (i * 11) % 34;
+                int rx = 74 + (i * 59) % (w - 170);
+                int ry = 12 + (i * 23) % (h - 28);
+                int len = 20 + (i * 11) % 36;
                 bool bright = (i % 3 == 0);
                 Color reflCol = bright ? foamWhite : sparkleBlue;
-                float strength = bright ? 0.78f : 0.55f;
+                float strength = bright ? 0.72f : 0.50f;
                 for (int lx = 0; lx < len; lx++)
                 {
                     int px = rx + lx;
                     int py = ry + Mathf.RoundToInt(Mathf.Sin(lx * 0.18f + i) * 0.9f);
-                    if (px > 60 && px < w - 60 && py > 5 && py < h - 5)
+                    if (px > 66 && px < w - 66 && py > 4 && py < h - 8)
                     {
                         float endFade = Mathf.Sin((lx / (float)Mathf.Max(1, len - 1)) * Mathf.PI);
                         Color cur = tex.GetPixel(px, py);
-                        tex.SetPixel(px, py, Color.Lerp(cur, reflCol, strength * endFade));
-                        if (bright && py + 1 < h - 5)
+                        if (cur.a > 0.7f)
                         {
-                            Color curUp = tex.GetPixel(px, py + 1);
-                            tex.SetPixel(px, py + 1, Color.Lerp(curUp, sparkleBlue, 0.35f * endFade));
+                            tex.SetPixel(px, py, Color.Lerp(cur, reflCol, strength * endFade));
+                            if (bright && py + 1 < h - 8)
+                            {
+                                Color curUp = tex.GetPixel(px, py + 1);
+                                if (curUp.a > 0.7f)
+                                    tex.SetPixel(px, py + 1, Color.Lerp(curUp, sparkleBlue, 0.32f * endFade));
+                            }
                         }
                     }
                 }
@@ -948,9 +943,71 @@ namespace FlorestaBicicleta
         /// de banco_praca.png e barraca_cozinha.png), com a superfície transitável no topo (y = 112 + arch)
         /// e toda a estrutura de vigas, arco e pilares ABAIXO dos pneus da bicicleta!
         /// </summary>
+        private static Sprite cachedBridgeApproach;
+
+        /// <summary>Aterro suave de terra batida integrando as cabeceiras da ponte de madeira à faixa de chão da trilha.</summary>
+        public static Sprite CreateBridgeApproachApronSprite()
+        {
+            if (cachedBridgeApproach != null) return cachedBridgeApproach;
+            const int w = 160, h = 88;
+            Texture2D tex = CreateBlankTex(w, h);
+
+            Color dirtSun = new Color(0.88f, 0.74f, 0.45f, 1f);
+            Color dirtWarm = new Color(0.81f, 0.65f, 0.37f, 1f);
+            Color dirtShade = new Color(0.66f, 0.50f, 0.28f, 1f);
+            Color grassBlend = new Color(0.36f, 0.56f, 0.20f, 0.85f);
+
+            for (int y = 0; y < h; y++)
+            {
+                float ny = y / (float)(h - 1);
+                for (int x = 0; x < w; x++)
+                {
+                    float nx = (x - w * 0.5f) / (w * 0.46f);
+                    float vy = (y - h * 0.52f) / (h * 0.44f);
+                    float d = Mathf.Sqrt(nx * nx + vy * vy);
+                    if (d >= 1f) continue;
+
+                    float edgeFade = TerrainHeightProfile.SmoothRange(1f, 0.35f, d);
+                    Color c = Color.Lerp(dirtWarm, dirtSun, Mathf.Clamp01(1f - Mathf.Abs(ny - 0.56f) * 2f));
+                    if (ny < 0.28f) c = Color.Lerp(grassBlend, dirtShade, ny / 0.28f);
+                    c.a = edgeFade * 0.94f;
+                    tex.SetPixel(x, y, c);
+                }
+            }
+
+            tex.Apply();
+            cachedBridgeApproach = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 72f);
+            return cachedBridgeApproach;
+        }
+
         public static Sprite CreateWoodenBridgeSprite()
         {
-            if (cachedBridge != null) return cachedBridge;
+            if (cachedBridge != null && cachedBridge.texture != null) return cachedBridge;
+
+            Texture2D bridgeTex = Resources.Load<Texture2D>("Floresta/ponte_madeira");
+            if (bridgeTex != null)
+            {
+                bridgeTex.filterMode = FilterMode.Bilinear;
+                bridgeTex.wrapMode = TextureWrapMode.Clamp;
+                // 960x304 @ 104 PPU (~9.23u x 2.92u): pivô y=0.48 alinha exatamente o centro das tábuas aos pneus (entrada, topo e saída!)
+                float ppu = Mathf.Max(80f, bridgeTex.width / 9.23f);
+                cachedBridge = Sprite.Create(
+                    bridgeTex,
+                    new Rect(0f, 0f, bridgeTex.width, bridgeTex.height),
+                    new Vector2(0.5f, 0.48f),
+                    ppu,
+                    0,
+                    SpriteMeshType.FullRect);
+                return cachedBridge;
+            }
+
+            Sprite loadedSp = Resources.Load<Sprite>("Floresta/ponte_madeira");
+            if (loadedSp != null)
+            {
+                cachedBridge = loadedSp;
+                return cachedBridge;
+            }
+
             int w = 640, h = 180;
             Texture2D tex = CreateBlankTex(w, h);
 
@@ -1290,8 +1347,34 @@ namespace FlorestaBicicleta
         /// </summary>
         public static Sprite CreateVillageCottageSprite(int variant)
         {
-            int key = Mathf.Abs(variant) % 3;
-            if (cottageCache.TryGetValue(key, out Sprite cached) && cached != null) return cached;
+            int key = Mathf.Abs(variant) % 2;
+            if (cottageCache.TryGetValue(key, out Sprite cached) && cached != null && cached.texture != null) return cached;
+
+            string resName = key == 0 ? "Floresta/casa_vila_0" : "Floresta/casa_vila_1";
+            Texture2D cottageTex = Resources.Load<Texture2D>(resName);
+            if (cottageTex != null)
+            {
+                cottageTex.filterMode = FilterMode.Bilinear;
+                cottageTex.wrapMode = TextureWrapMode.Clamp;
+                // Proporção harmonizada com carvalhos e barraca (~3.95u de largura) para leitura clara de profundidade
+                float ppu = Mathf.Max(140f, cottageTex.width / 3.95f);
+                Sprite handDrawnSp = Sprite.Create(
+                    cottageTex,
+                    new Rect(0f, 0f, cottageTex.width, cottageTex.height),
+                    new Vector2(0.5f, 0.03f),
+                    ppu,
+                    0,
+                    SpriteMeshType.FullRect);
+                cottageCache[key] = handDrawnSp;
+                return handDrawnSp;
+            }
+
+            Sprite loadedSp = Resources.Load<Sprite>(resName);
+            if (loadedSp != null)
+            {
+                cottageCache[key] = loadedSp;
+                return loadedSp;
+            }
 
             int w = 440, h = 400;
             Texture2D tex = CreateBlankTex(w, h);
@@ -2395,43 +2478,58 @@ namespace FlorestaBicicleta
         public static Sprite CreateMoonFlowerSprite()
         {
             if (cachedMoonFlower != null) return cachedMoonFlower;
-            int w = 140, h = 92;
+            const int S = 2;
+            int w = 160 * S, h = 104 * S;
             Texture2D tex = CreateBlankTex(w, h);
 
-            Color ink = new Color(0.22f, 0.10f, 0.07f, 1f);
-            Color stem = new Color(0.18f, 0.42f, 0.36f, 1f);
-            Color leafLight = new Color(0.32f, 0.64f, 0.52f, 1f);
-            Color petalDark = new Color(0.46f, 0.74f, 0.96f, 1f);
-            Color petalLight = new Color(0.78f, 0.94f, 1f, 1f);
-            Color core = new Color(1f, 0.94f, 0.54f, 1f);
+            Color softInk = new Color(0.18f, 0.20f, 0.34f, 0.68f);
+            Color stemDark = new Color(0.15f, 0.38f, 0.32f, 1f);
+            Color stemLight = new Color(0.32f, 0.64f, 0.50f, 1f);
+            Color petalBlue = new Color(0.54f, 0.78f, 0.99f, 1f);
+            Color petalLilac = new Color(0.76f, 0.64f, 0.98f, 1f);
+            Color petalWhite = new Color(0.95f, 0.98f, 1f, 1f);
+            Color coreGold = new Color(1f, 0.92f, 0.44f, 1f);
 
-            for (int gx = 16; gx <= 124; gx += 5)
+            // Sombra suave e tufos curvos de folhas (sem triângulos retos duros!)
+            FillEllipse(tex, 80 * S, 10 * S, 56 * S, 6 * S, new Color(0.10f, 0.22f, 0.18f, 0.24f));
+            for (int b = 0; b < 18; b++)
             {
-                int gh = 14 + (gx * 7) % 12;
-                FillTriangle(tex, gx - 3, 6, gx + 3, 6, gx, 6 + gh, ink);
-                FillTriangle(tex, gx - 2, 6, gx + 2, 6, gx, 5 + gh, (gx % 2 == 0) ? stem : leafLight);
+                int bx = (22 + b * 7) * S;
+                int bh = (14 + (b * 7) % 18) * S;
+                int lean = (b % 2 == 0 ? -1 : 1) * (6 + (b * 3) % 10);
+                DrawCurvedBranch(tex, new Vector2(bx, 10 * S), new Vector2(bx + lean * 0.5f, 10 * S + bh * 0.55f),
+                    new Vector2(bx + lean * 1.2f, 10 * S + bh), 2.5f, 0.8f, stemDark, stemLight);
             }
 
-            int[] fx = { 34, 70, 106 };
-            int[] fy = { 50, 66, 48 };
+            int[] fx = { 34 * S, 62 * S, 88 * S, 114 * S, 134 * S, 76 * S };
+            int[] fy = { 46 * S, 68 * S, 74 * S, 62 * S, 44 * S, 44 * S };
+            int[] leans = { -16, -8, 6, 12, 16, -6 };
+            float[] rad = { 6.2f * S, 7.6f * S, 8.2f * S, 7.0f * S, 5.8f * S, 5.6f * S };
+
             for (int i = 0; i < fx.Length; i++)
             {
-                FillRect(tex, fx[i] - 2, 10, fx[i] + 2, fy[i] - 4, ink);
-                FillRect(tex, fx[i] - 1, 10, fx[i] + 1, fy[i] - 4, stem);
+                int topX = fx[i];
+                int topY = fy[i];
+                int baseX = Mathf.Clamp(topX - leans[i], 20 * S, 140 * S);
+                DrawCurvedBranch(tex, new Vector2(baseX, 12 * S), new Vector2((baseX + topX) * 0.5f, (12 * S + topY) * 0.55f),
+                    new Vector2(topX, topY - 4), 2.6f, 1.2f, stemDark, stemLight);
+
+                Color pCol = (i % 3 == 0) ? petalBlue : ((i % 3 == 1) ? petalLilac : petalWhite);
+                int pr = Mathf.Max(5, Mathf.RoundToInt(rad[i] * 0.54f));
                 for (int p = 0; p < 6; p++)
                 {
-                    float ang = p * Mathf.PI * 2f / 6f;
-                    int px = fx[i] + Mathf.RoundToInt(Mathf.Cos(ang) * 9f);
-                    int py = fy[i] + Mathf.RoundToInt(Mathf.Sin(ang) * 8f);
-                    FillCircle(tex, px, py, 6, ink);
-                    FillCircle(tex, px, py, 4, (p % 2 == 0) ? petalLight : petalDark);
+                    float ang = p * Mathf.PI * 2f / 6f + i * 0.35f;
+                    int px = topX + Mathf.RoundToInt(Mathf.Cos(ang) * rad[i] * 0.86f);
+                    int py = topY + Mathf.RoundToInt(Mathf.Sin(ang) * rad[i] * 0.80f);
+                    FillCircle(tex, px, py, pr + 2, softInk);
+                    FillCircle(tex, px, py, pr, pCol);
+                    FillCircle(tex, px - 1, py + 1, Mathf.Max(2, pr - 2), petalWhite);
                 }
-                FillCircle(tex, fx[i], fy[i], 6, ink);
-                FillCircle(tex, fx[i], fy[i], 4, core);
+                FillCircle(tex, topX, topY, Mathf.Max(4, pr - 2), coreGold);
             }
 
             tex.Apply();
-            cachedMoonFlower = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.06f), 95f);
+            cachedMoonFlower = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 10f * S / (float)h), 98f * S);
             return cachedMoonFlower;
         }
 
@@ -2475,6 +2573,177 @@ namespace FlorestaBicicleta
             tex.Apply();
             cachedGlowMushroom = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.06f), 95f);
             return cachedGlowMushroom;
+        }
+
+        private static readonly Dictionary<int, Sprite> floweringTreeCache = new Dictionary<int, Sprite>();
+        private static readonly Dictionary<int, Sprite> roseBushCache = new Dictionary<int, Sprite>();
+
+        /// <summary>
+        /// Árvore florida de livro ilustrado gerada diretamente do traço artesanal de carvalho_bosque.png:
+        /// 0 = Cerejeira / Ipê Rosa, 1 = Ipê Amarelo Dourado, 2 = Ipê Lilás / Jacarandá.
+        /// Mantém o tronco, raízes e contornos desenhados à mão intactos e transforma a copa em flores!
+        /// </summary>
+        public static Sprite CreateFloweringTreeSprite(int variant)
+        {
+            int key = Mathf.Abs(variant) % 3;
+            if (floweringTreeCache.TryGetValue(key, out Sprite cached) && cached != null) return cached;
+
+            Texture2D raw = Resources.Load<Texture2D>("Floresta/carvalho_bosque");
+            if (raw == null) return LoadOakTreeSprite();
+
+            int w = raw.width;
+            int h = raw.height;
+            RenderTexture rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            Graphics.Blit(raw, rt);
+            RenderTexture prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            RenderTexture.active = prev;
+            RenderTexture.ReleaseTemporary(rt);
+
+            // Paletas florais harmonizadas ao cenário (sombra rica -> cor principal -> pétalas iluminadas pelo sol)
+            Color deepCol, midCol, sunCol;
+            if (key == 0)
+            {
+                // Cerejeira / Ipê Rosa
+                deepCol = new Color(0.66f, 0.24f, 0.42f, 1f);
+                midCol  = new Color(0.95f, 0.56f, 0.72f, 1f);
+                sunCol  = new Color(1.00f, 0.86f, 0.91f, 1f);
+            }
+            else if (key == 1)
+            {
+                // Ipê Amarelo Dourado
+                deepCol = new Color(0.76f, 0.48f, 0.08f, 1f);
+                midCol  = new Color(0.98f, 0.78f, 0.18f, 1f);
+                sunCol  = new Color(1.00f, 0.95f, 0.58f, 1f);
+            }
+            else
+            {
+                // Ipê Lilás / Jacarandá
+                deepCol = new Color(0.40f, 0.24f, 0.64f, 1f);
+                midCol  = new Color(0.68f, 0.50f, 0.92f, 1f);
+                sunCol  = new Color(0.90f, 0.82f, 0.99f, 1f);
+            }
+
+            Color[] px = tex.GetPixels();
+            for (int y = 0; y < h; y++)
+            {
+                float yNorm = y / (float)h;
+                for (int x = 0; x < w; x++)
+                {
+                    int i = y * w + x;
+                    Color c = px[i];
+                    if (c.a < 0.08f) continue;
+
+                    // Detecta apenas pixels verdes da copa (preservando 100% do tronco marrom e contornos escuros!)
+                    float greenDom = c.g - Mathf.Max(c.r * 0.86f, c.b);
+                    float luma = c.r * 0.299f + c.g * 0.587f + c.b * 0.114f;
+                    if (yNorm > 0.24f && greenDom > 0.04f && luma > 0.16f)
+                    {
+                        float blend = Mathf.Clamp01((greenDom - 0.04f) * 7.5f);
+                        float shade = Mathf.Clamp01((luma - 0.20f) / 0.52f);
+                        Color blossom = shade < 0.55f
+                            ? Color.Lerp(deepCol, midCol, shade / 0.55f)
+                            : Color.Lerp(midCol, sunCol, (shade - 0.55f) / 0.45f);
+                        Color outC = Color.Lerp(c, blossom, blend * 0.94f);
+                        outC.a = c.a;
+                        px[i] = outC;
+                    }
+                }
+            }
+            tex.SetPixels(px);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.Apply();
+
+            Sprite sp = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.012f), 205f, 0, SpriteMeshType.FullRect);
+            floweringTreeCache[key] = sp;
+            return sp;
+        }
+
+        /// <summary>
+        /// Roseira florida exuberante em resolução 2x estilo livro ilustrado (0 = Rosas Vermelhas/Pink,
+        /// 1 = Rosas Pêssego/Creme, 2 = Rosas Cor-de-Rosa/Amarelas).
+        /// </summary>
+        public static Sprite CreateRoseBushSprite(int variant)
+        {
+            int key = Mathf.Abs(variant) % 3;
+            if (roseBushCache.TryGetValue(key, out Sprite cached) && cached != null) return cached;
+
+            const int S = 2;
+            int w = 176 * S, h = 114 * S;
+            Texture2D tex = CreateBlankTex(w, h);
+
+            Color outline = new Color(0.14f, 0.27f, 0.12f, 0.85f);
+            Color roseInk = new Color(0.36f, 0.12f, 0.16f, 0.78f);
+            Color leafDeep = new Color(0.13f, 0.34f, 0.14f, 1f);
+            Color leafDark = new Color(0.20f, 0.46f, 0.18f, 1f);
+            Color leafMid = new Color(0.32f, 0.60f, 0.22f, 1f);
+            Color leafLight = new Color(0.50f, 0.76f, 0.27f, 1f);
+
+            // Sombra de contato difusa na margem gramada
+            FillEllipse(tex, 88 * S, 10 * S, 64 * S, 6 * S, new Color(0.12f, 0.22f, 0.10f, 0.24f));
+
+            // Folhagem densa e arredondada da roseira
+            DrawOrganicFoliageLobe(tex, 48 * S, 36 * S, 32 * S, 24 * S, leafDark, leafMid, leafDeep);
+            DrawOrganicFoliageLobe(tex, 128 * S, 36 * S, 32 * S, 24 * S, leafDark, leafMid, leafDeep);
+            DrawOrganicFoliageLobe(tex, 74 * S, 56 * S, 36 * S, 28 * S, leafMid, leafLight, leafDark);
+            DrawOrganicFoliageLobe(tex, 108 * S, 54 * S, 34 * S, 26 * S, leafMid, leafLight, leafDark);
+            DrawOrganicFoliageLobe(tex, 88 * S, 68 * S, 34 * S, 24 * S, leafMid, leafLight, leafDark);
+
+            // Raminhos de folhas na base
+            int[] baseBlades = { 26 * S, 44 * S, 66 * S, 92 * S, 118 * S, 140 * S };
+            for (int i = 0; i < baseBlades.Length; i++)
+            {
+                int lean = (i < 3 ? -7 : 7);
+                int bh = (11 + (i % 3) * 4) * S;
+                DrawCurvedBranch(tex, new Vector2(baseBlades[i], 10 * S), new Vector2(baseBlades[i] + lean * 0.5f, 10 * S + bh * 0.55f),
+                    new Vector2(baseBlades[i] + lean, 10 * S + bh), 2.5f, 0.8f, leafDark, leafLight);
+            }
+
+            ApplyStorybookOutline(tex, outline, 2);
+
+            // Paleta das rosas (base profunda, pétala principal, brilho cremoso no espiral)
+            Color[] rDeep = { new Color(0.70f, 0.11f, 0.24f, 1f), new Color(0.84f, 0.34f, 0.24f, 1f), new Color(0.82f, 0.26f, 0.48f, 1f) };
+            Color[] rMain = { new Color(0.94f, 0.24f, 0.38f, 1f), new Color(0.99f, 0.62f, 0.44f, 1f), new Color(0.99f, 0.56f, 0.72f, 1f) };
+            Color[] rHi   = { new Color(1.00f, 0.68f, 0.76f, 1f), new Color(1.00f, 0.90f, 0.78f, 1f), new Color(1.00f, 0.88f, 0.93f, 1f) };
+
+            int[] rx = { 46 * S, 70 * S, 92 * S, 118 * S, 134 * S, 60 * S, 104 * S, 82 * S, 122 * S };
+            int[] ry = { 42 * S, 68 * S, 76 * S, 62 * S, 40 * S, 44 * S, 48 * S, 54 * S, 36 * S };
+            int[] rr = { 10 * S, 12 * S, 13 * S, 11 * S, 9 * S, 9 * S, 10 * S, 11 * S, 8 * S };
+
+            for (int i = 0; i < rx.Length; i++)
+            {
+                int cx = rx[i];
+                int cy = ry[i];
+                int rad = rr[i];
+                int palIdx = (key + (i % 3 == 0 ? 1 : 0)) % 3;
+                Color cDeep = rDeep[palIdx];
+                Color cMain = rMain[palIdx];
+                Color cHi = rHi[palIdx];
+
+                // Pétalas externas da rosa em 5 gomos arredondados
+                for (int p = 0; p < 5; p++)
+                {
+                    float ang = p * Mathf.PI * 2f / 5f + i * 0.4f;
+                    int px = cx + Mathf.RoundToInt(Mathf.Cos(ang) * rad * 0.46f);
+                    int py = cy + Mathf.RoundToInt(Mathf.Sin(ang) * rad * 0.42f);
+                    FillCircle(tex, px, py, (int)(rad * 0.60f) + 2, roseInk);
+                    FillCircle(tex, px, py, (int)(rad * 0.60f), cDeep);
+                    FillCircle(tex, px - 1, py + 1, (int)(rad * 0.48f), cMain);
+                }
+                // Camada intermediária e miolo enroladinho da rosa
+                FillCircle(tex, cx, cy, (int)(rad * 0.52f), cDeep);
+                FillCircle(tex, cx - 1, cy + 1, (int)(rad * 0.42f), cMain);
+                FillCircle(tex, cx + 1, cy + 2, (int)(rad * 0.28f), cHi);
+                FillCircle(tex, cx, cy, Mathf.Max(2, (int)(rad * 0.16f)), cDeep);
+            }
+
+            tex.Apply();
+            Sprite sp = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 10f * S / (float)h), 106f * S);
+            roseBushCache[key] = sp;
+            return sp;
         }
 
         /// <summary>Carrega o carvalho ilustrado clássico (Resources/Floresta/carvalho_bosque) diretamente como Sprite com fallback seguro.</summary>
@@ -2836,117 +3105,161 @@ namespace FlorestaBicicleta
         /// <summary>
         /// Tronco oco caído com musgo aveludado, samambaias e cogumelos vermelhos do bosque (180x96, 100 PPU, contorno #381A12).
         /// </summary>
+        private static Sprite cachedTrailLog;
+
+        /// <summary>Tronco caído orgânico estilo livro ilustrado para obstáculo de salto na trilha (perfil compacto).</summary>
+        public static Sprite CreateTrailLogSprite()
+        {
+            if (cachedTrailLog != null) return cachedTrailLog;
+            cachedTrailLog = BuildStorybookLogSprite(withFernsAndMushrooms: false, ppuBase: 112f);
+            return cachedTrailLog;
+        }
+
         public static Sprite CreateMossyLogAndFernsSprite()
         {
             if (cachedMossyLog != null) return cachedMossyLog;
+            cachedMossyLog = BuildStorybookLogSprite(withFernsAndMushrooms: true, ppuBase: 98f);
+            return cachedMossyLog;
+        }
+
+        private static Sprite BuildStorybookLogSprite(bool withFernsAndMushrooms, float ppuBase)
+        {
             const int S = 2;
-            int w = 180 * S, h = 96 * S;
+            int w = 186 * S, h = 104 * S;
             Texture2D tex = CreateBlankTex(w, h);
 
-            Color ink = new Color(0.24f, 0.14f, 0.09f, 0.82f);
-            Color baseShadeOuter = new Color(0.14f, 0.20f, 0.10f, 0.18f);
-            Color baseShadeInner = new Color(0.11f, 0.18f, 0.09f, 0.34f);
-            Color barkShadow = new Color(0.30f, 0.17f, 0.09f, 1f);
-            Color barkDark = new Color(0.41f, 0.24f, 0.13f, 1f);
-            Color barkMid = new Color(0.58f, 0.36f, 0.19f, 1f);
-            Color barkLight = new Color(0.75f, 0.51f, 0.28f, 1f);
-            Color ringWood = new Color(0.90f, 0.75f, 0.50f, 1f);
-            Color mossDark = new Color(0.23f, 0.45f, 0.17f, 1f);
-            Color mossLight = new Color(0.46f, 0.70f, 0.25f, 1f);
-            Color capRed = new Color(0.84f, 0.27f, 0.22f, 1f);
-            Color capHi = new Color(0.95f, 0.45f, 0.35f, 1f);
+            Color ink = new Color(0.24f, 0.14f, 0.09f, 0.88f);
+            Color baseShadeOuter = new Color(0.14f, 0.18f, 0.09f, 0.18f);
+            Color baseShadeInner = new Color(0.11f, 0.15f, 0.08f, 0.34f);
+            Color barkShadow = new Color(0.29f, 0.16f, 0.08f, 1f);
+            Color barkDark = new Color(0.42f, 0.24f, 0.12f, 1f);
+            Color barkMid = new Color(0.60f, 0.37f, 0.19f, 1f);
+            Color barkLight = new Color(0.79f, 0.55f, 0.30f, 1f);
+            Color woodCut = new Color(0.88f, 0.72f, 0.46f, 1f);
+            Color woodCutShade = new Color(0.70f, 0.50f, 0.28f, 1f);
+            Color mossDeep = new Color(0.18f, 0.40f, 0.15f, 1f);
+            Color mossMid = new Color(0.32f, 0.58f, 0.21f, 1f);
+            Color mossLight = new Color(0.55f, 0.78f, 0.28f, 1f);
+            Color capRed = new Color(0.84f, 0.26f, 0.21f, 1f);
+            Color capHi = new Color(0.95f, 0.46f, 0.35f, 1f);
             Color stemCream = new Color(0.95f, 0.90f, 0.80f, 1f);
 
-            // Sombra de contato difusa em duas camadas assentando o tronco na margem
-            FillEllipse(tex, 88 * S, 12 * S, 80 * S, 9 * S, baseShadeOuter);
-            FillEllipse(tex, 88 * S, 12 * S, 68 * S, 5 * S, baseShadeInner);
+            // 1. Sombra de contato difusa em duas camadas
+            FillEllipse(tex, 93 * S, 12 * S, 76 * S, 9 * S, baseShadeOuter);
+            FillEllipse(tex, 93 * S, 12 * S, 62 * S, 5 * S, baseShadeInner);
 
-            // Samambaias orgânicas suaves atrás do tronco (sem contorno preto pesado)
-            int[] fBases = { 36 * S, 84 * S, 136 * S };
-            for (int f = 0; f < fBases.Length; f++)
+            // 2. Samambaias delicadas atrás do tronco (apenas na versão decorativa de margem)
+            if (withFernsAndMushrooms)
             {
-                int bx = fBases[f];
-                for (int s = -1; s <= 1; s += 2)
+                int[] fBases = { 42 * S, 92 * S, 138 * S };
+                for (int f = 0; f < fBases.Length; f++)
                 {
-                    for (int k = 0; k < 20; k++)
+                    int bx = fBases[f];
+                    for (int side = -1; side <= 1; side += 2)
                     {
-                        int fx = bx + s * k * S;
-                        int fy = 26 * S + (int)(k * 1.15f * S) - (k * k * S) / 36;
-                        int fr = Mathf.Max(3, (6 - k / 5));
-                        FillCircle(tex, fx, fy, fr, (k % 3 == 0) ? mossLight : mossDark);
+                        DrawCurvedBranch(
+                            tex,
+                            new Vector2(bx, 22 * S),
+                            new Vector2(bx + side * 14 * S, 44 * S),
+                            new Vector2(bx + side * 26 * S, 48 * S),
+                            4.5f, 1.4f, mossDeep, mossMid);
+                        for (int k = 1; k <= 5; k++)
+                        {
+                            float u = k / 5.5f;
+                            int lx = Mathf.RoundToInt(bx + side * (24f * u) * S);
+                            int ly = Mathf.RoundToInt((24f + 24f * u - 4f * u * u) * S);
+                            FillEllipse(tex, lx, ly + 4, 6, 3, (k % 2 == 0) ? mossLight : mossMid);
+                        }
                     }
                 }
             }
 
-            // Corpo cilíndrico do tronco com gradiente de casca, veios orgânicos e leve estreitamento natural
-            for (int x = 24 * S; x <= 152 * S; x++)
+            // 3. Galho curto quebrado saindo do topo do tronco (quebra totalmente o visual de cilindro reto!)
+            DrawCurvedBranch(tex, new Vector2(104 * S, 36 * S), new Vector2(114 * S, 52 * S), new Vector2(128 * S, 56 * S), 11f, 6.5f, ink, barkMid);
+            DrawCurvedBranch(tex, new Vector2(104 * S, 38 * S), new Vector2(114 * S, 54 * S), new Vector2(126 * S, 58 * S), 5.5f, 3.0f, barkMid, barkLight);
+
+            // Raiz torta na extremidade esquerda assentando o tronco no chão
+            DrawCurvedBranch(tex, new Vector2(36 * S, 24 * S), new Vector2(24 * S, 18 * S), new Vector2(14 * S, 13 * S), 10f, 4.0f, ink, barkDark);
+            DrawCurvedBranch(tex, new Vector2(38 * S, 34 * S), new Vector2(24 * S, 38 * S), new Vector2(16 * S, 42 * S), 8f, 3.2f, ink, barkMid);
+
+            // 4. Corpo orgânico levemente curvado e afilado (mais grosso na base esquerda, afinando à direita)
+            for (int x = 28 * S; x <= 156 * S; x++)
             {
-                float t = (x - 24f * S) / (128f * S);
-                int curve = Mathf.RoundToInt(Mathf.Sin(t * Mathf.PI) * 3.8f);
-                int yBot = 13 * S + curve;
-                int yTop = 44 * S + curve - Mathf.RoundToInt(t * 2.5f);
-                FillRect(tex, x, yBot - 1, x, yTop + 1, ink);
+                float t = (x - 28f * S) / (128f * S);
+                float bend = Mathf.Sin(t * Mathf.PI) * 5.5f * S - t * 2.0f * S;
+                float swell = Mathf.Pow(1f - t, 1.5f) * 5.0f * S;
+                float knotBump = Mathf.Exp(-Mathf.Pow((t - 0.38f) / 0.08f, 2f)) * 3.0f * S;
+                int yBot = Mathf.RoundToInt(12f * S + bend * 0.45f - swell * 0.25f);
+                int yTop = Mathf.RoundToInt(42f * S + bend + swell + knotBump - t * 6f * S);
+
                 for (int y = yBot; y <= yTop; y++)
                 {
                     float ny = (y - yBot) / (float)Mathf.Max(1, yTop - yBot);
-                    float grain = Mathf.Sin(x * 0.045f + y * 0.24f) + Mathf.Sin(x * 0.02f - y * 0.14f) * 0.45f;
-                    Color c = Color.Lerp(barkShadow, barkMid, Mathf.SmoothStep(0.06f, 0.50f, ny));
-                    if (ny > 0.64f) c = Color.Lerp(c, barkLight, Mathf.SmoothStep(0.64f, 0.94f, ny));
-                    if (grain < -0.70f && ny > 0.16f && ny < 0.85f) c = Color.Lerp(c, barkDark, 0.68f);
+                    float furrow = Mathf.Sin(x * 0.032f + y * 0.21f + Mathf.Sin(x * 0.018f) * 1.4f);
+                    Color c = Color.Lerp(barkShadow, barkDark, Mathf.SmoothStep(0.05f, 0.28f, ny));
+                    c = Color.Lerp(c, barkMid, Mathf.SmoothStep(0.24f, 0.62f, ny));
+                    if (ny > 0.66f) c = Color.Lerp(c, barkLight, Mathf.SmoothStep(0.66f, 0.96f, ny));
+                    if (furrow < -0.62f && ny > 0.14f && ny < 0.88f) c = Color.Lerp(c, barkShadow, 0.62f);
+                    else if (furrow > 0.72f && ny > 0.45f) c = Color.Lerp(c, barkLight, 0.35f);
                     tex.SetPixel(x, y, c);
                 }
             }
 
-            // Abertura oca à esquerda e anéis de madeira à direita
-            FillEllipse(tex, 24 * S, 28 * S, 9 * S, 16 * S, ink);
-            FillEllipse(tex, 24 * S, 28 * S, 7 * S, 14 * S, new Color(0.16f, 0.09f, 0.06f, 1f));
-            FillEllipse(tex, 152 * S, 27 * S, 10 * S, 15 * S, ink);
-            FillEllipse(tex, 152 * S, 27 * S, 8 * S, 13 * S, ringWood);
-            FillEllipse(tex, 152 * S, 27 * S, 5 * S, 8 * S, barkMid);
-            FillEllipse(tex, 152 * S, 27 * S, 3 * S, 5 * S, ringWood);
+            // Nó natural na casca do tronco
+            FillEllipse(tex, 76 * S, 31 * S, 9 * S, 5 * S, barkShadow);
+            FillEllipse(tex, 76 * S, 31 * S, 6 * S, 3 * S, barkDark);
+            FillEllipse(tex, 75 * S, 32 * S, 3 * S, 1 * S, barkLight);
 
-            // Tapete assimétrico de musgo escorrendo levemente sobre o topo do tronco
-            int[] mx = { 44 * S, 64 * S, 88 * S, 118 * S, 132 * S };
-            int[] mrx = { 13 * S, 16 * S, 12 * S, 15 * S, 11 * S };
-            for (int i = 0; i < mx.Length; i++)
+            // Extremidade direita quebrada de forma orgânica (sem alvo concêntrico artificial!)
+            FillEllipse(tex, 155 * S, 26 * S, 8 * S, 13 * S, barkDark);
+            FillEllipse(tex, 156 * S, 26 * S, 6 * S, 11 * S, woodCutShade);
+            FillEllipse(tex, 157 * S, 27 * S, 4 * S, 8 * S, woodCut);
+
+            // 5. Manto orgânico de musgo fofo estilo livro ilustrado sobre o dorso do tronco
+            DrawOrganicFoliageLobe(tex, 52 * S, 46 * S, 16 * S, 8 * S, mossMid, mossLight, mossDeep);
+            DrawOrganicFoliageLobe(tex, 72 * S, 48 * S, 18 * S, 9 * S, mossMid, mossLight, mossDeep);
+            DrawOrganicFoliageLobe(tex, 96 * S, 44 * S, 14 * S, 7 * S, mossMid, mossLight, mossDeep);
+            if (withFernsAndMushrooms)
+                DrawOrganicFoliageLobe(tex, 136 * S, 39 * S, 13 * S, 7 * S, mossMid, mossLight, mossDeep);
+
+            // Contorno único storybook ao redor de toda a silhueta do tronco e musgo
+            ApplyStorybookOutline(tex, ink, 2);
+
+            // 6. Cogumelinhos silvestres charmosa/discretamente apoiados no musgo
+            if (withFernsAndMushrooms)
             {
-                FillEllipse(tex, mx[i], 43 * S, mrx[i], 5 * S, mossDark);
-                FillEllipse(tex, mx[i] - 3, 45 * S, (int)(mrx[i] * 0.62f), 3 * S, mossLight);
+                int[] cx = { 56 * S, 69 * S, 134 * S };
+                int[] cy = { 49 * S, 50 * S, 42 * S };
+                float[] cScale = { 0.96f, 0.64f, 0.80f };
+                for (int c = 0; c < cx.Length; c++)
+                {
+                    int sw = Mathf.RoundToInt(2.3f * S * cScale[c]);
+                    int sh = Mathf.RoundToInt(10f * S * cScale[c]);
+                    int crx = Mathf.RoundToInt(8.6f * S * cScale[c]);
+                    int cry = Mathf.RoundToInt(5.4f * S * cScale[c]);
+                    FillRect(tex, cx[c] - sw - 1, cy[c], cx[c] + sw + 1, cy[c] + sh, ink);
+                    FillRect(tex, cx[c] - sw, cy[c], cx[c] + sw, cy[c] + sh, stemCream);
+                    FillEllipse(tex, cx[c], cy[c] + sh + 2, crx + 2, cry + 2, ink);
+                    FillEllipse(tex, cx[c], cy[c] + sh + 2, crx, cry, capRed);
+                    FillEllipse(tex, cx[c] - 2, cy[c] + sh + 4, (int)(crx * 0.52f), (int)(cry * 0.52f), capHi);
+                    FillCircle(tex, cx[c] - crx / 2, cy[c] + sh + 3, Mathf.Max(2, Mathf.RoundToInt(2.0f * cScale[c])), Color.white);
+                    FillCircle(tex, cx[c] + crx / 3, cy[c] + sh + 2, Mathf.Max(2, Mathf.RoundToInt(1.6f * cScale[c])), Color.white);
+                }
             }
 
-            // Cogumelos silvestres em alturas e inclinações variadas
-            int[] cx = { 54 * S, 68 * S, 118 * S };
-            int[] cy = { 45 * S, 44 * S, 43 * S };
-            float[] cScale = { 1.02f, 0.66f, 0.90f };
-            for (int c = 0; c < cx.Length; c++)
-            {
-                int sw = Mathf.RoundToInt(2.4f * S * cScale[c]);
-                int sh = Mathf.RoundToInt(11f * S * cScale[c]);
-                int crx = Mathf.RoundToInt(9.2f * S * cScale[c]);
-                int cry = Mathf.RoundToInt(5.8f * S * cScale[c]);
-                FillRect(tex, cx[c] - sw - 1, cy[c], cx[c] + sw + 1, cy[c] + sh, ink);
-                FillRect(tex, cx[c] - sw, cy[c], cx[c] + sw, cy[c] + sh, stemCream);
-                FillEllipse(tex, cx[c], cy[c] + sh + 2, crx + 1, cry + 1, ink);
-                FillEllipse(tex, cx[c], cy[c] + sh + 2, crx, cry, capRed);
-                FillEllipse(tex, cx[c] - 2, cy[c] + sh + 4, (int)(crx * 0.55f), (int)(cry * 0.55f), capHi);
-                FillCircle(tex, cx[c] - crx / 2, cy[c] + sh + 3, Mathf.Max(2, Mathf.RoundToInt(2.2f * cScale[c])), Color.white);
-                FillCircle(tex, cx[c] + crx / 3, cy[c] + sh + 2, Mathf.Max(2, Mathf.RoundToInt(1.8f * cScale[c])), Color.white);
-            }
-
-            // Lâminas irregulares de relva ancorando a base do tronco (sem bolinhas verdes repetitivas)
-            int[] grassRoots = { 22 * S, 32 * S, 52 * S, 74 * S, 102 * S, 128 * S, 146 * S, 154 * S };
+            // 7. Lâminas de relva ancorando a base
+            int[] grassRoots = { 24 * S, 42 * S, 68 * S, 98 * S, 128 * S, 152 * S };
             for (int g = 0; g < grassRoots.Length; g++)
             {
                 int gx = grassRoots[g];
-                int gh = (9 + (g * 5) % 9) * S;
+                int gh = (9 + (g * 5) % 8) * S;
                 int lean = (g % 2 == 0 ? -6 : 6);
                 DrawCurvedBranch(tex, new Vector2(gx, 11 * S), new Vector2(gx + lean * 0.5f, 11 * S + gh * 0.55f),
-                    new Vector2(gx + lean, 11 * S + gh), 2.3f, 0.8f, mossDark, mossLight);
+                    new Vector2(gx + lean, 11 * S + gh), 2.3f, 0.8f, mossDeep, mossLight);
             }
 
             tex.Apply();
-            cachedMossyLog = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 12f * S / (float)h), 100f * S);
-            return cachedMossyLog;
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 12f * S / (float)h), ppuBase * S);
         }
 
         /// <summary>

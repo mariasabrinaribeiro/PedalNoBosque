@@ -268,7 +268,7 @@ namespace FlorestaBicicleta
                 go.transform.SetParent(transform, false);
                 SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = cachedSoftMoteSprite;
-                sr.sortingOrder = 15;
+                sr.sortingOrder = WorldDepth.FirefliesAndSunMotes;
                 float sc = 0.18f + (i % 4) * 0.08f;
                 go.transform.localScale = new Vector3(sc, sc, 1f);
 
@@ -516,13 +516,13 @@ namespace FlorestaBicicleta
 
         private static Sprite CreateMistRibbonSprite()
         {
-            const int w = 256, h = 96;
+            const int w = 256, h = 112;
             Texture2D tex = BlankTex(w, h);
-            Color mist = new Color(1f, 1f, 1f, 0.42f);
-            BlendCircle(tex, 56, 44, 42, mist, 0.95f);
-            BlendCircle(tex, 112, 52, 48, mist, 0.95f);
-            BlendCircle(tex, 168, 46, 44, mist, 0.95f);
-            BlendCircle(tex, 208, 40, 36, mist, 0.95f);
+            Color mist = new Color(1f, 1f, 1f, 0.36f);
+            BlendCircle(tex, 60, 56, 38, mist, 0.96f);
+            BlendCircle(tex, 114, 58, 42, mist, 0.96f);
+            BlendCircle(tex, 168, 56, 38, mist, 0.96f);
+            BlendCircle(tex, 206, 54, 32, mist, 0.96f);
             tex.Apply();
             return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 32f);
         }
@@ -535,7 +535,7 @@ namespace FlorestaBicicleta
             {
                 float v = y / (float)(h - 1); // 0 = base (chão), 1 = topo (sol)
                 float vFade = TerrainHeightProfile.SmoothRange(0f, 0.35f, v) * TerrainHeightProfile.SmoothRange(1f, 0.78f, v);
-                float widthHere = Mathf.Lerp(0.48f, 0.22f, v);
+                float widthHere = Mathf.Lerp(0.46f, 0.22f, v);
                 for (int x = 0; x < w; x++)
                 {
                     float u = (x / (float)(w - 1) - 0.5f) / widthHere;
@@ -554,12 +554,12 @@ namespace FlorestaBicicleta
 
         private static Sprite CreateTrailShadowSprite()
         {
-            const int w = 220, h = 64;
+            const int w = 220, h = 96;
             Texture2D tex = BlankTex(w, h);
-            Color sh = new Color(1f, 1f, 1f, 0.55f);
-            BlendCircle(tex, 64, 30, 34, sh, 0.92f);
-            BlendCircle(tex, 112, 34, 38, sh, 0.92f);
-            BlendCircle(tex, 158, 28, 32, sh, 0.92f);
+            Color sh = new Color(1f, 1f, 1f, 0.48f);
+            BlendCircle(tex, 64, 48, 32, sh, 0.95f);
+            BlendCircle(tex, 112, 48, 36, sh, 0.95f);
+            BlendCircle(tex, 158, 48, 30, sh, 0.95f);
             tex.Apply();
             return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 42f);
         }

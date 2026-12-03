@@ -17,11 +17,11 @@ namespace FlorestaBicicleta
         /// <summary>Piso físico da bicicleta, pneus, obstáculos físicos, rampas, tablado da ponte e base das colinas (faixa arenosa de bg_floresta.png: Y = -3.18..-2.22).</summary>
         public const float PlayableGroundY = -3.02f;
 
-        /// <summary>Margem superior da trilha (atrás da faixa transitável): animais, moradores, bancos, barracas, pedras decorativas e placas.</summary>
-        public const float UpperVergeY = -2.26f;
+        /// <summary>Margem superior da trilha alinhada exatamente à linha de contato terra/grama de EstradaFisica_* (-2.40): animais, moradores, bancos, barracas, casas, troncos, arbustos e placas.</summary>
+        public const float UpperVergeY = -2.40f;
 
-        /// <summary>Base de árvores fixas no mundo (carvalhos e árvores de segmento) atrás da margem superior.</summary>
-        public const float WorldTreeY = -2.18f;
+        /// <summary>Base de árvores fixas no mundo (carvalhos e árvores floridas) ancoradas logo atrás da margem superior.</summary>
+        public const float WorldTreeY = -2.32f;
 
         /// <summary>Borda inferior mais próxima da câmera (vegetação ornamental de primeiro plano, abaixo da pista).</summary>
         public const float ForegroundEdgeY = -4.52f;
@@ -72,7 +72,8 @@ namespace FlorestaBicicleta
         public const int DistanceSign          = 3;
         public const int JumpRamp              = 4;
         public const int DigSite               = 4;
-        public const int InteractiveStations   = 5;  // Barraca da Cozinha, Coluna de Água, Eventos de Aventura, Peixes
+        public const int FirefliesAndSunMotes  = 4;  // Partículas atmosféricas/vaga-lumes/borboletas atrás dos animais (6) e bicicleta (10)
+        public const int InteractiveStations   = 5;  // Coluna de Água, Eventos de Aventura, Peixes
         public const int AnimalsAndResidents   = 6;
         public const int ResidentProp          = 7;
         public const int PicnicBlanket         = 7;
@@ -98,7 +99,6 @@ namespace FlorestaBicicleta
         public const int AerialCollectible     = 14;
         public const int VolumetricGodRays     = 14;
         public const int PuppyMoodBubble       = 15;
-        public const int FirefliesAndSunMotes  = 15;
         public const int WeatherRain           = 15;
         public const int FeedbackParticles     = 16;
         public const int FoodProjectile        = 16;

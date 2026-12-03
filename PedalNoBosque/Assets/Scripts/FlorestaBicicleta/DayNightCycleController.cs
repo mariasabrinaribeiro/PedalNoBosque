@@ -167,7 +167,7 @@ namespace FlorestaBicicleta
                 fObj.transform.localScale = new Vector3(sc, sc, 1f);
                 SpriteRenderer sr = fObj.AddComponent<SpriteRenderer>();
                 sr.sprite = glowSp;
-                sr.sortingOrder = 15;
+                sr.sortingOrder = WorldDepth.FirefliesAndSunMotes;
                 sr.color = new Color(1f, 0.96f, 0.46f, 0f);
 
                 fireflies.Add(new FireflyItem

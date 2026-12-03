@@ -301,7 +301,7 @@ namespace FlorestaBicicleta
                 SpriteRenderer sr = bObj.AddComponent<SpriteRenderer>();
                 sr.sprite = birdSprite;
                 sr.color = new Color(0.24f, 0.30f, 0.38f, 0.54f);
-                sr.sortingOrder = -12;
+                sr.sortingOrder = WorldDepth.SkyBirds;
 
                 birds.Add(new BirdItem
                 {
@@ -334,7 +334,7 @@ namespace FlorestaBicicleta
                 SpriteRenderer sr = bfObj.AddComponent<SpriteRenderer>();
                 sr.sprite = butterflySprite;
                 sr.color = colors[i % colors.Length];
-                sr.sortingOrder = 6;
+                sr.sortingOrder = WorldDepth.FirefliesAndSunMotes;
 
                 butterflies.Add(new ButterflyItem
                 {

@@ -116,6 +116,7 @@ namespace FlorestaBicicleta
         private SpriteRenderer sparkleSR;
         private Vector3 basePos;
         private float bobPhase;
+        private bool birdPerchedOnBranch;
 
         private static readonly Dictionary<string, Sprite> spriteCache = new Dictionary<string, Sprite>();
 
@@ -127,7 +128,23 @@ namespace FlorestaBicicleta
 
             mainSR = gameObject.AddComponent<SpriteRenderer>();
             mainSR.sprite = GetEventSprite(kind, completed: false);
-            mainSR.sortingOrder = 5;
+            mainSR.sortingOrder = (kind == EventKind.PassaroCaido) ? WorldDepth.AnimalsAndResidents : 5;
+
+            // Evento PassaroCaido ganha sua própria árvore com casinha de passarinhos e galho de pouso!
+            if (kind == EventKind.PassaroCaido)
+            {
+                Sprite treeSp = BiomePropsFactory.CreateBirdhousePostSprite();
+                if (treeSp != null)
+                {
+                    GameObject treeObj = new GameObject("ArvoreCasinhaResgate");
+                    treeObj.transform.SetParent(transform.parent, false);
+                    treeObj.transform.position = new Vector3(basePos.x - 0.74f, basePos.y, 0f);
+                    treeObj.transform.localScale = new Vector3(1.08f, 1.08f, 1f);
+                    SpriteRenderer treeSr = treeObj.AddComponent<SpriteRenderer>();
+                    treeSr.sprite = treeSp;
+                    treeSr.sortingOrder = WorldDepth.PropsBehindTrail;
+                }
+            }
 
             // Brilho discreto convidativo para a criança notar o ponto de interesse
             GameObject spObj = new GameObject("BrilhoEvento");
@@ -147,6 +164,20 @@ namespace FlorestaBicicleta
                 sparkleSR.transform.localPosition = new Vector3(0f, 1.55f + bob, 0f);
                 float a = 0.55f + 0.40f * Mathf.Abs(Mathf.Sin(Time.time * 2.5f + bobPhase));
                 sparkleSR.color = new Color(1f, 0.96f, 0.65f, a);
+            }
+
+            if (kind == EventKind.PassaroCaido)
+            {
+                if (!isCompleted)
+                {
+                    float callHop = Mathf.Abs(Mathf.Sin(Time.time * 4.2f + bobPhase)) * 0.08f;
+                    transform.position = basePos + new Vector3(0f, callHop, 0f);
+                }
+                else if (birdPerchedOnBranch)
+                {
+                    float happyHop = Mathf.Abs(Mathf.Sin(Time.time * 3.8f + bobPhase)) * 0.045f;
+                    transform.position = basePos + new Vector3(0f, 1.40f + happyHop, 0f);
+                }
             }
         }
 
@@ -215,7 +246,8 @@ namespace FlorestaBicicleta
                     stars = 2; pts = 150;
                     FlorestaSoundFX.Instance?.PlayAnimalVoice(ParkSpriteFactory.AnimalKind.Passarinhos);
                     PlayerProgressManager.Instance?.RecordAnimalDiscovery(ParkSpriteFactory.AnimalKind.Passarinhos);
-                    completionMessage = "O passarinho voltou feliz para o ninho e cantou para voce! +2 Estrelas e +150 pts!";
+                    PlayerProgressManager.Instance?.AddCollectible(CollectibleKind.Sementes, 2);
+                    completionMessage = "Você devolveu os passarinhos para a casinha na árvore! +2 Sementes e +2 Estrelas!";
                     break;
 
                 case EventKind.PonteQuebrada:
@@ -309,7 +341,33 @@ namespace FlorestaBicicleta
             if (AllowsOnFootExploration)
                 PlayerProgressManager.Instance?.RecordSkillProgress(PlayerSkillKind.Exploracao);
             FlorestaSoundFX.Instance?.PlayDiamond();
-            StartCoroutine(BloomPopRoutine());
+            if (kind == EventKind.PassaroCaido)
+                StartCoroutine(FlyToBirdhouseBranchRoutine());
+            else
+                StartCoroutine(BloomPopRoutine());
+        }
+
+        private IEnumerator FlyToBirdhouseBranchRoutine()
+        {
+            Vector3 startPos = transform.position;
+            Vector3 targetPos = basePos + new Vector3(0f, 1.40f, 0f);
+            float duration = 0.65f;
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float smooth = Mathf.SmoothStep(0f, 1f, t);
+                float arc = Mathf.Sin(t * Mathf.PI) * 0.55f;
+                float swayX = Mathf.Sin(t * Mathf.PI) * 0.24f;
+                transform.position = Vector3.Lerp(startPos, targetPos, smooth) + new Vector3(swayX, arc, 0f);
+                float sc = 1f + Mathf.Sin(t * Mathf.PI * 3f) * 0.10f * (1f - t);
+                transform.localScale = new Vector3(sc, sc, 1f);
+                yield return null;
+            }
+            transform.position = targetPos;
+            transform.localScale = Vector3.one;
+            birdPerchedOnBranch = true;
         }
 
         private IEnumerator BloomPopRoutine()
@@ -474,68 +532,67 @@ namespace FlorestaBicicleta
                 case EventKind.TesouroEscondido:
                 case EventKind.PegadasCachorro:
                 default:
-                    // Baú de Tesouro Ilustrado em carvalho arqueado com ferragens de latão dourado, cadeado e joias brilhantes!
-                    EllipsePx(tex, 90, 16, 62, 12, ink);
-                    EllipsePx(tex, 90, 16, 58, 9, grassDark);
-                    EllipsePx(tex, 86, 18, 44, 6, grassLight);
+                    // Baú de Tesouro estilo livro ilustrado com sombra difusa suave (sem oval preto chapado!)
+                    EllipsePx(tex, 90, 14, 62, 10, new Color(0.12f, 0.18f, 0.09f, 0.20f));
+                    EllipsePx(tex, 90, 14, 48, 6, new Color(0.10f, 0.16f, 0.08f, 0.34f));
 
-                    // Caixa inferior do baú em tábuas de carvalho
-                    int bx0 = 36, bx1 = 144, by0 = 18, by1 = 68;
-                    RectPx(tex, bx0 - 4, by0 - 3, bx1 + 4, by1 + 3, ink);
+                    // Caixa inferior do baú em tábuas de carvalho com contorno marrom suave
+                    Color chestInk = new Color(0.24f, 0.13f, 0.08f, 0.90f);
+                    int bx0 = 38, bx1 = 142, by0 = 16, by1 = 64;
+                    RectPx(tex, bx0 - 3, by0 - 2, bx1 + 3, by1 + 2, chestInk);
                     RectPx(tex, bx0, by0, bx1, by1, woodDark);
-                    RectPx(tex, bx0 + 4, by0 + 4, bx1 - 4, by1 - 3, woodMid);
-                    RectPx(tex, bx0 + 4, by0 + 18, bx1 - 4, by0 + 20, ink);
-                    RectPx(tex, bx0 + 4, by0 + 34, bx1 - 4, by0 + 36, ink);
+                    RectPx(tex, bx0 + 3, by0 + 3, bx1 - 3, by1 - 2, woodMid);
+                    RectPx(tex, bx0 + 3, by0 + 17, bx1 - 3, by0 + 19, woodDark);
+                    RectPx(tex, bx0 + 3, by0 + 33, bx1 - 3, by0 + 35, woodDark);
 
                     // Tampa abaulada do baú (ou aberta revelando moedas de ouro e cristais quando concluído!)
                     if (!completed)
                     {
-                        EllipsePx(tex, 90, 68, 58, 26, ink);
-                        EllipsePx(tex, 90, 68, 54, 22, woodMid);
-                        EllipsePx(tex, 88, 72, 44, 14, woodLight);
+                        EllipsePx(tex, 90, 64, 55, 24, chestInk);
+                        EllipsePx(tex, 90, 64, 52, 21, woodMid);
+                        EllipsePx(tex, 88, 68, 42, 13, woodLight);
                     }
                     else
                     {
-                        // Interior aberto transbordando moedas de ouro, rubi e safira brilhante!
-                        EllipsePx(tex, 90, 86, 56, 20, ink);
-                        EllipsePx(tex, 90, 86, 52, 16, woodDark);
-                        for (int gx = 48; gx <= 132; gx += 12)
+                        EllipsePx(tex, 90, 82, 54, 19, chestInk);
+                        EllipsePx(tex, 90, 82, 50, 15, woodDark);
+                        for (int gx = 50; gx <= 130; gx += 12)
                         {
-                            CirclePx(tex, gx, 70 + (gx % 3) * 3, 9, ink);
-                            CirclePx(tex, gx, 70 + (gx % 3) * 3, 7, brassGold);
+                            CirclePx(tex, gx, 67 + (gx % 3) * 3, 8, chestInk);
+                            CirclePx(tex, gx, 67 + (gx % 3) * 3, 6, brassGold);
                         }
-                        CirclePx(tex, 72, 76, 11, ink);
-                        CirclePx(tex, 72, 76, 8, new Color(0.36f, 0.88f, 1f, 1f));
-                        CirclePx(tex, 108, 76, 11, ink);
-                        CirclePx(tex, 108, 76, 8, new Color(0.96f, 0.28f, 0.42f, 1f));
-                        CirclePx(tex, 90, 80, 12, ink);
-                        CirclePx(tex, 90, 80, 9, brassHigh);
+                        CirclePx(tex, 74, 73, 10, chestInk);
+                        CirclePx(tex, 74, 73, 7, new Color(0.36f, 0.88f, 1f, 1f));
+                        CirclePx(tex, 106, 73, 10, chestInk);
+                        CirclePx(tex, 106, 73, 7, new Color(0.96f, 0.28f, 0.42f, 1f));
+                        CirclePx(tex, 90, 77, 11, chestInk);
+                        CirclePx(tex, 90, 77, 8, brassHigh);
                     }
 
-                    // Cintas verticais e cantoneiras de latão dourado no baú
-                    int[] strapsX = { 44, 128 };
+                    // Cintas verticais e cantoneiras de latão dourado
+                    int[] strapsX = { 46, 126 };
                     for (int i = 0; i < strapsX.Length; i++)
                     {
                         int sx = strapsX[i];
-                        RectPx(tex, sx - 2, by0, sx + 10, by1 + 14, ink);
-                        RectPx(tex, sx, by0 + 2, sx + 8, by1 + 12, brassGold);
-                        RectPx(tex, sx + 2, by0 + 4, sx + 5, by1 + 10, brassHigh);
+                        RectPx(tex, sx - 2, by0, sx + 9, by1 + 12, chestInk);
+                        RectPx(tex, sx, by0 + 2, sx + 7, by1 + 10, brassGold);
+                        RectPx(tex, sx + 2, by0 + 4, sx + 4, by1 + 8, brassHigh);
                     }
 
-                    // Faixa horizontal de ouro e escudo de fechadura central
-                    RectPx(tex, bx0 - 2, by1 - 6, bx1 + 2, by1 + 4, ink);
-                    RectPx(tex, bx0, by1 - 4, bx1, by1 + 2, brassGold);
-                    CirclePx(tex, 90, by1 - 2, 15, ink);
-                    CirclePx(tex, 90, by1 - 2, 12, brassGold);
-                    CirclePx(tex, 88, by1, 8, brassHigh);
-                    CirclePx(tex, 90, by1 - 1, 4, ink);
-                    RectPx(tex, 88, by1 - 8, 92, by1 - 1, ink);
+                    // Faixa horizontal de latão e fecho central delicado
+                    RectPx(tex, bx0 - 2, by1 - 5, bx1 + 2, by1 + 3, chestInk);
+                    RectPx(tex, bx0, by1 - 3, bx1, by1 + 1, brassGold);
+                    CirclePx(tex, 90, by1 - 2, 13, chestInk);
+                    CirclePx(tex, 90, by1 - 2, 10, brassGold);
+                    CirclePx(tex, 88, by1, 6, brassHigh);
+                    CirclePx(tex, 90, by1 - 1, 3, chestInk);
+                    RectPx(tex, 89, by1 - 7, 91, by1 - 1, chestInk);
 
-                    // Florzinhas silvestres ao redor da base do baú
-                    CirclePx(tex, 32, 22, 6, ink);
-                    CirclePx(tex, 32, 22, 4, new Color(1f, 0.50f, 0.70f, 1f));
-                    CirclePx(tex, 148, 22, 6, ink);
-                    CirclePx(tex, 148, 22, 4, new Color(1f, 0.88f, 0.26f, 1f));
+                    // Tufinhos de grama e florzinhas delicadas ancorando a base
+                    EllipsePx(tex, 38, 17, 10, 4, grassDark);
+                    EllipsePx(tex, 142, 17, 10, 4, grassDark);
+                    EllipsePx(tex, 37, 19, 6, 2, grassLight);
+                    EllipsePx(tex, 141, 19, 6, 2, grassLight);
                     break;
             }
 
