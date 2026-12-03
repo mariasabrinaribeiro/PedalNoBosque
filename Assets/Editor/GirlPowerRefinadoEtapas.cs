@@ -346,6 +346,135 @@ public static class GirlPowerRefinadoEtapas
         EditorUtility.DisplayDialog("Etapa 3 Concluída", summary, "OK");
     }
 
+    [MenuItem("Girl Power/Etapa 4 - Jogadora, Carrinho Parado e Fluxo Florista")]
+    public static void RunEtapa4()
+    {
+        string fullScenePath = Path.Combine(Directory.GetParent(Application.dataPath).FullName, RefinedScenePath);
+        if (!File.Exists(fullScenePath))
+        {
+            EditorUtility.DisplayDialog("Cena não encontrada", "Execute a Etapa 1 primeiro para gerar 'Girl Power - Cenario Refinado.unity'.", "OK");
+            return;
+        }
+
+        Scene scene = EditorSceneManager.OpenScene(RefinedScenePath, OpenSceneMode.Single);
+
+        // 1. Desativa pickups genéricos ("package" / boost) para substituir coleta por colisão
+        int disabledPickups = 0;
+        foreach (GameObject root in scene.GetRootGameObjects())
+        {
+            foreach (Transform tr in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (tr == null || tr.name == "carro") continue;
+                string lower = tr.name.ToLowerInvariant();
+                if (tr.CompareTag("package") || lower.Contains("pickup") || lower.Contains("boost"))
+                {
+                    if (tr.gameObject.activeSelf)
+                    {
+                        tr.gameObject.SetActive(false);
+                        disabledPickups++;
+                    }
+                }
+            }
+        }
+
+        // 2. Configura carro como estação parada interativa (sem física veicular)
+        GameObject car = GameObject.Find("carro");
+        if (car != null)
+        {
+            car.tag = "Carro";
+            Rigidbody2D carRb = car.GetComponent<Rigidbody2D>();
+            if (carRb == null) carRb = car.AddComponent<Rigidbody2D>();
+            carRb.bodyType = RigidbodyType2D.Static;
+            carRb.gravityScale = 0f;
+
+            BoxCollider2D carCol = car.GetComponent<BoxCollider2D>();
+            if (carCol == null) carCol = car.AddComponent<BoxCollider2D>();
+            carCol.isTrigger = false;
+
+            if (car.GetComponent<IceCreamCartStation>() == null)
+                car.AddComponent<IceCreamCartStation>();
+        }
+
+        // 3. Cria/configura Player_Sorveteira (caminhada/corrida + interação [E])
+        Vector3 startPos = car != null ? car.transform.position + new Vector3(0f, -2.0f, 0f) : new Vector3(59.3f, 18.0f, 0f);
+        GameObject player = GameObject.Find("Player_Sorveteira");
+        if (player == null)
+        {
+            player = new GameObject("Player_Sorveteira");
+            player.transform.position = startPos;
+        }
+
+        SpriteRenderer playerSr = player.GetComponent<SpriteRenderer>();
+        if (playerSr == null) playerSr = player.AddComponent<SpriteRenderer>();
+        playerSr.sortingLayerName = "PropsAndVehicles";
+        playerSr.sortingOrder = 15;
+
+        Rigidbody2D playerRb = player.GetComponent<Rigidbody2D>();
+        if (playerRb == null) playerRb = player.AddComponent<Rigidbody2D>();
+        playerRb.gravityScale = 0f;
+        playerRb.interpolation = RigidbodyInterpolation2D.Interpolate;
+        playerRb.constraints = RigidbodyConstraints2D.FreezeRotation;
+
+        CircleCollider2D playerCol = player.GetComponent<CircleCollider2D>();
+        if (playerCol == null) playerCol = player.AddComponent<CircleCollider2D>();
+        playerCol.isTrigger = false;
+        playerCol.radius = 0.35f;
+
+        if (player.GetComponent<SorvetePlayerController>() == null)
+            player.AddComponent<SorvetePlayerController>();
+
+        // 4. Conecta SorveteCameraFollow à Player_Sorveteira
+        Camera mainCam = Camera.main;
+        if (mainCam != null)
+        {
+            SorveteCameraFollow camFollow = mainCam.GetComponent<SorveteCameraFollow>();
+            if (camFollow == null) camFollow = mainCam.gameObject.AddComponent<SorveteCameraFollow>();
+            camFollow.SetTarget(player.transform);
+            mainCam.transform.position = new Vector3(player.transform.position.x, player.transform.position.y, -10f);
+        }
+
+        // 5. Cria/configura Florist_NPC na praça de entrega oeste
+        Vector3 floristPos = new Vector3(35.3f, 26.7f, 0f);
+        GameObject plazaWest = GameObject.Find("Descarga de sorvete - Praça Oeste");
+        if (plazaWest != null)
+            floristPos = plazaWest.transform.position + new Vector3(0f, 0.9f, 0f);
+
+        GameObject florist = GameObject.Find("Florist_NPC");
+        if (florist == null)
+        {
+            florist = new GameObject("Florist_NPC");
+            florist.transform.position = floristPos;
+        }
+        SpriteRenderer floristSr = florist.GetComponent<SpriteRenderer>();
+        if (floristSr == null) floristSr = florist.AddComponent<SpriteRenderer>();
+        floristSr.sortingLayerName = "PropsAndVehicles";
+        floristSr.sortingOrder = 14;
+        if (florist.GetComponent<FloristCustomer>() == null)
+            florist.AddComponent<FloristCustomer>();
+
+        // 6. Garante SorveteGameManager ativo
+        GameObject manager = GameObject.Find("SorveteGameManager");
+        if (manager == null) manager = new GameObject("SorveteGameManager");
+        if (manager.GetComponent<SorveteOrderManager>() == null) manager.AddComponent<SorveteOrderManager>();
+        if (manager.GetComponent<FlavorSelectionUI>() == null) manager.AddComponent<FlavorSelectionUI>();
+        if (manager.GetComponent<SorveteHUDController>() == null) manager.AddComponent<SorveteHUDController>();
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene, RefinedScenePath);
+        AssetDatabase.SaveAssets();
+
+        string summary =
+            "Etapa 4 concluída em 'Girl Power - Cenario Refinado':\n" +
+            $"- Pickups genéricos ('package'/boost) desativados: {disabledPickups}\n" +
+            "- Carrinho parado (IceCreamCartStation) e Player_Sorveteira configurados\n" +
+            "- Florist_NPC posicionada na Praça Oeste para pedidos e entregas\n" +
+            "- Fluxo completo ativo: Pedido da Florista -> [E] Carrinho -> Escolher Sabor -> [E] Entregar (+100 pts)\n\n" +
+            "Pronto para avançar para a Etapa 5 (validação final) quando confirmar.";
+
+        Debug.Log("[GirlPowerRefinadoEtapas - Etapa 4]\n" + summary);
+        EditorUtility.DisplayDialog("Etapa 4 Concluída", summary, "OK");
+    }
+
     private static void EnsureBuildSettings(string refinedPath, string pedalPath)
     {
         List<EditorBuildSettingsScene> scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
