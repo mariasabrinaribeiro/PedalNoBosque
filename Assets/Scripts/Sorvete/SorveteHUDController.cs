@@ -215,10 +215,11 @@ public class SorveteHUDController : MonoBehaviour
         rect.anchorMax = new Vector2(0f, 1f);
         rect.pivot = new Vector2(0.5f, 0.5f);
         rect.anchoredPosition = pos;
-        rect.sizeDelta = new Vector2(18f, 18f);
+        rect.sizeDelta = new Vector2(26f, 26f);
 
         Image img = obj.AddComponent<Image>();
         img.color = Color.white;
+        img.preserveAspect = true;
         img.raycastTarget = false;
         return img;
     }

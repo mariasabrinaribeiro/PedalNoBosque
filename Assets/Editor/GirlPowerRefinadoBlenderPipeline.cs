@@ -53,8 +53,11 @@ public static class GirlPowerRefinadoBlenderPipeline
         {
             MoveChild(world.transform, "01_Chao_TresSuperficies", g1.transform);
             MoveChild(world.transform, "02_Pracas_De_Entrega", g2.transform);
+            MoveChild(world.transform, "03_Casas_de_Confeitaria_Unicas", g4.transform);
             MoveChild(world.transform, "03_Casas_E_Quintais", g4.transform);
+            MoveChild(world.transform, "04_Decoracao_Agrupada_e_Lagoas", g4.transform);
             MoveChild(world.transform, "04_Decoracao_E_Lagos", g4.transform);
+            MoveChild(world.transform, "06_Borda_Externa", g4.transform);
             MoveChild(world.transform, "06_Limites_Externos", g4.transform);
 
             Transform pickups = world.transform.Find("05_Pickups_E_Boosts");
@@ -83,9 +86,9 @@ public static class GirlPowerRefinadoBlenderPipeline
             }
         }
 
-        // Reduz repetições excessivas de decoração em 04_Decoracao_E_Lagos
+        // Reduz repetições excessivas de decoração em 04_Decoracao_Agrupada_e_Lagoas
         int reduced = 0;
-        Transform decor = g4.transform.Find("04_Decoracao_E_Lagos");
+        Transform decor = g4.transform.Find("04_Decoracao_Agrupada_e_Lagoas") ?? g4.transform.Find("04_Decoracao_E_Lagos");
         if (decor != null)
         {
             List<Vector2> kept = new List<Vector2>();
@@ -137,12 +140,22 @@ public static class GirlPowerRefinadoBlenderPipeline
         GameObject g4 = GetOrCreateRoot("04_Casas_E_Decoracao");
         GameObject g5 = GetOrCreateRoot("05_UI_E_Camera");
 
-        // 1. Sorting Layers do cenário
+        // 1. Sorting Layers e escala proporcional do cenário
         SetGroupSortingLayer(g1.transform, "Ground");
         SetGroupSortingLayer(g2.transform, "GroundDetails");
-        Transform casas = g4.transform.Find("03_Casas_E_Quintais");
-        if (casas != null) SetGroupSortingLayer(casas, "PropsAndVehicles", ensureSolidBoxCollider: true);
-        Transform decor = g4.transform.Find("04_Decoracao_E_Lagos");
+        Transform casas = g4.transform.Find("03_Casas_de_Confeitaria_Unicas") ?? g4.transform.Find("03_Casas_E_Quintais");
+        if (casas != null)
+        {
+            foreach (Transform ch in casas)
+            {
+                if (ch.name.StartsWith("Casa_"))
+                {
+                    ch.localScale = new Vector3(0.42f, 0.42f, 1f);
+                }
+            }
+            SetGroupSortingLayer(casas, "PropsAndVehicles", ensureSolidBoxCollider: true);
+        }
+        Transform decor = g4.transform.Find("04_Decoracao_Agrupada_e_Lagoas") ?? g4.transform.Find("04_Decoracao_E_Lagos");
         if (decor != null)
         {
             foreach (SpriteRenderer sr in decor.GetComponentsInChildren<SpriteRenderer>(true))
@@ -154,20 +167,24 @@ public static class GirlPowerRefinadoBlenderPipeline
             }
         }
 
-        // 2. Carrinho parado com sprite Blender 3D
+        // 2. Carrinho parado com sprite Blender 3D (garante enabled = true!)
         GameObject car = GameObject.Find("carro");
         if (car != null)
         {
             car.transform.SetParent(g3.transform, true);
             car.tag = "Carro";
-            car.transform.localScale = Vector3.one;
+            car.transform.localScale = new Vector3(0.65f, 0.65f, 1f);
 
             SpriteRenderer carSr = car.GetComponent<SpriteRenderer>();
             if (carSr == null) carSr = car.AddComponent<SpriteRenderer>();
             Sprite cartSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BlenderArtDir + "/IceCreamCart_3D.png");
             if (cartSprite != null) carSr.sprite = cartSprite;
+            carSr.enabled = true;
             carSr.sortingLayerName = "PropsAndVehicles";
             carSr.sortingOrder = 14;
+
+            Transform oldShadow = car.transform.Find("SombraDoCarrinho");
+            if (oldShadow != null) oldShadow.localScale = new Vector3(1.4f, 1.0f, 1f);
 
             Rigidbody2D carRb = car.GetComponent<Rigidbody2D>();
             if (carRb == null) carRb = car.AddComponent<Rigidbody2D>();
@@ -192,12 +209,13 @@ public static class GirlPowerRefinadoBlenderPipeline
             player.transform.position = playerStart;
         }
         player.transform.SetParent(g3.transform, true);
-        player.transform.localScale = new Vector3(0.85f, 0.85f, 1f);
+        player.transform.localScale = new Vector3(0.55f, 0.55f, 1f);
 
         SpriteRenderer playerSr = player.GetComponent<SpriteRenderer>();
         if (playerSr == null) playerSr = player.AddComponent<SpriteRenderer>();
         Sprite playerSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BlenderArtDir + "/Player_Sorveteira_3D.png");
         if (playerSprite != null) playerSr.sprite = playerSprite;
+        playerSr.enabled = true;
         playerSr.sortingLayerName = "PropsAndVehicles";
         playerSr.sortingOrder = 15;
 
@@ -222,12 +240,13 @@ public static class GirlPowerRefinadoBlenderPipeline
         if (stand == null) stand = new GameObject("FloristStand");
         stand.transform.SetParent(g2.transform, true);
         stand.transform.position = plazaPos + new Vector3(0f, 1.35f, 0f);
-        stand.transform.localScale = Vector3.one;
+        stand.transform.localScale = new Vector3(0.70f, 0.70f, 1f);
 
         SpriteRenderer standSr = stand.GetComponent<SpriteRenderer>();
         if (standSr == null) standSr = stand.AddComponent<SpriteRenderer>();
         Sprite standSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BlenderArtDir + "/FloristStand_3D.png");
         if (standSprite != null) standSr.sprite = standSprite;
+        standSr.enabled = true;
         standSr.sortingLayerName = "PropsAndVehicles";
         standSr.sortingOrder = 13;
 
@@ -241,12 +260,13 @@ public static class GirlPowerRefinadoBlenderPipeline
         if (florist == null) florist = new GameObject("Florist_NPC");
         florist.transform.SetParent(g3.transform, true);
         florist.transform.position = plazaPos + new Vector3(0f, 0.35f, 0f);
-        florist.transform.localScale = new Vector3(0.85f, 0.85f, 1f);
+        florist.transform.localScale = new Vector3(0.55f, 0.55f, 1f);
 
         SpriteRenderer floristSr = florist.GetComponent<SpriteRenderer>();
         if (floristSr == null) floristSr = florist.AddComponent<SpriteRenderer>();
         Sprite floristSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BlenderArtDir + "/Florist_NPC_3D.png");
         if (floristSprite != null) floristSr.sprite = floristSprite;
+        floristSr.enabled = true;
         floristSr.sortingLayerName = "PropsAndVehicles";
         floristSr.sortingOrder = 14;
         if (florist.GetComponent<FloristCustomer>() == null) florist.AddComponent<FloristCustomer>();
@@ -285,7 +305,7 @@ public static class GirlPowerRefinadoBlenderPipeline
         {
             mainCam.transform.SetParent(g5.transform, true);
             mainCam.orthographic = true;
-            mainCam.orthographicSize = 6.0f;
+            mainCam.orthographicSize = 8.5f;
             mainCam.transform.position = new Vector3(player.transform.position.x, player.transform.position.y, -10f);
 
             SorveteCameraFollow camFollow = mainCam.GetComponent<SorveteCameraFollow>();
@@ -384,7 +404,7 @@ public static class GirlPowerRefinadoBlenderPipeline
         if (mainCam != null)
         {
             mainCam.orthographic = true;
-            mainCam.orthographicSize = 6.0f;
+            mainCam.orthographicSize = 8.5f;
             GameObject player = GameObject.Find("Player_Sorveteira");
             if (player != null)
                 mainCam.transform.position = new Vector3(player.transform.position.x, player.transform.position.y, -10f);
