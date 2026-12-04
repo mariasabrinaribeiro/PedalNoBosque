@@ -140,8 +140,9 @@ public static class GirlPowerRefinadoBlenderPipeline
         GameObject g4 = GetOrCreateRoot("04_Casas_E_Decoracao");
         GameObject g5 = GetOrCreateRoot("05_UI_E_Camera");
 
-        // 1. Sorting Layers e escala proporcional do cenário
+        // 1. Sorting Layers, remoção de manchas ovais externas soltas e escala proporcional
         SetGroupSortingLayer(g1.transform, "Ground");
+        OrganizeOuterYardOvals(g1.transform);
         SetGroupSortingLayer(g2.transform, "GroundDetails");
         Transform casas = g4.transform.Find("03_Casas_de_Confeitaria_Unicas") ?? g4.transform.Find("03_Casas_E_Quintais");
         if (casas != null)
@@ -298,13 +299,13 @@ public static class GirlPowerRefinadoBlenderPipeline
         {
             mainCam.transform.SetParent(g5.transform, true);
             mainCam.orthographic = true;
-            mainCam.orthographicSize = 8.5f;
+            mainCam.orthographicSize = 7.5f;
             mainCam.transform.position = new Vector3(player.transform.position.x, player.transform.position.y, -10f);
 
             SorveteCameraFollow camFollow = mainCam.GetComponent<SorveteCameraFollow>();
             if (camFollow == null) camFollow = mainCam.gameObject.AddComponent<SorveteCameraFollow>();
             camFollow.SetTarget(player.transform);
-            camFollow.SetBounds(new Vector2(30f, 10f), new Vector2(70f, 38f));
+            camFollow.SetBounds(new Vector2(34f, 12f), new Vector2(66f, 34f));
         }
 
         EditorSceneManager.MarkSceneDirty(scene);
@@ -340,7 +341,7 @@ public static class GirlPowerRefinadoBlenderPipeline
             { "Casa_ArcoIris_Inicial", (new Vector3(49.5f, 21.8f, 0f), 0.36f) },
             { "Casa_Morango_Leste", (new Vector3(67.8f, 21.8f, 0f), 0.36f) },
             { "Casa_EstufaBotanica_Norte", (new Vector3(44.2f, 32.8f, 0f), 0.38f) },
-            { "Casa_BoloCereja_Sul", (new Vector3(66.2f, 8.2f, 0f), 0.36f) }
+            { "Casa_BoloCereja_Sul", (new Vector3(66.5f, 7.2f, 0f), 0.34f) }
         };
 
         List<Transform> allHouses = new List<Transform>();
@@ -368,13 +369,48 @@ public static class GirlPowerRefinadoBlenderPipeline
                 BoxCollider2D bc = house.GetComponent<BoxCollider2D>();
                 if (bc == null) bc = house.gameObject.AddComponent<BoxCollider2D>();
                 bc.isTrigger = false;
-                bc.size = new Vector2(3.8f, 2.8f);
-                bc.offset = new Vector2(0f, -0.35f);
+                bc.size = new Vector2(3.2f, 2.4f);
+                bc.offset = new Vector2(0f, -0.45f);
             }
             else
             {
                 house.SetParent(reserveFolder, true);
                 house.gameObject.SetActive(false);
+            }
+        }
+    }
+
+    private static void OrganizeOuterYardOvals(Transform groundRoot)
+    {
+        Transform reserve = groundRoot.Find("ManchasOvais_Reserva_Desativadas");
+        if (reserve == null)
+        {
+            GameObject go = new GameObject("ManchasOvais_Reserva_Desativadas");
+            go.transform.SetParent(groundRoot, false);
+            reserve = go.transform;
+        }
+        reserve.gameObject.SetActive(false);
+
+        // Isola manchas ovais externas soltas (LesteExt, Sul, Oestes sem casa ativa)
+        string[] outerOvals =
+        {
+            "QuintalPastel_Rosa_LesteExt",
+            "QuintalPastel_Lavanda_Sul",
+            "QuintalPastel_Limao_Leste",
+            "QuintalPastel_Rosa_Oeste",
+            "QuintalPastel_Lavanda_Norte"
+        };
+
+        foreach (SpriteRenderer sr in groundRoot.GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            foreach (string ovalName in outerOvals)
+            {
+                if (sr.name == ovalName)
+                {
+                    sr.transform.SetParent(reserve, true);
+                    sr.gameObject.SetActive(false);
+                    break;
+                }
             }
         }
     }
@@ -461,7 +497,7 @@ public static class GirlPowerRefinadoBlenderPipeline
         if (mainCam != null)
         {
             mainCam.orthographic = true;
-            mainCam.orthographicSize = 8.5f;
+            mainCam.orthographicSize = 7.5f;
             GameObject player = GameObject.Find("Player_Sorveteira");
             if (player != null)
                 mainCam.transform.position = new Vector3(player.transform.position.x, player.transform.position.y, -10f);
