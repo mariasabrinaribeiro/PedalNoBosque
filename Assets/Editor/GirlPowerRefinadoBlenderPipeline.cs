@@ -341,6 +341,88 @@ public static class GirlPowerRefinadoBlenderPipeline
         }
     }
 
+    [MenuItem("Girl Power/Passo 5 - Validar em Play Mode (Aba Game)")]
+    public static void RunPasso5()
+    {
+        string fullScenePath = Path.Combine(Directory.GetParent(Application.dataPath).FullName, RefinedScenePath);
+        if (!File.Exists(fullScenePath))
+        {
+            EditorUtility.DisplayDialog("Cena não encontrada", "Execute os Passos 3 e 4 primeiro.", "OK");
+            return;
+        }
+
+        Scene scene = EditorSceneManager.OpenScene(RefinedScenePath, OpenSceneMode.Single);
+
+        int removedMissing = 0;
+        foreach (GameObject root in scene.GetRootGameObjects())
+        {
+            foreach (Transform tr in root.GetComponentsInChildren<Transform>(true))
+            {
+                int c = GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(tr.gameObject);
+                if (c > 0)
+                {
+                    GameObjectUtility.RemoveMonoBehavioursWithMissingScript(tr.gameObject);
+                    removedMissing += c;
+                }
+            }
+        }
+
+        int disabledListeners = 0;
+        Camera mainCam = Camera.main;
+        foreach (AudioListener al in Object.FindObjectsOfType<AudioListener>(true))
+        {
+            bool isMain = mainCam != null && al.gameObject == mainCam.gameObject;
+            if (!isMain && al.enabled)
+            {
+                al.enabled = false;
+                disabledListeners++;
+            }
+        }
+        if (mainCam != null && mainCam.GetComponent<AudioListener>() == null)
+            mainCam.gameObject.AddComponent<AudioListener>();
+
+        if (mainCam != null)
+        {
+            mainCam.orthographic = true;
+            mainCam.orthographicSize = 6.0f;
+            GameObject player = GameObject.Find("Player_Sorveteira");
+            if (player != null)
+                mainCam.transform.position = new Vector3(player.transform.position.x, player.transform.position.y, -10f);
+        }
+
+        bool okPlayer = Object.FindObjectOfType<SorvetePlayerController>() != null;
+        bool okCart = Object.FindObjectOfType<IceCreamCartStation>() != null;
+        bool okFlorist = Object.FindObjectOfType<FloristCustomer>() != null;
+        bool okOrder = Object.FindObjectOfType<SorveteOrderManager>() != null;
+        bool okHud = Object.FindObjectOfType<SorveteHUDController>() != null;
+        bool cleanArcade = Object.FindObjectOfType<DriverPro>() == null && Object.FindObjectOfType<Delivery>() == null;
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene, RefinedScenePath);
+        AssetDatabase.SaveAssets();
+
+        string report =
+            "Passo 5 - Validação Final em 'Girl Power - Cenario Refinado':\n" +
+            $"- Missing scripts removidos: {removedMissing}\n" +
+            $"- AudioListeners extras desativados: {disabledListeners}\n" +
+            $"- Jogadora / Carrinho / Florista: {(okPlayer && okCart && okFlorist ? "OK" : "VERIFICAR")}\n" +
+            $"- OrderManager + HUD real: {(okOrder && okHud ? "OK" : "VERIFICAR")}\n" +
+            $"- Fluxo arcade removido (DriverPro/Delivery): {(cleanArcade ? "OK" : "PENDENTE")}\n" +
+            "- Câmera: orthographicSize 6.0 (enquadramento 1x pronto na aba Game)\n\n" +
+            "Pressione Play na aba Game (escala 1x) para testar o trajeto, [E] no carrinho, escolha de sabor e entrega na florista.";
+
+        Debug.Log("[Passo 5]\n" + report);
+        EditorUtility.DisplayDialog("Passo 5 Concluído", report, "OK");
+    }
+
+    [MenuItem("Girl Power/Executar Pipeline Blender Completo (Passos 3 -> 5)")]
+    public static void RunAllBlenderPassos()
+    {
+        RunPasso3();
+        RunPasso4();
+        RunPasso5();
+    }
+
     private static GameObject GetOrCreateRoot(string name)
     {
         GameObject existing = GameObject.Find(name);
