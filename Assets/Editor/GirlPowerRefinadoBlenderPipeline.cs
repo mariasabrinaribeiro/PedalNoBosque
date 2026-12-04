@@ -146,14 +146,7 @@ public static class GirlPowerRefinadoBlenderPipeline
         Transform casas = g4.transform.Find("03_Casas_de_Confeitaria_Unicas") ?? g4.transform.Find("03_Casas_E_Quintais");
         if (casas != null)
         {
-            foreach (Transform ch in casas)
-            {
-                if (ch.name.StartsWith("Casa_"))
-                {
-                    ch.localScale = new Vector3(0.42f, 0.42f, 1f);
-                }
-            }
-            SetGroupSortingLayer(casas, "PropsAndVehicles", ensureSolidBoxCollider: true);
+            OrganizeHousesFirstBatch(casas);
         }
         Transform decor = g4.transform.Find("04_Decoracao_Agrupada_e_Lagoas") ?? g4.transform.Find("04_Decoracao_E_Lagos");
         if (decor != null)
@@ -320,6 +313,70 @@ public static class GirlPowerRefinadoBlenderPipeline
 
         Debug.Log("[Passo 4] Sprites Blender 3D, Sorting Layers, Colisores e Fluxo Florista aplicados.");
         EditorUtility.DisplayDialog("Passo 4 Concluído", "Sprites Blender 3D aplicados (carrinho, jogadora, florista, quiosque e ícones das casquinhas), Sorting Layers e colisores ajustados.\n\nConfirme para executar o Passo 5 (validação final).", "OK");
+    }
+
+    private static void OrganizeHousesFirstBatch(Transform casasRoot)
+    {
+        Transform activeFolder = casasRoot.Find("Casas_PrimeiraLeva_Ativas");
+        if (activeFolder == null)
+        {
+            GameObject go = new GameObject("Casas_PrimeiraLeva_Ativas");
+            go.transform.SetParent(casasRoot, false);
+            activeFolder = go.transform;
+        }
+
+        Transform reserveFolder = casasRoot.Find("Casas_Reserva_Desativadas");
+        if (reserveFolder == null)
+        {
+            GameObject go = new GameObject("Casas_Reserva_Desativadas");
+            go.transform.SetParent(casasRoot, false);
+            reserveFolder = go.transform;
+        }
+        reserveFolder.gameObject.SetActive(false);
+
+        // Conjunto reduzido (4 casas) bem encaixado nas bordas/praças sem invadir a pista
+        var firstBatch = new Dictionary<string, (Vector3 pos, float scale)>
+        {
+            { "Casa_ArcoIris_Inicial", (new Vector3(49.5f, 21.8f, 0f), 0.36f) },
+            { "Casa_Morango_Leste", (new Vector3(67.8f, 21.8f, 0f), 0.36f) },
+            { "Casa_EstufaBotanica_Norte", (new Vector3(44.2f, 32.8f, 0f), 0.38f) },
+            { "Casa_BoloCereja_Sul", (new Vector3(66.2f, 8.2f, 0f), 0.36f) }
+        };
+
+        List<Transform> allHouses = new List<Transform>();
+        foreach (SpriteRenderer sr in casasRoot.GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            if (sr.name.StartsWith("Casa_")) allHouses.Add(sr.transform);
+        }
+
+        foreach (Transform house in allHouses)
+        {
+            if (firstBatch.TryGetValue(house.name, out var cfg))
+            {
+                house.SetParent(activeFolder, true);
+                house.gameObject.SetActive(true);
+                house.position = cfg.pos;
+                house.localScale = new Vector3(cfg.scale, cfg.scale, 1f);
+
+                SpriteRenderer sr = house.GetComponent<SpriteRenderer>();
+                if (sr != null)
+                {
+                    sr.sortingLayerName = "PropsAndVehicles";
+                    sr.sortingOrder = 2;
+                }
+
+                BoxCollider2D bc = house.GetComponent<BoxCollider2D>();
+                if (bc == null) bc = house.gameObject.AddComponent<BoxCollider2D>();
+                bc.isTrigger = false;
+                bc.size = new Vector2(3.8f, 2.8f);
+                bc.offset = new Vector2(0f, -0.35f);
+            }
+            else
+            {
+                house.SetParent(reserveFolder, true);
+                house.gameObject.SetActive(false);
+            }
+        }
     }
 
     private static void SetGroupSortingLayer(Transform root, string layerName, bool ensureSolidBoxCollider = false)
