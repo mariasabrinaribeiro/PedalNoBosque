@@ -62,7 +62,9 @@ public class SorveteHUDController : MonoBehaviour
         }
         if (orderSwatch != null)
         {
-            orderSwatch.color = mgr.HasOrder ? mgr.RequestedFlavor.ToColor() : Color.clear;
+            Sprite orderCone = mgr.HasOrder ? Resources.Load<Sprite>("Blender3D/Cone_" + mgr.RequestedFlavor.ToDisplayName()) : null;
+            orderSwatch.sprite = orderCone;
+            orderSwatch.color = mgr.HasOrder ? (orderCone != null ? Color.white : mgr.RequestedFlavor.ToColor()) : Color.clear;
         }
 
         if (heldText != null)
@@ -73,7 +75,9 @@ public class SorveteHUDController : MonoBehaviour
         }
         if (heldSwatch != null)
         {
-            heldSwatch.color = mgr.HasCone ? mgr.HeldFlavor.ToColor() : new Color(0.85f, 0.85f, 0.88f, 0.5f);
+            Sprite heldCone = mgr.HasCone ? Resources.Load<Sprite>("Blender3D/Cone_" + mgr.HeldFlavor.ToDisplayName()) : null;
+            heldSwatch.sprite = heldCone;
+            heldSwatch.color = mgr.HasCone ? (heldCone != null ? Color.white : mgr.HeldFlavor.ToColor()) : new Color(0.85f, 0.85f, 0.88f, 0.5f);
         }
 
         if (scoreText != null)

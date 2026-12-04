@@ -3,7 +3,10 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 /// <summary>
 /// Pipeline conjunto Unity + Blender para "Girl Power - Cenario Refinado":
@@ -113,6 +116,229 @@ public static class GirlPowerRefinadoBlenderPipeline
 
         Debug.Log($"[Passo 3] Cena organizada em 5 grupos (01..05). Decorações repetidas desativadas: {reduced}.");
         EditorUtility.DisplayDialog("Passo 3 Concluído", $"Cena 'Girl Power - Cenario Refinado' organizada nos grupos 01..05.\nDecorações repetidas desativadas: {reduced}.", "OK");
+    }
+
+    [MenuItem("Girl Power/Passo 4 - Posicionar, Camadas, Colisores e Sprites 3D")]
+    public static void RunPasso4()
+    {
+        string fullScenePath = Path.Combine(Directory.GetParent(Application.dataPath).FullName, RefinedScenePath);
+        if (!File.Exists(fullScenePath))
+        {
+            EditorUtility.DisplayDialog("Cena não encontrada", "Execute o Passo 3 primeiro.", "OK");
+            return;
+        }
+
+        Scene scene = EditorSceneManager.OpenScene(RefinedScenePath, OpenSceneMode.Single);
+        SyncConeIconsToResources();
+
+        GameObject g1 = GetOrCreateRoot("01_Terreno_E_Rua");
+        GameObject g2 = GetOrCreateRoot("02_Percurso_E_Entregas");
+        GameObject g3 = GetOrCreateRoot("03_Carrinho_E_Jogadora");
+        GameObject g4 = GetOrCreateRoot("04_Casas_E_Decoracao");
+        GameObject g5 = GetOrCreateRoot("05_UI_E_Camera");
+
+        // 1. Sorting Layers do cenário
+        SetGroupSortingLayer(g1.transform, "Ground");
+        SetGroupSortingLayer(g2.transform, "GroundDetails");
+        Transform casas = g4.transform.Find("03_Casas_E_Quintais");
+        if (casas != null) SetGroupSortingLayer(casas, "PropsAndVehicles", ensureSolidBoxCollider: true);
+        Transform decor = g4.transform.Find("04_Decoracao_E_Lagos");
+        if (decor != null)
+        {
+            foreach (SpriteRenderer sr in decor.GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                string lower = sr.name.ToLowerInvariant();
+                sr.sortingLayerName = (lower.Contains("lago") || lower.Contains("agua") || lower.Contains("pond")) ? "GroundDetails" : "PropsAndVehicles";
+                BoxCollider2D bc = sr.GetComponent<BoxCollider2D>();
+                if (bc != null) bc.isTrigger = false;
+            }
+        }
+
+        // 2. Carrinho parado com sprite Blender 3D
+        GameObject car = GameObject.Find("carro");
+        if (car != null)
+        {
+            car.transform.SetParent(g3.transform, true);
+            car.tag = "Carro";
+            car.transform.localScale = Vector3.one;
+
+            SpriteRenderer carSr = car.GetComponent<SpriteRenderer>();
+            if (carSr == null) carSr = car.AddComponent<SpriteRenderer>();
+            Sprite cartSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BlenderArtDir + "/IceCreamCart_3D.png");
+            if (cartSprite != null) carSr.sprite = cartSprite;
+            carSr.sortingLayerName = "PropsAndVehicles";
+            carSr.sortingOrder = 14;
+
+            Rigidbody2D carRb = car.GetComponent<Rigidbody2D>();
+            if (carRb == null) carRb = car.AddComponent<Rigidbody2D>();
+            carRb.bodyType = RigidbodyType2D.Static;
+            carRb.gravityScale = 0f;
+
+            BoxCollider2D carCol = car.GetComponent<BoxCollider2D>();
+            if (carCol == null) carCol = car.AddComponent<BoxCollider2D>();
+            carCol.isTrigger = false;
+            carCol.size = new Vector2(1.4f, 0.9f);
+            carCol.offset = new Vector2(0f, 0.35f);
+
+            if (car.GetComponent<IceCreamCartStation>() == null) car.AddComponent<IceCreamCartStation>();
+        }
+
+        // 3. Jogadora Sorveteira com sprite Blender 3D
+        Vector3 playerStart = car != null ? car.transform.position + new Vector3(0f, -2.0f, 0f) : new Vector3(59.3f, 18.0f, 0f);
+        GameObject player = GameObject.Find("Player_Sorveteira");
+        if (player == null)
+        {
+            player = new GameObject("Player_Sorveteira");
+            player.transform.position = playerStart;
+        }
+        player.transform.SetParent(g3.transform, true);
+        player.transform.localScale = new Vector3(0.85f, 0.85f, 1f);
+
+        SpriteRenderer playerSr = player.GetComponent<SpriteRenderer>();
+        if (playerSr == null) playerSr = player.AddComponent<SpriteRenderer>();
+        Sprite playerSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BlenderArtDir + "/Player_Sorveteira_3D.png");
+        if (playerSprite != null) playerSr.sprite = playerSprite;
+        playerSr.sortingLayerName = "PropsAndVehicles";
+        playerSr.sortingOrder = 15;
+
+        Rigidbody2D playerRb = player.GetComponent<Rigidbody2D>();
+        if (playerRb == null) playerRb = player.AddComponent<Rigidbody2D>();
+        playerRb.gravityScale = 0f;
+        playerRb.interpolation = RigidbodyInterpolation2D.Interpolate;
+        playerRb.constraints = RigidbodyConstraints2D.FreezeRotation;
+
+        CircleCollider2D playerCol = player.GetComponent<CircleCollider2D>();
+        if (playerCol == null) playerCol = player.AddComponent<CircleCollider2D>();
+        playerCol.isTrigger = false;
+        playerCol.radius = 0.32f;
+
+        if (player.GetComponent<SorvetePlayerController>() == null) player.AddComponent<SorvetePlayerController>();
+
+        // 4. Quiosque da Florista + Florist_NPC na Praça Oeste
+        GameObject plazaWest = GameObject.Find("Descarga de sorvete - Praça Oeste");
+        Vector3 plazaPos = plazaWest != null ? plazaWest.transform.position : new Vector3(35.3f, 25.8f, 0f);
+
+        GameObject stand = GameObject.Find("FloristStand");
+        if (stand == null) stand = new GameObject("FloristStand");
+        stand.transform.SetParent(g2.transform, true);
+        stand.transform.position = plazaPos + new Vector3(0f, 1.35f, 0f);
+        stand.transform.localScale = Vector3.one;
+
+        SpriteRenderer standSr = stand.GetComponent<SpriteRenderer>();
+        if (standSr == null) standSr = stand.AddComponent<SpriteRenderer>();
+        Sprite standSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BlenderArtDir + "/FloristStand_3D.png");
+        if (standSprite != null) standSr.sprite = standSprite;
+        standSr.sortingLayerName = "PropsAndVehicles";
+        standSr.sortingOrder = 13;
+
+        BoxCollider2D standCol = stand.GetComponent<BoxCollider2D>();
+        if (standCol == null) standCol = stand.AddComponent<BoxCollider2D>();
+        standCol.isTrigger = false;
+        standCol.size = new Vector2(1.6f, 0.8f);
+        standCol.offset = new Vector2(0f, 0.35f);
+
+        GameObject florist = GameObject.Find("Florist_NPC");
+        if (florist == null) florist = new GameObject("Florist_NPC");
+        florist.transform.SetParent(g3.transform, true);
+        florist.transform.position = plazaPos + new Vector3(0f, 0.35f, 0f);
+        florist.transform.localScale = new Vector3(0.85f, 0.85f, 1f);
+
+        SpriteRenderer floristSr = florist.GetComponent<SpriteRenderer>();
+        if (floristSr == null) floristSr = florist.AddComponent<SpriteRenderer>();
+        Sprite floristSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BlenderArtDir + "/Florist_NPC_3D.png");
+        if (floristSprite != null) floristSr.sprite = floristSprite;
+        floristSr.sortingLayerName = "PropsAndVehicles";
+        floristSr.sortingOrder = 14;
+        if (florist.GetComponent<FloristCustomer>() == null) florist.AddComponent<FloristCustomer>();
+
+        // 5. SorveteGameManager + CanvasScaler + Main Camera
+        GameObject manager = GameObject.Find("SorveteGameManager");
+        if (manager == null) manager = new GameObject("SorveteGameManager");
+        manager.transform.SetParent(g3.transform, true);
+        if (manager.GetComponent<SorveteOrderManager>() == null) manager.AddComponent<SorveteOrderManager>();
+        if (manager.GetComponent<FlavorSelectionUI>() == null) manager.AddComponent<FlavorSelectionUI>();
+        if (manager.GetComponent<SorveteHUDController>() == null) manager.AddComponent<SorveteHUDController>();
+
+        Canvas canvas = Object.FindObjectOfType<Canvas>(true);
+        if (canvas != null)
+        {
+            canvas.transform.SetParent(g5.transform, true);
+            CanvasScaler scaler = canvas.GetComponent<CanvasScaler>();
+            if (scaler == null) scaler = canvas.gameObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1280f, 720f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0.5f;
+        }
+
+        EventSystem es = Object.FindObjectOfType<EventSystem>(true);
+        if (es != null)
+        {
+            es.transform.SetParent(g5.transform, true);
+            StandaloneInputModule oldMod = es.GetComponent<StandaloneInputModule>();
+            if (oldMod != null) Object.DestroyImmediate(oldMod);
+            if (es.GetComponent<InputSystemUIInputModule>() == null) es.gameObject.AddComponent<InputSystemUIInputModule>();
+        }
+
+        Camera mainCam = Camera.main;
+        if (mainCam != null)
+        {
+            mainCam.transform.SetParent(g5.transform, true);
+            mainCam.orthographic = true;
+            mainCam.orthographicSize = 6.0f;
+            mainCam.transform.position = new Vector3(player.transform.position.x, player.transform.position.y, -10f);
+
+            SorveteCameraFollow camFollow = mainCam.GetComponent<SorveteCameraFollow>();
+            if (camFollow == null) camFollow = mainCam.gameObject.AddComponent<SorveteCameraFollow>();
+            camFollow.SetTarget(player.transform);
+            camFollow.SetBounds(new Vector2(30f, 10f), new Vector2(70f, 38f));
+        }
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene, RefinedScenePath);
+        AssetDatabase.SaveAssets();
+
+        Debug.Log("[Passo 4] Sprites Blender 3D, Sorting Layers, Colisores e Fluxo Florista aplicados.");
+        EditorUtility.DisplayDialog("Passo 4 Concluído", "Sprites Blender 3D aplicados (carrinho, jogadora, florista, quiosque e ícones das casquinhas), Sorting Layers e colisores ajustados.\n\nConfirme para executar o Passo 5 (validação final).", "OK");
+    }
+
+    private static void SetGroupSortingLayer(Transform root, string layerName, bool ensureSolidBoxCollider = false)
+    {
+        foreach (SpriteRenderer sr in root.GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            sr.sortingLayerName = layerName;
+            if (ensureSolidBoxCollider)
+            {
+                BoxCollider2D bc = sr.GetComponent<BoxCollider2D>();
+                if (bc != null) bc.isTrigger = false;
+            }
+        }
+    }
+
+    private static void SyncConeIconsToResources()
+    {
+        const string resDir = "Assets/Resources/Blender3D";
+        if (!Directory.Exists(resDir)) Directory.CreateDirectory(resDir);
+
+        string[] cones = { "Cone_Morango.png", "Cone_Chocolate.png", "Cone_Baunilha.png", "Cone_Menta.png" };
+        foreach (string file in cones)
+        {
+            string src = Path.Combine(BlenderArtDir, file);
+            string dst = Path.Combine(resDir, file);
+            if (File.Exists(src))
+            {
+                File.Copy(src, dst, true);
+                AssetDatabase.ImportAsset(dst, ImportAssetOptions.ForceUpdate);
+                TextureImporter imp = AssetImporter.GetAtPath(dst) as TextureImporter;
+                if (imp != null)
+                {
+                    imp.textureType = TextureImporterType.Sprite;
+                    imp.filterMode = FilterMode.Bilinear;
+                    imp.mipmapEnabled = false;
+                    imp.SaveAndReimport();
+                }
+            }
+        }
     }
 
     private static GameObject GetOrCreateRoot(string name)

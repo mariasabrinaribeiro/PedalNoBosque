@@ -150,11 +150,29 @@ public class FlavorSelectionUI : MonoBehaviour
         Button btn = btnObj.AddComponent<Button>();
         btn.onClick.AddListener(() => onClick?.Invoke());
 
+        Sprite coneSprite = Resources.Load<Sprite>("Blender3D/Cone_" + label);
+        if (coneSprite != null)
+        {
+            GameObject iconObj = new GameObject("Icon");
+            iconObj.transform.SetParent(btnObj.transform, false);
+            RectTransform iconRect = iconObj.AddComponent<RectTransform>();
+            iconRect.anchorMin = new Vector2(0f, 0.5f);
+            iconRect.anchorMax = new Vector2(0f, 0.5f);
+            iconRect.anchoredPosition = new Vector2(30f, 0f);
+            iconRect.sizeDelta = new Vector2(44f, 44f);
+            Image iconImg = iconObj.AddComponent<Image>();
+            iconImg.sprite = coneSprite;
+            iconImg.preserveAspect = true;
+            iconImg.raycastTarget = false;
+        }
+
         Color textColor = (bgColor.r + bgColor.g + bgColor.b) / 3f < 0.45f
             ? Color.white
             : new Color(0.22f, 0.10f, 0.28f, 1f);
 
-        CreateLabel(btnObj.transform, "Label", label, Vector2.zero, size, 20, textColor);
+        Vector2 labelOffset = coneSprite != null ? new Vector2(18f, 0f) : Vector2.zero;
+        Vector2 labelSize = coneSprite != null ? new Vector2(size.x - 46f, size.y) : size;
+        CreateLabel(btnObj.transform, "Label", label, labelOffset, labelSize, 19, textColor);
     }
 
     private static void CreateLabel(Transform parent, string name, string text, Vector2 pos, Vector2 size, int fontSize, Color color)
