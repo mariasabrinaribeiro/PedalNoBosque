@@ -786,11 +786,11 @@ public sealed class GirlPowerOrla3DMegaSystems : MonoBehaviour
         bool touchPrimary = gameFlow != null && gameFlow.storyController != null && gameFlow.storyController.IsTouchPrimary;
         string sfx = GirlPowerOrla3DLocalization.FormatControlPrompt("", "E", touchPrimary);
         if (string.IsNullOrEmpty(sfx) && !touchPrimary) sfx = "   [E]";
-        if (Near(gardenBed, 3.2f)) DrawFloatingStationBtn(gardenBed, "Horta & Plantação" + sfx, s, () => OpenModal(ActiveModal.Garden));
-        else if (Near(fishingPier, 3.8f)) DrawFloatingStationBtn(fishingPier, "Pescar" + sfx, s, () => OpenModal(ActiveModal.Fishing));
+        if (Near(gardenBed, 2.0f)) DrawFloatingStationBtn(gardenBed, "Horta & Plantação" + sfx, s, () => OpenModal(ActiveModal.Garden));
+        else if (Near(fishingPier, 2.2f)) DrawFloatingStationBtn(fishingPier, "Pescar" + sfx, s, () => OpenModal(ActiveModal.Fishing));
         else if (IsAtBeachTennisEntrance()) DrawFloatingStationBtn(beachTennisEntrance != null ? beachTennisEntrance : beachTennisCourt, "Beach Tennis" + sfx, s, () => OpenModal(ActiveModal.BeachTennis));
-        else if (Near(noticeBoard, 3.0f)) DrawFloatingStationBtn(noticeBoard, "Mural de Avisos" + sfx, s, () => OpenModal(ActiveModal.NoticeBoard));
-        else if (Near(restaurantKitchen, 3.4f))
+        else if (Near(noticeBoard, 2.0f)) DrawFloatingStationBtn(noticeBoard, "Mural de Avisos" + sfx, s, () => OpenModal(ActiveModal.NoticeBoard));
+        else if (Near(restaurantKitchen, 2.0f))
         {
             int ord = FindFirstActiveOrderIndex();
             string txt = ord >= 0

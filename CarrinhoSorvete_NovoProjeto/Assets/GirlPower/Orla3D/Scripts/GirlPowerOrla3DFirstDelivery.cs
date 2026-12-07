@@ -71,11 +71,11 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
     public float surfSpeed = 7.9f;
     public float turnSpeed = 7.8f;
     public float angularSpeedDeg = 420f;
-    public float interactionRadius = 3.8f;
+    public float interactionRadius = 2.0f;
 
     [Header("Readable Cozy Diorama Camera (Large Hero, Clear Faces & Silhouettes)")]
-    public Vector3 cameraOffset = new Vector3(0f, 6.2f, -9.2f);
-    public float cameraPitch = 28.5f;
+    public Vector3 cameraOffset = new Vector3(0f, 5.9f, -8.8f);
+    public float cameraPitch = 34.5f;
     public float cameraSmoothTime = 0.20f;
     public float minZoom = 0.68f;
     public float maxZoom = 1.45f;
@@ -1191,12 +1191,12 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         float coastBlend = !closeUpFocus ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-4.5f, 3.0f, player.position.z)) : 0f;
         float shopZoneBlend = !closeUpFocus ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-6.2f, -12.5f, player.position.z)) : 0f;
 
-        Vector3 landOff = Vector3.Lerp(cameraOffset, new Vector3(0f, 5.8f, -8.8f), coastBlend);
-        float landPitch = Mathf.Lerp(cameraPitch, 28.0f, coastBlend);
+        Vector3 landOff = Vector3.Lerp(cameraOffset, new Vector3(0f, 5.6f, -8.6f), coastBlend);
+        float landPitch = Mathf.Lerp(cameraPitch, 33.5f, coastBlend);
 
-        Vector3 shopOverlookOff = new Vector3(0f, cameraOffset.y + 1.85f, cameraOffset.z - 0.65f);
+        Vector3 shopOverlookOff = new Vector3(0f, cameraOffset.y + 1.15f, cameraOffset.z - 0.55f);
         landOff = Vector3.Lerp(landOff, shopOverlookOff, shopZoneBlend);
-        landPitch = Mathf.Lerp(landPitch, 41.5f, shopZoneBlend);
+        landPitch = Mathf.Lerp(landPitch, 37.5f, shopZoneBlend);
 
         Vector3 baseOff = closeUpFocus ? new Vector3(0f, 5.5f, -8.0f) : landOff;
         float targetPitch = closeUpFocus ? 27.5f : landPitch;
@@ -1332,7 +1332,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         {
             for (int i = 0; i < scatteredCards.Length; i++)
             {
-                if (scatteredCards[i] != null && scatteredCards[i].activeSelf && NearXZ(scatteredCards[i].transform, 2.3f))
+                if (scatteredCards[i] != null && scatteredCards[i].activeSelf && NearXZ(scatteredCards[i].transform, 1.95f))
                 {
                     CollectCard(i);
                     return;
@@ -1341,7 +1341,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         }
 
         // 1. Basil Pot harvesting
-        if (basilPot != null && basilPot.gameObject.activeSelf && NearXZ(basilPot, 2.3f))
+        if (basilPot != null && basilPot.gameObject.activeSelf && NearXZ(basilPot, 1.95f))
         {
             basilLeaves++;
             if (audioController != null) audioController.PlayChime();
@@ -3048,10 +3048,10 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         if (phase == StoryPhase.Ch2_CollectCards && scatteredCards != null)
         {
             for (int i = 0; i < scatteredCards.Length; i++)
-                if (scatteredCards[i] != null && scatteredCards[i].activeSelf && NearXZ(scatteredCards[i].transform, 2.3f))
+                if (scatteredCards[i] != null && scatteredCards[i].activeSelf && NearXZ(scatteredCards[i].transform, 1.95f))
                 { target = scatteredCards[i].transform; label = "Recolher Cartão"; return true; }
         }
-        if (basilPot != null && basilPot.gameObject.activeSelf && NearXZ(basilPot, 2.3f))
+        if (basilPot != null && basilPot.gameObject.activeSelf && NearXZ(basilPot, 1.95f))
         { target = basilPot; label = "Colher Manjericão"; return true; }
         if (NearXZ(cart, interactionRadius))
         {

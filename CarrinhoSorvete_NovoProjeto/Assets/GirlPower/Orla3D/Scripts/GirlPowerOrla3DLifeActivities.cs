@@ -155,7 +155,7 @@ public sealed class GirlPowerOrla3DLifeActivities : MonoBehaviour
 
         if (keys.eKey.wasPressedThisFrame && GirlPowerOrla3DInteractionHub.Instance == null)
         {
-            int nearShop = FindNearestShop(2.8f);
+            int nearShop = FindNearestShop(2.0f);
             if (nearShop >= 0)
             {
                 OpenShopAsCardapio(nearShop);
@@ -442,7 +442,7 @@ public sealed class GirlPowerOrla3DLifeActivities : MonoBehaviour
         if (GirlPowerOrla3DInteractionHub.Instance == null)
         {
             bool storyHasAction = storyController != null && storyController.HasNearbyStoryInteractable;
-            int nearShop = FindNearestShop(2.8f);
+            int nearShop = FindNearestShop(2.0f);
             if (nearShop >= 0 && !storyHasAction && !IsShopMenuOpen && (megaSystems == null || !megaSystems.IsAnyModalOpen))
             {
                 bool touchPrimary = storyController != null && storyController.IsTouchPrimary;

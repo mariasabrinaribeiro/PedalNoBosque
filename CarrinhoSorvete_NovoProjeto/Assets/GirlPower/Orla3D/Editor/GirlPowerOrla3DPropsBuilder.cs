@@ -632,33 +632,33 @@ public static class GirlPowerOrla3DPropsBuilder
         Material stoneWhite = GetMat(mats, "AC_StoneWhite");
         Material woodLight = GetMat(mats, "AC_WoodLight");
 
-        // 1. Trilha Carrinho -> Horta & Pomar (Oeste/Sul)
+        // 1. Trilha Carrinho -> Horta & Pomar (Oeste/Sul, alinhada em grade 0°)
         for (int i = 0; i < 6; i++)
         {
             float t = i / 5f;
             Vector3 pos = Vector3.Lerp(new Vector3(-2.6f, 0.014f, -3.0f), new Vector3(-8.8f, 0.014f, -8.2f), t);
-            MakePrim(grp.transform, PrimitiveType.Cylinder, "Trilha_Horta_" + i,
-                pos, new Vector3(0.95f, 0.018f, 0.72f), Quaternion.Euler(0f, i * 19f, 0f),
+            MakePrim(grp.transform, PrimitiveType.Cube, "Trilha_Horta_" + i,
+                pos, new Vector3(1.00f, 0.022f, 0.72f), Quaternion.identity,
                 (i % 2 == 0) ? stoneWarm : stoneWhite, false);
         }
 
-        // 2. Trilha Carrinho -> Barracas da Feira (Centro-Sul)
+        // 2. Trilha Carrinho -> Barracas da Feira (Centro-Sul, alinhada em grade 0°)
         for (int i = 0; i < 6; i++)
         {
             float t = i / 5f;
             Vector3 pos = Vector3.Lerp(new Vector3(1.2f, 0.014f, -2.8f), new Vector3(9.4f, 0.014f, -7.8f), t);
             MakePrim(grp.transform, PrimitiveType.Cube, "Trilha_Feira_" + i,
-                pos, new Vector3(1.05f, 0.025f, 0.68f), Quaternion.Euler(0f, -18f, 0f),
+                pos, new Vector3(1.05f, 0.025f, 0.72f), Quaternion.identity,
                 (i % 2 == 0) ? woodLight : stoneWarm, false);
         }
 
-        // 3. Trilha Calçadão -> Pavilhão / Mesa Comunitária (Leste)
+        // 3. Trilha Calçadão -> Pavilhão / Mesa Comunitária (Leste, alinhada em grade 0°)
         for (int i = 0; i < 6; i++)
         {
             float t = i / 5f;
             Vector3 pos = Vector3.Lerp(new Vector3(16.2f, 0.014f, -2.6f), new Vector3(23.8f, 0.014f, -7.4f), t);
-            MakePrim(grp.transform, PrimitiveType.Cylinder, "Trilha_Pavilhao_" + i,
-                pos, new Vector3(1.05f, 0.018f, 0.80f), Quaternion.Euler(0f, i * 14f, 0f),
+            MakePrim(grp.transform, PrimitiveType.Cube, "Trilha_Pavilhao_" + i,
+                pos, new Vector3(1.05f, 0.022f, 0.78f), Quaternion.identity,
                 (i % 2 == 0) ? stoneWhite : stoneWarm, false);
         }
 

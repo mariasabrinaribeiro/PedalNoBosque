@@ -86,8 +86,29 @@ public sealed class GirlPowerOrla3DPetCompanion : MonoBehaviour
     };
     private int sniffIndex;
 
+    private static GirlPowerOrla3DPetCompanion primaryDog;
+
     private void Start()
     {
+        // Keep strictly 1 companion dog following the protagonist (disable stray duplicate dog followers)
+        if (!isCat && followTarget != null)
+        {
+            GirlPowerOrla3DLifeActivities life = FindObjectOfType<GirlPowerOrla3DLifeActivities>();
+            if (life != null && life.petDog != null && life.petDog != this)
+            {
+                followTarget = null;
+                enabled = false;
+                return;
+            }
+            if (primaryDog == null) primaryDog = this;
+            else if (primaryDog != this)
+            {
+                followTarget = null;
+                enabled = false;
+                return;
+            }
+        }
+
         GirlPowerOrla3DCharacterFacing.DisableRootMotion(transform);
         // All exported PetDog / PetCat models are standardized to Unity +Z forward.
         petFaceSign = GirlPowerOrla3DCharacterFacing.DetectFaceForwardSign(transform, 1f);
