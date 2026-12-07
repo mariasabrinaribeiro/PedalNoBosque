@@ -665,6 +665,10 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
     private GameObject quitToastGo;
     private Text quitToastText;
     private Font uiFont;
+    private Sprite uiCardSprite;
+    private Sprite uiPillSprite;
+    private Sprite uiGearSprite;
+    private Sprite uiConeSprite;
 
     private void SyncOrlaTitleCanvas()
     {
@@ -709,6 +713,10 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         EnsureEventSystemForUGUI();
         uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         if (uiFont == null) uiFont = Font.CreateDynamicFontFromOSFont("Arial", 24);
+        uiCardSprite = Resources.Load<Sprite>("UI/ui_card_panel");
+        uiPillSprite = Resources.Load<Sprite>("UI/ui_pill_primary");
+        uiGearSprite = Resources.Load<Sprite>("UI/ui_icon_gear");
+        uiConeSprite = Resources.Load<Sprite>("UI/ui_icon_cone");
 
         titleCanvasGo = new GameObject("Orla3D_TitleCanvas");
         Canvas canvas = titleCanvasGo.AddComponent<Canvas>();
@@ -735,16 +743,20 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         ApplySafeAreaAnchors();
 
         // 1. Top-Right Settings Pill (Language selector lives inside Settings)
-        CreateUIPillButton(
+        GameObject settingsBtnGo = CreateUIPillButton(
             safeAreaRt,
             "SettingsButton",
             new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-            new Vector2(-36f, -32f), new Vector2(210f, 50f),
-            new Color(0.20f, 0.08f, 0.16f, 0.90f),
+            new Vector2(-36f, -32f), new Vector2(228f, 52f),
+            new Color(0.20f, 0.08f, 0.16f, 0.92f),
             new Color(0.96f, 0.72f, 0.82f, 0.85f),
             Color.white, 18,
             out settingsTopBtnText,
             () => activeModal = SubModal.Settings);
+        if (uiGearSprite != null && settingsBtnGo != null)
+        {
+            AddLeadingButtonIcon(settingsBtnGo.transform, uiGearSprite, 26f, settingsTopBtnText);
+        }
 
         // 2. Left Anchored Menu Card (Contrast backdrop + Title + Subtitle + Primary/Secondary CTAs)
         GameObject cardGo = new GameObject("LeftMenuCard");
@@ -757,10 +769,18 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         cardRt.sizeDelta = new Vector2(490f, 0f);
 
         Image cardBg = cardGo.AddComponent<Image>();
-        cardBg.color = new Color(0.16f, 0.06f, 0.14f, 0.86f);
-        Outline cardOutline = cardGo.AddComponent<Outline>();
-        cardOutline.effectColor = new Color(0.98f, 0.76f, 0.86f, 0.60f);
-        cardOutline.effectDistance = new Vector2(2f, -2f);
+        cardBg.color = new Color(0.16f, 0.06f, 0.14f, 0.88f);
+        if (uiCardSprite != null)
+        {
+            cardBg.sprite = uiCardSprite;
+            cardBg.type = Image.Type.Sliced;
+        }
+        else
+        {
+            Outline cardOutline = cardGo.AddComponent<Outline>();
+            cardOutline.effectColor = new Color(0.98f, 0.76f, 0.86f, 0.60f);
+            cardOutline.effectDistance = new Vector2(2f, -2f);
+        }
 
         VerticalLayoutGroup vlg = cardGo.AddComponent<VerticalLayoutGroup>();
         vlg.padding = new RectOffset(28, 28, 26, 26);
@@ -859,7 +879,12 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         qtRt.anchoredPosition = new Vector2(56f, 96f);
         qtRt.sizeDelta = new Vector2(540f, 44f);
         Image qtImg = quitToastGo.AddComponent<Image>();
-        qtImg.color = new Color(0.16f, 0.06f, 0.14f, 0.90f);
+        qtImg.color = new Color(0.16f, 0.06f, 0.14f, 0.92f);
+        if (uiCardSprite != null)
+        {
+            qtImg.sprite = uiCardSprite;
+            qtImg.type = Image.Type.Sliced;
+        }
         quitToastText = CreateUITextBlock(qtRt, "QuitToastLabel", 16, FontStyle.Bold, Color.white, 44f);
         quitToastText.alignment = TextAnchor.MiddleCenter;
         quitToastGo.SetActive(false);
@@ -964,7 +989,7 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         return go;
     }
 
-    private void CreateUIPillButton(
+    private GameObject CreateUIPillButton(
         RectTransform parent, string name,
         Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot,
         Vector2 anchoredPos, Vector2 size,
@@ -978,6 +1003,29 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         rt.pivot = pivot;
         rt.anchoredPosition = anchoredPos;
         rt.sizeDelta = size;
+        return go;
+    }
+
+    private static void AddLeadingButtonIcon(Transform btnTransform, Sprite iconSprite, float iconSize, Text labelText)
+    {
+        GameObject icGo = new GameObject("Icon");
+        icGo.transform.SetParent(btnTransform, false);
+        RectTransform icRt = icGo.AddComponent<RectTransform>();
+        icRt.anchorMin = new Vector2(0f, 0.5f);
+        icRt.anchorMax = new Vector2(0f, 0.5f);
+        icRt.pivot = new Vector2(0f, 0.5f);
+        icRt.anchoredPosition = new Vector2(14f, 0f);
+        icRt.sizeDelta = new Vector2(iconSize, iconSize);
+        Image icImg = icGo.AddComponent<Image>();
+        icImg.sprite = iconSprite;
+        icImg.preserveAspect = true;
+        icImg.raycastTarget = false;
+
+        if (labelText != null)
+        {
+            RectTransform lblRt = labelText.GetComponent<RectTransform>();
+            lblRt.offsetMin = new Vector2(14f + iconSize + 6f, 4f);
+        }
     }
 
     private GameObject CreateStyledButtonObject(
@@ -989,9 +1037,17 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         go.transform.SetParent(parent, false);
         Image img = go.AddComponent<Image>();
         img.color = bgCol;
-        Outline outline = go.AddComponent<Outline>();
-        outline.effectColor = borderCol;
-        outline.effectDistance = new Vector2(2f, -2f);
+        if (uiPillSprite != null)
+        {
+            img.sprite = uiPillSprite;
+            img.type = Image.Type.Sliced;
+        }
+        else
+        {
+            Outline outline = go.AddComponent<Outline>();
+            outline.effectColor = borderCol;
+            outline.effectDistance = new Vector2(2f, -2f);
+        }
 
         Button btn = go.AddComponent<Button>();
         btn.targetGraphic = img;
