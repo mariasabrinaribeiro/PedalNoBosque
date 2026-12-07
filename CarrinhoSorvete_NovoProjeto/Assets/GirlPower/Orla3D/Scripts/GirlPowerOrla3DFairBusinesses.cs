@@ -1061,9 +1061,13 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
         }
     }
 
-    private void DrawCustomerBubble(Transform customer, string text, float s, float maxDist = 7.5f)
+    private void DrawCustomerBubble(Transform customer, string text, float s, float maxDist = 4.0f)
     {
         if (customer == null || player == null || sceneCamera == null || string.IsNullOrEmpty(text)) return;
+        if (GirlPowerOrla3DInteractionHub.Instance != null
+            && GirlPowerOrla3DInteractionHub.Instance.HasActiveCandidate
+            && GirlPowerOrla3DInteractionHub.Instance.ActiveTarget != customer)
+            return;
         if (DistXZ(player.position, customer.position) > maxDist) return;
         Vector3 sp = sceneCamera.WorldToScreenPoint(customer.position + Vector3.up * 2.1f);
         if (sp.z <= 0.3f || sp.z > 24f) return;

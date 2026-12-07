@@ -286,9 +286,16 @@ public sealed class GirlPowerOrla3DCardapioUI : MonoBehaviour
             int nextQty = ownedCounts.TryGetValue(item.name, out int cur) ? cur + 1 : 1;
             ownedCounts[item.name] = nextQty;
             buyFeedbackBanner = "✓ Adquirido: " + item.name + " (x" + nextQty + ")  -" + item.price + "m";
-            if (audioController != null) audioController.PlayCoinClink(1.05f + Mathf.Min(0.4f, nextQty * 0.05f));
+            if (audioController != null)
+            {
+                audioController.PlayCoinClink(1.05f + Mathf.Min(0.4f, nextQty * 0.05f));
+                audioController.PlayChime();
+            }
             if (lifeActivities.player != null)
+            {
+                GirlPowerOrla3DJuice.PopScale(lifeActivities.player, 1.12f, 0.24f);
                 GirlPowerOrla3DUITheme.SpawnFloatingFeedback(lifeActivities.player.position, "+1 " + item.name + " (-" + item.price + "m)", new Color(0.58f, 0.96f, 0.86f));
+            }
         }
     }
 

@@ -41,6 +41,7 @@ public sealed class GirlPowerOrla3DThiefDetective : MonoBehaviour
 
     [Header("Balance & Rules (Lively Detective & Investigator Pacing)")]
     [Tooltip("Enable the investigation events during normal play. Kids Free Play takes precedence.")]
+    public bool allowDetectiveInOrla = false;
     public bool enableThiefRaids = false;
     public int arrestsToWin = 3;
     public int maxAllowedThefts = 3;
@@ -96,7 +97,7 @@ public sealed class GirlPowerOrla3DThiefDetective : MonoBehaviour
 
     private void Update()
     {
-        if (!enableThiefRaids)
+        if (!allowDetectiveInOrla || !enableThiefRaids)
         {
             if (IsThiefActive) ResetSession();
             return;
@@ -451,7 +452,7 @@ public sealed class GirlPowerOrla3DThiefDetective : MonoBehaviour
     private void OnGUI()
     {
         if (gameFlow != null && !gameFlow.IsPlaying) return;
-        if (!enableThiefRaids || (gameFlow != null && gameFlow.FreePlayKidsMode)) return;
+        if (!allowDetectiveInOrla || !enableThiefRaids || (gameFlow != null && gameFlow.FreePlayKidsMode)) return;
 
         GirlPowerOrla3DUITheme.EnsureInitialized();
         GUI.color = Color.white;

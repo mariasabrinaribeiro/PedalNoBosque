@@ -269,7 +269,7 @@ public static class GirlPowerOrla3DSceneBuilder
         }
         Transform petSignParent = petRestRoof != null ? petRestRoof.transform : root.transform;
         Vector3 petSignBase = petRestRoof != null ? Vector3.zero : petRestPos;
-        Make3DText(petSignParent, "Placa Restaurante Pet", petSignBase + new Vector3(0.18f, 3.30f, -2.40f), "RESTAURANTE PET", 1.22f, new Color32(28, 62, 58, 255), new Vector2(2.8f, 0.44f));
+        Make3DText(petSignParent, "Placa Restaurante Pet", petSignBase + new Vector3(0.18f, 3.30f, -2.40f), "RESTAURANTE PET", 1.20f, new Color32(28, 62, 58, 255), new Vector2(3.6f, 0.44f));
         GameObject petChef = PlaceModel(root.transform, "Char_FriendBia", "Chef Pet - Restaurante Pet", petRestPos + new Vector3(0f, 0.15f, 1.56f), 180f, 0.96f, cozyMats);
 
         // 6a3. Low Coastal Town Facades placed well behind the furthest camera Z (z = -36.0) & outer flanks -> ZERO foreground camera blocking!
@@ -2018,7 +2018,10 @@ public static class GirlPowerOrla3DSceneBuilder
         go.transform.localPosition = localPos;
         TextMeshPro tmp = go.AddComponent<TextMeshPro>();
         tmp.text = content;
-        // Mobile Legibility (+70% font size + subtle dark outline for instant readability on phones!)
+        // Mobile Legibility (+70% font size + auto-sizing so NO signboard ever truncates!)
+        tmp.enableAutoSizing = true;
+        tmp.fontSizeMax = fontSize * 1.70f;
+        tmp.fontSizeMin = fontSize * 0.85f;
         tmp.fontSize = fontSize * 1.70f;
         tmp.fontStyle = FontStyles.Bold;
         tmp.alignment = TextAlignmentOptions.Center;
@@ -2026,6 +2029,7 @@ public static class GirlPowerOrla3DSceneBuilder
         tmp.margin = Vector4.zero;
         tmp.color = color;
         tmp.enableWordWrapping = false;
+        tmp.overflowMode = TextOverflowModes.Overflow;
         tmp.rectTransform.sizeDelta = rectSize * 1.48f;
         return tmp;
     }

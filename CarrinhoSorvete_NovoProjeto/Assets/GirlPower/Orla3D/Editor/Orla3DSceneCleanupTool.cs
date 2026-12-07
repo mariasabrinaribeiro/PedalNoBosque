@@ -48,6 +48,31 @@ public static class Orla3DSceneCleanupTool
             string n = go.name;
             string low = n.ToLowerInvariant();
 
+            // 0. Disable Detective / Investigation system & actors in the Orla scene
+            GirlPowerOrla3DThiefDetective detComp = go.GetComponent<GirlPowerOrla3DThiefDetective>();
+            if (detComp != null)
+            {
+                Undo.RecordObject(detComp, "Desativar modo investigação");
+                detComp.allowDetectiveInOrla = false;
+                detComp.enableThiefRaids = false;
+                if (go.activeSelf)
+                {
+                    Undo.RecordObject(go, "Desativar sistema de investigação");
+                    go.SetActive(false);
+                }
+                continue;
+            }
+            if (n == "Ladrao de Rua - Baia" || n == "Policial Costeiro" || n == "Viatura Policia Costeira" || n == "Protagonista_Anel_Controle")
+            {
+                if (go.activeSelf)
+                {
+                    Undo.RecordObject(go, "Ocultar ator/anel residual");
+                    go.SetActive(false);
+                    duplicatesHidden++;
+                }
+                continue;
+            }
+
             // Never touch the female protagonist
             if (low.Contains("protagonista") || low.Contains("char_protagonist"))
                 continue;
@@ -82,6 +107,14 @@ public static class Orla3DSceneCleanupTool
                     string txt = tmp.text.Trim();
                     if (txt == "LUNA →" || txt == "FEIRA →" || txt == "ORLA →" || txt == "PRAIA ↓" || txt == "PÍER →")
                         isRedundantSign = true;
+                    else if (!tmp.enableAutoSizing || tmp.overflowMode != TextOverflowModes.Overflow)
+                    {
+                        Undo.RecordObject(tmp, "Corrigir truncamento de placa");
+                        tmp.enableAutoSizing = true;
+                        tmp.fontSizeMax = Mathf.Max(tmp.fontSize, 0.5f);
+                        tmp.fontSizeMin = Mathf.Max(0.4f, tmp.fontSize * 0.55f);
+                        tmp.overflowMode = TextOverflowModes.Overflow;
+                    }
                 }
             }
 

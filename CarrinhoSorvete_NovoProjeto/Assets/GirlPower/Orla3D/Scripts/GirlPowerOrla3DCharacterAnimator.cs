@@ -92,7 +92,7 @@ public sealed class GirlPowerOrla3DCharacterAnimator : MonoBehaviour
     private Material waterRippleMatB;
     private Transform controlRing;
     private Material controlRingMat;
-    private bool showControlMarker = true;
+    private bool showControlMarker = false;
 
     private void Start()
     {
