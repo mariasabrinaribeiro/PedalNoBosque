@@ -505,13 +505,13 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
             heroMid = new Vector3(mid.x, 0.90f, mid.z + 0.10f);
         }
         // Frame Protagonist + Pet + Full Cart on the right with clear right margin and keep foreground heads out of bottom-left!
-        Vector3 lookAt = new Vector3(heroMid.x - 1.20f, 1.05f, heroMid.z + 0.35f);
-        float cx = lookAt.x + Mathf.Sin(menuOrbitClock) * 0.30f;
-        float cz = heroMid.z - 6.35f + Mathf.Cos(menuOrbitClock * 0.7f) * 0.14f;
-        float cy = 2.65f + Mathf.Sin(menuOrbitClock * 1.1f) * 0.12f;
+        Vector3 lookAt = new Vector3(heroMid.x - 0.90f, 1.12f, heroMid.z + 0.35f);
+        float cx = lookAt.x + Mathf.Sin(menuOrbitClock) * 0.24f;
+        float cz = heroMid.z - 7.35f + Mathf.Cos(menuOrbitClock * 0.7f) * 0.12f;
+        float cy = 2.92f + Mathf.Sin(menuOrbitClock * 1.1f) * 0.10f;
         Vector3 targetPos = new Vector3(cx, cy, cz);
         sceneCamera.transform.position = Vector3.Lerp(sceneCamera.transform.position, targetPos, 1f - Mathf.Exp(-2.8f * dt));
-        sceneCamera.fieldOfView = Mathf.Lerp(sceneCamera.fieldOfView, 41f, 1f - Mathf.Exp(-3.0f * dt));
+        sceneCamera.fieldOfView = Mathf.Lerp(sceneCamera.fieldOfView, 44f, 1f - Mathf.Exp(-3.0f * dt));
         Vector3 toLook = lookAt - sceneCamera.transform.position;
         if (toLook.sqrMagnitude > 0.0001f)
         {
@@ -740,10 +740,10 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
             safeAreaRt,
             "SettingsButton",
             new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-            new Vector2(-42f, -32f), new Vector2(220f, 54f),
+            new Vector2(-36f, -32f), new Vector2(210f, 50f),
             new Color(0.20f, 0.08f, 0.16f, 0.90f),
             new Color(0.96f, 0.72f, 0.82f, 0.85f),
-            Color.white, 20,
+            Color.white, 18,
             out settingsTopBtnText,
             () => activeModal = SubModal.Settings);
 
@@ -754,18 +754,18 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         cardRt.anchorMin = new Vector2(0f, 1f);
         cardRt.anchorMax = new Vector2(0f, 1f);
         cardRt.pivot = new Vector2(0f, 1f);
-        cardRt.anchoredPosition = new Vector2(56f, -56f);
-        cardRt.sizeDelta = new Vector2(540f, 0f);
+        cardRt.anchoredPosition = new Vector2(44f, -44f);
+        cardRt.sizeDelta = new Vector2(490f, 0f);
 
         Image cardBg = cardGo.AddComponent<Image>();
-        cardBg.color = new Color(0.16f, 0.06f, 0.14f, 0.84f);
+        cardBg.color = new Color(0.16f, 0.06f, 0.14f, 0.86f);
         Outline cardOutline = cardGo.AddComponent<Outline>();
         cardOutline.effectColor = new Color(0.98f, 0.76f, 0.86f, 0.60f);
         cardOutline.effectDistance = new Vector2(2f, -2f);
 
         VerticalLayoutGroup vlg = cardGo.AddComponent<VerticalLayoutGroup>();
-        vlg.padding = new RectOffset(32, 32, 30, 30);
-        vlg.spacing = 16f;
+        vlg.padding = new RectOffset(28, 28, 26, 26);
+        vlg.spacing = 14f;
         vlg.childAlignment = TextAnchor.UpperLeft;
         vlg.childControlWidth = true;
         vlg.childControlHeight = true;
@@ -776,15 +776,16 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
         fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        titleHeaderText = CreateUITextBlock(cardRt, "TitleHeader", 54, FontStyle.Bold, new Color(1f, 0.98f, 0.99f), 64f);
-        titleSubtitleText = CreateUITextBlock(cardRt, "TitleSubtitle", 21, FontStyle.Bold, new Color(0.98f, 0.92f, 0.96f), 68f);
+        titleHeaderText = CreateUITextBlock(cardRt, "TitleHeader", 48, FontStyle.Bold, new Color(1f, 0.98f, 0.99f), 56f);
+        titleSubtitleText = CreateUITextBlock(cardRt, "TitleSubtitle", 19, FontStyle.Bold, new Color(0.98f, 0.92f, 0.96f), 74f);
+        titleSubtitleText.lineSpacing = 1.08f;
 
         // Primary CTA (Continuar / Jogar)
         CreateLayoutPillButton(
-            cardRt, "PrimaryStartButton", 64f,
+            cardRt, "PrimaryStartButton", 60f,
             new Color(0.92f, 0.28f, 0.52f, 0.99f),
             new Color(1.0f, 0.84f, 0.90f, 1f),
-            Color.white, 24,
+            Color.white, 23,
             out primaryCtaText,
             () =>
             {
@@ -799,10 +800,10 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
 
         // Secondary CTA (Novo jogo — shown only when saved progress exists)
         GameObject ngGo = CreateLayoutPillButton(
-            cardRt, "NewGameButton", 60f,
+            cardRt, "NewGameButton", 54f,
             new Color(0.99f, 0.94f, 0.96f, 0.98f),
             new Color(0.90f, 0.36f, 0.58f, 0.95f),
-            new Color(0.30f, 0.08f, 0.18f), 22,
+            new Color(0.30f, 0.08f, 0.18f), 20,
             out newGameBtnText,
             () =>
             {
@@ -822,10 +823,10 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
 
         // Character & Pet Customizer Pill
         CreateLayoutPillButton(
-            cardRt, "CustomizerButton", 54f,
+            cardRt, "CustomizerButton", 52f,
             new Color(0.24f, 0.10f, 0.19f, 0.92f),
             new Color(0.96f, 0.72f, 0.82f, 0.85f),
-            Color.white, 19,
+            Color.white, 18,
             out customizerBtnText,
             () =>
             {
@@ -840,10 +841,10 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         barRt.anchorMin = new Vector2(0f, 0f);
         barRt.anchorMax = new Vector2(0f, 0f);
         barRt.pivot = new Vector2(0f, 0f);
-        barRt.anchoredPosition = new Vector2(56f, 34f);
+        barRt.anchoredPosition = new Vector2(44f, 28f);
 
         HorizontalLayoutGroup hlg = barGo.AddComponent<HorizontalLayoutGroup>();
-        hlg.spacing = 14f;
+        hlg.spacing = 12f;
         hlg.childAlignment = TextAnchor.MiddleLeft;
         hlg.childControlWidth = false;
         hlg.childControlHeight = false;
@@ -852,10 +853,10 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         barFit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
         barFit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        CreateFixedBarButton(barRt, "ChaptersButton", 154f, 50f, new Color(0.20f, 0.08f, 0.16f, 0.90f), new Color(0.96f, 0.72f, 0.82f, 0.82f), Color.white, 18, out chaptersBtnText, () => activeModal = SubModal.Chapters);
-        CreateFixedBarButton(barRt, "ParentsButton", 168f, 50f, new Color(0.20f, 0.08f, 0.16f, 0.90f), new Color(0.96f, 0.72f, 0.82f, 0.82f), Color.white, 18, out parentsBtnText, () => activeModal = SubModal.ParentsArea);
-        CreateFixedBarButton(barRt, "CreditsButton", 148f, 50f, new Color(0.20f, 0.08f, 0.16f, 0.90f), new Color(0.96f, 0.72f, 0.82f, 0.82f), Color.white, 18, out creditsBtnText, () => activeModal = SubModal.Credits);
-        quitBtnGo = CreateFixedBarButton(barRt, "QuitButton", 132f, 50f, new Color(0.48f, 0.14f, 0.26f, 0.92f), new Color(0.96f, 0.60f, 0.72f, 0.85f), Color.white, 18, out quitBtnText, () =>
+        CreateFixedBarButton(barRt, "ChaptersButton", 148f, 48f, new Color(0.20f, 0.08f, 0.16f, 0.90f), new Color(0.96f, 0.72f, 0.82f, 0.82f), Color.white, 17, out chaptersBtnText, () => activeModal = SubModal.Chapters);
+        CreateFixedBarButton(barRt, "ParentsButton", 164f, 48f, new Color(0.20f, 0.08f, 0.16f, 0.90f), new Color(0.96f, 0.72f, 0.82f, 0.82f), Color.white, 17, out parentsBtnText, () => activeModal = SubModal.ParentsArea);
+        CreateFixedBarButton(barRt, "CreditsButton", 142f, 48f, new Color(0.20f, 0.08f, 0.16f, 0.90f), new Color(0.96f, 0.72f, 0.82f, 0.82f), Color.white, 17, out creditsBtnText, () => activeModal = SubModal.Credits);
+        quitBtnGo = CreateFixedBarButton(barRt, "QuitButton", 122f, 48f, new Color(0.48f, 0.14f, 0.26f, 0.92f), new Color(0.96f, 0.60f, 0.72f, 0.85f), Color.white, 17, out quitBtnText, () =>
         {
             Application.Quit();
             quitFeedback = IsEnglish ? "Close the browser tab or stop Play Mode to exit." : "Feche a aba do navegador ou pare o Play Mode para sair.";
@@ -955,8 +956,11 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         Shadow sh = go.AddComponent<Shadow>();
         sh.effectColor = new Color(0.12f, 0.03f, 0.08f, 0.85f);
         sh.effectDistance = new Vector2(2f, -2f);
+        ContentSizeFitter textFitter = go.AddComponent<ContentSizeFitter>();
+        textFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+        textFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         LayoutElement le = go.AddComponent<LayoutElement>();
-        le.preferredHeight = prefHeight;
+        le.minHeight = prefHeight;
         return t;
     }
 
@@ -1031,6 +1035,9 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         labelOut.color = txtCol;
         labelOut.alignment = TextAnchor.MiddleCenter;
         labelOut.horizontalOverflow = HorizontalWrapMode.Wrap;
+        labelOut.resizeTextForBestFit = true;
+        labelOut.resizeTextMinSize = Mathf.Max(12, fontSize - 5);
+        labelOut.resizeTextMaxSize = fontSize;
         return go;
     }
 
