@@ -53,6 +53,9 @@ public static class GirlPowerOrla3DPropsBuilder
         // Keep the player and route destinations readable: coastal lamps remain, overhead wires do not cross the play space.
         BuildBeachTowelsAndBalls(propsRoot.transform, mats, res.extraShadows);
         BuildCoastalGrassAndShrubs(propsRoot.transform, mats, obstacles);
+        BuildTerracottaPlantersAndLanterns(propsRoot.transform, mats, obstacles, res.extraShadows);
+        BuildCoastalCommerceAccents(propsRoot.transform, mats, obstacles, res.extraShadows);
+        BuildBeachShoreAccents(propsRoot.transform, mats, res.extraShadows);
         BuildFunctionalZonePathing(propsRoot.transform, mats, res.extraShadows);
         BuildAmbientLeavesAndSparkles(propsRoot.transform, mats, res.ambientLeaves, res.waterSparkles);
         BuildParallaxHorizonLayers(propsRoot.transform, mats, res.parallaxFarIslands, res.parallaxFarClouds, res.parallaxMidSailboats, res.parallaxShoreFoam);
@@ -828,6 +831,237 @@ public static class GirlPowerOrla3DPropsBuilder
             leaves.Add(leaf.transform);
         }
         // Open ocean sparkles intentionally omitted so Depth-Buffer Stylized Water stays pure & calm!
+    }
+
+    private static void BuildTerracottaPlantersAndLanterns(
+        Transform parent,
+        Dictionary<string, Material> mats,
+        List<BoxCollider> obstacles,
+        List<GirlPowerOrla3DContactShadows.ShadowEntry> shadows)
+    {
+        GameObject grp = new GameObject("Vasos_e_Lanternas_Orla");
+        grp.transform.SetParent(parent, false);
+
+        Material terracotta = GetMat(mats, "AC_Terracotta");
+        Material woodDark = GetMat(mats, "AC_WoodDark");
+        Material bushGreen = GetMat(mats, "AC_BushGreen");
+        Material bushLight = GetMat(mats, "AC_BushLight");
+        Material flowerPink = GetMat(mats, "AC_FlowerPink");
+        Material flowerYellow = GetMat(mats, "AC_FlowerYellow");
+        Material lanternGlow = GetMat(mats, "AC_LanternGlow");
+        Material gold = GetMat(mats, "AC_Gold");
+
+        Vector3[] planterCoords =
+        {
+            new Vector3(-24.2f, 0f, -16.1f),
+            new Vector3(-13.8f, 0f, -16.1f),
+            new Vector3(  4.4f, 0f, -15.9f),
+            new Vector3( 23.9f, 0f,  -5.4f),
+            new Vector3( 27.4f, 0f, -10.8f),
+            new Vector3( -7.0f, 0f,  -3.45f)
+        };
+
+        for (int i = 0; i < planterCoords.Length; i++)
+        {
+            GameObject pot = new GameObject("Vaso_Orla_" + (i + 1));
+            pot.transform.SetParent(grp.transform, false);
+            pot.transform.position = planterCoords[i];
+
+            MakePrim(pot.transform, PrimitiveType.Cylinder, "Vaso",
+                new Vector3(0f, 0.24f, 0f), new Vector3(0.56f, 0.24f, 0.56f), Quaternion.identity, terracotta, true);
+            MakePrim(pot.transform, PrimitiveType.Cylinder, "Borda",
+                new Vector3(0f, 0.45f, 0f), new Vector3(0.64f, 0.06f, 0.64f), Quaternion.identity, terracotta, true);
+            MakePrim(pot.transform, PrimitiveType.Cylinder, "Terra",
+                new Vector3(0f, 0.46f, 0f), new Vector3(0.52f, 0.03f, 0.52f), Quaternion.identity, woodDark, false);
+
+            MakePrim(pot.transform, PrimitiveType.Sphere, "FolhagemBase",
+                new Vector3(0f, 0.68f, 0f), new Vector3(0.58f, 0.44f, 0.58f), Quaternion.identity,
+                i % 2 == 0 ? bushGreen : bushLight, true);
+            MakePrim(pot.transform, PrimitiveType.Sphere, "FolhagemTopo",
+                new Vector3(0.10f, 0.86f, -0.06f), new Vector3(0.38f, 0.30f, 0.38f), Quaternion.identity,
+                i % 2 == 0 ? bushLight : bushGreen, true);
+            MakePrim(pot.transform, PrimitiveType.Sphere, "FlorAcento",
+                new Vector3(-0.12f, 0.88f, 0.08f), new Vector3(0.16f, 0.14f, 0.16f), Quaternion.identity,
+                i % 2 == 0 ? flowerPink : flowerYellow, false);
+
+            AddSolidCarveBox(pot, new Vector3(0f, 0.48f, 0f), new Vector3(0.68f, 0.96f, 0.68f), obstacles);
+            shadows.Add(new GirlPowerOrla3DContactShadows.ShadowEntry
+            {
+                target = pot.transform,
+                sizeXZ = new Vector2(0.92f, 0.92f),
+                isDynamic = false
+            });
+        }
+
+        Vector3[] lanternCoords =
+        {
+            new Vector3( 0.0f, 0f, -15.4f),
+            new Vector3( 6.0f, 0f, -15.4f),
+            new Vector3(13.6f, 0f, -15.4f),
+            new Vector3(34.1f, 0f, -10.8f)
+        };
+
+        for (int i = 0; i < lanternCoords.Length; i++)
+        {
+            GameObject lantern = new GameObject("Lanterna_Acolhedora_" + (i + 1));
+            lantern.transform.SetParent(grp.transform, false);
+            lantern.transform.position = lanternCoords[i];
+
+            MakePrim(lantern.transform, PrimitiveType.Cube, "Base",
+                new Vector3(0f, 0.06f, 0f), new Vector3(0.36f, 0.12f, 0.36f), Quaternion.identity, woodDark, true);
+            MakePrim(lantern.transform, PrimitiveType.Cube, "MioloLuminoso",
+                new Vector3(0f, 0.32f, 0f), new Vector3(0.24f, 0.36f, 0.24f), Quaternion.identity, lanternGlow, false);
+            MakePrim(lantern.transform, PrimitiveType.Cube, "Chapeu",
+                new Vector3(0f, 0.54f, 0f), new Vector3(0.42f, 0.08f, 0.42f), Quaternion.identity, woodDark, true);
+            MakePrim(lantern.transform, PrimitiveType.Sphere, "Alca",
+                new Vector3(0f, 0.62f, 0f), new Vector3(0.12f, 0.10f, 0.12f), Quaternion.identity, gold, false);
+
+            AddSolidCarveBox(lantern, new Vector3(0f, 0.34f, 0f), new Vector3(0.44f, 0.68f, 0.44f), obstacles);
+            shadows.Add(new GirlPowerOrla3DContactShadows.ShadowEntry
+            {
+                target = lantern.transform,
+                sizeXZ = new Vector2(0.58f, 0.58f),
+                isDynamic = false
+            });
+        }
+    }
+
+    private static void BuildCoastalCommerceAccents(
+        Transform parent,
+        Dictionary<string, Material> mats,
+        List<BoxCollider> obstacles,
+        List<GirlPowerOrla3DContactShadows.ShadowEntry> shadows)
+    {
+        GameObject grp = new GameObject("Acentos_Comercio_Orla");
+        grp.transform.SetParent(parent, false);
+
+        Material woodLight = GetMat(mats, "AC_WoodLight");
+        Material woodWarm = GetMat(mats, "AC_WoodWarm");
+        Material metalDark = GetMat(mats, "AC_MetalDark");
+        Material pinkSoft = GetMat(mats, "AC_PinkSoft");
+        Material mintSoft = GetMat(mats, "AC_MintSoft");
+        Material orange = GetMat(mats, "AC_Orange");
+        Material flowerPink = GetMat(mats, "AC_FlowerPink");
+        Material cream = GetMat(mats, "AC_Cream");
+
+        var easels = new (Vector3 pos, float rotY, Material accentMat)[]
+        {
+            (new Vector3(-18.6f, 0f, -15.6f),  16f, pinkSoft),
+            (new Vector3(  5.8f, 0f, -15.3f), -14f, mintSoft)
+        };
+
+        for (int i = 0; i < easels.Length; i++)
+        {
+            var e = easels[i];
+            GameObject easel = new GameObject("Cavalete_Menu_" + (i + 1));
+            easel.transform.SetParent(grp.transform, false);
+            easel.transform.position = e.pos;
+            easel.transform.rotation = Quaternion.Euler(0f, e.rotY, 0f);
+
+            MakePrim(easel.transform, PrimitiveType.Cube, "PernaFrente",
+                new Vector3(0f, 0.42f, -0.10f), new Vector3(0.54f, 0.84f, 0.05f), Quaternion.Euler(10f, 0f, 0f), woodLight, true);
+            MakePrim(easel.transform, PrimitiveType.Cube, "PernaTras",
+                new Vector3(0f, 0.40f, 0.12f), new Vector3(0.48f, 0.80f, 0.05f), Quaternion.Euler(-14f, 0f, 0f), woodWarm, true);
+            MakePrim(easel.transform, PrimitiveType.Cube, "Lousa",
+                new Vector3(0f, 0.50f, -0.13f), new Vector3(0.44f, 0.52f, 0.03f), Quaternion.Euler(10f, 0f, 0f), metalDark, false);
+            MakePrim(easel.transform, PrimitiveType.Cube, "FaixaDecor",
+                new Vector3(0f, 0.68f, -0.15f), new Vector3(0.38f, 0.09f, 0.02f), Quaternion.Euler(10f, 0f, 0f), e.accentMat, false);
+
+            AddSolidCarveBox(easel, new Vector3(0f, 0.44f, 0f), new Vector3(0.60f, 0.88f, 0.46f), obstacles);
+            shadows.Add(new GirlPowerOrla3DContactShadows.ShadowEntry
+            {
+                target = easel.transform,
+                sizeXZ = new Vector2(0.76f, 0.66f),
+                isDynamic = false
+            });
+        }
+
+        var baskets = new (Vector3 pos, Material contentMat)[]
+        {
+            (new Vector3(24.0f, 0f, -16.1f), orange),
+            (new Vector3(32.7f, 0f, -16.1f), flowerPink)
+        };
+
+        for (int i = 0; i < baskets.Length; i++)
+        {
+            var b = baskets[i];
+            GameObject stand = new GameObject("Cesto_Tematico_" + (i + 1));
+            stand.transform.SetParent(grp.transform, false);
+            stand.transform.position = b.pos;
+
+            MakePrim(stand.transform, PrimitiveType.Cube, "Banquinho",
+                new Vector3(0f, 0.22f, 0f), new Vector3(0.66f, 0.44f, 0.48f), Quaternion.identity, woodWarm, true);
+            MakePrim(stand.transform, PrimitiveType.Cylinder, "Cesto",
+                new Vector3(0f, 0.52f, 0f), new Vector3(0.46f, 0.14f, 0.46f), Quaternion.identity, cream, true);
+            for (int k = 0; k < 3; k++)
+            {
+                float angle = k * 120f * Mathf.Deg2Rad;
+                MakePrim(stand.transform, PrimitiveType.Sphere, "Item_" + k,
+                    new Vector3(Mathf.Cos(angle) * 0.10f, 0.64f, Mathf.Sin(angle) * 0.10f),
+                    Vector3.one * 0.17f, Quaternion.identity, b.contentMat, false);
+            }
+
+            AddSolidCarveBox(stand, new Vector3(0f, 0.36f, 0f), new Vector3(0.72f, 0.72f, 0.54f), obstacles);
+            shadows.Add(new GirlPowerOrla3DContactShadows.ShadowEntry
+            {
+                target = stand.transform,
+                sizeXZ = new Vector2(0.84f, 0.68f),
+                isDynamic = false
+            });
+        }
+    }
+
+    private static void BuildBeachShoreAccents(
+        Transform parent,
+        Dictionary<string, Material> mats,
+        List<GirlPowerOrla3DContactShadows.ShadowEntry> shadows)
+    {
+        GameObject grp = new GameObject("Acentos_Areia_Orla");
+        grp.transform.SetParent(parent, false);
+
+        Material shell = GetMat(mats, "AC_Shell");
+        Material starfish = GetMat(mats, "AC_Starfish");
+        Material coral = GetMat(mats, "AC_Coral");
+        Material yellow = GetMat(mats, "AC_SunnyYellow");
+
+        Vector3[] shellCoords =
+        {
+            new Vector3(-12.2f, -0.115f, 6.45f),
+            new Vector3( -9.9f, -0.115f, 5.45f),
+            new Vector3( 18.4f, -0.115f, 6.50f),
+            new Vector3( 20.6f, -0.115f, 5.55f)
+        };
+
+        for (int i = 0; i < shellCoords.Length; i++)
+        {
+            GameObject accent = new GameObject("Detalhe_Praia_" + (i + 1));
+            accent.transform.SetParent(grp.transform, false);
+            accent.transform.position = shellCoords[i];
+            accent.transform.rotation = Quaternion.Euler(0f, i * 42f, 0f);
+
+            MakePrim(accent.transform, PrimitiveType.Sphere, "Concha",
+                Vector3.zero, new Vector3(0.18f, 0.07f, 0.16f), Quaternion.identity, shell, false);
+            if (i % 2 == 0)
+            {
+                MakePrim(accent.transform, PrimitiveType.Cube, "EstrelaMar",
+                    new Vector3(0.22f, 0.01f, -0.10f), new Vector3(0.18f, 0.04f, 0.18f), Quaternion.Euler(0f, 32f, 0f), starfish, false);
+            }
+        }
+
+        // Small sand bucket tucked beside the West towel
+        GameObject bucket = new GameObject("Baldinho_Areia_1");
+        bucket.transform.SetParent(grp.transform, false);
+        bucket.transform.position = new Vector3(-10.2f, -0.115f, 6.35f);
+        MakePrim(bucket.transform, PrimitiveType.Cylinder, "Corpo",
+            new Vector3(0f, 0.14f, 0f), new Vector3(0.26f, 0.14f, 0.26f), Quaternion.identity, coral, true);
+        MakePrim(bucket.transform, PrimitiveType.Cylinder, "Aro",
+            new Vector3(0f, 0.27f, 0f), new Vector3(0.29f, 0.03f, 0.29f), Quaternion.identity, yellow, false);
+        shadows.Add(new GirlPowerOrla3DContactShadows.ShadowEntry
+        {
+            target = bucket.transform,
+            sizeXZ = new Vector2(0.42f, 0.42f),
+            isDynamic = false
+        });
     }
 
     private static GameObject MakePrim(
