@@ -731,10 +731,10 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         float cardPad = 16f * s;
 
         string tagline = IsEnglish
-            ? "Make ice cream and explore the fair with friends."
+            ? "Craft ice cream with garden herbs, serve neighbors, and restore the Orla das Fadas Festival."
             : (IsSpanish
-                ? "Prepara helados y explora la feria con tus amigas."
-                : "Prepare sorvetes, explore a orla e ajude as moradoras.");
+                ? "Prepara helados con hierbas, atiende a tus vecinas y restaura la Fiesta de Orla das Fadas."
+                : "Prepare sorvetes com ervas da horta, atenda as moradoras e restaure a Festa da Orla das Fadas.");
 
         // Backdrop panel behind Title & Subtitle so text never clashes with the "PRAIA" sign or ocean horizon
         Rect titlePanel = new Rect(lx, topY, colW, 126f * s);
@@ -944,6 +944,11 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         };
         headDark.normal.textColor = new Color(0.24f, 0.08f, 0.14f, 1f);
         GUI.Label(new Rect(card.x + 24f * s, card.y + 38f * s, w - 48f * s, 32f * s), summaryTitle, headDark);
+        string winRule = GirlPowerOrla3DLocalization.T(
+            "Critério: objetivo concluído no prazo • Estrelas por agilidade e bônus",
+            "Goal met in time • Stars awarded for speed & fair bonus",
+            "¡Objetivo cumplido! • Estrellas por rapidez y bono");
+        GUI.Label(new Rect(card.x + 24f * s, card.y + 62f * s, w - 48f * s, 20f * s), winRule, new GUIStyle(GirlPowerOrla3DUITheme.SmallMutedStyle) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(11.5f * s) });
 
         // 1 to 3 Golden Stars!
         float starSz = 64f * s;
@@ -1219,8 +1224,20 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
             ? new[] { "Chapter 1 • The Florist's Order", "Chapter 2 • The Postcard Gust", "Chapter 3 • The Orla Pavilion", "Chapter 4 • Orla das Fadas Festival" }
             : new[] { "Capítulo 1 • A Encomenda da Florista", "Capítulo 2 • A Ventania dos Cartões", "Capítulo 3 • O Pavilhão da Orla", "Capítulo 4 • A Festa da Orla das Fadas" };
         string[] descs = IsEnglish
-            ? new[] { "Craft Lemon & Basil ice cream, deliver to Luna, and upgrade your kiosk.", "Harvest basil, rescue 4 windblown cards, and reunite the sisters.", "Prepare the Festival Trio and illuminate the Pavilion at low tide.", "Free celebration with every neighbor gathered at the long table!" }
-            : new[] { "Monte o sorvete de Limão com Manjericão, entregue à Luna e melhore o quiosque.", "Colha manjericão, recolha 4 cartões na ventania e reaproxime as irmãs.", "Prepare o Trio da Festa e restaure as luzes do Pavilhão na maré baixa.", "Celebração livre com toda a vizinhança reunida na mesa comprida!" };
+            ? new[]
+            {
+                "Goal (2:30): Craft 3 Lemon ice creams for Luna and upgrade your kiosk.",
+                "Goal (2:45): Harvest basil, rescue 4 windblown cards, and reunite the sisters.",
+                "Goal (2:30): Prepare the Festival Trio and light the Pavilion at low tide.",
+                "Free Celebration: Enjoy the restored Orla das Fadas with no timer!"
+            }
+            : new[]
+            {
+                "Meta (2:30): Entregue 3 sorvetes de Limão à Luna e escolha uma melhoria.",
+                "Meta (2:45): Colha manjericão, resgate 4 cartões e reúna as irmãs.",
+                "Meta (2:30): Prepare o Trio da Festa e acenda o Pavilhão na maré baixa.",
+                "Festa Livre: Aproveite a Orla das Fadas restaurada sem limite de tempo!"
+            };
 
         float y = card.y + 40f * s;
         for (int i = 0; i < 4; i++)
