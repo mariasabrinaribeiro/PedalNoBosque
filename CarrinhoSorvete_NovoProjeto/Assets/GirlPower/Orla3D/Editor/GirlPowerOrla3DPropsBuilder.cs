@@ -443,9 +443,9 @@ public static class GirlPowerOrla3DPropsBuilder
 
         var specs = new (Vector3 pos, float rotY, string label, Material boardMat)[]
         {
-            (new Vector3(-6.2f, 0f, 3.05f), 4f, "PRAIA ↓", mint),
-            (new Vector3(13.8f, 0f, 3.05f), -4f, "LUNA →", pinkBerry),
-            (new Vector3(27.2f, 0f, 3.05f), -6f, "PÍER →", mint)
+            (new Vector3(-6.2f, 0f, 3.05f), 0f, "PRAIA ↓", mint),
+            (new Vector3(13.8f, 0f, 3.05f), 0f, "LUNA →", pinkBerry),
+            (new Vector3(27.2f, 0f, 3.05f), 0f, "PÍER →", mint)
         };
 
         for (int i = 0; i < specs.Length; i++)
