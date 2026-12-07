@@ -18,6 +18,7 @@ Shader "GirlPower/OrlaACNHCozy"
         _UseWorldUV ("World Space Tiling", Range(0.0, 1.0)) = 0.0
         _TileScale ("World Tile Scale", Range(0.05, 4.0)) = 0.35
         _TexStrength ("Texture Contrast", Range(0.0, 1.0)) = 0.32
+        _MicroDetail ("Surface Micro-Grain", Range(0.0, 0.15)) = 0.045
     }
 
     SubShader
@@ -47,6 +48,7 @@ Shader "GirlPower/OrlaACNHCozy"
         half _UseWorldUV;
         float _TileScale;
         half _TexStrength;
+        half _MicroDetail;
 
         struct Input
         {
@@ -93,8 +95,10 @@ Shader "GirlPower/OrlaACNHCozy"
                 half3 litCol = s.Albedo * (_LightColor0.rgb * 0.94 + ambientTint * 0.22);
                 half3 finalDiffuse = lerp(shadowCol, litCol, lit);
 
-                // Controlled matte-velvety specular (no shiny plastic glare on wood/fabric)
-                half spec = pow(NdotH, 36.0) * _Glossiness * lit * 0.14;
+                // Controlled roughness-driven specular (matte fabric/wood/sand vs. crisp ceramic/metal)
+                half specPower = lerp(12.0, 48.0, saturate(_Glossiness * 2.2));
+                half specGain = lerp(0.08, 0.24, saturate(_Glossiness * 2.0));
+                half spec = pow(NdotH, specPower) * _Glossiness * lit * specGain;
 
                 half4 c;
                 c.rgb = finalDiffuse + _LightColor0.rgb * spec;
@@ -111,7 +115,12 @@ Shader "GirlPower/OrlaACNHCozy"
                 : IN.uv_MainTex;
             fixed4 texCol = tex2D(_MainTex, sampleUV);
             fixed3 blendedTex = lerp(fixed3(1.0, 1.0, 1.0), texCol.rgb, _TexStrength);
-            fixed4 c = fixed4(blendedTex * _Color.rgb, _Color.a);
+
+            // Subtle procedural tactile micro-grain so flat colors (fabric, wood, ceramic, sand) read richly up close
+            float g1 = sin(IN.worldPos.x * 27.0 + IN.worldPos.z * 21.0);
+            float g2 = cos(IN.worldPos.y * 31.0 - IN.worldPos.x * 17.0);
+            float microMod = 1.0 + (g1 * g2) * _MicroDetail;
+            fixed4 c = fixed4(blendedTex * _Color.rgb * microMod, _Color.a);
 
             // Ground-contact Ambient Occlusion: gently darkens bases where objects meet ground
             float aoH = saturate((IN.worldPos.y + 0.16) / max(0.1, _GroundAOHeight));

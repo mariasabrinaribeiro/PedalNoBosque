@@ -2381,26 +2381,26 @@ public static class GirlPowerOrla3DSceneBuilder
             case "AC_PlazaAccent":
                 texFile = "Tex_WalkwayTiles.png";
                 tileScale = 0.26f;
-                texStrength = 0.18f; // Subtle tactile stone variation without dark vertical tile grids!
+                texStrength = 0.22f; // Tactile stone variation without harsh dark grids
                 break;
             case "AC_Sand":
             case "AC_SandWet":
                 texFile = "Tex_BeachSand.png";
                 tileScale = 0.22f;
-                texStrength = 0.14f; // Smooth organic cream sand with zero tiling bands!
+                texStrength = 0.20f; // Subtle organic sand grain
                 break;
             case "AC_Grass":
             case "AC_GrassLight":
                 texFile = "Tex_CoastalGrass.png";
                 tileScale = 0.28f;
-                texStrength = 0.28f;
+                texStrength = 0.32f;
                 break;
             case "AC_WoodLight":
             case "AC_WoodWarm":
             case "AC_WoodDark":
                 texFile = "Tex_WoodPlanks.png";
                 tileScale = 0.55f;
-                texStrength = 0.38f;
+                texStrength = 0.42f;
                 break;
             case "AC_CobbleA":
             case "AC_CobbleB":
