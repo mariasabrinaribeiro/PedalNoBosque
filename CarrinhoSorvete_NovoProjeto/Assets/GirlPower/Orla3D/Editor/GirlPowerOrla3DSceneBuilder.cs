@@ -579,6 +579,7 @@ public static class GirlPowerOrla3DSceneBuilder
             petCat.isCat = true;
             petCat.followTarget = playerRoot.transform;
             petCat.followOffset = new Vector3(1.45f, 0f, -0.85f);
+            catObj.SetActive(false); // Activated by PlayerCustomizer only when Gato is selected
         }
 
         // Florista Luna standing cleanly with 2m open space in front of her counter facing the promenade & camera (-Z)!
@@ -914,7 +915,7 @@ public static class GirlPowerOrla3DSceneBuilder
             (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Vovo,             "Char_Vovo",             "Turista - Vovo Carinhosa",       new Vector3(14.6f, 0f, -7.4f),   GirlPowerOrla3DArchetypeConfig.PetKind.Calopsita, true),
             (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Gaucho,           "Char_Gaucho",           "Turista - Gaucho do Sul",        new Vector3(-14.5f, 0f, -6.4f),  GirlPowerOrla3DArchetypeConfig.PetKind.None,      true),
             (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Espia,            "Char_Espia",            "Turista - Espia Estilosa",       new Vector3(-6.4f, 0f, -7.2f),   GirlPowerOrla3DArchetypeConfig.PetKind.None,      true),
-            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Princesa,         "Char_Princesa",         "Turista - Princesa da Orla",     new Vector3(17.8f, 0f, -12.6f),  GirlPowerOrla3DArchetypeConfig.PetKind.Gato,      true),
+            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Princesa,         "Char_Princesa",         "Turista - Princesa da Orla",     new Vector3(17.8f, 0f, -12.6f),  GirlPowerOrla3DArchetypeConfig.PetKind.None,      true),
             (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.KungFu,           "Char_KungFu",           "Turista - Mestre Kung Fu",       new Vector3(23.5f, 0f, -10.8f),  GirlPowerOrla3DArchetypeConfig.PetKind.None,      true),
             (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.PraiaFutebol,     "Char_FutebolPraia",     "Praiano - Futebol de Areia",     new Vector3(6.8f, -0.14f, 6.0f), GirlPowerOrla3DArchetypeConfig.PetKind.Cachorro,  false),
             (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.FutebolAmericano, "Char_FutebolAmericano", "Praiano - Futebol Americano",    new Vector3(19.2f, -0.14f, 6.2f),GirlPowerOrla3DArchetypeConfig.PetKind.None,      false)
@@ -956,14 +957,11 @@ public static class GirlPowerOrla3DSceneBuilder
             }
         }
 
-        // ALL 5 Pet Water Stations ACTIVE outside every commercial zone so strolling dogs, cats & cockatiels pause to drink!
+        // 2 purposeful Pet Water Stations (Banco Orla & Restaurante Pet) to avoid blue floor clutter!
         var bowlSpecs = new (string label, Vector3 pos, bool phase1Active)[]
         {
             ("Pote Agua - Banco Orla",       new Vector3(-6.4f, 0f, -3.45f),   true),
-            ("Pote Agua - Entrada Horta",    new Vector3(-8.8f, 0f, -12.60f),  true),
-            ("Pote Agua - Cafe das Fadas",   new Vector3( 5.2f, 0f, -14.20f),  true),
-            ("Pote Agua - Restaurante Pet",  new Vector3(13.0f, 0f, -14.20f),  true),
-            ("Pote Agua - Florista Luna",    new Vector3(19.6f, 0f, -6.20f),   true)
+            ("Pote Agua - Restaurante Pet",  new Vector3(13.0f, 0f, -14.20f),  true)
         };
         List<GirlPowerOrla3DPetFriendlySystem.WaterBowlEntry> bowlEntries = new List<GirlPowerOrla3DPetFriendlySystem.WaterBowlEntry>();
         for (int i = 0; i < bowlSpecs.Length; i++)

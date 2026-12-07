@@ -62,11 +62,23 @@ public static class Orla3DSceneCleanupTool
                 }
                 continue;
             }
-            if (n == "Ladrao de Rua - Baia" || n == "Policial Costeiro" || n == "Viatura Policia Costeira" || n == "Protagonista_Anel_Controle")
+            if (n == "Ladrao de Rua - Baia"
+                || n == "Policial Costeiro"
+                || n == "Viatura Policia Costeira"
+                || n.StartsWith("Protagonista_Anel_")
+                || n.StartsWith("Mancha")
+                || n.StartsWith("Poca")
+                || n.StartsWith("BlueOval")
+                || n.StartsWith("Sombra_Nuvem_Movel")
+                || n.StartsWith("PinturaRua_")
+                || n == "Pote Agua - Entrada Horta"
+                || n == "Pote Agua - Cafe das Fadas"
+                || n == "Pote Agua - Florista Luna"
+                || n == "Pet_Princesa_Gato")
             {
                 if (go.activeSelf)
                 {
-                    Undo.RecordObject(go, "Ocultar ator/anel residual");
+                    Undo.RecordObject(go, "Ocultar marcador/mancha/item repetido");
                     go.SetActive(false);
                     duplicatesHidden++;
                 }
