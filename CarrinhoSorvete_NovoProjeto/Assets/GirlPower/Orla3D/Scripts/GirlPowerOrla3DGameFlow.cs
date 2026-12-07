@@ -484,14 +484,14 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
             Vector3 mid = (storyController.player.position + storyController.cart.position) * 0.5f;
             heroMid = new Vector3(mid.x, 0.90f, mid.z + 0.10f);
         }
-        // Shift lookAt slightly LEFT of heroMid and pull back so Protagonist + Pet + Full Cart frame cleanly on the RIGHT without clipping!
-        Vector3 lookAt = new Vector3(heroMid.x - 0.95f, 0.92f, heroMid.z);
-        float cx = lookAt.x + Mathf.Sin(menuOrbitClock) * 0.34f;
-        float cz = heroMid.z - 6.15f + Mathf.Cos(menuOrbitClock * 0.7f) * 0.16f;
-        float cy = 3.35f + Mathf.Sin(menuOrbitClock * 1.1f) * 0.16f;
+        // Frame Protagonist + Pet + Full Cart on the right with clear right margin and keep foreground heads out of bottom-left!
+        Vector3 lookAt = new Vector3(heroMid.x - 1.20f, 1.05f, heroMid.z + 0.35f);
+        float cx = lookAt.x + Mathf.Sin(menuOrbitClock) * 0.30f;
+        float cz = heroMid.z - 6.35f + Mathf.Cos(menuOrbitClock * 0.7f) * 0.14f;
+        float cy = 2.65f + Mathf.Sin(menuOrbitClock * 1.1f) * 0.12f;
         Vector3 targetPos = new Vector3(cx, cy, cz);
         sceneCamera.transform.position = Vector3.Lerp(sceneCamera.transform.position, targetPos, 1f - Mathf.Exp(-2.8f * dt));
-        sceneCamera.fieldOfView = Mathf.Lerp(sceneCamera.fieldOfView, 42f, 1f - Mathf.Exp(-3.0f * dt));
+        sceneCamera.fieldOfView = Mathf.Lerp(sceneCamera.fieldOfView, 41f, 1f - Mathf.Exp(-3.0f * dt));
         Vector3 toLook = lookAt - sceneCamera.transform.position;
         if (toLook.sqrMagnitude > 0.0001f)
         {
@@ -635,16 +635,18 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
     private GUIStyle pedalMintBtn;
     private GUIStyle pedalDarkBtn;
     private GUIStyle pedalRoseBtn;
+    private GUIStyle titleBackdropStyle;
     private Texture2D leftScrimTex;
 
     private void EnsurePedalTitleStyles()
     {
         if (pedalGoldBtn != null) return;
         // Pink-Palette Identity: Vivid Strawberry-Pink Hero CTA + Crisp Cream/Blush Secondary + High-Contrast Rose-Plum Menu Pills
-        pedalGoldBtn = MakePedalPill(new Color(0.92f, 0.28f, 0.52f, 0.99f), new Color(1.0f, 0.84f, 0.90f, 1f), Color.white, 22);
-        pedalMintBtn = MakePedalPill(new Color(0.99f, 0.93f, 0.95f, 0.96f), new Color(0.90f, 0.36f, 0.58f, 0.95f), new Color(0.32f, 0.08f, 0.18f), 16);
-        pedalDarkBtn = MakePedalPill(new Color(0.22f, 0.08f, 0.16f, 0.82f), new Color(0.96f, 0.72f, 0.82f, 0.78f), new Color(1.0f, 0.96f, 0.98f), 14);
-        pedalRoseBtn = MakePedalPill(new Color(0.50f, 0.14f, 0.26f, 0.86f), new Color(0.96f, 0.60f, 0.72f, 0.82f), new Color(1.0f, 0.96f, 0.98f), 14);
+        pedalGoldBtn = MakePedalPill(new Color(0.92f, 0.28f, 0.52f, 0.99f), new Color(1.0f, 0.84f, 0.90f, 1f), Color.white, 20);
+        pedalMintBtn = MakePedalPill(new Color(0.99f, 0.93f, 0.95f, 0.98f), new Color(0.90f, 0.36f, 0.58f, 0.95f), new Color(0.32f, 0.08f, 0.18f), 19);
+        pedalDarkBtn = MakePedalPill(new Color(0.22f, 0.08f, 0.16f, 0.88f), new Color(0.96f, 0.72f, 0.82f, 0.85f), new Color(1.0f, 0.96f, 0.98f), 15);
+        pedalRoseBtn = MakePedalPill(new Color(0.50f, 0.14f, 0.26f, 0.90f), new Color(0.96f, 0.60f, 0.72f, 0.85f), new Color(1.0f, 0.96f, 0.98f), 15);
+        titleBackdropStyle = MakePedalPill(new Color(0.18f, 0.06f, 0.14f, 0.74f), new Color(0.98f, 0.76f, 0.86f, 0.55f), Color.white, 16);
 
         // Soft LEFT-ONLY horizontal gradient strictly behind the title & buttons -> right-side 3D Hero & Cart stay 100% vivid & uncovered!
         leftScrimTex = new Texture2D(64, 2, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
@@ -722,66 +724,73 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
                 activeModal = SubModal.Settings;
         }
 
-        // LEFT COLUMN: Title + Explicit Action Proposal + Primary & Secondary Buttons
-        float lx = safe.x + Mathf.Clamp(safe.width * 0.045f, 18f * s, 54f * s);
-        float colW = Mathf.Min(Mathf.Max(safe.width * 0.43f, 332f * s), safe.xMax - lx - 18f * s);
-        float topY = safe.y + Mathf.Clamp(safe.height * 0.14f, 28f * s, 108f * s);
-
-        GUIStyle bigTitle = new GUIStyle(GirlPowerOrla3DUITheme.TitleLogoStyle)
-        {
-            fontSize = Mathf.RoundToInt(Mathf.Min(60f, 55f * s)),
-            alignment = TextAnchor.MiddleLeft
-        };
-        GirlPowerOrla3DUITheme.DrawShadowedLabel(
-            new Rect(lx, topY, colW, 60f * s),
-            "Orla das Fadas",
-            bigTitle,
-            new Color(1f, 0.98f, 0.99f),
-            new Color(0.42f, 0.08f, 0.24f, 0.94f),
-            3.2f * s);
+        // LEFT COLUMN: Contrast Title Card + Uniform Primary & Secondary Buttons
+        float lx = safe.x + Mathf.Clamp(safe.width * 0.04f, 20f * s, 50f * s);
+        float colW = Mathf.Clamp(safe.width * 0.34f, 300f * s, 392f * s);
+        float topY = safe.y + Mathf.Clamp(safe.height * 0.10f, 22f * s, 88f * s);
+        float cardPad = 16f * s;
 
         string tagline = IsEnglish
             ? "Make ice cream and explore the fair with friends."
             : (IsSpanish
                 ? "Prepara helados y explora la feria con tus amigas."
                 : "Prepare sorvetes, explore a orla e ajude as moradoras.");
+
+        // Backdrop panel behind Title & Subtitle so text never clashes with the "PRAIA" sign or ocean horizon
+        Rect titlePanel = new Rect(lx, topY, colW, 126f * s);
+        GUI.Box(titlePanel, GUIContent.none, titleBackdropStyle);
+
+        GUIStyle bigTitle = new GUIStyle(GirlPowerOrla3DUITheme.TitleLogoStyle)
+        {
+            fontSize = Mathf.RoundToInt(Mathf.Clamp(48f * s, 34f, 52f)),
+            alignment = TextAnchor.MiddleLeft
+        };
+        GirlPowerOrla3DUITheme.DrawShadowedLabel(
+            new Rect(lx + cardPad, topY + 12f * s, colW - cardPad * 2f, 52f * s),
+            "Orla das Fadas",
+            bigTitle,
+            new Color(1f, 0.98f, 0.99f),
+            new Color(0.32f, 0.05f, 0.18f, 0.96f),
+            2.8f * s);
+
         GUIStyle subSt = new GUIStyle(GirlPowerOrla3DUITheme.SubtitleStyle)
         {
-            fontSize = Mathf.RoundToInt(Mathf.Clamp(18.5f * s, 13.5f, 21f)),
+            fontSize = Mathf.RoundToInt(Mathf.Clamp(16.5f * s, 13f, 18.5f)),
             fontStyle = FontStyle.Bold,
             wordWrap = true,
             alignment = TextAnchor.UpperLeft
         };
         GirlPowerOrla3DUITheme.DrawShadowedLabel(
-            new Rect(lx, topY + 66f * s, colW, 68f * s),
+            new Rect(lx + cardPad, topY + 68f * s, colW - cardPad * 2f, 48f * s),
             tagline,
             subSt,
             new Color(1f, 0.96f, 0.97f),
-            new Color(0.24f, 0.06f, 0.14f, 0.92f),
-            2.0f * s);
+            new Color(0.20f, 0.04f, 0.12f, 0.94f),
+            1.6f * s);
 
         if (activeModal != SubModal.None) return;
 
         bool hasSave = HasSavedProgress();
-        float bw = colW;
-        float by = topY + 128f * s;
+        float bw = Mathf.Clamp(colW - 12f * s, 268f * s, 360f * s);
+        float btnH = 52f * s;
+        float by = titlePanel.yMax + 16f * s;
 
-        // Primary Pink CTA: "▶ Continuar" (when saved) or "▶ Começar aventura" (when new!)
+        // Primary Pink CTA: "Continuar" (when saved) or "Jogar" (when new)
         string primaryLbl = hasSave
             ? GirlPowerOrla3DLocalization.T("Continuar", "Continue", "Continuar")
             : GirlPowerOrla3DLocalization.T("Jogar", "Play", "Jugar");
-        if (GUI.Button(new Rect(lx, by, bw, 60f * s), primaryLbl, pedalGoldBtn))
+        if (GUI.Button(new Rect(lx, by, bw, btnH), primaryLbl, pedalGoldBtn))
         {
             if (hasSave) StartOrContinueGame();
             else StartChapter(1);
         }
-        by += 68f * s;
+        by += btnH + 12f * s;
 
-        // Separate, unmistakable "Novo jogo" secondary button ONLY when saved progress exists (with confirmation!)
+        // Uniform "Novo jogo" secondary pill when saved progress exists (with confirmation!)
         if (hasSave)
         {
             string newGameLbl = GirlPowerOrla3DLocalization.T("Novo jogo", "New game", "Nueva partida");
-            if (GUI.Button(new Rect(lx, by, bw, 44f * s), newGameLbl, pedalMintBtn))
+            if (GUI.Button(new Rect(lx, by, bw, btnH), newGameLbl, pedalMintBtn))
             {
                 RequestConfirmation(
                     GirlPowerOrla3DLocalization.T("INICIAR NOVO JOGO?", "START NEW GAME?", "¿INICIAR NUEVA PARTIDA?"),
@@ -793,14 +802,14 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
             }
         }
 
-        // ORGANIZED BOTTOM-LEFT SECONDARY MENU (consistent spacing, clear hierarchy below primary CTA; Quit omitted on mobile!)
-        float barH = 36f * s;
-        float barY = safe.yMax - barH - 18f * s;
-        float gap = 8f * s;
+        // ORGANIZED BOTTOM-LEFT SECONDARY MENU (uniform readable pills, consistent spacing; Quit omitted on mobile!)
+        float barH = 42f * s;
+        float barY = safe.yMax - barH - 20f * s;
+        float gap = 10f * s;
         bool showQuit = !Application.isMobilePlatform;
         int itemCount = showQuit ? 4 : 3;
-        float maxBarW = Mathf.Min(colW + 90f * s, safe.width - (lx - safe.x) - 20f * s);
-        float secW = Mathf.Min(132f * s, (maxBarW - gap * (itemCount - 1)) / itemCount);
+        float maxBarW = Mathf.Min(safe.width - (lx - safe.x) - 24f * s, 540f * s);
+        float secW = Mathf.Clamp((maxBarW - gap * (itemCount - 1)) / itemCount, 98f * s, 128f * s);
 
         string chapLbl = GirlPowerOrla3DLocalization.T("Capítulos", "Chapters", "Capítulos");
         string parentsLbl = GirlPowerOrla3DLocalization.T("Área dos Pais", "Parents Area", "Área de Padres");
@@ -820,7 +829,7 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
             activeModal = SubModal.Credits;
         sx += secW + gap;
 
-        if (showQuit && GUI.Button(new Rect(sx, barY, Mathf.Min(100f * s, secW), barH), quitLbl, pedalRoseBtn))
+        if (showQuit && GUI.Button(new Rect(sx, barY, secW, barH), quitLbl, pedalRoseBtn))
         {
             Application.Quit();
             quitFeedback = IsEnglish ? "Close the browser tab or stop Play Mode to exit." : "Feche a aba do navegador ou pare o Play Mode para sair.";
