@@ -74,7 +74,7 @@ public sealed class GirlPowerOrla3DPhotoOverlay : MonoBehaviour
         GUI.DrawTexture(pic, photoTex);
 
         GUI.Label(new Rect(fx + 18f * s, fy + 328f * s, fw - 36f * s, 34f * s),
-            "Pavilhão da Baía do Avesso", captionStyle);
+            "Pavilhão da Orla das Fadas", captionStyle);
         GUI.Label(new Rect(fx + 18f * s, fy + 360f * s, fw - 36f * s, 30f * s),
             "\"Duas irmãs em frente ao letreiro antigo\"", subStyle);
 

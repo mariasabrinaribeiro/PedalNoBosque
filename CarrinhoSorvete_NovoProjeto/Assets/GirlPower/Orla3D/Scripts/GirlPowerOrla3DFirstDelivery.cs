@@ -113,6 +113,9 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         selectedTopping = "Manjericão";
         if (characterAnimator != null) characterAnimator.SetHoldingCone(false);
         SaveProgress();
+        if (audioController != null) audioController.PlayFailChime();
+        GirlPowerOrla3DJuice.ShakeCamera(0.10f, 0.16f);
+        if (cart != null) GirlPowerOrla3DJuice.PopScale(cart, 1.12f, 0.28f);
         Vector3 popPos = player != null ? player.position : (cart != null ? cart.position : Vector3.zero);
         GirlPowerOrla3DUITheme.SpawnFloatingFeedback(
             popPos + Vector3.up * 1.4f,
@@ -156,8 +159,8 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                     : "A ventania levou os cartões da florista antes do reencontro das irmãs!";
             default:
                 return english
-                    ? "Night fell over the bay before the Pavilion lights could be restored!"
-                    : "A noite chegou sobre a baía antes de você acender o Pavilhão da Baía!";
+                    ? "Night fell over the coast before the Pavilion lights could be restored!"
+                    : "A noite chegou antes de você acender o Pavilhão da Orla das Fadas!";
         }
     }
 
@@ -380,7 +383,18 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         return blockedByHub || topLeftHudRect.Contains(guiPos) || topRightHudRect.Contains(guiPos) || bottomPanelHudRect.Contains(guiPos);
     }
 
-    public bool IsTouchPrimary => touchDetected && !keyboardUsedRecently;
+    public bool IsTouchPrimary
+    {
+        get
+        {
+            if (gameFlow != null)
+            {
+                if (gameFlow.ControlMode == GirlPowerOrla3DGameFlow.TouchControlMode.AlwaysShow) return true;
+                if (gameFlow.ControlMode == GirlPowerOrla3DGameFlow.TouchControlMode.AlwaysHide) return false;
+            }
+            return (touchDetected || Application.isMobilePlatform) && !keyboardUsedRecently;
+        }
+    }
 
     private static Rect GetGuiSafeArea()
     {
@@ -1258,7 +1272,12 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         Vector3 cardPos = scatteredCards[idx] != null ? scatteredCards[idx].transform.position : player.position;
         collectedCardsMask |= (1 << idx);
         if (scatteredCards[idx] != null) scatteredCards[idx].SetActive(false);
-        if (audioController != null) audioController.PlayChime();
+        if (audioController != null)
+        {
+            audioController.PlayPaperFlip();
+            audioController.PlayCoinClink(1.12f);
+        }
+        GirlPowerOrla3DJuice.SpawnFlyingCoins(cardPos, 3);
 
         int count = CountCollectedCards();
         int total = scatteredCards.Length;
@@ -1280,7 +1299,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                     1.15f,
                     new[]
                     {
-                        "Espera... este último cartão tem um selo de flor e está endereçado: \"Para Marina — Venha ver o pôr do sol no Pavilhão da Baía do Avesso\".",
+                        "Espera... este último cartão tem um selo de flor e está endereçado: \"Para Marina — Venha ver o pôr do sol no Pavilhão da Orla das Fadas\".",
                         "A Florista escreveu um convite para a irmã, mas ainda não teve coragem de enviar! Vamos conversar com a Florista Luna!"
                     }
                 );
@@ -1342,7 +1361,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                         1.05f,
                         new[]
                         {
-                            "Você colheu manjericão fresquinho! De repente, uma ventania forte sopra pela Baía do Avesso!",
+                            "Você colheu manjericão fresquinho! De repente, uma ventania forte sopra pela Orla das Fadas!",
                             "O vento espalhou 4 cartões da Florista pela orla! Vamos recolher todos antes que se percam!"
                         }
                     );
@@ -1387,7 +1406,11 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
             {
                 if (basilLeaves < 1)
                 {
-                    GirlPowerOrla3DUITheme.SpawnFloatingFeedback(basilPot != null ? basilPot.position : cart.position, "Colha 1 Manjericão primeiro!", new Color(1f, 0.78f, 0.45f));
+                    if (audioController != null) audioController.PlayFailChime();
+                    GirlPowerOrla3DJuice.ShakeCamera(0.08f, 0.14f);
+                    Transform hintTarget = basilPot != null ? basilPot : cart;
+                    if (hintTarget != null) GirlPowerOrla3DJuice.PopScale(hintTarget, 1.18f, 0.30f);
+                    GirlPowerOrla3DUITheme.SpawnFloatingFeedback(hintTarget != null ? hintTarget.position : player.position, "Colha 1 Manjericão primeiro!", new Color(1f, 0.56f, 0.44f));
                     return;
                 }
                 basilLeaves--;
@@ -1409,7 +1432,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                         new[]
                         {
                             "Que aroma maravilhoso!! Usar o manjericão que a florista nos deu fechou a receita com chave de ouro!",
-                            "Agora leve para o Pavilhão da Baía na Maré Baixa! Marina já está lá com a chave dourada!"
+                            "Agora leve para o Pavilhão da Orla das Fadas na Maré Baixa! Marina já está lá com a chave dourada!"
                         }
                     );
                 }
@@ -1440,7 +1463,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                 string[] mLines = phase == StoryPhase.Ch4_FestivalFinale
                     ? new[]
                     {
-                        "Olha só esse letreiro aceso de novo e toda a Baía do Avesso reunida na mesa comprida!",
+                        "Olha só esse letreiro aceso de novo e toda a Orla das Fadas reunida na mesa comprida!",
                         "Obrigada por nos lembrar que esse lugar só precisava de alguém que cuidasse dele com carinho!"
                     }
                     : new[]
@@ -1495,7 +1518,12 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                     characterAnimator.TriggerCelebration();
                     characterAnimator.SpawnHeartBurst(florist.position);
                 }
-                if (audioController != null) audioController.PlayFanfare();
+                if (audioController != null)
+                {
+                    audioController.PlayFanfare();
+                    audioController.PlayCoinClink(1.08f);
+                }
+                GirlPowerOrla3DJuice.SpawnFlyingCoins(florist.position, Mathf.Clamp(totalCoins / 5, 3, 8));
                 if (completedAll && photoOverlay != null) photoOverlay.UnlockSilent();
 
                 if (completedAll)
@@ -1542,7 +1570,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                     bool isMorning = ambientController != null && ambientController.currentPreset == GirlPowerOrla3DAmbient.TimePreset.ManhaTropical;
                     string routineLine = isMorning
                         ? "De manhã cedinho eu rego todas as mudas aqui na banca antes do sol esquentar."
-                        : "No fim da tarde eu trago os vasinhos pra calçada para perfumar toda a Baía do Avesso!";
+                        : "No fim da tarde eu trago os vasinhos pra calçada para perfumar toda a Orla das Fadas!";
                     dialogueController.ShowDialogue("Florista Luna", new Color(0.76f, 0.44f, 0.72f, 1f), 1.20f, new[] { routineLine });
                 }
             }
@@ -1570,30 +1598,35 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                     characterAnimator.SetHoldingCone(false);
                     characterAnimator.TriggerCelebration();
                 }
-                if (audioController != null) audioController.PlayFanfare();
+                if (audioController != null)
+                {
+                    audioController.PlayFanfare();
+                    audioController.PlayCoinClink(1.10f);
+                }
+                GirlPowerOrla3DJuice.SpawnFlyingCoins(pavilion.position, 6);
                 GirlPowerOrla3DUITheme.SpawnFloatingFeedback(pavilion.position, "★ Pavilhão Restaurado! (+30 moedas)", new Color(1f, 0.88f, 0.36f));
 
                 if (dialogueController != null)
                 {
                     dialogueController.ShowDialogue(
-                        "Capítulo Final — A Festa da Baía!",
+                        "Capítulo Final — A Festa da Orla das Fadas!",
                         new Color(0.95f, 0.64f, 0.28f, 1f),
                         1.14f,
                         new[]
                         {
                             "A chave dourada girou!! As luzes do Pavilhão se acenderam, o letreiro voltou a brilhar e a mesa comprida foi montada!",
-                            "Todos os moradores chegaram trazendo pratos, vasinhos e sorrisos. A Baía do Avesso ganhou vida nova!"
+                            "Todos os moradores chegaram trazendo pratos, vasinhos e sorrisos. A Orla das Fadas ganhou vida nova!"
                         },
                         () =>
                         {
                             if (gameFlow != null)
-                                gameFlow.TriggerChapterVictory(3, "O Pavilhão da Baía Restaurado!", 3, 25);
+                                gameFlow.TriggerChapterVictory(3, "O Pavilhão da Orla das Fadas Restaurado!", 3, 25);
                         }
                     );
                 }
                 else if (gameFlow != null)
                 {
-                    gameFlow.TriggerChapterVictory(3, "O Pavilhão da Baía Restaurado!", 3, 25);
+                    gameFlow.TriggerChapterVictory(3, "O Pavilhão da Orla das Fadas Restaurado!", 3, 25);
                 }
                 return;
             }
@@ -1602,14 +1635,14 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
             {
                 bool highTide = ambientController != null && ambientController.isHighTide;
                 string[] lines = phase == StoryPhase.Ch4_FestivalFinale
-                    ? new[] { "O Pavilhão da Baía brilha com luzes quentes, bandeirinhas e a mesa comprida cheia de quitutes!" }
+                    ? new[] { "O Pavilhão da Orla das Fadas brilha com luzes quentes, bandeirinhas e a mesa comprida cheia de quitutes!" }
                     : new[]
                     {
                         "Um pavilhão de telhado baixo com mosaico pastel gasto e um letreiro apagado...",
                         highTide ? "Na maré alta a espuma cobre os degraus. Alterne a maré no topo direito ou aperte R!"
                                  : "Na maré baixa a escadinha de pedra aparece inteira levando ao mosaico!"
                     };
-                dialogueController.ShowDialogue("Pavilhão da Baía do Avesso", new Color(0.32f, 0.62f, 0.68f, 1f), 0.96f, lines);
+                dialogueController.ShowDialogue("Pavilhão da Orla das Fadas", new Color(0.32f, 0.62f, 0.68f, 1f), 0.96f, lines);
             }
             return;
         }
@@ -1622,7 +1655,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
             {
                 string[] lines = phase == StoryPhase.Ch4_FestivalFinale
                     ? new[] { "Nós conseguimos!! Trouxe sorvete de limão com manjericão pra mesa comprida!" }
-                    : new[] { "Eu fico cuidando do quiosque enquanto você explora e transforma a Baía do Avesso!" };
+                    : new[] { "Eu fico cuidando do quiosque enquanto você explora e transforma a Orla das Fadas!" };
                 dialogueController.ShowDialogue("Nina (Amiga do Quiosque)", new Color(0.24f, 0.70f, 0.62f, 1f), 1.18f, lines);
             }
             return;
@@ -1647,7 +1680,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
             if (dialogueController != null)
             {
                 string[] lines = phase == StoryPhase.Ch4_FestivalFinale
-                    ? new[] { "Trouxe frutas fresquinhas da feirinha pra mesa comprida! Viva a Baía do Avesso!" }
+                    ? new[] { "Trouxe frutas fresquinhas da feirinha pra mesa comprida! Viva a Orla das Fadas!" }
                     : new[] { "E aí, sou o Beto! Na maré baixa a escadinha do Pavilhão aparece inteirinha!" };
                 dialogueController.ShowDialogue("Beto Praiano", new Color(0.28f, 0.64f, 0.86f, 1f), 0.88f, lines);
             }
@@ -1672,6 +1705,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         if (phase != StoryPhase.Ch1_Delivering) return false;
         if (audioController != null) audioController.PlayFailChime();
         GirlPowerOrla3DJuice.ShakeCamera(0.08f, 0.14f);
+        if (wrongNpc != null) GirlPowerOrla3DJuice.PopScale(wrongNpc, 1.12f, 0.24f);
         Vector3 pop = wrongNpc != null ? wrongNpc.position + Vector3.up * 0.55f : player.position + Vector3.up * 1.4f;
         GirlPowerOrla3DUITheme.SpawnFloatingFeedback(
             pop,
@@ -1763,9 +1797,14 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
             {
                 if (lifeActivities != null) lifeActivities.AddCoins(bonus);
                 if (characterAnimator != null) characterAnimator.TriggerCelebration();
-                if (audioController != null) audioController.PlayFanfare();
+                if (audioController != null)
+                {
+                    audioController.PlayFanfare();
+                    audioController.PlayCoinClink(1.08f);
+                }
                 if (cart != null)
                 {
+                    GirlPowerOrla3DJuice.SpawnFlyingCoins(cart.position, Mathf.Clamp(bonus / 3, 3, 6));
                     GirlPowerOrla3DJuice.PopScale(cart, 1.15f, 0.34f);
                     GirlPowerOrla3DUITheme.SpawnFloatingFeedback(cart.position, "★ " + selectedFlavor + " servido! (+" + bonus + " moedas)", new Color(0.56f, 0.98f, 0.64f), 2.6f);
                 }
@@ -1812,6 +1851,8 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         else
             hint = GirlPowerOrla3DLocalization.T("A Luna pediu sabor LIMÃO! Troque para Limão (os adicionais são livres!).", "Luna asked for LEMON! Switch to Lemon (extras are free!).", "¡Luna pidió LIMÓN! Cambia a Limón.");
         if (audioController != null) audioController.PlayFailChime();
+        GirlPowerOrla3DJuice.ShakeCamera(0.08f, 0.14f);
+        if (cart != null) GirlPowerOrla3DJuice.PopScale(cart, 1.12f, 0.25f);
         GirlPowerOrla3DUITheme.SpawnFloatingFeedback(cart != null ? cart.position : player.position, hint, new Color(1f, 0.52f, 0.44f), 2.4f);
     }
 
@@ -1849,7 +1890,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                 () =>
                 {
                     if (gameFlow != null)
-                        gameFlow.TriggerChapterVictory(1, "A Encomenda da Florista", 1, 15);
+                        gameFlow.TriggerChapterVictory(1, "A Encomenda da Florista", Mathf.Max(1, chapter1DeliveredCount), 15);
                 }
             );
         }
@@ -2245,13 +2286,17 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
             Rect barRect = new Rect(card.x + 12f * s, card.yMax - 14f * s, cw - 74f * s, 8f * s);
             GirlPowerOrla3DUITheme.DrawProgressBar(barRect, ratio, barCol);
 
+            bool isCritical = ratio <= 0.22f;
+            float pulse = isCritical ? (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f)) : 0f;
             GUIStyle tmSt = new GUIStyle(GirlPowerOrla3DUITheme.SmallMutedStyle)
             {
                 alignment = TextAnchor.MiddleRight,
-                fontSize = Mathf.RoundToInt(13.5f * s),
-                normal = { textColor = ratio <= 0.22f ? new Color(0.84f, 0.16f, 0.26f) : new Color(0.28f, 0.16f, 0.20f) }
+                fontSize = Mathf.RoundToInt((isCritical ? 14.5f : 13.5f) * s),
+                fontStyle = isCritical ? FontStyle.Bold : FontStyle.Normal,
+                normal = { textColor = isCritical ? Color.Lerp(new Color(0.84f, 0.16f, 0.26f), new Color(1f, 0.36f, 0.20f), pulse) : new Color(0.28f, 0.16f, 0.20f) }
             };
-            GUI.Label(new Rect(card.xMax - 60f * s, card.yMax - 20f * s, 50f * s, 19f * s), GirlPowerOrla3DGameFlow.FormatSeconds(gameFlow.ChapterTimeRemaining), tmSt);
+            string timeText = (isCritical ? "! " : "") + GirlPowerOrla3DGameFlow.FormatSeconds(gameFlow.ChapterTimeRemaining);
+            GUI.Label(new Rect(card.xMax - 64f * s, card.yMax - 20f * s, 54f * s, 19f * s), timeText, tmSt);
         }
 
         float bottomUsedY = card.yMax;
@@ -2276,21 +2321,6 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         }
 
         topLeftHudRect = new Rect(card.x - 6f, card.y - 6f, cw + 12f, (bottomUsedY - card.y) + 12f);
-
-        // Discrete background notice strip ONLY when no dialogue is open (never competing with story mission or dialogue!)
-        bool dlgOpen = dialogueController != null && dialogueController.IsOpen;
-        if (!dlgOpen && phase != StoryPhase.Ch2_DeliverInviteToMarina && discreteNoticeTimer > 0f && !string.IsNullOrEmpty(discreteNoticeText))
-        {
-            Rect noticeRect = new Rect(card.x, bottomUsedY + 6f * s, cw, 30f * s);
-            GUI.Box(noticeRect, GUIContent.none, GirlPowerOrla3DUITheme.CardCreamStyle);
-            GUIStyle nSt = new GUIStyle(GirlPowerOrla3DUITheme.SmallMutedStyle)
-            {
-                fontSize = Mathf.RoundToInt(13f * s),
-                alignment = TextAnchor.MiddleLeft
-            };
-            nSt.normal.textColor = new Color(0.22f, 0.34f, 0.24f, 1f);
-            GUI.Label(new Rect(noticeRect.x + 10f * s, noticeRect.y + 2f * s, noticeRect.width - 18f * s, 26f * s), discreteNoticeText, nSt);
-        }
 
         // Short, non-blocking Florist delivery reaction banner
         if (floristReactionTimer > 0f && !string.IsNullOrEmpty(floristReactionText))
@@ -2396,15 +2426,25 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                     ? GirlPowerOrla3DLocalization.T("MARÉ!", "TIDE!", "¡MAREA!")
                     : GirlPowerOrla3DLocalization.T("PRONTO", "READY", "LISTO");
                 break;
-            default:
+            case StoryPhase.Ch4_FestivalFinale:
                 client = GirlPowerOrla3DUITheme.IconPortraitPavilion;
                 item = GirlPowerOrla3DUITheme.IconFestivalTrio;
-                tag = GirlPowerOrla3DLocalization.T("FESTA FINAL", "FINAL FESTIVAL", "FIESTA FINAL");
+                tag = GirlPowerOrla3DLocalization.T("ORLA EM FESTA", "FESTIVAL LIVE", "ORLA EN FIESTA");
                 task = GirlPowerOrla3DLocalization.T(
-                    "Orla viva! Explore a feira.",
-                    "Bay fair alive! Explore freely.",
-                    "¡Feria viva! Explora la orla.");
+                    "Orla das Fadas em festa! Explore a orla.",
+                    "Orla das Fadas celebrating! Explore freely.",
+                    "¡Orla das Fadas de fiesta! Explora la orla.");
                 counter = "★★★";
+                break;
+            default:
+                client = GirlPowerOrla3DUITheme.IconPortraitLuna;
+                item = GirlPowerOrla3DUITheme.IconIceCreamLemonBasil;
+                tag = GirlPowerOrla3DLocalization.T("ORLA DAS FADAS", "ORLA DAS FADAS", "ORLA DAS FADAS");
+                task = GirlPowerOrla3DLocalization.T(
+                    "Siga o objetivo atual na orla.",
+                    "Follow your current coastal objective.",
+                    "Sigue el objetivo actual en la orla.");
+                counter = "";
                 break;
         }
     }
@@ -2446,57 +2486,6 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         // 3. Pause / Options (||)
         if (DrawIconButton(new Rect(x, y, btnSz, btnSz), GirlPowerOrla3DUITheme.IconPause, s))
             if (gameFlow != null) gameFlow.TogglePause();
-
-        // 4. Discreet Camera View Strip directly below (Orbit L/R, Reset/Wide View, Zoom -/+) — works on PC & Mobile!
-        float camH = 30f * s;
-        Rect camStrip = new Rect(strip.x, strip.yMax + 6f * s, strip.width, camH);
-        GUI.Box(camStrip, GUIContent.none, GirlPowerOrla3DUITheme.CardCreamStyle);
-        topRightHudRect = new Rect(strip.x - 6f, strip.y - 6f, strip.width + 12f, (camStrip.yMax - strip.y) + 14f * s);
-
-        GUIStyle camBtnSt = new GUIStyle(GirlPowerOrla3DUITheme.BtnSecondaryStyle)
-        {
-            fontSize = Mathf.RoundToInt(13f * s),
-            fontStyle = FontStyle.Bold,
-            alignment = TextAnchor.MiddleCenter
-        };
-        float innerPad = 4f * s;
-        float cGap = 3f * s;
-        float cw = (camStrip.width - innerPad * 2f - cGap * 5f) / 6f;
-        float cx = camStrip.x + innerPad;
-        float cy = camStrip.y + 3f * s;
-        float ch = camH - 6f * s;
-
-        if (GUI.Button(new Rect(cx, cy, cw, ch), "↺", camBtnSt))
-            targetCameraYaw = Mathf.Repeat(targetCameraYaw - 35f + 180f, 360f) - 180f;
-        cx += cw + cGap;
-        if (GUI.Button(new Rect(cx, cy, cw, ch), "◎", camBtnSt))
-        {
-            if (Mathf.Abs(targetCameraYaw) > 4f)
-                targetCameraYaw = 0f;
-            else
-                zoomFactor = zoomFactor > 1.15f ? 0.96f : 1.32f;
-        }
-        cx += cw + cGap;
-        if (GUI.Button(new Rect(cx, cy, cw, ch), "↻", camBtnSt))
-            targetCameraYaw = Mathf.Repeat(targetCameraYaw + 35f + 180f, 360f) - 180f;
-        cx += cw + cGap;
-        GUIStyle eyeSt = new GUIStyle(GirlPowerOrla3DCafeRoofFade.GlobalShowInteriors ? GirlPowerOrla3DUITheme.BtnPrimaryStyle : GirlPowerOrla3DUITheme.BtnSecondaryStyle)
-        {
-            fontSize = Mathf.RoundToInt(12.5f * s),
-            fontStyle = FontStyle.Bold,
-            alignment = TextAnchor.MiddleCenter
-        };
-        if (GUI.Button(new Rect(cx, cy, cw, ch), "👁", eyeSt))
-        {
-            GirlPowerOrla3DCafeRoofFade.GlobalShowInteriors = !GirlPowerOrla3DCafeRoofFade.GlobalShowInteriors;
-            if (audioController != null) audioController.PlayChime();
-        }
-        cx += cw + cGap;
-        if (GUI.Button(new Rect(cx, cy, cw, ch), "−", camBtnSt))
-            zoomFactor = Mathf.Clamp(zoomFactor + 0.14f, minZoom, maxZoom);
-        cx += cw + cGap;
-        if (GUI.Button(new Rect(cx, cy, cw, ch), "+", camBtnSt))
-            zoomFactor = Mathf.Clamp(zoomFactor - 0.14f, minZoom, maxZoom);
     }
 
     private void DrawActiveMissionTargetBadge(float s)
@@ -3031,7 +3020,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
 
         Rect safe = GetGuiSafeArea();
         bool isMainMissionAction = (target == GetActiveObjectiveTarget());
-        string text = IsTouchPrimary ? actionLabel : (actionLabel + "   [E]");
+        string text = GirlPowerOrla3DLocalization.FormatControlPrompt(actionLabel, "E", IsTouchPrimary);
         float w = Mathf.Clamp(88f * s + text.Length * 8.0f * s, isMainMissionAction ? 215f * s : 184f * s, Mathf.Min(330f * s, safe.width - 36f * s));
         float h = isMainMissionAction ? 54f * s : 46f * s;
         float x = safe.xMax - w - 18f * s;

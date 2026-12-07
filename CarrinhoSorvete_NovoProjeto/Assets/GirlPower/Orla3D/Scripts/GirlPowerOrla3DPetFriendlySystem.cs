@@ -888,17 +888,19 @@ public sealed class GirlPowerOrla3DPetFriendlySystem : MonoBehaviour
         {
             if (focusIsBowl && nearestBowlDist <= BowlReachRange)
             {
-                string lbl = touchPrimary
-                    ? GirlPowerOrla3DLocalization.T("Encher pote", "Refill bowl", "Llenar pote")
-                    : GirlPowerOrla3DLocalization.T("Encher pote   [E]", "Refill bowl   [E]", "Llenar pote   [E]");
+                string lbl = GirlPowerOrla3DLocalization.FormatControlPrompt(
+                    GirlPowerOrla3DLocalization.T("Encher pote", "Refill bowl", "Llenar pote"),
+                    "E",
+                    touchPrimary);
                 DrawUnifiedActionPill(lbl, s, () => RefillBowl(nearestBowlIdx, false));
                 return;
             }
             if (!focusIsBowl && nearestGuest != null && nearestGuestDist <= TableReachRange)
             {
-                string lbl = touchPrimary
-                    ? GirlPowerOrla3DLocalization.T("Servir mesa", "Serve table", "Servir mesa")
-                    : GirlPowerOrla3DLocalization.T("Servir mesa   [E]", "Serve table   [E]", "Servir mesa   [E]");
+                string lbl = GirlPowerOrla3DLocalization.FormatControlPrompt(
+                    GirlPowerOrla3DLocalization.T("Servir mesa", "Serve table", "Servir mesa"),
+                    "E",
+                    touchPrimary);
                 DrawUnifiedActionPill(lbl, s, () => ServePetFriendlyGuest(nearestGuest));
             }
         }

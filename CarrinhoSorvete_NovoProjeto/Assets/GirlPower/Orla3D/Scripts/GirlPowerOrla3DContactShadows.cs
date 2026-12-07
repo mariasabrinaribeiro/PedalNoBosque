@@ -19,7 +19,7 @@ public sealed class GirlPowerOrla3DContactShadows : MonoBehaviour
 
     public ShadowEntry[] entries;
     public Material serializedBlobMat;
-    public Color shadowColor = new Color(0.22f, 0.10f, 0.22f, 0.52f);
+    public Color shadowColor = new Color(0.22f, 0.10f, 0.22f, 0.56f);
 
     private sealed class ShadowInstance
     {
@@ -62,6 +62,48 @@ public sealed class GirlPowerOrla3DContactShadows : MonoBehaviour
                 SpawnShadow(container.transform, entries[i]);
             }
         }
+
+        AutoRegisterMissingKeyActors(container.transform);
+    }
+
+    private void AutoRegisterMissingKeyActors(Transform parent)
+    {
+        var existing = new HashSet<Transform>();
+        for (int i = 0; i < instances.Count; i++)
+        {
+            if (instances[i].target != null) existing.Add(instances[i].target);
+        }
+
+        GirlPowerOrla3DFirstDelivery story = FindObjectOfType<GirlPowerOrla3DFirstDelivery>();
+        if (story != null)
+        {
+            EnsureShadow(parent, existing, story.player, new Vector2(1.05f, 0.92f), 0f, true);
+            EnsureShadow(parent, existing, story.cart, new Vector2(2.35f, 1.85f), 0f, false);
+            EnsureShadow(parent, existing, story.florist, new Vector2(1.00f, 0.88f), 0f, false);
+            EnsureShadow(parent, existing, story.sisterMarina, new Vector2(1.00f, 0.88f), 0f, false);
+            EnsureShadow(parent, existing, story.friendNina, new Vector2(1.00f, 0.88f), 0f, false);
+            EnsureShadow(parent, existing, story.friendBia, new Vector2(1.00f, 0.88f), 0f, false);
+        }
+
+        GirlPowerOrla3DPetCompanion[] pets = FindObjectsOfType<GirlPowerOrla3DPetCompanion>();
+        for (int i = 0; i < pets.Length; i++)
+        {
+            if (pets[i] != null)
+                EnsureShadow(parent, existing, pets[i].transform, new Vector2(0.76f, 0.68f), 0f, true);
+        }
+    }
+
+    private void EnsureShadow(Transform parent, HashSet<Transform> existing, Transform target, Vector2 sizeXZ, float yOffset, bool isDynamic)
+    {
+        if (target == null || existing.Contains(target)) return;
+        existing.Add(target);
+        SpawnShadow(parent, new ShadowEntry
+        {
+            target = target,
+            sizeXZ = sizeXZ,
+            yOffset = yOffset,
+            isDynamic = isDynamic
+        });
     }
 
     private void SpawnShadow(Transform parent, ShadowEntry e)

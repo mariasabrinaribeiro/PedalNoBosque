@@ -83,6 +83,8 @@ public sealed class GirlPowerOrla3DAmbient : MonoBehaviour
         if (cameraPost == null && targetCamera != null)
             cameraPost = targetCamera.GetComponent<GirlPowerOrla3DCameraPost>();
 
+        ApplyTimePreset(currentPreset);
+
         palmBaseRot = CaptureRotations(swayingPalms);
         festoonBaseRot = CaptureRotations(swayingFestoons);
         charBasePos = CapturePositions(idleCharacters);
@@ -424,6 +426,9 @@ public sealed class GirlPowerOrla3DAmbient : MonoBehaviour
                 RenderSettings.ambientSkyColor = new Color(0.46f, 0.66f, 0.82f);
                 RenderSettings.ambientEquatorColor = new Color(0.64f, 0.60f, 0.54f);
                 RenderSettings.ambientGroundColor = new Color(0.36f, 0.32f, 0.28f);
+                RenderSettings.fog = true;
+                RenderSettings.fogMode = FogMode.ExponentialSquared;
+                RenderSettings.fogDensity = 0.0075f;
                 RenderSettings.fogColor = new Color(0.46f, 0.76f, 0.92f);
                 if (targetCamera != null) targetCamera.backgroundColor = new Color(0.30f, 0.66f, 0.90f);
                 if (cameraPost != null) cameraPost.ApplyAtmosphere(0.94f, 1.09f, 0.08f, new Color(1.01f, 1.0f, 0.97f, 1f));
@@ -443,6 +448,9 @@ public sealed class GirlPowerOrla3DAmbient : MonoBehaviour
                 RenderSettings.ambientSkyColor = new Color(0.14f, 0.20f, 0.38f);
                 RenderSettings.ambientEquatorColor = new Color(0.18f, 0.22f, 0.38f);
                 RenderSettings.ambientGroundColor = new Color(0.10f, 0.12f, 0.22f);
+                RenderSettings.fog = true;
+                RenderSettings.fogMode = FogMode.ExponentialSquared;
+                RenderSettings.fogDensity = 0.011f;
                 RenderSettings.fogColor = new Color(0.11f, 0.17f, 0.30f);
                 if (targetCamera != null) targetCamera.backgroundColor = new Color(0.09f, 0.15f, 0.30f);
                 if (cameraPost != null) cameraPost.ApplyAtmosphere(0.95f, 1.12f, 0.16f, new Color(0.94f, 0.97f, 1.05f, 1f));
@@ -462,6 +470,9 @@ public sealed class GirlPowerOrla3DAmbient : MonoBehaviour
                 RenderSettings.ambientSkyColor = new Color(0.54f, 0.64f, 0.78f);
                 RenderSettings.ambientEquatorColor = new Color(0.72f, 0.68f, 0.64f);
                 RenderSettings.ambientGroundColor = new Color(0.34f, 0.30f, 0.32f);
+                RenderSettings.fog = true;
+                RenderSettings.fogMode = FogMode.ExponentialSquared;
+                RenderSettings.fogDensity = 0.0085f;
                 RenderSettings.fogColor = new Color(0.62f, 0.78f, 0.90f);
                 if (targetCamera != null) targetCamera.backgroundColor = new Color(0.42f, 0.72f, 0.90f);
                 if (cameraPost != null) cameraPost.ApplyAtmosphere(0.94f, 1.08f, 0.06f, new Color(1.00f, 1.00f, 1.00f, 1f));

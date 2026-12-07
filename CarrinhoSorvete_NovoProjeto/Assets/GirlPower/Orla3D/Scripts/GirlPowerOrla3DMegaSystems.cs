@@ -672,7 +672,7 @@ public sealed class GirlPowerOrla3DMegaSystems : MonoBehaviour
         {
             GirlPowerOrla3DJuice.PopScale(campingZone, 1.08f, 0.30f);
             if (audioController != null) audioController.PlayChime();
-            GirlPowerOrla3DUITheme.SpawnFloatingFeedback(campingZone.position, "Família acampando: 'Adoramos a Baía do Avesso!'", new Color(1f, 0.90f, 0.62f));
+            GirlPowerOrla3DUITheme.SpawnFloatingFeedback(campingZone.position, "Família acampando: 'Adoramos a Orla das Fadas!'", new Color(1f, 0.90f, 0.62f));
             return true;
         }
         return false;
@@ -784,7 +784,8 @@ public sealed class GirlPowerOrla3DMegaSystems : MonoBehaviour
         if (GirlPowerOrla3DInteractionHub.Instance != null) return;
         if (sceneCamera == null) return;
         bool touchPrimary = gameFlow != null && gameFlow.storyController != null && gameFlow.storyController.IsTouchPrimary;
-        string sfx = touchPrimary ? "" : "   [E]";
+        string sfx = GirlPowerOrla3DLocalization.FormatControlPrompt("", "E", touchPrimary);
+        if (string.IsNullOrEmpty(sfx) && !touchPrimary) sfx = "   [E]";
         if (Near(gardenBed, 3.2f)) DrawFloatingStationBtn(gardenBed, "Horta & Plantação" + sfx, s, () => OpenModal(ActiveModal.Garden));
         else if (Near(fishingPier, 3.8f)) DrawFloatingStationBtn(fishingPier, "Pescar" + sfx, s, () => OpenModal(ActiveModal.Fishing));
         else if (IsAtBeachTennisEntrance()) DrawFloatingStationBtn(beachTennisEntrance != null ? beachTennisEntrance : beachTennisCourt, "Beach Tennis" + sfx, s, () => OpenModal(ActiveModal.BeachTennis));
@@ -876,7 +877,7 @@ public sealed class GirlPowerOrla3DMegaSystems : MonoBehaviour
 
     private void DrawGardenModal(Rect card, float s)
     {
-        DrawModalTitle(card, s, "Horta da Baía  •  Orgânicos: " + Data.organicHerbs);
+        DrawModalTitle(card, s, "Horta da Orla  •  Orgânicos: " + Data.organicHerbs);
         float y = card.y + 62f * s;
         for (int i = 0; i < Data.plots.Length; i++)
         {
@@ -1360,15 +1361,15 @@ public sealed class GirlPowerOrla3DMegaSystems : MonoBehaviour
 
     private void DrawRecipesModal(Rect card, float s)
     {
-        DrawModalTitle(card, s, "Caderno de Receitas da Baía");
+        DrawModalTitle(card, s, "Caderno de Receitas da Orla");
         string[] allRecipes =
         {
             "Limão com Manjericão — Sorvete clássico da Florista Luna",
             "Morango com Hortelã — Refrescante da horta orgânica",
             "Batata Frita Crocante — Porção especial do Quiosque Batata & Mar",
             "Peixe Grelhado c/ Alecrim — Peixe pescado no píer + erva fresca",
-            "Sushi Especial da Baía — Combinado fresco com peixe da costa",
-            "Trio da Festa — Receita lendária do Pavilhão da Baía"
+            "Sushi Especial da Orla — Combinado fresco com peixe da costa",
+            "Trio da Festa — Receita lendária do Pavilhão da Orla das Fadas"
         };
         float y = card.y + 62f * s;
         for (int i = 0; i < allRecipes.Length; i++)

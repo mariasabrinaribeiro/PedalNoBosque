@@ -297,7 +297,7 @@ public sealed class GirlPowerOrla3DLifeActivities : MonoBehaviour
         {
             string line = !string.IsNullOrEmpty(gifted)
                 ? ("Amei o presente (" + gifted + ")!! Que carinho incrível — nossa amizade agora está " + heartBar + "!")
-                : ("Que delícia passear pela Baía do Avesso com você! Nossa amizade agora está " + heartBar + "!");
+                : ("Que delícia passear pela Orla das Fadas com você! Nossa amizade agora está " + heartBar + "!");
             dialogueController.ShowDialogue(f.friendName + "  " + heartBar, f.tagColor, f.voicePitch, new[] { line });
         }
     }
@@ -445,7 +445,8 @@ public sealed class GirlPowerOrla3DLifeActivities : MonoBehaviour
             int nearShop = FindNearestShop(2.8f);
             if (nearShop >= 0 && !storyHasAction && !IsShopMenuOpen && (megaSystems == null || !megaSystems.IsAnyModalOpen))
             {
-                string shopTxt = "[E]  " + shops[nearShop].shopName;
+                bool touchPrimary = storyController != null && storyController.IsTouchPrimary;
+                string shopTxt = GirlPowerOrla3DLocalization.FormatControlPrompt(shops[nearShop].shopName, "E", touchPrimary);
                 float sw = Mathf.Clamp(92f * s + shopTxt.Length * 7.8f * s, 215f * s, 360f * s);
                 float sh = 46f * s;
                 float sx = (Screen.width - sw) * 0.5f;

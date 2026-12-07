@@ -134,7 +134,7 @@ public sealed class GirlPowerOrla3DCardapioUI : MonoBehaviour
         };
         string headerTitle = currentTab == Tab.RoupasPets
             ? (GirlPowerOrla3DLocalization.T("Moda Praia & Esportes", "Beach Fashion & Sports", "Moda Playa y Deportes") + "  •  " + GirlPowerOrla3DLocalization.CoinsLabel(coins))
-            : (GirlPowerOrla3DLocalization.T("Feira da Baía — ", "Bay Market — ", "Feria de la Bahía — ") + GetTabDisplayName(currentTab) + "  •  " + GirlPowerOrla3DLocalization.CoinsLabel(coins));
+            : (GirlPowerOrla3DLocalization.T("Orla das Fadas — ", "Orla das Fadas — ", "Orla das Fadas — ") + GetTabDisplayName(currentTab) + "  •  " + GirlPowerOrla3DLocalization.CoinsLabel(coins));
         GUI.Label(new Rect(modal.x + 28f * s, modal.y + 14f * s, mw - 120f * s, 36f * s), headerTitle, headSt);
 
         float xSz = 40f * s;

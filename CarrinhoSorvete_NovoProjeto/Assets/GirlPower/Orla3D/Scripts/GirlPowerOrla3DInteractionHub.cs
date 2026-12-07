@@ -191,9 +191,7 @@ public sealed class GirlPowerOrla3DInteractionHub : MonoBehaviour
         Vector3 sp = sceneCamera.WorldToScreenPoint(activeCandidate.target.position + Vector3.up * hOff);
         if (sp.z <= 0.25f || sp.z > 28f) return;
 
-        string promptText = touchPrimary
-            ? ("● " + activeCandidate.buttonLabel)
-            : ("E  —  " + activeCandidate.buttonLabel);
+        string promptText = GirlPowerOrla3DLocalization.FormatControlPrompt(activeCandidate.buttonLabel, "E", touchPrimary, prefixKey: true);
 
         float bob = Mathf.Sin(Time.time * 3.8f) * 2.5f * s;
         GUIStyle lbl = new GUIStyle(GirlPowerOrla3DUITheme.BadgeTextStyle)

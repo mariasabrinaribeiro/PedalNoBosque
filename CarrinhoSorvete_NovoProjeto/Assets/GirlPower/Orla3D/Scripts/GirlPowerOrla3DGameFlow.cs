@@ -208,8 +208,17 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         Time.timeScale = 1f;
         CurrentState = GameState.TitleMenu;
         activeModal = SubModal.None;
-        if (dialogueController != null) dialogueController.CloseImmediate();
-        if (photoOverlay != null) photoOverlay.Close();
+        detectiveVictory = false;
+        summaryFailReason = "";
+        summaryTitle = "";
+        summaryChapter = 1;
+        summaryStars = 0;
+        summaryCoinsEarned = 0;
+        summaryDeliveries = 0;
+        summaryDecorBonus = 0;
+        summaryTimeLeft = 0f;
+        confetti.Clear();
+        CloseAllBlockingUI();
         if (ambientController != null)
             ambientController.ApplyTimePreset(GirlPowerOrla3DAmbient.TimePreset.FimDeTarde);
     }
@@ -217,6 +226,10 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
     public void StartOrContinueGame()
     {
         activeModal = SubModal.None;
+        detectiveVictory = false;
+        summaryFailReason = "";
+        confetti.Clear();
+        CloseAllBlockingUI();
         Time.timeScale = 1f;
         CurrentState = GameState.Playing;
         int chap = storyController != null ? storyController.GetCurrentChapterNumber() : 1;
@@ -226,18 +239,29 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
 
     public void StartChapter(int chapterNumber)
     {
+        int clampedChapter = Mathf.Clamp(chapterNumber, 1, 4);
         activeModal = SubModal.None;
+        detectiveVictory = false;
+        summaryFailReason = "";
+        confetti.Clear();
+        CloseAllBlockingUI();
         Time.timeScale = 1f;
         if (storyController != null)
-            storyController.JumpToChapter(chapterNumber);
+            storyController.JumpToChapter(clampedChapter);
         if (thiefDetective != null)
             thiefDetective.ResetSession();
         CurrentState = GameState.Playing;
-        BeginChapterTimer(chapterNumber);
+        BeginChapterTimer(clampedChapter);
         if (audioController != null) audioController.PlayChime();
     }
 
     public void RestartCurrentChapter()
+    {
+        int chap = storyController != null ? storyController.GetCurrentChapterNumber() : summaryChapter;
+        RestartChapter(chap);
+    }
+
+    public void RestartChapter(int chapterNumber)
     {
         // Restore attempt-scoped inventory and progression before rebuilding the chapter state.
         if (megaSystems != null) megaSystems.RestoreChapterAttemptSnapshot(chapterSaveSnapshot);
@@ -251,8 +275,15 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
             megaSystems.Data.coins = chapterCoinsStart;
             megaSystems.SaveJson();
         }
-        int chap = storyController != null ? storyController.GetCurrentChapterNumber() : summaryChapter;
-        StartChapter(Mathf.Clamp(chap, 1, 4));
+        StartChapter(Mathf.Clamp(chapterNumber, 1, 4));
+    }
+
+    private void CloseAllBlockingUI()
+    {
+        if (dialogueController != null) dialogueController.CloseImmediate();
+        if (photoOverlay != null) photoOverlay.Close();
+        if (cardapioUI != null && cardapioUI.IsOpen) cardapioUI.Close();
+        if (megaSystems != null && megaSystems.IsAnyModalOpen) megaSystems.CloseModal();
     }
 
     public void TogglePause()
@@ -359,7 +390,10 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
 
         detectiveVictory = true;
         summaryChapter = storyController != null ? storyController.GetCurrentChapterNumber() : 1;
-        summaryTitle = "ORLA DAS FADAS EM PAZ! Pipoca & Fada Guardiã venceram! (" + detectivePoints + " pts)";
+        summaryTitle = GirlPowerOrla3DLocalization.T(
+            "ORLA DAS FADAS EM PAZ! Pipoca & Guardiã da Orla venceram! (" + detectivePoints + " pts)",
+            "ORLA DAS FADAS AT PEACE! Pipoca & Bay Guardian won! (" + detectivePoints + " pts)",
+            "¡ORLA DAS FADAS EN PAZ! ¡Pipoca y la Guardiana ganaron! (" + detectivePoints + " pts)");
         summaryDeliveries = arrestsPrevented;
         summaryDecorBonus = detectivePoints;
         summaryCoinsEarned = coinsEarned;
@@ -377,11 +411,11 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
 
         CurrentState = GameState.GameOver;
         activeModal = SubModal.None;
-        summaryChapter = storyController != null ? storyController.GetCurrentChapterNumber() : 1;
+        summaryChapter = Mathf.Clamp(storyController != null ? storyController.GetCurrentChapterNumber() : 1, 1, 4);
         summaryFailReason = reason;
         Time.timeScale = 0f;
 
-        if (dialogueController != null) dialogueController.CloseImmediate();
+        CloseAllBlockingUI();
         if (audioController != null) audioController.PlayFailChime();
     }
 
@@ -450,14 +484,14 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
             Vector3 mid = (storyController.player.position + storyController.cart.position) * 0.5f;
             heroMid = new Vector3(mid.x, 0.90f, mid.z + 0.10f);
         }
-        // Shift lookAt slightly LEFT of heroMid so the Hero & Pink Cart naturally frame on the RIGHT side!
-        Vector3 lookAt = new Vector3(heroMid.x - 1.55f, 0.92f, heroMid.z);
-        float cx = lookAt.x + Mathf.Sin(menuOrbitClock) * 0.38f;
-        float cz = heroMid.z - 4.95f + Mathf.Cos(menuOrbitClock * 0.7f) * 0.16f;
-        float cy = 3.15f + Mathf.Sin(menuOrbitClock * 1.1f) * 0.18f;
+        // Shift lookAt slightly LEFT of heroMid and pull back so Protagonist + Pet + Full Cart frame cleanly on the RIGHT without clipping!
+        Vector3 lookAt = new Vector3(heroMid.x - 0.95f, 0.92f, heroMid.z);
+        float cx = lookAt.x + Mathf.Sin(menuOrbitClock) * 0.34f;
+        float cz = heroMid.z - 6.15f + Mathf.Cos(menuOrbitClock * 0.7f) * 0.16f;
+        float cy = 3.35f + Mathf.Sin(menuOrbitClock * 1.1f) * 0.16f;
         Vector3 targetPos = new Vector3(cx, cy, cz);
         sceneCamera.transform.position = Vector3.Lerp(sceneCamera.transform.position, targetPos, 1f - Mathf.Exp(-2.8f * dt));
-        sceneCamera.fieldOfView = Mathf.Lerp(sceneCamera.fieldOfView, 38f, 1f - Mathf.Exp(-3.0f * dt));
+        sceneCamera.fieldOfView = Mathf.Lerp(sceneCamera.fieldOfView, 42f, 1f - Mathf.Exp(-3.0f * dt));
         Vector3 toLook = lookAt - sceneCamera.transform.position;
         if (toLook.sqrMagnitude > 0.0001f)
         {
@@ -675,25 +709,17 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         // Soft left-only scrim behind texts ONLY — the right half (Hero + Strawberry-Pink Cart + Sea) stays 100% vivid & clear!
         GUI.DrawTexture(new Rect(0, 0, Screen.width * 0.56f, Screen.height), leftScrimTex);
 
-        // TOP-RIGHT QUICK BAR: Settings + Language (crisp & easy to tap, zero clutter)
+        // TOP-RIGHT QUICK BAR: Settings only (language selector lives inside Settings to keep the title screen clean)
         if (activeModal == SubModal.None)
         {
             float topBtnH = 38f * s;
             float topYBar = safe.y + 14f * s;
-            float langW = 62f * s;
-            float cfgW = Mathf.Clamp(142f * s, 112f, 168f);
-            string langLbl = LanguageIndex == 0 ? "PT" : (LanguageIndex == 1 ? "EN" : "ES");
+            float cfgW = Mathf.Clamp(152f * s, 120f, 178f);
             string cfgLbl = IsEnglish ? "Settings" : (IsSpanish ? "Ajustes" : "Configurações");
 
-            Rect langRect = new Rect(safe.xMax - langW - 14f * s, topYBar, langW, topBtnH);
-            Rect cfgRect = new Rect(langRect.x - cfgW - 10f * s, topYBar, cfgW, topBtnH);
+            Rect cfgRect = new Rect(safe.xMax - cfgW - 16f * s, topYBar, cfgW, topBtnH);
             if (GUI.Button(cfgRect, cfgLbl, pedalDarkBtn))
                 activeModal = SubModal.Settings;
-            if (GUI.Button(langRect, langLbl, pedalDarkBtn))
-            {
-                LanguageIndex = (LanguageIndex + 1) % 3;
-                SaveUserPreferences();
-            }
         }
 
         // LEFT COLUMN: Title + Explicit Action Proposal + Primary & Secondary Buttons
@@ -767,14 +793,14 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
             }
         }
 
-        // ORGANIZED BOTTOM-LEFT SECONDARY MENU (readable pill sizes, never tiny/scattered; Quit omitted on mobile!)
-        float barH = 40f * s;
+        // ORGANIZED BOTTOM-LEFT SECONDARY MENU (consistent spacing, clear hierarchy below primary CTA; Quit omitted on mobile!)
+        float barH = 36f * s;
         float barY = safe.yMax - barH - 18f * s;
-        float gap = 10f * s;
+        float gap = 8f * s;
         bool showQuit = !Application.isMobilePlatform;
         int itemCount = showQuit ? 4 : 3;
-        float maxBarW = safe.width - (lx - safe.x) - 20f * s;
-        float secW = Mathf.Min(136f * s, (maxBarW - gap * (itemCount - 1)) / itemCount);
+        float maxBarW = Mathf.Min(colW + 90f * s, safe.width - (lx - safe.x) - 20f * s);
+        float secW = Mathf.Min(132f * s, (maxBarW - gap * (itemCount - 1)) / itemCount);
 
         string chapLbl = GirlPowerOrla3DLocalization.T("Capítulos", "Chapters", "Capítulos");
         string parentsLbl = GirlPowerOrla3DLocalization.T("Área dos Pais", "Parents Area", "Área de Padres");
@@ -898,8 +924,8 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         string vHead = detectiveVictory
             ? GirlPowerOrla3DLocalization.T("★ VITÓRIA DETETIVE — ORLA SEGURA! ★", "★ DETECTIVE VICTORY! ★", "★ ¡VICTORIA DETECTIVE! ★")
             : (summaryChapter >= 4
-                ? (IsEnglish ? "★ BAY FESTIVAL COMPLETE! ★" : "★ VITÓRIA — FESTA DA ORLA! ★")
-                : (IsEnglish ? ("★ CHAPTER " + summaryChapter + " VICTORY! ★") : ("★ VITÓRIA — CAPÍTULO " + summaryChapter + "! ★")));
+                ? GirlPowerOrla3DLocalization.T("★ VITÓRIA — FESTA DA ORLA DAS FADAS! ★", "★ ORLA DAS FADAS FESTIVAL COMPLETE! ★", "★ ¡VICTORIA — FIESTA DE ORLA DAS FADAS! ★")
+                : GirlPowerOrla3DLocalization.T("★ VITÓRIA — CAPÍTULO " + summaryChapter + "! ★", "★ CHAPTER " + summaryChapter + " VICTORY! ★", "★ ¡VICTORIA — CAPÍTULO " + summaryChapter + "! ★"));
         GirlPowerOrla3DUITheme.DrawShadowedLabel(ribbon, vHead, GirlPowerOrla3DUITheme.BadgeTextStyle, Color.white, new Color(0.45f, 0.24f, 0.04f, 0.9f), 1.6f);
 
         GUIStyle headDark = new GUIStyle(GirlPowerOrla3DUITheme.HeadingStyle)
@@ -931,7 +957,11 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
             ? GirlPowerOrla3DLocalization.T("Ladrões presos", "Thieves arrested", "Ladrones arrestados")
             : (IsEnglish ? "Deliveries" : "Entregas"), summaryDeliveries.ToString(), new Color(0.12f, 0.54f, 0.52f));
         DrawStatRow(statsBox, 2, s, IsEnglish ? "Decoration & Fair Bonus" : "Bônus de Decoração / Feira", "+" + summaryDecorBonus, new Color(0.76f, 0.18f, 0.44f));
-        DrawStatRow(statsBox, 3, s, IsEnglish ? "Time Remaining" : "Tempo Restante", FormatSeconds(summaryTimeLeft), new Color(0.24f, 0.12f, 0.18f));
+        bool timerWasActive = !FreePlayKidsMode && challengeTimerEnabled && ChapterTimeMax > 1f;
+        string timeVal = timerWasActive
+            ? FormatSeconds(summaryTimeLeft)
+            : GirlPowerOrla3DLocalization.T("Modo Livre", "Free Play", "Modo Libre");
+        DrawStatRow(statsBox, 3, s, GirlPowerOrla3DLocalization.T("Tempo Restante", "Time Remaining", "Tiempo Restante"), timeVal, new Color(0.24f, 0.12f, 0.18f));
 
         // Action Buttons: Next Chapter (highlight), Replay, Menu
         float btnY = card.yMax - 122f * s;
@@ -946,25 +976,39 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
 
         if (GUI.Button(new Rect(bx, btnY, bw, 52f * s), nextTxt, GirlPowerOrla3DUITheme.BtnPrimaryStyle))
         {
-            if (detectiveVictory)
-            {
-                if (thiefDetective != null) thiefDetective.ResetSession();
-                CurrentState = GameState.Playing;
-            }
-            else if (summaryChapter < 4) StartChapter(summaryChapter + 1);
-            else
-            {
-                CurrentState = GameState.Playing;
-                BeginChapterTimer(4);
-            }
+            ContinueAfterVictory();
         }
 
         float half = (bw - 14f * s) * 0.5f;
-        if (GUI.Button(new Rect(bx, btnY + 62f * s, half, 42f * s), IsEnglish ? "REPLAY" : "REPETIR", GirlPowerOrla3DUITheme.BtnSecondaryStyle))
-            StartChapter(summaryChapter);
+        if (GUI.Button(new Rect(bx, btnY + 62f * s, half, 42f * s), GirlPowerOrla3DLocalization.T("REPETIR", "REPLAY", "REPETIR"), GirlPowerOrla3DUITheme.BtnSecondaryStyle))
+            RestartChapter(summaryChapter);
 
-        if (GUI.Button(new Rect(bx + half + 14f * s, btnY + 62f * s, half, 42f * s), IsEnglish ? "MAIN MENU" : "MENU PRINCIPAL", GirlPowerOrla3DUITheme.BtnTileStyle))
+        if (GUI.Button(new Rect(bx + half + 14f * s, btnY + 62f * s, half, 42f * s), GirlPowerOrla3DLocalization.T("MENU PRINCIPAL", "MAIN MENU", "MENÚ PRINCIPAL"), GirlPowerOrla3DUITheme.BtnTileStyle))
             EnterTitleMenu();
+    }
+
+    private void ContinueAfterVictory()
+    {
+        confetti.Clear();
+        activeModal = SubModal.None;
+        Time.timeScale = 1f;
+
+        if (detectiveVictory)
+        {
+            detectiveVictory = false;
+            if (thiefDetective != null) thiefDetective.ResetSession();
+            CurrentState = GameState.Playing;
+            return;
+        }
+
+        if (summaryChapter < 4)
+        {
+            StartChapter(summaryChapter + 1);
+            return;
+        }
+
+        CurrentState = GameState.Playing;
+        BeginChapterTimer(4);
     }
 
     // ------------------------------------------------------------------
@@ -994,7 +1038,10 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
 
         // Always non-empty, high-contrast failure reason inside dedicated glass panel
         string safeReason = string.IsNullOrEmpty(summaryFailReason)
-            ? (IsEnglish ? "Time ran out or the thief escaped! Try again with Pipoca & the investigators!" : "O tempo acabou ou o ladrão escapou! Tente novamente com o Pipoca e os investigadores!")
+            ? GirlPowerOrla3DLocalization.T(
+                "O turno terminou antes de concluir o objetivo da Orla das Fadas! Tente novamente.",
+                "Time ran out before completing the Orla das Fadas objective! Try again.",
+                "¡Se acabó el tiempo antes de completar el objetivo de Orla das Fadas! Inténtalo de nuevo.")
             : summaryFailReason;
         Rect reasonBox = new Rect(card.x + 28f * s, card.y + 138f * s, w - 56f * s, 96f * s);
         GUI.Box(reasonBox, GUIContent.none, GirlPowerOrla3DUITheme.CardGlassStyle);
@@ -1011,14 +1058,14 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         float bx = card.x + 36f * s;
         float bw = w - 72f * s;
         float by = card.yMax - 186f * s;
-        if (GUI.Button(new Rect(bx, by, bw, 54f * s), IsEnglish ? "↻  TRY AGAIN NOW" : "↻  TENTAR NOVAMENTE", GirlPowerOrla3DUITheme.BtnPrimaryStyle))
-            RestartCurrentChapter();
+        if (GUI.Button(new Rect(bx, by, bw, 54f * s), GirlPowerOrla3DLocalization.T("↻  TENTAR NOVAMENTE", "↻  TRY AGAIN NOW", "↻  INTENTAR DE NUEVO"), GirlPowerOrla3DUITheme.BtnPrimaryStyle))
+            RestartChapter(summaryChapter);
 
-        if (GUI.Button(new Rect(bx, by + 64f * s, bw, 46f * s), IsEnglish ? "★  FREE PLAY (NO TIMER)" : "★  MODO LIVRE (SEM TEMPO)", GirlPowerOrla3DUITheme.BtnSecondaryStyle))
+        if (GUI.Button(new Rect(bx, by + 64f * s, bw, 46f * s), GirlPowerOrla3DLocalization.T("★  MODO LIVRE (SEM TEMPO)", "★  FREE PLAY (NO TIMER)", "★  MODO LIBRE (SIN TIEMPO)"), GirlPowerOrla3DUITheme.BtnSecondaryStyle))
         {
             FreePlayKidsMode = true;
             SaveUserPreferences();
-            RestartCurrentChapter();
+            RestartChapter(summaryChapter);
         }
 
         if (GUI.Button(new Rect(bx, by + 118f * s, bw, 44f * s), IsEnglish ? "BACK TO MAIN MENU" : "VOLTAR AO MENU PRINCIPAL", GirlPowerOrla3DUITheme.BtnTileStyle))
@@ -1160,8 +1207,8 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
     private void DrawChaptersModalContent(Rect card, float s)
     {
         string[] names = IsEnglish
-            ? new[] { "Chapter 1 • The Florist's Order", "Chapter 2 • The Postcard Gust", "Chapter 3 • The Bay Pavilion", "Chapter 4 • Grand Bay Festival" }
-            : new[] { "Capítulo 1 • A Encomenda da Florista", "Capítulo 2 • A Ventania dos Cartões", "Capítulo 3 • O Pavilhão da Baía", "Capítulo 4 • A Festa da Baía do Avesso" };
+            ? new[] { "Chapter 1 • The Florist's Order", "Chapter 2 • The Postcard Gust", "Chapter 3 • The Orla Pavilion", "Chapter 4 • Orla das Fadas Festival" }
+            : new[] { "Capítulo 1 • A Encomenda da Florista", "Capítulo 2 • A Ventania dos Cartões", "Capítulo 3 • O Pavilhão da Orla", "Capítulo 4 • A Festa da Orla das Fadas" };
         string[] descs = IsEnglish
             ? new[] { "Craft Lemon & Basil ice cream, deliver to Luna, and upgrade your kiosk.", "Harvest basil, rescue 4 windblown cards, and reunite the sisters.", "Prepare the Festival Trio and illuminate the Pavilion at low tide.", "Free celebration with every neighbor gathered at the long table!" }
             : new[] { "Monte o sorvete de Limão com Manjericão, entregue à Luna e melhore o quiosque.", "Colha manjericão, recolha 4 cartões na ventania e reaproxime as irmãs.", "Prepare o Trio da Festa e restaure as luzes do Pavilhão na maré baixa.", "Celebração livre com toda a vizinhança reunida na mesa comprida!" };
@@ -1312,8 +1359,8 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
             fontSize = Mathf.RoundToInt(16f * s)
         };
         string text = IsEnglish
-            ? "Baía do Avesso — Girl Power Orla 3D\n\nA cozy coastal adventure about ice cream, friendship,\ncreative neighborhood painting, and restoring the bay.\n\nProcedural 3D art, custom stylized shaders,\nand coastal synthesizer audio crafted in Unity."
-            : "Baía do Avesso — Girl Power Orla 3D\n\nUma aventura costeira aconchegante sobre sorvetes,\namizade, pintura criativa e a restauração da orla.\n\nArte 3D estilizada, shaders customizados\ne trilha costeira procedural criados na Unity.";
+            ? "Orla das Fadas\n\nA cozy coastal adventure about ice cream, friendship,\ncreative neighborhood painting, and restoring the coast.\n\nProcedural 3D art, custom stylized shaders,\nand coastal synthesizer audio crafted in Unity."
+            : "Orla das Fadas\n\nUma aventura costeira aconchegante sobre sorvetes,\namizade, pintura criativa e a restauração da orla.\n\nArte 3D estilizada, shaders customizados\ne trilha costeira procedural criados na Unity.";
         GUI.Label(new Rect(card.x + 42f * s, y, card.width - 84f * s, 210f * s), text, center);
     }
 

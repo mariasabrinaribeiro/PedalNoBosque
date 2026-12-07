@@ -27,4 +27,19 @@ public static class GirlPowerOrla3DLocalization
             default: return amount + " moedas";
         }
     }
+
+    /// <summary>
+    /// Centralizes control prompt formatting so keyboard shortcuts ([E], [C], [L], etc.)
+    /// are automatically omitted whenever touch mode is active.
+    /// </summary>
+    public static string FormatControlPrompt(string actionLabel, string keyHint, bool isTouchPrimary, bool prefixKey = false)
+    {
+        if (string.IsNullOrEmpty(actionLabel)) return "";
+        if (isTouchPrimary || string.IsNullOrEmpty(keyHint))
+            return prefixKey ? ("● " + actionLabel) : actionLabel;
+
+        return prefixKey
+            ? (keyHint + "  —  " + actionLabel)
+            : (actionLabel + "   [" + keyHint + "]");
+    }
 }

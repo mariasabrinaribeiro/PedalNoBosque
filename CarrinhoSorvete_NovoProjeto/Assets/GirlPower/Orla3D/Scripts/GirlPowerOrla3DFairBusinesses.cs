@@ -1014,28 +1014,29 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
             ? new Rect(0f, 0f, Screen.width, Screen.height)
             : new Rect(sa.x, Screen.height - (sa.y + sa.height), sa.width, sa.height);
 
-        // 1. Discreet "Feira & Amigas" quick pill tucked cleanly below top-right coin + camera bars
+        // 1. Discreet "Feira & Amigas" secondary pill grouped cleanly below the top-right bar
         if (ActiveModal == BusinessModal.None && !IsOtherModalBlocking())
         {
             float bw = 152f * s;
-            float bh = 32f * s;
-            Rect teamBtn = new Rect(safe.xMax - bw - 12f * s, safe.y + 104f * s, bw, bh);
-            if (GUI.Button(teamBtn, "★ Feira & Amigas", GirlPowerOrla3DUITheme.BtnPrimaryStyle))
+            float bh = 30f * s;
+            Rect teamBtn = new Rect(safe.xMax - bw - 12f * s, safe.y + 68f * s, bw, bh);
+            if (GUI.Button(teamBtn, "★ Feira & Amigas", GirlPowerOrla3DUITheme.BtnSecondaryStyle))
             {
                 ActiveModal = BusinessModal.TeamAndUpgrades;
                 if (audioController != null) audioController.PlayChime();
             }
 
-            // World-space customer order chips over waiting customers when visible & nearby (< 14m)
-            DrawCustomerBubble(juiceCustomer, CurrentJuiceOrder != null ? ("Pedido: " + CurrentJuiceOrder.drinkName) : "", s);
-            DrawCustomerBubble(candyCustomer, CurrentCandyOrder != null ? ("Pedido: " + CurrentCandyOrder.quantity + "× " + CurrentCandyOrder.sweetName) : "", s);
-            DrawCustomerBubble(craftCustomer, CurrentCraftOrder != null ? ("Pedido: " + CurrentCraftOrder.itemType + " " + CurrentCraftOrder.colorName + " • " + CurrentCraftOrder.charmName) : "", s);
+            // World-space customer order chips only within relevant proximity (< 7.5m) to avoid visual clutter
+            DrawCustomerBubble(juiceCustomer, CurrentJuiceOrder != null ? ("Pedido: " + CurrentJuiceOrder.drinkName) : "", s, 7.5f);
+            DrawCustomerBubble(candyCustomer, CurrentCandyOrder != null ? ("Pedido: " + CurrentCandyOrder.quantity + "× " + CurrentCandyOrder.sweetName) : "", s, 7.5f);
+            DrawCustomerBubble(craftCustomer, CurrentCraftOrder != null ? ("Pedido: " + CurrentCraftOrder.itemType + " " + CurrentCraftOrder.colorName + " • " + CurrentCraftOrder.charmName) : "", s, 7.5f);
 
-            // Live world-space activity pills above Nina & Bia so player visibly sees their tasks & alerts!
-            if (NinaAssignment != StallKind.None || ninaBadgeFlashTimer > 0f)
-                DrawCustomerBubble(friendNina, ninaStatusBadge, s);
-            if (BiaAssignment != StallKind.None || biaBadgeFlashTimer > 0f)
-                DrawCustomerBubble(friendBia, biaStatusBadge, s);
+            // Show Nina & Bia world-space status pills ONLY during active assignment flash (never cluttering around the festival table)
+            bool inFestival = storyController != null && storyController.GetCurrentChapterNumber() >= 4;
+            if (!inFestival && ninaBadgeFlashTimer > 0f && !string.IsNullOrEmpty(ninaStatusBadge))
+                DrawCustomerBubble(friendNina, ninaStatusBadge, s, 14f);
+            if (!inFestival && biaBadgeFlashTimer > 0f && !string.IsNullOrEmpty(biaStatusBadge))
+                DrawCustomerBubble(friendBia, biaStatusBadge, s, 14f);
         }
 
         // 2. Short temporary Friend / Low-Stock alert banner (bottom-center, disappears automatically)
@@ -1043,7 +1044,7 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
         {
             float tw = Mathf.Min(460f * s, safe.width - 28f * s);
             float th = 36f * s;
-            Rect tr = new Rect(safe.x + (safe.width - tw) * 0.5f, safe.y + 12f * s, tw, th);
+            Rect tr = new Rect(safe.x + (safe.width - tw) * 0.5f, safe.yMax - th - 78f * s, tw, th);
             GUI.Box(tr, GUIContent.none, GirlPowerOrla3DUITheme.CardCreamStyle);
             GUIStyle st = new GUIStyle(GirlPowerOrla3DUITheme.BodyDarkStyle)
             {
@@ -1065,10 +1066,10 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
         }
     }
 
-    private void DrawCustomerBubble(Transform customer, string text, float s)
+    private void DrawCustomerBubble(Transform customer, string text, float s, float maxDist = 7.5f)
     {
         if (customer == null || player == null || sceneCamera == null || string.IsNullOrEmpty(text)) return;
-        if (DistXZ(player.position, customer.position) > 13.5f) return;
+        if (DistXZ(player.position, customer.position) > maxDist) return;
         Vector3 sp = sceneCamera.WorldToScreenPoint(customer.position + Vector3.up * 2.1f);
         if (sp.z <= 0.3f || sp.z > 24f) return;
         if (sp.x < 50f || sp.x > Screen.width - 50f || sp.y < 60f || sp.y > Screen.height - 60f) return;
