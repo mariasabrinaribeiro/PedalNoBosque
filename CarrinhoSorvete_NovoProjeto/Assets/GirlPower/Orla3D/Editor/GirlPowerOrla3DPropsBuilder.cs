@@ -49,7 +49,7 @@ public static class GirlPowerOrla3DPropsBuilder
         // Single iconic pier (FishingPierDock on the east beach) -> duplicate west pier & stray isolated sea buoys omitted!
         BuildAnchoredBoats(propsRoot.transform, mats, res.floatingBoats);
         BuildPromenadeTrashBins(propsRoot.transform, mats, obstacles, res.extraShadows);
-        BuildBeachSigns(propsRoot.transform, mats, obstacles, res.extraShadows);
+        // Redundant beach directional signs (PRAIA ↓, LUNA →, PÍER →) omitted to keep sightlines clean.
         // Keep the player and route destinations readable: coastal lamps remain, overhead wires do not cross the play space.
         BuildBeachTowelsAndBalls(propsRoot.transform, mats, res.extraShadows);
         BuildCoastalGrassAndShrubs(propsRoot.transform, mats, obstacles);

@@ -460,14 +460,7 @@ public static class GirlPowerOrla3DSceneBuilder
             if (bench != null) AddBlockingBox(bench, new Vector3(0f, 0.48f, 0f), new Vector3(1.80f, 0.96f, 0.65f), obstacles);
         }
 
-        // Route Signpost placed cleanly clear of the Ice Cream Cart & aligned flat so 3D text NEVER clips inside the wood!
-        GameObject signpost = PlaceModel(root.transform, "RouteSignpost", "Placa da Bifurcacao", new Vector3(3.45f, 0f, -3.65f), 0f, 1f, cozyMats);
-        if (signpost != null)
-        {
-            AddBlockingBox(signpost, new Vector3(0f, 0.8f, 0f), new Vector3(0.42f, 1.6f, 0.42f), obstacles);
-            Make3DText(signpost.transform, "Placa Feira", new Vector3(0.14f, 1.54f, -0.068f), "FEIRA →", 0.88f, new Color32(255, 250, 236, 255), new Vector2(1.25f, 0.30f));
-            Make3DText(signpost.transform, "Placa Orla", new Vector3(0.14f, 1.12f, -0.068f), "ORLA →", 0.88f, new Color32(255, 250, 236, 255), new Vector2(1.25f, 0.30f));
-        }
+        // Redundant RouteSignpost (FEIRA → / ORLA →) omitted to keep the central plaza & cart sightlines clean.
 
         // 9. Beach Split into clean, non-overlapping relaxation & landmark zones:
         //    - WEST: Umbrella 1 + Chair 1 cleanly clear of palm trees & towels
@@ -746,7 +739,6 @@ public static class GirlPowerOrla3DSceneBuilder
         if (floristStand != null) AddShadow(shadowEntries, floristStand.transform, new Vector2(4.55f, 2.35f), false);
         if (restKitchen != null) AddShadow(shadowEntries, restKitchen.transform, new Vector2(4.10f, 2.15f), false);
         if (basilPot != null) AddShadow(shadowEntries, basilPot.transform, new Vector2(0.75f, 0.75f), true);
-        if (signpost != null) AddShadow(shadowEntries, signpost.transform, new Vector2(0.85f, 0.85f), false);
         if (gardenBed != null) AddShadow(shadowEntries, gardenBed.transform, new Vector2(2.90f, 1.65f), false);
         if (noticeBoard != null) AddShadow(shadowEntries, noticeBoard.transform, new Vector2(2.35f, 0.85f), false);
         if (campingZone != null) AddShadow(shadowEntries, campingZone.transform, new Vector2(2.80f, 2.80f), false);
