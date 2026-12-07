@@ -77,12 +77,12 @@ public static class Orla3DSceneCleanupTool
             if (low.Contains("protagonista") || low.Contains("char_protagonist"))
                 continue;
 
-            // 1. Artificial interior fences blocking crossings
-            if (n.StartsWith("Cerca_Horta_Lateral_") || n.StartsWith("Cerca_Horta_Entrada_"))
+            // 1. Artificial fences & green foreground bushes blocking crossings or camera sightlines
+            if (n.StartsWith("Cerca_Horta_") || n.StartsWith("Cerca_Sul_") || n.StartsWith("Arbusto_Sul_"))
             {
                 if (go.activeSelf)
                 {
-                    Undo.RecordObject(go, "Desativar cerca artificial");
+                    Undo.RecordObject(go, "Desativar cerca/arbusto bloqueante");
                     go.SetActive(false);
                     fencesHidden++;
                 }

@@ -109,18 +109,7 @@ public static class GirlPowerOrla3DPropsBuilder
         // OrlaEnvironmentBase.fbx already provides ONE continuous 264m-wide seamless surface for Boardwalk + South Plaza (z=-36..+3.5)
         // -> overlapping floor rectangles & south slabs intentionally removed to guarantee ZERO patchwork floor tones or blue gaps!
 
-        // Low coastal wooden fence extends generously beyond both camera edges (x = -36..+56) so edges NEVER cut off abruptly!
-        for (float x = -36f; x <= 56f; x += 4.0f)
-        {
-            MakePrim(grp.transform, PrimitiveType.Cube, "Cerca_Sul_Poste_" + x,
-                new Vector3(x, 0.42f, -23.6f), new Vector3(0.32f, 0.90f, 0.32f), Quaternion.identity, woodWarm, true);
-            MakePrim(grp.transform, PrimitiveType.Cube, "Cerca_Sul_Barra_" + x,
-                new Vector3(x + 2.0f, 0.56f, -23.6f), new Vector3(4.0f, 0.18f, 0.20f), Quaternion.identity, woodLight, false);
-            GameObject arb = MakePrim(grp.transform, PrimitiveType.Sphere, "Arbusto_Sul_" + x,
-                new Vector3(x + 1.2f, 0.30f, -24.1f), new Vector3(1.25f, 0.65f, 0.95f), Quaternion.identity, bush, false);
-            if (x >= -20f && x <= 40f)
-                AddSolidCarveBox(arb, Vector3.zero, Vector3.one, obstacles);
-        }
+        // South foreground fence & green bush row omitted so nothing blocks the camera or Horta view!
 
         // West & East map edge organic coastal shrub & boulder clusters (varied sizes, offsets & blossoms — NOT identical ball rows!)
         Material bushLight = GetMat(mats, "AC_BushLight");

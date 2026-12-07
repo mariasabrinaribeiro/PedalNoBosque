@@ -890,9 +890,8 @@ public static class GirlPowerOrla3DSceneBuilder
         GameObject camponesaObj = PlaceModel(root.transform, "Char_Camponesa", "Camponesa Colhedora da Horta", new Vector3(-5.1f, 0f, -16.2f), 182f, 1.0f, cozyMats);
         if (camponesaObj != null) AddShadow(shadowEntries, camponesaObj.transform, new Vector2(1.0f, 1.0f), true);
 
-        // Back border + open wooden entrance arch (no side/front fences blocking crossings between Horta, Quiosque & Feira!)
+        // Open wooden entrance arch only (all Horta fences removed so passage and camera view stay 100% clear!)
         Material gardenFenceMat = cozyMats.TryGetValue("AC_WoodLight", out Material gardenWood) ? gardenWood : null;
-        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Fundo", new Vector3(-5.1f, 0.48f, -22.8f), new Vector3(8.16f, 0.96f, 0.36f));
         // Real wooden gateway arch framing the open entrance without restrictive fences
         CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Portico_Horta_Poste_Esq", new Vector3(-7.3f, 1.15f, -13.6f), new Vector3(0.28f, 2.30f, 0.28f));
         CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Portico_Horta_Poste_Dir", new Vector3(-2.9f, 1.15f, -13.6f), new Vector3(0.28f, 2.30f, 0.28f));
