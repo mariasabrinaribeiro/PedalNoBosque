@@ -1448,9 +1448,18 @@ public sealed class GirlPowerOrla3DMegaSystems : MonoBehaviour
         {
             if (lifeActivities != null) Data.coins = lifeActivities.Coins;
             string json = JsonUtility.ToJson(Data, true);
-            File.WriteAllText(saveFilePath, json);
+            string tmpPath = saveFilePath + ".tmp";
+            string bakPath = saveFilePath + ".bak";
+            File.WriteAllText(tmpPath, json);
+            if (File.Exists(saveFilePath))
+                File.Copy(saveFilePath, bakPath, true);
+            File.Copy(tmpPath, saveFilePath, true);
+            File.Delete(tmpPath);
         }
-        catch (Exception) { }
+        catch (Exception ex)
+        {
+            Debug.LogWarning("[Orla3D Persistence] Falha ao salvar JSON: " + ex.Message);
+        }
     }
 
     public string CaptureChapterAttemptSnapshot()
@@ -1469,21 +1478,17 @@ public sealed class GirlPowerOrla3DMegaSystems : MonoBehaviour
             ApplySavedVisualStates();
             SaveJson();
         }
-        catch (Exception) { }
+        catch (Exception ex)
+        {
+            Debug.LogWarning("[Orla3D Persistence] Falha ao restaurar snapshot: " + ex.Message);
+        }
     }
 
     private void LoadJsonSave()
     {
-        try
-        {
-            if (File.Exists(saveFilePath))
-            {
-                string json = File.ReadAllText(saveFilePath);
-                SaveData loaded = JsonUtility.FromJson<SaveData>(json);
-                if (loaded != null) Data = loaded;
-            }
-        }
-        catch (Exception) { }
+        SaveData loaded = TryReadSaveFile(saveFilePath) ?? TryReadSaveFile(saveFilePath + ".bak");
+        if (loaded != null) Data = loaded;
+        if (Data == null) Data = new SaveData();
 
         if (Data.plots == null || Data.plots.Length != 4)
         {
@@ -1500,7 +1505,7 @@ public sealed class GirlPowerOrla3DMegaSystems : MonoBehaviour
         {
             Data.quests = new[]
             {
-                new NoticeQuest { id = "shells", title = "Colar da Maré Baixa", requirement = "Encontre conchas com o Pipoca [B]", goal = 3, rewardCoins = 22, rewardPrestige = 10 },
+                new NoticeQuest { id = "shells", title = "Colar da Maré Baixa", requirement = "Encontre conchas na praia com seu companheiro", goal = 3, rewardCoins = 22, rewardPrestige = 10 },
                 new NoticeQuest { id = "fish", title = "Peixe Fresco pro Sushi", requirement = "Pesque peixes no Píer de Pesca", goal = 2, rewardCoins = 24, rewardPrestige = 12 },
                 new NoticeQuest { id = "fries", title = "Horário de Pico: Batata Frita!", requirement = "Sirva pedidos nas mesas do Restaurante", goal = 2, rewardCoins = 26, rewardPrestige = 14 },
                 new NoticeQuest { id = "herbs", title = "Colheita Orgânica da Horta", requirement = "Colha ervas frescas nos canteiros", goal = 3, rewardCoins = 20, rewardPrestige = 10 }
@@ -1510,6 +1515,22 @@ public sealed class GirlPowerOrla3DMegaSystems : MonoBehaviour
         if (Data.unlockedRecipes == null || Data.unlockedRecipes.Count == 0)
         {
             Data.unlockedRecipes = new List<string> { "Limão com Manjericão", "Batata Frita Crocante", "Morango com Hortelã" };
+        }
+    }
+
+    private static SaveData TryReadSaveFile(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return null;
+            string json = File.ReadAllText(path);
+            if (string.IsNullOrWhiteSpace(json)) return null;
+            return JsonUtility.FromJson<SaveData>(json);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning("[Orla3D Persistence] Erro ao ler save '" + path + "': " + ex.Message);
+            return null;
         }
     }
 }

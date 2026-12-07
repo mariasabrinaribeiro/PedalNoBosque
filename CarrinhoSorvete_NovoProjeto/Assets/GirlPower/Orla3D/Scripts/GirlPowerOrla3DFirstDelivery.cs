@@ -2139,8 +2139,12 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         chosenUpgrade = PlayerPrefs.GetString(SavePrefix + "Upgrade", "");
         inviteApproach = PlayerPrefs.GetString(SavePrefix + "Invite", "");
         routeName = PlayerPrefs.GetString(SavePrefix + "Route", "");
-        basilLeaves = PlayerPrefs.GetInt(SavePrefix + "Basil", 0);
-        collectedCardsMask = PlayerPrefs.GetInt(SavePrefix + "Cards", 0);
+        basilLeaves = Mathf.Max(0, PlayerPrefs.GetInt(SavePrefix + "Basil", 0));
+        collectedCardsMask = PlayerPrefs.GetInt(SavePrefix + "Cards", 0) & 0xF;
+
+        // Safe fallback: never resume Ch1_Delivering with an empty/unselected cone
+        if (phase == StoryPhase.Ch1_Delivering && string.IsNullOrEmpty(selectedBaseFlavor))
+            phase = StoryPhase.Ch1_AtCart;
     }
 
     private bool NearXZ(Transform target, float radius)

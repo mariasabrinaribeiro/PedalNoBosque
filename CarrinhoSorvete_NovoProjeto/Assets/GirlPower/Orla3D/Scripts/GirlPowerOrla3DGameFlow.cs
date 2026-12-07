@@ -150,6 +150,15 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
     private void Start()
     {
         if (sceneCamera == null) sceneCamera = Camera.main;
+        if (storyController == null) storyController = FindObjectOfType<GirlPowerOrla3DFirstDelivery>();
+        if (lifeActivities == null) lifeActivities = FindObjectOfType<GirlPowerOrla3DLifeActivities>();
+        if (megaSystems == null) megaSystems = FindObjectOfType<GirlPowerOrla3DMegaSystems>();
+        if (cardapioUI == null) cardapioUI = FindObjectOfType<GirlPowerOrla3DCardapioUI>();
+        if (thiefDetective == null) thiefDetective = FindObjectOfType<GirlPowerOrla3DThiefDetective>();
+        if (ambientController == null) ambientController = FindObjectOfType<GirlPowerOrla3DAmbient>();
+        if (audioController == null) audioController = FindObjectOfType<GirlPowerOrla3DAudio>();
+        if (dialogueController == null) dialogueController = FindObjectOfType<GirlPowerOrla3DDialogue>();
+        if (photoOverlay == null) photoOverlay = FindObjectOfType<GirlPowerOrla3DPhotoOverlay>();
         if (characterAnimator == null) characterAnimator = FindObjectOfType<GirlPowerOrla3DCharacterAnimator>();
         playerCustomizer = FindObjectOfType<GirlPowerOrla3DPlayerCustomizer>();
         if (playerCustomizer == null) playerCustomizer = gameObject.AddComponent<GirlPowerOrla3DPlayerCustomizer>();
@@ -272,17 +281,17 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
 
     public void RestartChapter(int chapterNumber)
     {
-        // Restore attempt-scoped inventory and progression before rebuilding the chapter state.
-        if (megaSystems != null) megaSystems.RestoreChapterAttemptSnapshot(chapterSaveSnapshot);
-        if (lifeActivities != null)
+        // Restore attempt-scoped inventory and progression safely only when a valid snapshot exists.
+        if (megaSystems != null && !string.IsNullOrEmpty(chapterSaveSnapshot))
+        {
+            megaSystems.RestoreChapterAttemptSnapshot(chapterSaveSnapshot);
+            megaSystems.Data.coins = chapterCoinsStart;
+            megaSystems.SaveJson();
+        }
+        if (lifeActivities != null && chapterBagSnapshot != null)
         {
             lifeActivities.SetCoinsDirect(chapterCoinsStart);
             lifeActivities.RestoreBagItemsForChapterAttempt(chapterBagSnapshot);
-        }
-        if (megaSystems != null)
-        {
-            megaSystems.Data.coins = chapterCoinsStart;
-            megaSystems.SaveJson();
         }
         StartChapter(Mathf.Clamp(chapterNumber, 1, 4));
     }
