@@ -65,6 +65,20 @@ public sealed class GirlPowerOrla3DOcclusionFader : MonoBehaviour
         fadeCache.Clear();
     }
 
+    private static bool IsOverheadCoverRenderer(Transform tr)
+    {
+        while (tr != null)
+        {
+            string low = tr.name.ToLowerInvariant();
+            if (low.Contains("canopy") || low.Contains("roof") || low.Contains("awning")
+                || low.Contains("toldo") || low.Contains("umbrella") || low.Contains("teto")
+                || low.Contains("parasol"))
+                return true;
+            tr = tr.parent;
+        }
+        return false;
+    }
+
     private void CollectOverheadCovers()
     {
         covers.Clear();
@@ -77,26 +91,13 @@ public sealed class GirlPowerOrla3DOcclusionFader : MonoBehaviour
             foreach (MeshRenderer mr in root.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if (mr == null) continue;
-                bool isTmp = mr.GetComponent<TMPro.TMP_Text>() != null;
+                // Keep 3D signboards and stall bodies/counters 100% solid & visible at all times.
+                if (mr.GetComponent<TMPro.TMP_Text>() != null) continue;
+                if (!IsOverheadCoverRenderer(mr.transform)) continue;
+
                 Material[] shared = mr.sharedMaterials;
                 if (shared == null || shared.Length == 0) continue;
 
-                if (isTmp)
-                {
-                    covers.Add(new CoverEntry
-                    {
-                        renderer = mr,
-                        opaqueMats = shared,
-                        fadeMats = shared,
-                        alpha = 1f,
-                        usingFade = false,
-                        toggleOnly = true
-                    });
-                    continue;
-                }
-
-                // Fade ANY commercial stall, lanchonete wall, umbrella, canopy, or building standing
-                // directly between the camera and the protagonist — while keeping everything 100% opaque otherwise!
                 Material[] fadeList = new Material[shared.Length];
                 for (int m = 0; m < shared.Length; m++)
                 {
@@ -170,9 +171,10 @@ public sealed class GirlPowerOrla3DOcclusionFader : MonoBehaviour
             if (c.renderer == null || !c.renderer.gameObject.activeInHierarchy) continue;
 
             Bounds b = c.renderer.bounds;
-            bool blocking = IsBoundsBlockingRay(b, camPos, rayMidDir, segMidLen, cutoutRadius)
-                         || IsBoundsBlockingRay(b, camPos, rayHeadDir, segHeadLen, cutoutRadius * 0.85f);
-            float targetAlpha = blocking ? fadedAlpha : 1f;
+            bool playerBehindCover = player.position.z > b.max.z + 0.10f;
+            bool blocking = playerBehindCover && (IsBoundsBlockingRay(b, camPos, rayMidDir, segMidLen, cutoutRadius)
+                         || IsBoundsBlockingRay(b, camPos, rayHeadDir, segHeadLen, cutoutRadius * 0.85f));
+            float targetAlpha = blocking ? Mathf.Max(0.35f, fadedAlpha) : 1f;
             c.alpha = Mathf.Lerp(c.alpha, targetAlpha, blend);
             if (Mathf.Abs(c.alpha - targetAlpha) < 0.015f)
                 c.alpha = targetAlpha;
@@ -214,7 +216,7 @@ public sealed class GirlPowerOrla3DOcclusionFader : MonoBehaviour
     private static bool IsBoundsBlockingRay(Bounds b, Vector3 origin, Vector3 dir, float maxLen, float pad)
     {
         // Exact Ray-vs-Expanded-AABB intersection strictly between camera and protagonist!
-        Bounds expanded = new Bounds(b.center, b.size + new Vector3(pad * 0.55f, 0.30f, pad * 0.55f));
+        Bounds expanded = new Bounds(b.center, b.size + new Vector3(pad * 0.20f, 0.20f, pad * 0.20f));
         Ray ray = new Ray(origin, dir);
         if (!expanded.IntersectRay(ray, out float hitDist)) return false;
         return hitDist >= 0.35f && hitDist < (maxLen - 0.55f);

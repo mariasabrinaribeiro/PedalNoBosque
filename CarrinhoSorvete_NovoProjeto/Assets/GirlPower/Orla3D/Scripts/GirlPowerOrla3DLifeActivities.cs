@@ -170,7 +170,7 @@ public sealed class GirlPowerOrla3DLifeActivities : MonoBehaviour
     {
         var hub = GirlPowerOrla3DInteractionHub.Instance;
         if (hub == null || shops == null || player == null) return;
-        int nearShop = FindNearestShop(2.8f);
+        int nearShop = FindNearestShop(3.15f);
         if (nearShop < 0 || shops[nearShop].stallTransform == null) return;
         // Let GirlPowerOrla3DFairBusinesses own the interactive Juice Bar, Candy Shop & Craft Studio!
         if (fairBusinesses != null && fairBusinesses.OwnsStallTransform(shops[nearShop].stallTransform))

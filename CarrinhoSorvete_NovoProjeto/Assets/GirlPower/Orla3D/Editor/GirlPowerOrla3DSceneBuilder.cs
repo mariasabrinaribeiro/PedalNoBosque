@@ -811,18 +811,19 @@ public static class GirlPowerOrla3DSceneBuilder
         List<Transform> fairyList = new List<Transform>();
         Vector3[] fairySpawns =
         {
-            new Vector3(6.2f, 0.75f, -9.8f),
-            new Vector3(-11.2f, 0.72f, -4.6f),
-            new Vector3(24.0f, 0.74f, -6.2f)
+            new Vector3(6.2f, 1.52f, -9.8f),
+            new Vector3(-11.2f, 1.50f, -4.6f),
+            new Vector3(24.0f, 1.52f, -6.2f)
         };
         for (int i = 0; i < fairySpawns.Length; i++)
         {
             Transform parentForFairy = (i == 0) ? root.transform : phase2ExpansionGroup.transform;
-            GameObject fy = PlaceModel(parentForFairy, "Char_FairyWaitress", "Fada Garconete " + (i + 1), fairySpawns[i], i * 45f, 1.05f, cozyMats);
+            GameObject fy = PlaceModel(parentForFairy, "Char_FairyWaitress", "Fada Garconete " + (i + 1), fairySpawns[i], i * 45f, 1.28f, cozyMats);
             if (fy != null && i == 0)
             {
                 fairyList.Add(fy.transform);
-                AddShadow(shadowEntries, fy.transform, new Vector2(0.82f, 0.82f), true);
+                AddShadow(shadowEntries, fy.transform, new Vector2(0.88f, 0.88f), true);
+                CreateWarmLight(fy.transform, "Brilho Fada", new Vector3(0f, 0.45f, 0f), 0.45f, 3.2f);
             }
         }
 
@@ -1405,6 +1406,29 @@ public static class GirlPowerOrla3DSceneBuilder
         GameObject juiceCust = PlaceModel(fairBizRoot.transform, "Char_PedestrianCoral", "Cliente_Feira_Sucos", juiceCustPos, 188f, 0.96f, cozyMats);
         GameObject candyCust = PlaceModel(fairBizRoot.transform, "Char_FriendBia", "Cliente_Feira_Doces", candyCustPos, 178f, 0.95f, cozyMats);
         GameObject craftCust = PlaceModel(fairBizRoot.transform, "Char_Barbie", "Cliente_Feira_Artesanato", craftCustPos, 184f, 0.96f, cozyMats);
+
+        // Dedicated merchants stationed cleanly at the counter of each market stall
+        var merchantSpecs = new (GameObject stall, string model, string name)[]
+        {
+            (stallComida,  "Char_PedestrianBlue",  "Comerciante_PastelCaldo"),
+            (stallSushi,   "Char_Japones",         "Comerciante_Sushi"),
+            (stallCoco,    "Char_PedestrianCoral", "Comerciante_FrutasSucos"),
+            (stallPlantas, "Char_Camponesa",       "Comerciante_Plantas"),
+            (stallRoupas,  "Char_Barbie",          "Comerciante_Roupas"),
+            (stallSucos,   "Char_FriendNina",      "Comerciante_Bebidas")
+        };
+        for (int mi = 0; mi < merchantSpecs.Length; mi++)
+        {
+            var ms = merchantSpecs[mi];
+            if (ms.stall == null) continue;
+            Vector3 mPos = ms.stall.transform.position + new Vector3(-0.82f, 0f, -0.78f);
+            GameObject merch = PlaceModel(fairBizRoot.transform, ms.model, ms.name, mPos, 180f, 0.96f, cozyMats);
+            if (merch != null)
+            {
+                AddBlockingBox(merch, new Vector3(0f, 0.75f, 0f), new Vector3(0.55f, 1.5f, 0.55f), obstacles);
+                idleCharacters.Add(merch.transform);
+            }
+        }
 
         // 4 VISIBLE 3D WORLD-TRANSFORMING UPGRADES (hidden until purchased with fair coins!)
         GameObject upgPinkAwnings = new GameObject("Melhoria_ToldoRosa_Feira");

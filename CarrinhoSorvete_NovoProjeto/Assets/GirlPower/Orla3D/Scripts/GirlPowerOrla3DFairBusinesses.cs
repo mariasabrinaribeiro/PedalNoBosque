@@ -673,7 +673,7 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
         if (friend == null) return;
         Transform stallTarget = GetStallTransform(assignment);
         Vector3 desired = stallTarget != null
-            ? (stallTarget.position + new Vector3(friendName == "Nina" ? -1.45f : 1.45f, 0f, -1.25f))
+            ? (stallTarget.position + new Vector3(friendName == "Nina" ? -0.95f : 0.95f, 0f, -0.95f))
             : homePos;
 
         Vector3 cur = friend.position;
@@ -721,11 +721,6 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
             {
                 statusBadge = "⚠ " + friendName + ": Sem frutas!";
                 flashTimer = 4.0f;
-                if (lowStockAlertCooldown <= 0f)
-                {
-                    lowStockAlertCooldown = 14f;
-                    ShowTeamAlert("⚠ " + friendName + " (Sucos): Falta ingrediente! Colha na Laranjeira/Limoeiro/Horta.", 3.4f);
-                }
             }
         }
         else if (assignment == StallKind.Candy && CurrentCandyOrder != null)
