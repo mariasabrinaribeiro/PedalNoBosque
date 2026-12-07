@@ -2,15 +2,16 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Gerencia a escolha do personagem jogável (Mulher / Homem) e de 1 único animal
+/// Gerencia a escolha do visual da protagonista feminina e de 1 único animal
 /// companheiro ativo entre 6 opções: Cachorro, Gato, Dinossauro, Sapo, Arara e Calopsita.
 /// </summary>
 public sealed class GirlPowerOrla3DPlayerCustomizer : MonoBehaviour
 {
-    public enum PlayerGender
+    public enum HeroStyle
     {
-        Mulher = 0,
-        Homem = 1
+        Solar = 0,
+        RosaOrla = 1,
+        MentaBrisa = 2
     }
 
     public enum CompanionKind
@@ -23,10 +24,10 @@ public sealed class GirlPowerOrla3DPlayerCustomizer : MonoBehaviour
         Calopsita = 5
     }
 
-    private const string PrefGenderKey = "Orla3D_PlayerGender_v1";
+    private const string PrefStyleKey = "Orla3D_HeroStyle_v1";
     private const string PrefPetKey = "Orla3D_CompanionKind_v1";
 
-    public PlayerGender CurrentGender { get; private set; } = PlayerGender.Mulher;
+    public HeroStyle CurrentStyle { get; private set; } = HeroStyle.Solar;
     public CompanionKind CurrentCompanion { get; private set; } = CompanionKind.Cachorro;
 
     private GirlPowerOrla3DFirstDelivery storyController;
@@ -35,7 +36,11 @@ public sealed class GirlPowerOrla3DPlayerCustomizer : MonoBehaviour
     private GirlPowerOrla3DContactShadows contactShadows;
 
     private Transform femaleVisualRoot;
-    private Transform maleVisualRoot;
+    private Material cachedHeroMat;
+    private Material cachedRibbonMat;
+    private Color defaultHeroColor;
+    private Color defaultRibbonColor;
+    private bool capturedDefaultColors;
 
     private readonly Dictionary<CompanionKind, GirlPowerOrla3DPetCompanion> companions =
         new Dictionary<CompanionKind, GirlPowerOrla3DPetCompanion>();
@@ -44,7 +49,7 @@ public sealed class GirlPowerOrla3DPlayerCustomizer : MonoBehaviour
 
     private void Awake()
     {
-        CurrentGender = (PlayerGender)Mathf.Clamp(PlayerPrefs.GetInt(PrefGenderKey, 0), 0, 1);
+        CurrentStyle = (HeroStyle)Mathf.Clamp(PlayerPrefs.GetInt(PrefStyleKey, 0), 0, 2);
         CurrentCompanion = (CompanionKind)Mathf.Clamp(PlayerPrefs.GetInt(PrefPetKey, 0), 0, 5);
     }
 
@@ -95,10 +100,10 @@ public sealed class GirlPowerOrla3DPlayerCustomizer : MonoBehaviour
         }
     }
 
-    public void SetGender(PlayerGender gender)
+    public void SetHeroStyle(HeroStyle style)
     {
         EnsureInitialized();
-        CurrentGender = gender;
+        CurrentStyle = style;
         ApplySelection(savePrefs: true);
     }
 
@@ -114,20 +119,24 @@ public sealed class GirlPowerOrla3DPlayerCustomizer : MonoBehaviour
         EnsureInitialized();
         if (savePrefs)
         {
-            PlayerPrefs.SetInt(PrefGenderKey, (int)CurrentGender);
+            PlayerPrefs.SetInt(PrefStyleKey, (int)CurrentStyle);
             PlayerPrefs.SetInt(PrefPetKey, (int)CurrentCompanion);
             PlayerPrefs.Save();
         }
 
-        ApplyGenderVisual();
+        ApplyHeroStyleVisual();
         ApplyActiveCompanion();
     }
 
-    public string GetGenderLabel()
+    public static string GetStyleLabel(HeroStyle style)
     {
-        return CurrentGender == PlayerGender.Homem
-            ? GirlPowerOrla3DLocalization.T("Homem", "Man", "Hombre")
-            : GirlPowerOrla3DLocalization.T("Mulher", "Woman", "Mujer");
+        switch (style)
+        {
+            case HeroStyle.Solar: return GirlPowerOrla3DLocalization.T("Solar", "Sunny", "Solar");
+            case HeroStyle.RosaOrla: return GirlPowerOrla3DLocalization.T("Rosa Orla", "Coral Rose", "Rosa Orla");
+            case HeroStyle.MentaBrisa: return GirlPowerOrla3DLocalization.T("Menta Brisa", "Mint Breeze", "Menta Brisa");
+            default: return style.ToString();
+        }
     }
 
     public static string GetCompanionLabel(CompanionKind kind)
@@ -144,28 +153,57 @@ public sealed class GirlPowerOrla3DPlayerCustomizer : MonoBehaviour
         }
     }
 
-    private void ApplyGenderVisual()
+    private void ApplyHeroStyleVisual()
     {
         if (characterAnimator == null || femaleVisualRoot == null) return;
 
-        if (CurrentGender == PlayerGender.Homem)
-        {
-            if (maleVisualRoot == null)
-                maleVisualRoot = BuildMaleVisualFromFemale(femaleVisualRoot);
+        femaleVisualRoot.gameObject.SetActive(true);
+        characterAnimator.RebindVisualRoot(femaleVisualRoot);
 
-            femaleVisualRoot.gameObject.SetActive(false);
-            if (maleVisualRoot != null)
-            {
-                maleVisualRoot.gameObject.SetActive(true);
-                characterAnimator.RebindVisualRoot(maleVisualRoot);
-            }
-        }
-        else
+        if (!capturedDefaultColors)
         {
-            if (maleVisualRoot != null)
-                maleVisualRoot.gameObject.SetActive(false);
-            femaleVisualRoot.gameObject.SetActive(true);
-            characterAnimator.RebindVisualRoot(femaleVisualRoot);
+            foreach (Renderer r in femaleVisualRoot.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null || r.sharedMaterial == null) continue;
+                string mName = r.sharedMaterial.name;
+                if (cachedHeroMat == null && mName.Contains("AC_ProtagHero"))
+                {
+                    cachedHeroMat = new Material(r.sharedMaterial);
+                    defaultHeroColor = cachedHeroMat.color;
+                }
+                else if (cachedRibbonMat == null && mName.Contains("AC_ProtagRibbon"))
+                {
+                    cachedRibbonMat = new Material(r.sharedMaterial);
+                    defaultRibbonColor = cachedRibbonMat.color;
+                }
+            }
+            capturedDefaultColors = true;
+        }
+
+        Color dressCol = defaultHeroColor;
+        Color accentCol = defaultRibbonColor;
+        if (CurrentStyle == HeroStyle.RosaOrla)
+        {
+            dressCol = new Color(0.95f, 0.56f, 0.72f, 1f);
+            accentCol = new Color(0.98f, 0.84f, 0.34f, 1f);
+        }
+        else if (CurrentStyle == HeroStyle.MentaBrisa)
+        {
+            dressCol = new Color(0.46f, 0.84f, 0.78f, 1f);
+            accentCol = new Color(0.96f, 0.44f, 0.66f, 1f);
+        }
+
+        if (cachedHeroMat != null) cachedHeroMat.color = dressCol;
+        if (cachedRibbonMat != null) cachedRibbonMat.color = accentCol;
+
+        foreach (Renderer r in femaleVisualRoot.GetComponentsInChildren<Renderer>(true))
+        {
+            if (r == null || r.sharedMaterial == null) continue;
+            string mName = r.sharedMaterial.name;
+            if (cachedHeroMat != null && (mName.Contains("AC_ProtagHero") || mName.Contains("AC_ProtagShirt")))
+                r.sharedMaterial = cachedHeroMat;
+            else if (cachedRibbonMat != null && mName.Contains("AC_ProtagRibbon"))
+                r.sharedMaterial = cachedRibbonMat;
         }
     }
 
@@ -197,55 +235,6 @@ public sealed class GirlPowerOrla3DPlayerCustomizer : MonoBehaviour
                     contactShadows.RegisterDynamicShadow(kv.Value.transform, new Vector2(0.78f, 0.70f));
             }
         }
-    }
-
-    private static Transform BuildMaleVisualFromFemale(Transform female)
-    {
-        GameObject maleGo = Instantiate(female.gameObject, female.parent);
-        maleGo.name = "Protagonista_Homem_Visual";
-        maleGo.transform.localPosition = female.localPosition;
-        maleGo.transform.localRotation = female.localRotation;
-        maleGo.transform.localScale = female.localScale;
-
-        Material shirtMat = MakeCozyMat(new Color(0.16f, 0.62f, 0.78f));
-        Material shortsMat = MakeCozyMat(new Color(0.86f, 0.78f, 0.60f));
-        Material hairMat = MakeCozyMat(new Color(0.22f, 0.14f, 0.10f));
-
-        // Hide long hair / bow / skirt parts and recolor torso/legs for a crisp coastal guy look
-        foreach (Transform tr in maleGo.GetComponentsInChildren<Transform>(true))
-        {
-            string low = tr.name.ToLowerInvariant();
-            if (low.Contains("bow") || low.Contains("laco") || low.Contains("ponytail")
-                || low.Contains("skirt") || low.Contains("saia") || low.Contains("longhair"))
-            {
-                tr.gameObject.SetActive(false);
-                continue;
-            }
-
-            Renderer r = tr.GetComponent<Renderer>();
-            if (r == null) continue;
-            if (low.Contains("torso") || low.Contains("shirt") || low.Contains("dress"))
-                r.sharedMaterial = shirtMat;
-            else if (low.Contains("leg") || low.Contains("short"))
-                r.sharedMaterial = shortsMat;
-            else if (low.Contains("hair") || low.Contains("cabelo"))
-                r.sharedMaterial = hairMat;
-        }
-
-        // Ensure a clean short hair cap on Protag_Head
-        Transform head = FindRecursive(maleGo.transform, "Protag_Head");
-        if (head != null)
-        {
-            GameObject cap = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            cap.name = "Male_ShortHair_Cap";
-            Destroy(cap.GetComponent<Collider>());
-            cap.transform.SetParent(head, false);
-            cap.transform.localPosition = new Vector3(0f, 0.11f, -0.02f);
-            cap.transform.localScale = new Vector3(0.46f, 0.30f, 0.46f);
-            cap.GetComponent<Renderer>().sharedMaterial = hairMat;
-        }
-
-        return maleGo.transform;
     }
 
     private GirlPowerOrla3DPetCompanion CreateProceduralCompanion(CompanionKind kind, Transform playerTr)

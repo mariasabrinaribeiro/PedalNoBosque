@@ -656,7 +656,6 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
     private Text primaryCtaText;
     private GameObject newGameBtnGo;
     private Text newGameBtnText;
-    private Text customizerBtnText;
     private Text settingsTopBtnText;
     private Text chaptersBtnText;
     private Text parentsBtnText;
@@ -789,12 +788,12 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
             out primaryCtaText,
             () =>
             {
-                bool hasSave = HasSavedProgress();
-                pendingStartAfterCustomize = () =>
+                if (HasSavedProgress())
                 {
-                    if (hasSave) StartOrContinueGame();
-                    else StartChapter(1);
-                };
+                    StartOrContinueGame();
+                    return;
+                }
+                pendingStartAfterCustomize = () => StartChapter(1);
                 activeModal = SubModal.Customize;
             });
 
@@ -820,19 +819,6 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
                     });
             });
         newGameBtnGo = ngGo;
-
-        // Character & Pet Customizer Pill
-        CreateLayoutPillButton(
-            cardRt, "CustomizerButton", 52f,
-            new Color(0.24f, 0.10f, 0.19f, 0.92f),
-            new Color(0.96f, 0.72f, 0.82f, 0.85f),
-            Color.white, 18,
-            out customizerBtnText,
-            () =>
-            {
-                pendingStartAfterCustomize = null;
-                activeModal = SubModal.Customize;
-            });
 
         // 3. Bottom-Left Utility Bar (HorizontalLayoutGroup with uniform pills)
         GameObject barGo = new GameObject("BottomUtilityBar");
@@ -916,15 +902,6 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         }
         if (newGameBtnGo != null) newGameBtnGo.SetActive(hasSave);
         if (newGameBtnText != null) newGameBtnText.text = GirlPowerOrla3DLocalization.T("Novo jogo", "New game", "Nueva partida");
-
-        if (customizerBtnText != null)
-        {
-            string curGender = playerCustomizer != null ? playerCustomizer.GetGenderLabel() : "Mulher";
-            string curPet = playerCustomizer != null
-                ? GirlPowerOrla3DPlayerCustomizer.GetCompanionLabel(playerCustomizer.CurrentCompanion)
-                : "Cachorro";
-            customizerBtnText.text = GirlPowerOrla3DLocalization.T("Personagem & Pet: ", "Hero & Pet: ", "Personaje y Pet: ") + curGender + " • " + curPet;
-        }
 
         if (settingsTopBtnText != null) settingsTopBtnText.text = IsEnglish ? "Settings" : (IsSpanish ? "Ajustes" : "Configurações");
         if (chaptersBtnText != null) chaptersBtnText.text = GirlPowerOrla3DLocalization.T("Capítulos", "Chapters", "Capítulos");
@@ -1396,23 +1373,30 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         float y = card.y + 42f * s;
 
         GUI.Label(new Rect(x, y, w, 28f * s),
-            GirlPowerOrla3DLocalization.T("Escolha com quem jogar:", "Choose your hero:", "Elige con quién jugar:"),
+            GirlPowerOrla3DLocalization.T("Escolha o visual da protagonista:", "Choose hero style:", "Elige el estilo de la protagonista:"),
             GirlPowerOrla3DUITheme.BodyDarkStyle);
         y += 32f * s;
 
-        float half = (w - 14f * s) * 0.5f;
-        bool isWoman = playerCustomizer == null || playerCustomizer.CurrentGender == GirlPowerOrla3DPlayerCustomizer.PlayerGender.Mulher;
-        if (GUI.Button(new Rect(x, y, half, 44f * s), GirlPowerOrla3DLocalization.T("Mulher", "Woman", "Mujer"),
-            isWoman ? GirlPowerOrla3DUITheme.BtnPrimaryStyle : GirlPowerOrla3DUITheme.BtnTileStyle))
+        GirlPowerOrla3DPlayerCustomizer.HeroStyle[] styles =
         {
-            if (playerCustomizer != null) playerCustomizer.SetGender(GirlPowerOrla3DPlayerCustomizer.PlayerGender.Mulher);
-            if (audioController != null) audioController.PlayChime();
-        }
-        if (GUI.Button(new Rect(x + half + 14f * s, y, half, 44f * s), GirlPowerOrla3DLocalization.T("Homem", "Man", "Hombre"),
-            !isWoman ? GirlPowerOrla3DUITheme.BtnPrimaryStyle : GirlPowerOrla3DUITheme.BtnTileStyle))
+            GirlPowerOrla3DPlayerCustomizer.HeroStyle.Solar,
+            GirlPowerOrla3DPlayerCustomizer.HeroStyle.RosaOrla,
+            GirlPowerOrla3DPlayerCustomizer.HeroStyle.MentaBrisa
+        };
+        float styleGap = 10f * s;
+        float styleW = (w - styleGap * 2f) / 3f;
+        for (int i = 0; i < styles.Length; i++)
         {
-            if (playerCustomizer != null) playerCustomizer.SetGender(GirlPowerOrla3DPlayerCustomizer.PlayerGender.Homem);
-            if (audioController != null) audioController.PlayChime();
+            bool selStyle = playerCustomizer == null
+                ? (i == 0)
+                : playerCustomizer.CurrentStyle == styles[i];
+            string styleLbl = GirlPowerOrla3DPlayerCustomizer.GetStyleLabel(styles[i]);
+            if (GUI.Button(new Rect(x + i * (styleW + styleGap), y, styleW, 44f * s), styleLbl,
+                selStyle ? GirlPowerOrla3DUITheme.BtnPrimaryStyle : GirlPowerOrla3DUITheme.BtnTileStyle))
+            {
+                if (playerCustomizer != null) playerCustomizer.SetHeroStyle(styles[i]);
+                if (audioController != null) audioController.PlayChime();
+            }
         }
         y += 62f * s;
 
@@ -1614,6 +1598,14 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         {
             LanguageIndex = (LanguageIndex + 1) % 3;
             SaveUserPreferences();
+        }
+        y += 52f * s;
+
+        string custLbl = GirlPowerOrla3DLocalization.T("Personalizar Protagonista & Pet", "Customize Hero & Pet", "Personalizar Protagonista y Pet");
+        if (GUI.Button(new Rect(x, y, w, 42f * s), custLbl, GirlPowerOrla3DUITheme.BtnSecondaryStyle))
+        {
+            pendingStartAfterCustomize = null;
+            activeModal = SubModal.Customize;
         }
     }
 
