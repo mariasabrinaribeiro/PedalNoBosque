@@ -41,7 +41,7 @@ public sealed class GirlPowerOrla3DThiefDetective : MonoBehaviour
 
     [Header("Balance & Rules (Lively Detective & Investigator Pacing)")]
     [Tooltip("Enable the investigation events during normal play. Kids Free Play takes precedence.")]
-    public bool enableThiefRaids = true;
+    public bool enableThiefRaids = false;
     public int arrestsToWin = 3;
     public int maxAllowedThefts = 3;
     public float firstRaidDelay = 14f;

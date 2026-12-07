@@ -66,8 +66,8 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
     public BoxCollider waterSurfZone;
 
     [Header("Movement & Feel")]
-    public float walkSpeed = 4.0f;
-    public float runSpeed = 6.4f;
+    public float walkSpeed = 5.2f;
+    public float runSpeed = 8.0f;
     public float surfSpeed = 7.9f;
     public float turnSpeed = 7.8f;
     public float angularSpeedDeg = 420f;

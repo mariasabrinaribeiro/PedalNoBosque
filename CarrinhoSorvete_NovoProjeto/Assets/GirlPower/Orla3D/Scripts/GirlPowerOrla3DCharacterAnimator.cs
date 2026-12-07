@@ -26,7 +26,7 @@ public sealed class GirlPowerOrla3DCharacterAnimator : MonoBehaviour
     public GirlPowerOrla3DAudio audioController;
 
     [Header("Feel")]
-    public float baseWalkSpeed = 4.0f;
+    public float baseWalkSpeed = 4.6f;
     public float walkStepRate = 9.2f;
     public float runStepRate = 13.8f;
 

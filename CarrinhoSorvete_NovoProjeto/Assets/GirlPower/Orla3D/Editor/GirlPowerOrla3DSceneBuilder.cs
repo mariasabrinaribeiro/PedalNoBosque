@@ -524,16 +524,16 @@ public static class GirlPowerOrla3DSceneBuilder
         GameObject basilPot = PlaceModel(root.transform, "BasilPot", "Vaso de Manjericao da Florista", new Vector3(2.35f, 0f, -3.55f), -12f, 1.15f, cozyMats);
         if (basilPot != null) basilPot.SetActive(false);
 
-        // Amiga 1: Nina (at the Kiosk entrance — clear of the Horta gate, Cart & main promenade!)
-        GameObject friendNina = PlaceModel(root.transform, "Char_FriendNina", "Amiga 1 - Nina (Quiosque)", new Vector3(0.2f, 0f, -13.4f), 175f, 1.0f, cozyMats);
+        // Amiga 1: Nina stationed visibly at Doces stall from frame 1!
+        GameObject friendNina = PlaceModel(root.transform, "Char_FriendNina", "Amiga 1 - Nina (Doces)", new Vector3(-25.45f, 0f, -15.65f), 180f, 1.0f, cozyMats);
         if (friendNina != null)
         {
             AddBlockingBox(friendNina, new Vector3(0f, 0.75f, 0f), new Vector3(0.60f, 1.5f, 0.60f), obstacles);
             idleCharacters.Add(friendNina.transform);
         }
 
-        // Amiga 2: Bia cheerfully waiting near the right side of the Cart (featured in the right-side Opening Showcase, completely clear of the walkway!)
-        GameObject friendBia = PlaceModel(root.transform, "Char_FriendBia", "Amiga 2 - Bia (Praca)", new Vector3(2.45f, 0f, -3.85f), 212f, 1.0f, cozyMats);
+        // Amiga 2: Bia stationed visibly at Artesanato stall from frame 1!
+        GameObject friendBia = PlaceModel(root.transform, "Char_FriendBia", "Amiga 2 - Bia (Artesanato)", new Vector3(25.25f, 0f, -15.65f), 180f, 1.0f, cozyMats);
         if (friendBia != null)
         {
             AddBlockingBox(friendBia, new Vector3(0f, 0.75f, 0f), new Vector3(0.60f, 1.5f, 0.60f), obstacles);
@@ -898,15 +898,10 @@ public static class GirlPowerOrla3DSceneBuilder
         GameObject camponesaObj = PlaceModel(root.transform, "Char_Camponesa", "Camponesa Colhedora da Horta", new Vector3(-5.1f, 0f, -16.2f), 182f, 1.0f, cozyMats);
         if (camponesaObj != null) AddShadow(shadowEntries, camponesaObj.transform, new Vector2(1.0f, 1.0f), true);
 
-        // Clean wooden fence bounding ONLY the Horta & Pomar + real wooden entrance arch holding the "HORTA & POMAR" signboard!
+        // Back border + open wooden entrance arch (no side/front fences blocking crossings between Horta, Quiosque & Feira!)
         Material gardenFenceMat = cozyMats.TryGetValue("AC_WoodLight", out Material gardenWood) ? gardenWood : null;
         CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Fundo", new Vector3(-5.1f, 0.48f, -22.8f), new Vector3(8.16f, 0.96f, 0.36f));
-        // Leave lateral crossings between the orchard and the fair near the front gate.
-        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Lateral_Oeste", new Vector3(-9.0f, 0.48f, -19.8f), new Vector3(0.36f, 0.96f, 6.2f));
-        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Lateral_Leste", new Vector3(-1.2f, 0.48f, -19.8f), new Vector3(0.36f, 0.96f, 6.2f));
-        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Entrada_Oeste", new Vector3(-8.3f, 0.48f, -13.6f), new Vector3(1.4f, 0.96f, 0.36f));
-        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Entrada_Leste", new Vector3(-1.9f, 0.48f, -13.6f), new Vector3(1.4f, 0.96f, 0.36f));
-        // Real wooden gateway arch framing the 4.4m wide open entrance (>= 4m passage)
+        // Real wooden gateway arch framing the open entrance without restrictive fences
         CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Portico_Horta_Poste_Esq", new Vector3(-7.3f, 1.15f, -13.6f), new Vector3(0.28f, 2.30f, 0.28f));
         CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Portico_Horta_Poste_Dir", new Vector3(-2.9f, 1.15f, -13.6f), new Vector3(0.28f, 2.30f, 0.28f));
         GameObject gateBeam = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -917,22 +912,19 @@ public static class GirlPowerOrla3DSceneBuilder
         Object.DestroyImmediate(gateBeam.GetComponent<Collider>());
         if (gardenFenceMat != null) gateBeam.GetComponent<Renderer>().sharedMaterial = gardenFenceMat;
         Make3DText(root.transform, "Placa Horta e Pomar", new Vector3(-5.1f, 2.28f, -13.45f), "HORTA & POMAR", 1.08f, new Color32(58, 36, 26, 255), new Vector2(2.8f, 0.34f));
-        TextMeshPro hortaBackSign = Make3DText(root.transform, "Placa Horta e Pomar Frente", new Vector3(-5.1f, 2.28f, -13.75f), "HORTA & POMAR", 1.08f, new Color32(58, 36, 26, 255), new Vector2(2.8f, 0.34f));
-        if (hortaBackSign != null) hortaBackSign.transform.localRotation = Quaternion.Euler(0f, 0f, 0f);
-        // Flip the north-facing sign (+Z) so it reads left-to-right when walking in from the boardwalk!
         Transform hortaNorth = root.transform.Find("Placa Horta e Pomar");
         if (hortaNorth != null) hortaNorth.localRotation = Quaternion.Euler(0f, 180f, 0f);
 
-        // LIVING PET-FRIENDLY ORLA v54: ALL 7 Families strolling with Dogs, Cats & Cockatiels on visible 3D Leashes + visiting Café & Pet Restaurant!
+        // LIVING PET-FRIENDLY ORLA: Distinct tourists without duplicate dogs cluttering the plaza!
         var guestSpecs = new (GirlPowerOrla3DArchetypeConfig.ArchetypeKind kind, string fbx, string name, Vector3 pos, GirlPowerOrla3DArchetypeConfig.PetKind pet, bool phase1Active)[]
         {
-            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Barbie,           "Char_Barbie",           "Turista - Estilo Barbie",        new Vector3( 8.6f, 0f, -7.8f),   GirlPowerOrla3DArchetypeConfig.PetKind.Cachorro,  true),
+            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Barbie,           "Char_Barbie",           "Turista - Estilo Barbie",        new Vector3( 8.6f, 0f, -7.8f),   GirlPowerOrla3DArchetypeConfig.PetKind.None,      true),
             (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Japones,          "Char_Japones",          "Turista - Estilo Japones",       new Vector3(-9.2f, 0f, -6.8f),   GirlPowerOrla3DArchetypeConfig.PetKind.Gato,      true),
             (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Vovo,             "Char_Vovo",             "Turista - Vovo Carinhosa",       new Vector3(14.6f, 0f, -7.4f),   GirlPowerOrla3DArchetypeConfig.PetKind.Calopsita, true),
-            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Gaucho,           "Char_Gaucho",           "Turista - Gaucho do Sul",        new Vector3(-14.5f, 0f, -6.4f),  GirlPowerOrla3DArchetypeConfig.PetKind.Cachorro,  true),
-            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Espia,            "Char_Espia",            "Turista - Espia Estilosa",       new Vector3(-6.4f, 0f, -7.2f),   GirlPowerOrla3DArchetypeConfig.PetKind.Gato,      true),
+            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Gaucho,           "Char_Gaucho",           "Turista - Gaucho do Sul",        new Vector3(-14.5f, 0f, -6.4f),  GirlPowerOrla3DArchetypeConfig.PetKind.None,      true),
+            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Espia,            "Char_Espia",            "Turista - Espia Estilosa",       new Vector3(-6.4f, 0f, -7.2f),   GirlPowerOrla3DArchetypeConfig.PetKind.None,      true),
             (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.Princesa,         "Char_Princesa",         "Turista - Princesa da Orla",     new Vector3(17.8f, 0f, -12.6f),  GirlPowerOrla3DArchetypeConfig.PetKind.Gato,      true),
-            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.KungFu,           "Char_KungFu",           "Turista - Mestre Kung Fu",       new Vector3(23.5f, 0f, -10.8f),  GirlPowerOrla3DArchetypeConfig.PetKind.Cachorro,  true),
+            (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.KungFu,           "Char_KungFu",           "Turista - Mestre Kung Fu",       new Vector3(23.5f, 0f, -10.8f),  GirlPowerOrla3DArchetypeConfig.PetKind.None,      true),
             (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.PraiaFutebol,     "Char_FutebolPraia",     "Praiano - Futebol de Areia",     new Vector3(6.8f, -0.14f, 6.0f), GirlPowerOrla3DArchetypeConfig.PetKind.Cachorro,  false),
             (GirlPowerOrla3DArchetypeConfig.ArchetypeKind.FutebolAmericano, "Char_FutebolAmericano", "Praiano - Futebol Americano",    new Vector3(19.2f, -0.14f, 6.2f),GirlPowerOrla3DArchetypeConfig.PetKind.None,      false)
         };
@@ -1319,6 +1311,8 @@ public static class GirlPowerOrla3DSceneBuilder
         thiefDet.megaSystems = megaSys;
         thiefDet.audioController = audioCtrl;
         thiefDet.characterAnimator = charAnim;
+        thiefDet.enableThiefRaids = false;
+        detObj.SetActive(false);
 
         gameFlow.megaSystems = megaSys;
         gameFlow.cardapioUI = cardapio;
@@ -1414,7 +1408,7 @@ public static class GirlPowerOrla3DSceneBuilder
             (stallSushi,   "Char_Japones",         "Comerciante_Sushi"),
             (stallCoco,    "Char_PedestrianCoral", "Comerciante_FrutasSucos"),
             (stallPlantas, "Char_Camponesa",       "Comerciante_Plantas"),
-            (stallRoupas,  "Char_Barbie",          "Comerciante_Roupas"),
+            (stallRoupas,  "Char_SisterMarina",    "Comerciante_Roupas"),
             (stallSucos,   "Char_FriendNina",      "Comerciante_Bebidas")
         };
         for (int mi = 0; mi < merchantSpecs.Length; mi++)
