@@ -83,6 +83,24 @@ public sealed class GirlPowerOrla3DContactShadows : MonoBehaviour
             EnsureShadow(parent, existing, story.sisterMarina, new Vector2(1.00f, 0.88f), 0f, false);
             EnsureShadow(parent, existing, story.friendNina, new Vector2(1.00f, 0.88f), 0f, false);
             EnsureShadow(parent, existing, story.friendBia, new Vector2(1.00f, 0.88f), 0f, false);
+            EnsureShadow(parent, existing, story.basilPot, new Vector2(1.10f, 1.00f), 0f, false);
+            EnsureShadow(parent, existing, story.pavilion, new Vector2(4.60f, 4.20f), 0f, false);
+        }
+
+        GirlPowerOrla3DFairBusinesses fair = FindObjectOfType<GirlPowerOrla3DFairBusinesses>();
+        if (fair != null)
+        {
+            EnsureShadow(parent, existing, fair.juiceStall, new Vector2(3.10f, 2.50f), 0f, false);
+            EnsureShadow(parent, existing, fair.candyStall, new Vector2(3.10f, 2.50f), 0f, false);
+            EnsureShadow(parent, existing, fair.craftStall, new Vector2(3.10f, 2.50f), 0f, false);
+        }
+
+        GirlPowerOrla3DMegaSystems mega = FindObjectOfType<GirlPowerOrla3DMegaSystems>();
+        if (mega != null)
+        {
+            EnsureShadow(parent, existing, mega.gardenBed, new Vector2(2.80f, 2.20f), 0f, false);
+            EnsureShadow(parent, existing, mega.noticeBoard, new Vector2(1.40f, 1.10f), 0f, false);
+            EnsureShadow(parent, existing, mega.restaurantKitchen, new Vector2(3.20f, 2.60f), 0f, false);
         }
 
         GirlPowerOrla3DPetCompanion[] pets = FindObjectsOfType<GirlPowerOrla3DPetCompanion>();

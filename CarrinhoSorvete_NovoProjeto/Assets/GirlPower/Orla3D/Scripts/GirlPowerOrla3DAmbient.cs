@@ -46,6 +46,7 @@ public sealed class GirlPowerOrla3DAmbient : MonoBehaviour
 
     [Header("Lighting & Atmosphere")]
     public Light sunLight;
+    public Light fillLight;
     public Camera targetCamera;
     public GirlPowerOrla3DCameraPost cameraPost;
     public TimePreset currentPreset = TimePreset.FimDeTarde;
@@ -415,26 +416,37 @@ public sealed class GirlPowerOrla3DAmbient : MonoBehaviour
         RenderSettings.fogStartDistance = 58f;
         RenderSettings.fogEndDistance = 135f;
 
-        // Warm coastal lighting hierarchy: elevated soft shadows (zero long dark streaks across the walkway!)
+        EnsureFillLight();
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+        // Warm coastal lighting hierarchy: soft directional shadows + cool sky fill light (no blown-out whites or crushed blacks)
         switch (preset)
         {
             case TimePreset.ManhaTropical:
                 if (sunLight != null)
                 {
-                    sunLight.color = new Color(1.0f, 0.94f, 0.82f);
-                    sunLight.intensity = 0.88f;
+                    sunLight.color = new Color(1.0f, 0.94f, 0.84f);
+                    sunLight.intensity = 0.84f;
+                    sunLight.shadows = LightShadows.Soft;
                     sunLight.shadowStrength = 0.34f;
+                    sunLight.shadowBias = 0.03f;
+                    sunLight.shadowNormalBias = 0.35f;
                     sunLight.transform.rotation = Quaternion.Euler(54f, -28f, 0f);
+                }
+                if (fillLight != null)
+                {
+                    fillLight.color = new Color(0.74f, 0.88f, 1.0f);
+                    fillLight.intensity = 0.28f;
+                    fillLight.transform.rotation = Quaternion.Euler(36f, 148f, 0f);
                 }
                 RenderSettings.ambientSkyColor = new Color(0.46f, 0.66f, 0.82f);
                 RenderSettings.ambientEquatorColor = new Color(0.64f, 0.60f, 0.54f);
                 RenderSettings.ambientGroundColor = new Color(0.36f, 0.32f, 0.28f);
                 RenderSettings.fog = true;
                 RenderSettings.fogMode = FogMode.ExponentialSquared;
-                RenderSettings.fogDensity = 0.0075f;
-                RenderSettings.fogColor = new Color(0.46f, 0.76f, 0.92f);
+                RenderSettings.fogDensity = 0.0085f;
+                RenderSettings.fogColor = new Color(0.48f, 0.78f, 0.92f);
                 if (targetCamera != null) targetCamera.backgroundColor = new Color(0.30f, 0.66f, 0.90f);
-                if (cameraPost != null) cameraPost.ApplyAtmosphere(0.94f, 1.09f, 0.08f, new Color(1.01f, 1.0f, 0.97f, 1f));
+                if (cameraPost != null) cameraPost.ApplyAtmosphere(0.88f, 1.08f, 0.08f, new Color(1.01f, 1.0f, 0.97f, 1f));
                 lanternScale = 0.22f;
                 SetArrayActive(butterflies, true);
                 SetArrayActive(fireflies, true);
@@ -445,45 +457,81 @@ public sealed class GirlPowerOrla3DAmbient : MonoBehaviour
                 {
                     sunLight.color = new Color(0.54f, 0.68f, 0.96f);
                     sunLight.intensity = 0.44f;
+                    sunLight.shadows = LightShadows.Soft;
                     sunLight.shadowStrength = 0.38f;
+                    sunLight.shadowBias = 0.03f;
+                    sunLight.shadowNormalBias = 0.35f;
                     sunLight.transform.rotation = Quaternion.Euler(46f, 32f, 0f);
+                }
+                if (fillLight != null)
+                {
+                    fillLight.color = new Color(0.38f, 0.50f, 0.78f);
+                    fillLight.intensity = 0.22f;
+                    fillLight.transform.rotation = Quaternion.Euler(32f, -145f, 0f);
                 }
                 RenderSettings.ambientSkyColor = new Color(0.14f, 0.20f, 0.38f);
                 RenderSettings.ambientEquatorColor = new Color(0.18f, 0.22f, 0.38f);
                 RenderSettings.ambientGroundColor = new Color(0.10f, 0.12f, 0.22f);
                 RenderSettings.fog = true;
                 RenderSettings.fogMode = FogMode.ExponentialSquared;
-                RenderSettings.fogDensity = 0.011f;
+                RenderSettings.fogDensity = 0.0125f;
                 RenderSettings.fogColor = new Color(0.11f, 0.17f, 0.30f);
                 if (targetCamera != null) targetCamera.backgroundColor = new Color(0.09f, 0.15f, 0.30f);
-                if (cameraPost != null) cameraPost.ApplyAtmosphere(0.95f, 1.12f, 0.16f, new Color(0.94f, 0.97f, 1.05f, 1f));
+                if (cameraPost != null) cameraPost.ApplyAtmosphere(0.92f, 1.10f, 0.15f, new Color(0.94f, 0.97f, 1.05f, 1f));
                 lanternScale = 1.65f;
                 SetArrayActive(butterflies, false);
                 SetArrayActive(fireflies, true);
                 break;
 
-            default: // FimDeTarde (Crisp Clear Coastal Daylight — Rosa/Creme/Turquesa/Lilás live in the art, ZERO pink veil over screen!)
+            default: // FimDeTarde (Crisp Clear Coastal Daylight with soft fill light and smooth horizon depth)
                 if (sunLight != null)
                 {
-                    sunLight.color = new Color(1.0f, 0.96f, 0.90f);
-                    sunLight.intensity = 0.90f;
+                    sunLight.color = new Color(1.0f, 0.95f, 0.89f);
+                    sunLight.intensity = 0.86f;
+                    sunLight.shadows = LightShadows.Soft;
                     sunLight.shadowStrength = 0.34f;
+                    sunLight.shadowBias = 0.03f;
+                    sunLight.shadowNormalBias = 0.35f;
                     sunLight.transform.rotation = Quaternion.Euler(52f, -32f, 0f);
+                }
+                if (fillLight != null)
+                {
+                    fillLight.color = new Color(0.76f, 0.86f, 0.98f);
+                    fillLight.intensity = 0.30f;
+                    fillLight.transform.rotation = Quaternion.Euler(34f, 146f, 0f);
                 }
                 RenderSettings.ambientSkyColor = new Color(0.54f, 0.64f, 0.78f);
                 RenderSettings.ambientEquatorColor = new Color(0.72f, 0.68f, 0.64f);
                 RenderSettings.ambientGroundColor = new Color(0.34f, 0.30f, 0.32f);
                 RenderSettings.fog = true;
                 RenderSettings.fogMode = FogMode.ExponentialSquared;
-                RenderSettings.fogDensity = 0.0085f;
-                RenderSettings.fogColor = new Color(0.62f, 0.78f, 0.90f);
+                RenderSettings.fogDensity = 0.0095f;
+                RenderSettings.fogColor = new Color(0.64f, 0.80f, 0.92f);
                 if (targetCamera != null) targetCamera.backgroundColor = new Color(0.42f, 0.72f, 0.90f);
-                if (cameraPost != null) cameraPost.ApplyAtmosphere(0.94f, 1.08f, 0.06f, new Color(1.00f, 1.00f, 1.00f, 1f));
+                if (cameraPost != null) cameraPost.ApplyAtmosphere(0.88f, 1.07f, 0.07f, new Color(1.00f, 1.00f, 1.00f, 1f));
                 lanternScale = 0.85f;
                 SetArrayActive(butterflies, true);
                 SetArrayActive(fireflies, true);
                 break;
         }
+    }
+
+    private void EnsureFillLight()
+    {
+        if (fillLight != null) return;
+        GameObject existing = GameObject.Find("Orla3D_FillLight");
+        if (existing != null)
+        {
+            fillLight = existing.GetComponent<Light>();
+            if (fillLight != null) return;
+        }
+        GameObject go = new GameObject("Orla3D_FillLight");
+        go.transform.SetParent(transform, false);
+        fillLight = go.AddComponent<Light>();
+        fillLight.type = LightType.Directional;
+        fillLight.shadows = LightShadows.None;
+        fillLight.intensity = 0.30f;
+        fillLight.color = new Color(0.76f, 0.86f, 0.98f);
     }
 
     private void AnimateBoatsAndBuoys(float t)

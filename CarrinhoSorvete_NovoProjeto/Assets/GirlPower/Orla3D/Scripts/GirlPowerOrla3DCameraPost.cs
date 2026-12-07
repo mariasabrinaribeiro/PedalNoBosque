@@ -9,10 +9,10 @@ using UnityEngine;
 [ExecuteInEditMode]
 public sealed class GirlPowerOrla3DCameraPost : MonoBehaviour
 {
-    [Range(0.55f, 1.45f)] public float exposure = 0.90f;
-    [Range(0.85f, 1.30f)] public float contrast = 1.08f;
-    [Range(0.75f, 1.35f)] public float saturation = 1.12f;
-    [Range(0.0f, 0.35f)] public float vignetteStrength = 0.16f;
+    [Range(0.55f, 1.45f)] public float exposure = 0.88f;
+    [Range(0.85f, 1.30f)] public float contrast = 1.06f;
+    [Range(0.75f, 1.35f)] public float saturation = 1.10f;
+    [Range(0.0f, 0.35f)] public float vignetteStrength = 0.12f;
     public Color warmTint = new Color(1.02f, 0.98f, 0.94f, 1f);
     public bool postEnabled = true;
 
