@@ -667,6 +667,7 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
     private Font uiFont;
     private Sprite uiCardSprite;
     private Sprite uiPillSprite;
+    private Sprite uiPillSecondarySprite;
     private Sprite uiGearSprite;
     private Sprite uiConeSprite;
 
@@ -715,6 +716,7 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         if (uiFont == null) uiFont = Font.CreateDynamicFontFromOSFont("Arial", 24);
         uiCardSprite = Resources.Load<Sprite>("UI/ui_card_panel");
         uiPillSprite = Resources.Load<Sprite>("UI/ui_pill_primary");
+        uiPillSecondarySprite = Resources.Load<Sprite>("UI/ui_pill_secondary");
         uiGearSprite = Resources.Load<Sprite>("UI/ui_icon_gear");
         uiConeSprite = Resources.Load<Sprite>("UI/ui_icon_cone");
 
@@ -1037,9 +1039,11 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         go.transform.SetParent(parent, false);
         Image img = go.AddComponent<Image>();
         img.color = bgCol;
-        if (uiPillSprite != null)
+        bool isPrimaryBtn = name == "PrimaryStartButton";
+        Sprite targetPill = isPrimaryBtn ? uiPillSprite : (uiPillSecondarySprite != null ? uiPillSecondarySprite : uiPillSprite);
+        if (targetPill != null)
         {
-            img.sprite = uiPillSprite;
+            img.sprite = targetPill;
             img.type = Image.Type.Sliced;
         }
         else

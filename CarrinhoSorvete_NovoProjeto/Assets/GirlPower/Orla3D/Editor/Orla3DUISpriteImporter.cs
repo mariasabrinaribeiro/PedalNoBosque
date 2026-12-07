@@ -33,7 +33,7 @@ public sealed class Orla3DUISpriteImporter : AssetPostprocessor
         string file = System.IO.Path.GetFileNameWithoutExtension(assetPath);
         if (file == "ui_card_panel")
             importer.spriteBorder = new Vector4(48f, 48f, 48f, 48f);
-        else if (file == "ui_pill_primary")
+        else if (file == "ui_pill_primary" || file == "ui_pill_secondary")
             importer.spriteBorder = new Vector4(40f, 36f, 40f, 36f);
         else
             importer.spriteBorder = Vector4.zero;

@@ -144,6 +144,30 @@ def build_pill_button():
     render_to("ui_pill_primary.png")
 
 
+def build_pill_secondary():
+    clear_scene()
+    setup_studio(256, 128)
+    cam = bpy.context.scene.camera
+    cam.data.ortho_scale = 2.16
+
+    # Slightly flatter inner face + crisp outer border rim for secondary/utility buttons
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 0.0, 0.0))
+    pill = bpy.context.active_object
+    pill.scale = (1.88, 0.84, 0.24)
+    bpy.ops.object.transform_apply(scale=True)
+    add_bevel(pill, width=0.16, segments=6)
+    pill.data.materials.append(make_mat("SecPillMat", (0.94, 0.93, 0.96), roughness=0.46, specular=0.30))
+
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 0.0, -0.02))
+    rim = bpy.context.active_object
+    rim.scale = (1.98, 0.94, 0.20)
+    bpy.ops.object.transform_apply(scale=True)
+    add_bevel(rim, width=0.19, segments=6)
+    rim.data.materials.append(make_mat("SecRimMat", (1.0, 0.96, 0.98), roughness=0.30, specular=0.50))
+
+    render_to("ui_pill_secondary.png")
+
+
 def build_coin_icon():
     clear_scene()
     setup_studio(128, 128)
@@ -270,9 +294,15 @@ def build_gear_icon():
 
 
 if __name__ == "__main__":
-    build_card_panel()
-    build_pill_button()
-    build_coin_icon()
-    build_star_icon()
-    build_cone_icon()
-    build_gear_icon()
+    import sys
+    if "--only-secondary" in sys.argv:
+        build_pill_secondary()
+    else:
+        build_card_panel()
+        build_pill_primary = build_pill_button
+        build_pill_primary()
+        build_pill_secondary()
+        build_coin_icon()
+        build_star_icon()
+        build_cone_icon()
+        build_gear_icon()
