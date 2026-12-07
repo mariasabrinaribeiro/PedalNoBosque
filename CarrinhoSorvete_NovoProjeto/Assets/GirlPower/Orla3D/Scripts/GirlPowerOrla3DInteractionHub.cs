@@ -99,15 +99,31 @@ public sealed class GirlPowerOrla3DInteractionHub : MonoBehaviour
 
         int bestIdx = -1;
         float bestScore = float.MaxValue;
+        Transform playerTr = storyController != null ? storyController.player : null;
+        Vector3 playerFwd = playerTr != null ? playerTr.forward : Vector3.forward;
+        playerFwd.y = 0f;
+        if (playerFwd.sqrMagnitude > 0.001f) playerFwd.Normalize();
 
         for (int i = 0; i < frameCandidates.Count; i++)
         {
             Candidate c = frameCandidates[i];
-            // Active story mission always wins when inside its interaction reach;
-            // otherwise prefer the closest target with slight 0.45m hysteresis so adjacent targets never flicker.
+            // Enforce short reach for non-mission candidates so prompts never trigger far from stalls/props.
+            if (!c.isPrimaryMission && c.distance > 2.25f) continue;
+
+            // Active story mission wins when inside reach; otherwise prefer closest target in front of the protagonist.
             float score = c.distance;
+            if (playerTr != null && c.target != null)
+            {
+                Vector3 toTarget = c.target.position - playerTr.position;
+                toTarget.y = 0f;
+                if (toTarget.sqrMagnitude > 0.001f)
+                {
+                    float dot = Vector3.Dot(playerFwd, toTarget.normalized);
+                    score -= dot * 0.45f;
+                }
+            }
             if (c.isPrimaryMission) score -= 25f;
-            if (!string.IsNullOrEmpty(stickyId) && c.id == stickyId) score -= 0.45f;
+            if (!string.IsNullOrEmpty(stickyId) && c.id == stickyId) score -= 0.40f;
 
             if (score < bestScore)
             {

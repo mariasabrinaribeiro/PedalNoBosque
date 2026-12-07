@@ -146,7 +146,10 @@ public sealed class GirlPowerOrla3DAmbient : MonoBehaviour
                 || tr.name == "Canoa Havaiana na Areia"
                 || tr.name == "Prancha de Surf da Protagonista"
                 || tr.name == "Canoa Havaiana da Protagonista"
-                || tr.name.StartsWith("Cogumelo Luminoso"))
+                || tr.name.StartsWith("Cogumelo Luminoso")
+                || tr.name.StartsWith("Mancha")
+                || tr.name.StartsWith("Poca")
+                || tr.name.StartsWith("BlueOval"))
             {
                 tr.gameObject.SetActive(false);
             }

@@ -904,16 +904,16 @@ public static class GirlPowerOrla3DSceneBuilder
         // Leave lateral crossings between the orchard and the fair near the front gate.
         CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Lateral_Oeste", new Vector3(-9.0f, 0.48f, -19.8f), new Vector3(0.36f, 0.96f, 6.2f));
         CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Lateral_Leste", new Vector3(-1.2f, 0.48f, -19.8f), new Vector3(0.36f, 0.96f, 6.2f));
-        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Entrada_Oeste", new Vector3(-7.9f, 0.48f, -13.6f), new Vector3(2.2f, 0.96f, 0.36f));
-        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Entrada_Leste", new Vector3(-2.3f, 0.48f, -13.6f), new Vector3(2.2f, 0.96f, 0.36f));
-        // Real wooden gateway arch framing the 3.4m wide open entrance so the sign NEVER floats in mid-air!
-        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Portico_Horta_Poste_Esq", new Vector3(-6.8f, 1.15f, -13.6f), new Vector3(0.28f, 2.30f, 0.28f));
-        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Portico_Horta_Poste_Dir", new Vector3(-3.4f, 1.15f, -13.6f), new Vector3(0.28f, 2.30f, 0.28f));
+        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Entrada_Oeste", new Vector3(-8.3f, 0.48f, -13.6f), new Vector3(1.4f, 0.96f, 0.36f));
+        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Cerca_Horta_Entrada_Leste", new Vector3(-1.9f, 0.48f, -13.6f), new Vector3(1.4f, 0.96f, 0.36f));
+        // Real wooden gateway arch framing the 4.4m wide open entrance (>= 4m passage)
+        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Portico_Horta_Poste_Esq", new Vector3(-7.3f, 1.15f, -13.6f), new Vector3(0.28f, 2.30f, 0.28f));
+        CreateGardenFencePart(root.transform, obstacles, gardenFenceMat, "Portico_Horta_Poste_Dir", new Vector3(-2.9f, 1.15f, -13.6f), new Vector3(0.28f, 2.30f, 0.28f));
         GameObject gateBeam = GameObject.CreatePrimitive(PrimitiveType.Cube);
         gateBeam.name = "Portico_Horta_Viga";
         gateBeam.transform.SetParent(root.transform, false);
         gateBeam.transform.position = new Vector3(-5.1f, 2.28f, -13.6f);
-        gateBeam.transform.localScale = new Vector3(3.85f, 0.38f, 0.24f);
+        gateBeam.transform.localScale = new Vector3(4.85f, 0.38f, 0.24f);
         Object.DestroyImmediate(gateBeam.GetComponent<Collider>());
         if (gardenFenceMat != null) gateBeam.GetComponent<Renderer>().sharedMaterial = gardenFenceMat;
         Make3DText(root.transform, "Placa Horta e Pomar", new Vector3(-5.1f, 2.28f, -13.45f), "HORTA & POMAR", 1.08f, new Color32(58, 36, 26, 255), new Vector2(2.8f, 0.34f));

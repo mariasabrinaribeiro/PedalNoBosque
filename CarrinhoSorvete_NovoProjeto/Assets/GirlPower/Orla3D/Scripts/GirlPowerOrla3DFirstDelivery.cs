@@ -75,7 +75,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
 
     [Header("Readable Cozy Diorama Camera (Large Hero, Clear Faces & Silhouettes)")]
     public Vector3 cameraOffset = new Vector3(0f, 5.9f, -8.8f);
-    public float cameraPitch = 34.5f;
+    public float cameraPitch = 38.5f;
     public float cameraSmoothTime = 0.20f;
     public float minZoom = 0.68f;
     public float maxZoom = 1.45f;
@@ -1192,11 +1192,11 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         float shopZoneBlend = !closeUpFocus ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-6.2f, -12.5f, player.position.z)) : 0f;
 
         Vector3 landOff = Vector3.Lerp(cameraOffset, new Vector3(0f, 5.6f, -8.6f), coastBlend);
-        float landPitch = Mathf.Lerp(cameraPitch, 33.5f, coastBlend);
+        float landPitch = Mathf.Lerp(cameraPitch, 38.0f, coastBlend);
 
         Vector3 shopOverlookOff = new Vector3(0f, cameraOffset.y + 1.15f, cameraOffset.z - 0.55f);
         landOff = Vector3.Lerp(landOff, shopOverlookOff, shopZoneBlend);
-        landPitch = Mathf.Lerp(landPitch, 37.5f, shopZoneBlend);
+        landPitch = Mathf.Lerp(landPitch, 41.5f, shopZoneBlend);
 
         Vector3 baseOff = closeUpFocus ? new Vector3(0f, 5.5f, -8.0f) : landOff;
         float targetPitch = closeUpFocus ? 27.5f : landPitch;
@@ -1411,6 +1411,12 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
 
             if (phase == StoryPhase.Ch3_PrepareFestivalTreat)
             {
+                if (basilLeaves < 1 && megaSystems != null && megaSystems.Data.organicHerbs > 0)
+                {
+                    megaSystems.Data.organicHerbs--;
+                    megaSystems.SaveJson();
+                    basilLeaves++;
+                }
                 if (basilLeaves < 1)
                 {
                     if (audioController != null) audioController.PlayFailChime();
@@ -1493,8 +1499,16 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                 bool completedAll = chapter1DeliveredCount >= targetCount;
 
                 int extraBonus = Mathf.Min(15, selectedExtras.Count * 5);
-                int totalCoins = 15 + extraBonus;
+                int gardenBonus = 0;
+                if (megaSystems != null && megaSystems.Data.organicHerbs > 0)
+                {
+                    megaSystems.Data.organicHerbs--;
+                    megaSystems.SaveJson();
+                    gardenBonus = 10;
+                }
+                int totalCoins = 15 + extraBonus + gardenBonus;
                 string extrasDesc = selectedExtras.Count > 0 ? (" + " + string.Join(", ", selectedExtras)) : "";
+                if (gardenBonus > 0) extrasDesc += " + Horta Orgânica";
 
                 if (completedAll)
                 {
