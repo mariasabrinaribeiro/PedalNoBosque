@@ -1224,11 +1224,18 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                 float r = d / floristFocusRange;
                 if (r < bestRatio) { bestRatio = r; focusService = florist; }
             }
+            Transform activeObj = GetActiveObjectiveTarget();
+            if (activeObj != null && activeObj != cart && activeObj != florist)
+            {
+                float d = Vector2.Distance(new Vector2(player.position.x, player.position.z), new Vector2(activeObj.position.x, activeObj.position.z));
+                float r = d / 11.5f;
+                if (r < bestRatio) { bestRatio = r; focusService = activeObj; }
+            }
             if (focusService != null)
             {
                 float blend = closeUpFocus ? 1f : Mathf.SmoothStep(0f, 1f, 1f - bestRatio);
                 arrivalLiftY = closeUpFocus ? 0f : (blend * 0.22f);
-                float pullWeight = closeUpFocus ? 0.28f : 0.18f;
+                float pullWeight = closeUpFocus ? 0.28f : 0.20f;
                 servicePullXZ = new Vector2(focusService.position.x - player.position.x, focusService.position.z - player.position.z) * (blend * pullWeight);
             }
         }

@@ -193,7 +193,7 @@ public sealed class GirlPowerOrla3DThiefDetective : MonoBehaviour
         {
             state = RaidState.ThiefStealing;
             UpdatePipocaSignal(GirlPowerOrla3DPetCompanion.DetectiveSignal.Rolar,
-                GirlPowerOrla3DLocalization.T("Rolando! Ladrão na barraca!", "Rolling! Thief at stall!", "¡Rodando! ¡Ladrón en puesto!"));
+                GirlPowerOrla3DLocalization.T("Cercou o ladrão na barraca!", "Cornered thief at stall!", "¡Acorraló al ladrón!"));
         }
 
         TickPipocaAlertSounds(dt);
@@ -436,12 +436,12 @@ public sealed class GirlPowerOrla3DThiefDetective : MonoBehaviour
     {
         switch (sig)
         {
-            case GirlPowerOrla3DPetCompanion.DetectiveSignal.Latir: return "AU! AU! (Latindo)";
-            case GirlPowerOrla3DPetCompanion.DetectiveSignal.Rolar: return "Rolando no chão!";
-            case GirlPowerOrla3DPetCompanion.DetectiveSignal.Morder: return "Mordendo o ladrão!";
-            case GirlPowerOrla3DPetCompanion.DetectiveSignal.Chacalhar: return "Se chacoalhando!";
-            case GirlPowerOrla3DPetCompanion.DetectiveSignal.Chorar: return "Chorando! Socorro!";
-            default: return "Alerta!";
+            case GirlPowerOrla3DPetCompanion.DetectiveSignal.Latir: return GirlPowerOrla3DLocalization.T("Suspeito na feira!", "Suspect at fair!", "¡Sospechoso en feria!");
+            case GirlPowerOrla3DPetCompanion.DetectiveSignal.Rolar: return GirlPowerOrla3DLocalization.T("Cercou o ladrão!", "Cornered the thief!", "¡Acorraló al ladrón!");
+            case GirlPowerOrla3DPetCompanion.DetectiveSignal.Morder: return GirlPowerOrla3DLocalization.T("Segurou o ladrão!", "Slowed the thief!", "¡Detuvo al ladrón!");
+            case GirlPowerOrla3DPetCompanion.DetectiveSignal.Chacalhar: return GirlPowerOrla3DLocalization.T("Pediu reforço!", "Called for backup!", "¡Pidió refuerzos!");
+            case GirlPowerOrla3DPetCompanion.DetectiveSignal.Chorar: return GirlPowerOrla3DLocalization.T("Ajuda urgente!", "Urgent help!", "¡Ayuda urgente!");
+            default: return GirlPowerOrla3DLocalization.T("Alerta na orla!", "Coast alert!", "¡Alerta!");
         }
     }
 

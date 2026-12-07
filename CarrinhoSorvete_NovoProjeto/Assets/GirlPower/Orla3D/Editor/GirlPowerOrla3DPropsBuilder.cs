@@ -661,6 +661,26 @@ public static class GirlPowerOrla3DPropsBuilder
                 pos, new Vector3(1.05f, 0.018f, 0.80f), Quaternion.Euler(0f, i * 14f, 0f),
                 (i % 2 == 0) ? stoneWhite : stoneWarm, false);
         }
+
+        // 4. Variação de relevo na faixa de transição areia/calçadão (dunas baixas e pedras costeiras agrupadas)
+        Material sandWarm = GetMat(mats, "AC_SandWarm");
+        Material stoneDark = GetMat(mats, "AC_StoneDark");
+        Vector3[] duneCoords =
+        {
+            new Vector3(-12.5f, -0.11f, 5.6f),
+            new Vector3(-1.2f, -0.11f, 5.8f),
+            new Vector3(11.8f, -0.11f, 5.5f),
+            new Vector3(25.2f, -0.11f, 5.7f)
+        };
+        for (int i = 0; i < duneCoords.Length; i++)
+        {
+            MakePrim(grp.transform, PrimitiveType.Sphere, "Duna_Suave_" + i,
+                duneCoords[i], new Vector3(3.4f + (i % 2) * 0.8f, 0.22f, 1.9f),
+                Quaternion.Euler(0f, i * 18f, 0f), sandWarm, false);
+            MakePrim(grp.transform, PrimitiveType.Sphere, "Seixo_Costeiro_" + i,
+                duneCoords[i] + new Vector3(1.2f, 0.08f, 0.45f), new Vector3(0.65f, 0.30f, 0.52f),
+                Quaternion.Euler(0f, i * 32f, 0f), stoneDark, false);
+        }
     }
 
     /// <summary>
