@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
 
 /// <summary>
 /// Complete Game State Machine & Screen Architecture for Baía do Avesso:
@@ -170,6 +173,7 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
     private void OnDestroy()
     {
         Time.timeScale = 1f;
+        if (titleCanvasGo != null) Destroy(titleCanvasGo);
     }
 
     private void LoadUserPreferences()
@@ -475,6 +479,8 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         {
             UpdateVictoryConfetti(Time.unscaledDeltaTime);
         }
+
+        SyncOrlaTitleCanvas();
     }
 
     private void UpdateTitleOrbitCamera(float dt)
@@ -590,9 +596,6 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
 
         switch (CurrentState)
         {
-            case GameState.TitleMenu:
-                DrawTitleMenu(s);
-                break;
             case GameState.Paused:
                 DrawPauseOverlay(s);
                 break;
@@ -634,172 +637,165 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
     }
 
     // ------------------------------------------------------------------
-    // A. TITLE SCREEN / MAIN MENU (Inspired by "Pedal no Bosque" Reference!)
+    // A. TITLE SCREEN / MAIN MENU (Structural uGUI CanvasScaler 1920x1080 + SafeArea)
     // ------------------------------------------------------------------
-    private GUIStyle pedalGoldBtn;
-    private GUIStyle pedalMintBtn;
-    private GUIStyle pedalDarkBtn;
-    private GUIStyle pedalRoseBtn;
-    private GUIStyle titleBackdropStyle;
-    private Texture2D leftScrimTex;
+    private GameObject titleCanvasGo;
+    private RectTransform safeAreaRt;
+    private Rect lastAppliedSafeArea;
+    private Text titleHeaderText;
+    private Text titleSubtitleText;
+    private Text primaryCtaText;
+    private GameObject newGameBtnGo;
+    private Text newGameBtnText;
+    private Text customizerBtnText;
+    private Text settingsTopBtnText;
+    private Text chaptersBtnText;
+    private Text parentsBtnText;
+    private Text creditsBtnText;
+    private GameObject quitBtnGo;
+    private Text quitBtnText;
+    private GameObject quitToastGo;
+    private Text quitToastText;
+    private Font uiFont;
 
-    private void EnsurePedalTitleStyles()
+    private void SyncOrlaTitleCanvas()
     {
-        if (pedalGoldBtn != null) return;
-        // Pink-Palette Identity: Vivid Strawberry-Pink Hero CTA + Crisp Cream/Blush Secondary + High-Contrast Rose-Plum Menu Pills
-        pedalGoldBtn = MakePedalPill(new Color(0.92f, 0.28f, 0.52f, 0.99f), new Color(1.0f, 0.84f, 0.90f, 1f), Color.white, 20);
-        pedalMintBtn = MakePedalPill(new Color(0.99f, 0.93f, 0.95f, 0.98f), new Color(0.90f, 0.36f, 0.58f, 0.95f), new Color(0.32f, 0.08f, 0.18f), 19);
-        pedalDarkBtn = MakePedalPill(new Color(0.22f, 0.08f, 0.16f, 0.88f), new Color(0.96f, 0.72f, 0.82f, 0.85f), new Color(1.0f, 0.96f, 0.98f), 15);
-        pedalRoseBtn = MakePedalPill(new Color(0.50f, 0.14f, 0.26f, 0.90f), new Color(0.96f, 0.60f, 0.72f, 0.85f), new Color(1.0f, 0.96f, 0.98f), 15);
-        titleBackdropStyle = MakePedalPill(new Color(0.18f, 0.06f, 0.14f, 0.74f), new Color(0.98f, 0.76f, 0.86f, 0.55f), Color.white, 16);
+        bool shouldShow = CurrentState == GameState.TitleMenu
+            && activeModal == SubModal.None
+            && !sessionBreakShowing;
 
-        // Soft LEFT-ONLY horizontal gradient strictly behind the title & buttons -> right-side 3D Hero & Cart stay 100% vivid & uncovered!
-        leftScrimTex = new Texture2D(64, 2, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-        Color[] px = new Color[128];
-        for (int x = 0; x < 64; x++)
+        if (shouldShow && titleCanvasGo == null)
+            BuildOrlaTitleCanvas();
+
+        if (titleCanvasGo == null) return;
+        if (titleCanvasGo.activeSelf != shouldShow)
+            titleCanvasGo.SetActive(shouldShow);
+
+        if (!shouldShow) return;
+
+        ApplySafeAreaAnchors();
+        RefreshTitleCanvasLabels();
+    }
+
+    private void EnsureEventSystemForUGUI()
+    {
+        EventSystem es = FindObjectOfType<EventSystem>();
+        if (es == null)
         {
-            float t = x / 63f; // 0 = left edge, 1 = middle-right (completely transparent!)
-            float a = Mathf.Pow(1f - t, 2.2f) * 0.39f;
-            Color c = new Color(0.18f, 0.06f, 0.14f, a);
-            px[x] = c;
-            px[x + 64] = c;
+            GameObject esGo = new GameObject("EventSystem");
+            es = esGo.AddComponent<EventSystem>();
+            esGo.AddComponent<InputSystemUIInputModule>();
+            return;
         }
-        leftScrimTex.SetPixels(px);
-        leftScrimTex.Apply();
-    }
-
-    private static GUIStyle MakePedalPill(Color fill, Color border, Color txt, int fontSize)
-    {
-        Texture2D n = MakePillTex(fill, border);
-        Texture2D h = MakePillTex(Color.Lerp(fill, Color.white, 0.15f), Color.white);
-        return new GUIStyle(GUI.skin.button)
+        StandaloneInputModule legacyMod = es.GetComponent<StandaloneInputModule>();
+        if (legacyMod != null)
         {
-            normal = { background = n, textColor = txt },
-            hover = { background = h, textColor = txt },
-            active = { background = n, textColor = txt },
-            border = new RectOffset(22, 22, 16, 16),
-            fontSize = fontSize,
-            fontStyle = FontStyle.Bold,
-            alignment = TextAnchor.MiddleCenter
-        };
+            Destroy(legacyMod);
+            if (es.GetComponent<InputSystemUIInputModule>() == null)
+                es.gameObject.AddComponent<InputSystemUIInputModule>();
+        }
     }
 
-    private static Texture2D MakePillTex(Color fill, Color border)
+    private void BuildOrlaTitleCanvas()
     {
-        int w = 64, h = 44, r = 20;
-        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-        Color[] px = new Color[w * h];
-        for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++)
+        EnsureEventSystemForUGUI();
+        uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        if (uiFont == null) uiFont = Font.CreateDynamicFontFromOSFont("Arial", 24);
+
+        titleCanvasGo = new GameObject("Orla3D_TitleCanvas");
+        Canvas canvas = titleCanvasGo.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 10;
+
+        CanvasScaler scaler = titleCanvasGo.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight = 0.5f;
+
+        titleCanvasGo.AddComponent<GraphicRaycaster>();
+
+        // SafeArea root container (adapts automatically to notches/aspect ratios)
+        GameObject safeGo = new GameObject("SafeAreaContainer");
+        safeGo.transform.SetParent(titleCanvasGo.transform, false);
+        safeAreaRt = safeGo.AddComponent<RectTransform>();
+        safeAreaRt.anchorMin = Vector2.zero;
+        safeAreaRt.anchorMax = Vector2.one;
+        safeAreaRt.offsetMin = Vector2.zero;
+        safeAreaRt.offsetMax = Vector2.zero;
+        lastAppliedSafeArea = Rect.zero;
+        ApplySafeAreaAnchors();
+
+        // 1. Top-Right Settings Pill (Language selector lives inside Settings)
+        CreateUIPillButton(
+            safeAreaRt,
+            "SettingsButton",
+            new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+            new Vector2(-42f, -32f), new Vector2(220f, 54f),
+            new Color(0.20f, 0.08f, 0.16f, 0.90f),
+            new Color(0.96f, 0.72f, 0.82f, 0.85f),
+            Color.white, 20,
+            out settingsTopBtnText,
+            () => activeModal = SubModal.Settings);
+
+        // 2. Left Anchored Menu Card (Contrast backdrop + Title + Subtitle + Primary/Secondary CTAs)
+        GameObject cardGo = new GameObject("LeftMenuCard");
+        cardGo.transform.SetParent(safeAreaRt, false);
+        RectTransform cardRt = cardGo.AddComponent<RectTransform>();
+        cardRt.anchorMin = new Vector2(0f, 1f);
+        cardRt.anchorMax = new Vector2(0f, 1f);
+        cardRt.pivot = new Vector2(0f, 1f);
+        cardRt.anchoredPosition = new Vector2(56f, -56f);
+        cardRt.sizeDelta = new Vector2(540f, 0f);
+
+        Image cardBg = cardGo.AddComponent<Image>();
+        cardBg.color = new Color(0.16f, 0.06f, 0.14f, 0.84f);
+        Outline cardOutline = cardGo.AddComponent<Outline>();
+        cardOutline.effectColor = new Color(0.98f, 0.76f, 0.86f, 0.60f);
+        cardOutline.effectDistance = new Vector2(2f, -2f);
+
+        VerticalLayoutGroup vlg = cardGo.AddComponent<VerticalLayoutGroup>();
+        vlg.padding = new RectOffset(32, 32, 30, 30);
+        vlg.spacing = 16f;
+        vlg.childAlignment = TextAnchor.UpperLeft;
+        vlg.childControlWidth = true;
+        vlg.childControlHeight = true;
+        vlg.childForceExpandWidth = true;
+        vlg.childForceExpandHeight = false;
+
+        ContentSizeFitter fitter = cardGo.AddComponent<ContentSizeFitter>();
+        fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        titleHeaderText = CreateUITextBlock(cardRt, "TitleHeader", 54, FontStyle.Bold, new Color(1f, 0.98f, 0.99f), 64f);
+        titleSubtitleText = CreateUITextBlock(cardRt, "TitleSubtitle", 21, FontStyle.Bold, new Color(0.98f, 0.92f, 0.96f), 68f);
+
+        // Primary CTA (Continuar / Jogar)
+        CreateLayoutPillButton(
+            cardRt, "PrimaryStartButton", 64f,
+            new Color(0.92f, 0.28f, 0.52f, 0.99f),
+            new Color(1.0f, 0.84f, 0.90f, 1f),
+            Color.white, 24,
+            out primaryCtaText,
+            () =>
             {
-                float qx = Mathf.Abs(x + 0.5f - w * 0.5f) - (w * 0.5f - r - 1f);
-                float qy = Mathf.Abs(y + 0.5f - h * 0.5f) - (h * 0.5f - r - 1f);
-                float d = Mathf.Sqrt(Mathf.Max(qx, 0f) * Mathf.Max(qx, 0f) + Mathf.Max(qy, 0f) * Mathf.Max(qy, 0f))
-                        + Mathf.Min(Mathf.Max(qx, qy), 0f) - r;
-                float cov = Mathf.Clamp01(0.5f - d);
-                float inCov = Mathf.Clamp01(0.5f - (d + 2f));
-                Color c = Color.Lerp(border, fill, inCov);
-                c.a *= cov;
-                px[y * w + x] = c;
-            }
-        tex.SetPixels(px);
-        tex.Apply();
-        return tex;
-    }
+                bool hasSave = HasSavedProgress();
+                pendingStartAfterCustomize = () =>
+                {
+                    if (hasSave) StartOrContinueGame();
+                    else StartChapter(1);
+                };
+                activeModal = SubModal.Customize;
+            });
 
-    private void DrawTitleMenu(float s)
-    {
-        EnsurePedalTitleStyles();
-
-        Rect safe = GetGuiSafeArea();
-        s = Mathf.Min(s, safe.height / 390f, safe.width / 480f);
-        // Soft left-only scrim behind texts ONLY — the right half (Hero + Strawberry-Pink Cart + Sea) stays 100% vivid & clear!
-        GUI.DrawTexture(new Rect(0, 0, Screen.width * 0.56f, Screen.height), leftScrimTex);
-
-        // TOP-RIGHT QUICK BAR: Settings only (language selector lives inside Settings to keep the title screen clean)
-        if (activeModal == SubModal.None)
-        {
-            float topBtnH = 38f * s;
-            float topYBar = safe.y + 14f * s;
-            float cfgW = Mathf.Clamp(152f * s, 120f, 178f);
-            string cfgLbl = IsEnglish ? "Settings" : (IsSpanish ? "Ajustes" : "Configurações");
-
-            Rect cfgRect = new Rect(safe.xMax - cfgW - 16f * s, topYBar, cfgW, topBtnH);
-            if (GUI.Button(cfgRect, cfgLbl, pedalDarkBtn))
-                activeModal = SubModal.Settings;
-        }
-
-        // LEFT COLUMN: Contrast Title Card + Uniform Primary & Secondary Buttons
-        float lx = safe.x + Mathf.Clamp(safe.width * 0.04f, 20f * s, 50f * s);
-        float colW = Mathf.Clamp(safe.width * 0.34f, 300f * s, 392f * s);
-        float topY = safe.y + Mathf.Clamp(safe.height * 0.10f, 22f * s, 88f * s);
-        float cardPad = 16f * s;
-
-        string tagline = IsEnglish
-            ? "Craft ice cream with garden herbs, serve neighbors, and restore the Orla das Fadas Festival."
-            : (IsSpanish
-                ? "Prepara helados con hierbas, atiende a tus vecinas y restaura la Fiesta de Orla das Fadas."
-                : "Prepare sorvetes com ervas da horta, atenda as moradoras e restaure a Festa da Orla das Fadas.");
-
-        // Backdrop panel behind Title & Subtitle so text never clashes with the "PRAIA" sign or ocean horizon
-        Rect titlePanel = new Rect(lx, topY, colW, 126f * s);
-        GUI.Box(titlePanel, GUIContent.none, titleBackdropStyle);
-
-        GUIStyle bigTitle = new GUIStyle(GirlPowerOrla3DUITheme.TitleLogoStyle)
-        {
-            fontSize = Mathf.RoundToInt(Mathf.Clamp(48f * s, 34f, 52f)),
-            alignment = TextAnchor.MiddleLeft
-        };
-        GirlPowerOrla3DUITheme.DrawShadowedLabel(
-            new Rect(lx + cardPad, topY + 12f * s, colW - cardPad * 2f, 52f * s),
-            "Orla das Fadas",
-            bigTitle,
-            new Color(1f, 0.98f, 0.99f),
-            new Color(0.32f, 0.05f, 0.18f, 0.96f),
-            2.8f * s);
-
-        GUIStyle subSt = new GUIStyle(GirlPowerOrla3DUITheme.SubtitleStyle)
-        {
-            fontSize = Mathf.RoundToInt(Mathf.Clamp(16.5f * s, 13f, 18.5f)),
-            fontStyle = FontStyle.Bold,
-            wordWrap = true,
-            alignment = TextAnchor.UpperLeft
-        };
-        GirlPowerOrla3DUITheme.DrawShadowedLabel(
-            new Rect(lx + cardPad, topY + 68f * s, colW - cardPad * 2f, 48f * s),
-            tagline,
-            subSt,
-            new Color(1f, 0.96f, 0.97f),
-            new Color(0.20f, 0.04f, 0.12f, 0.94f),
-            1.6f * s);
-
-        if (activeModal != SubModal.None) return;
-
-        bool hasSave = HasSavedProgress();
-        float bw = Mathf.Clamp(colW - 12f * s, 268f * s, 360f * s);
-        float btnH = 52f * s;
-        float by = titlePanel.yMax + 16f * s;
-
-        // Primary Pink CTA: "Continuar" (when saved) or "Jogar" (when new) -> opens quick Character & Pet choice on start!
-        string primaryLbl = hasSave
-            ? GirlPowerOrla3DLocalization.T("Continuar", "Continue", "Continuar")
-            : GirlPowerOrla3DLocalization.T("Jogar", "Play", "Jugar");
-        if (GUI.Button(new Rect(lx, by, bw, btnH), primaryLbl, pedalGoldBtn))
-        {
-            pendingStartAfterCustomize = () =>
-            {
-                if (hasSave) StartOrContinueGame();
-                else StartChapter(1);
-            };
-            activeModal = SubModal.Customize;
-        }
-        by += btnH + 12f * s;
-
-        // Uniform "Novo jogo" secondary pill when saved progress exists (with confirmation!)
-        if (hasSave)
-        {
-            string newGameLbl = GirlPowerOrla3DLocalization.T("Novo jogo", "New game", "Nueva partida");
-            if (GUI.Button(new Rect(lx, by, bw, btnH), newGameLbl, pedalMintBtn))
+        // Secondary CTA (Novo jogo — shown only when saved progress exists)
+        GameObject ngGo = CreateLayoutPillButton(
+            cardRt, "NewGameButton", 60f,
+            new Color(0.99f, 0.94f, 0.96f, 0.98f),
+            new Color(0.90f, 0.36f, 0.58f, 0.95f),
+            new Color(0.30f, 0.08f, 0.18f), 22,
+            out newGameBtnText,
+            () =>
             {
                 RequestConfirmation(
                     GirlPowerOrla3DLocalization.T("INICIAR NOVO JOGO?", "START NEW GAME?", "¿INICIAR NUEVA PARTIDA?"),
@@ -812,63 +808,221 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
                         pendingStartAfterCustomize = () => StartChapter(1);
                         activeModal = SubModal.Customize;
                     });
-            }
-            by += btnH + 12f * s;
-        }
+            });
+        newGameBtnGo = ngGo;
 
-        // Direct Character & Pet selector on the Title Screen
-        string curGender = playerCustomizer != null ? playerCustomizer.GetGenderLabel() : "Mulher";
-        string curPet = playerCustomizer != null
-            ? GirlPowerOrla3DPlayerCustomizer.GetCompanionLabel(playerCustomizer.CurrentCompanion)
-            : "Cachorro";
-        string custBtnLbl = GirlPowerOrla3DLocalization.T("Personagem & Pet: ", "Hero & Pet: ", "Personaje y Pet: ") + curGender + " • " + curPet;
-        if (GUI.Button(new Rect(lx, by, bw, 42f * s), custBtnLbl, pedalDarkBtn))
-        {
-            pendingStartAfterCustomize = null;
-            activeModal = SubModal.Customize;
-        }
+        // Character & Pet Customizer Pill
+        CreateLayoutPillButton(
+            cardRt, "CustomizerButton", 54f,
+            new Color(0.24f, 0.10f, 0.19f, 0.92f),
+            new Color(0.96f, 0.72f, 0.82f, 0.85f),
+            Color.white, 19,
+            out customizerBtnText,
+            () =>
+            {
+                pendingStartAfterCustomize = null;
+                activeModal = SubModal.Customize;
+            });
 
-        // ORGANIZED BOTTOM-LEFT SECONDARY MENU (uniform readable pills, consistent spacing; Quit omitted on mobile!)
-        float barH = 42f * s;
-        float barY = safe.yMax - barH - 20f * s;
-        float gap = 10f * s;
-        bool showQuit = !Application.isMobilePlatform;
-        int itemCount = showQuit ? 4 : 3;
-        float maxBarW = Mathf.Min(safe.width - (lx - safe.x) - 24f * s, 540f * s);
-        float secW = Mathf.Clamp((maxBarW - gap * (itemCount - 1)) / itemCount, 98f * s, 128f * s);
+        // 3. Bottom-Left Utility Bar (HorizontalLayoutGroup with uniform pills)
+        GameObject barGo = new GameObject("BottomUtilityBar");
+        barGo.transform.SetParent(safeAreaRt, false);
+        RectTransform barRt = barGo.AddComponent<RectTransform>();
+        barRt.anchorMin = new Vector2(0f, 0f);
+        barRt.anchorMax = new Vector2(0f, 0f);
+        barRt.pivot = new Vector2(0f, 0f);
+        barRt.anchoredPosition = new Vector2(56f, 34f);
 
-        string chapLbl = GirlPowerOrla3DLocalization.T("Capítulos", "Chapters", "Capítulos");
-        string parentsLbl = GirlPowerOrla3DLocalization.T("Área dos Pais", "Parents Area", "Área de Padres");
-        string credLbl = GirlPowerOrla3DLocalization.T("Créditos", "Credits", "Créditos");
-        string quitLbl = IsEnglish ? "Quit" : (IsSpanish ? "Salir" : "Sair");
+        HorizontalLayoutGroup hlg = barGo.AddComponent<HorizontalLayoutGroup>();
+        hlg.spacing = 14f;
+        hlg.childAlignment = TextAnchor.MiddleLeft;
+        hlg.childControlWidth = false;
+        hlg.childControlHeight = false;
 
-        float sx = lx;
-        if (GUI.Button(new Rect(sx, barY, secW, barH), chapLbl, pedalDarkBtn))
-            activeModal = SubModal.Chapters;
-        sx += secW + gap;
+        ContentSizeFitter barFit = barGo.AddComponent<ContentSizeFitter>();
+        barFit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        barFit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        if (GUI.Button(new Rect(sx, barY, secW, barH), parentsLbl, pedalDarkBtn))
-            activeModal = SubModal.ParentsArea;
-        sx += secW + gap;
-
-        if (GUI.Button(new Rect(sx, barY, secW, barH), credLbl, pedalDarkBtn))
-            activeModal = SubModal.Credits;
-        sx += secW + gap;
-
-        if (showQuit && GUI.Button(new Rect(sx, barY, secW, barH), quitLbl, pedalRoseBtn))
+        CreateFixedBarButton(barRt, "ChaptersButton", 154f, 50f, new Color(0.20f, 0.08f, 0.16f, 0.90f), new Color(0.96f, 0.72f, 0.82f, 0.82f), Color.white, 18, out chaptersBtnText, () => activeModal = SubModal.Chapters);
+        CreateFixedBarButton(barRt, "ParentsButton", 168f, 50f, new Color(0.20f, 0.08f, 0.16f, 0.90f), new Color(0.96f, 0.72f, 0.82f, 0.82f), Color.white, 18, out parentsBtnText, () => activeModal = SubModal.ParentsArea);
+        CreateFixedBarButton(barRt, "CreditsButton", 148f, 50f, new Color(0.20f, 0.08f, 0.16f, 0.90f), new Color(0.96f, 0.72f, 0.82f, 0.82f), Color.white, 18, out creditsBtnText, () => activeModal = SubModal.Credits);
+        quitBtnGo = CreateFixedBarButton(barRt, "QuitButton", 132f, 50f, new Color(0.48f, 0.14f, 0.26f, 0.92f), new Color(0.96f, 0.60f, 0.72f, 0.85f), Color.white, 18, out quitBtnText, () =>
         {
             Application.Quit();
             quitFeedback = IsEnglish ? "Close the browser tab or stop Play Mode to exit." : "Feche a aba do navegador ou pare o Play Mode para sair.";
             quitFeedbackTimer = 3.5f;
+        });
+
+        // Quit feedback toast above bottom bar
+        quitToastGo = new GameObject("QuitToast");
+        quitToastGo.transform.SetParent(safeAreaRt, false);
+        RectTransform qtRt = quitToastGo.AddComponent<RectTransform>();
+        qtRt.anchorMin = new Vector2(0f, 0f);
+        qtRt.anchorMax = new Vector2(0f, 0f);
+        qtRt.pivot = new Vector2(0f, 0f);
+        qtRt.anchoredPosition = new Vector2(56f, 96f);
+        qtRt.sizeDelta = new Vector2(540f, 44f);
+        Image qtImg = quitToastGo.AddComponent<Image>();
+        qtImg.color = new Color(0.16f, 0.06f, 0.14f, 0.90f);
+        quitToastText = CreateUITextBlock(qtRt, "QuitToastLabel", 16, FontStyle.Bold, Color.white, 44f);
+        quitToastText.alignment = TextAnchor.MiddleCenter;
+        quitToastGo.SetActive(false);
+
+        RefreshTitleCanvasLabels();
+    }
+
+    private void ApplySafeAreaAnchors()
+    {
+        if (safeAreaRt == null || Screen.width <= 0 || Screen.height <= 0) return;
+        Rect sa = Screen.safeArea;
+        if (sa == lastAppliedSafeArea) return;
+        lastAppliedSafeArea = sa;
+
+        Vector2 anchorMin = new Vector2(sa.x / Screen.width, sa.y / Screen.height);
+        Vector2 anchorMax = new Vector2((sa.x + sa.width) / Screen.width, (sa.y + sa.height) / Screen.height);
+        safeAreaRt.anchorMin = anchorMin;
+        safeAreaRt.anchorMax = anchorMax;
+        safeAreaRt.offsetMin = Vector2.zero;
+        safeAreaRt.offsetMax = Vector2.zero;
+    }
+
+    private void RefreshTitleCanvasLabels()
+    {
+        bool hasSave = HasSavedProgress();
+        if (titleHeaderText != null) titleHeaderText.text = "Orla das Fadas";
+        if (titleSubtitleText != null)
+        {
+            titleSubtitleText.text = IsEnglish
+                ? "Craft ice cream with garden herbs, serve neighbors, and restore the Orla das Fadas Festival."
+                : (IsSpanish
+                    ? "Prepara helados con hierbas, atiende a tus vecinas y restaura la Fiesta de Orla das Fadas."
+                    : "Prepare sorvetes com ervas da horta, atenda as moradoras e restaure a Festa da Orla das Fadas.");
+        }
+        if (primaryCtaText != null)
+        {
+            primaryCtaText.text = hasSave
+                ? GirlPowerOrla3DLocalization.T("Continuar", "Continue", "Continuar")
+                : GirlPowerOrla3DLocalization.T("Jogar", "Play", "Jugar");
+        }
+        if (newGameBtnGo != null) newGameBtnGo.SetActive(hasSave);
+        if (newGameBtnText != null) newGameBtnText.text = GirlPowerOrla3DLocalization.T("Novo jogo", "New game", "Nueva partida");
+
+        if (customizerBtnText != null)
+        {
+            string curGender = playerCustomizer != null ? playerCustomizer.GetGenderLabel() : "Mulher";
+            string curPet = playerCustomizer != null
+                ? GirlPowerOrla3DPlayerCustomizer.GetCompanionLabel(playerCustomizer.CurrentCompanion)
+                : "Cachorro";
+            customizerBtnText.text = GirlPowerOrla3DLocalization.T("Personagem & Pet: ", "Hero & Pet: ", "Personaje y Pet: ") + curGender + " • " + curPet;
         }
 
-        if (quitFeedbackTimer > 0f && !string.IsNullOrEmpty(quitFeedback))
+        if (settingsTopBtnText != null) settingsTopBtnText.text = IsEnglish ? "Settings" : (IsSpanish ? "Ajustes" : "Configurações");
+        if (chaptersBtnText != null) chaptersBtnText.text = GirlPowerOrla3DLocalization.T("Capítulos", "Chapters", "Capítulos");
+        if (parentsBtnText != null) parentsBtnText.text = GirlPowerOrla3DLocalization.T("Área dos Pais", "Parents Area", "Área de Padres");
+        if (creditsBtnText != null) creditsBtnText.text = GirlPowerOrla3DLocalization.T("Créditos", "Credits", "Créditos");
+        if (quitBtnGo != null) quitBtnGo.SetActive(!Application.isMobilePlatform);
+        if (quitBtnText != null) quitBtnText.text = IsEnglish ? "Quit" : (IsSpanish ? "Salir" : "Sair");
+
+        if (quitToastGo != null)
         {
-            float fbw = Mathf.Min(420f * s, safe.width - 32f * s);
-            Rect fb = new Rect(lx, barY - 44f * s, fbw, 36f * s);
-            GUI.Box(fb, GUIContent.none, GirlPowerOrla3DUITheme.CardGlassStyle);
-            GUI.Label(fb, quitFeedback, GirlPowerOrla3DUITheme.BodyLightStyle);
+            bool showToast = quitFeedbackTimer > 0f && !string.IsNullOrEmpty(quitFeedback);
+            quitToastGo.SetActive(showToast);
+            if (showToast && quitToastText != null) quitToastText.text = quitFeedback;
         }
+    }
+
+    private Text CreateUITextBlock(RectTransform parent, string name, int fontSize, FontStyle style, Color col, float prefHeight)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        Text t = go.AddComponent<Text>();
+        t.font = uiFont;
+        t.fontSize = fontSize;
+        t.fontStyle = style;
+        t.color = col;
+        t.alignment = TextAnchor.MiddleLeft;
+        t.horizontalOverflow = HorizontalWrapMode.Wrap;
+        t.verticalOverflow = VerticalWrapMode.Overflow;
+        Shadow sh = go.AddComponent<Shadow>();
+        sh.effectColor = new Color(0.12f, 0.03f, 0.08f, 0.85f);
+        sh.effectDistance = new Vector2(2f, -2f);
+        LayoutElement le = go.AddComponent<LayoutElement>();
+        le.preferredHeight = prefHeight;
+        return t;
+    }
+
+    private GameObject CreateLayoutPillButton(
+        RectTransform parent, string name, float height,
+        Color bgCol, Color borderCol, Color txtCol, int fontSize,
+        out Text labelOut, UnityEngine.Events.UnityAction onClick)
+    {
+        GameObject go = CreateStyledButtonObject(parent, name, bgCol, borderCol, txtCol, fontSize, out labelOut, onClick);
+        LayoutElement le = go.AddComponent<LayoutElement>();
+        le.preferredHeight = height;
+        le.minHeight = height;
+        return go;
+    }
+
+    private GameObject CreateFixedBarButton(
+        RectTransform parent, string name, float width, float height,
+        Color bgCol, Color borderCol, Color txtCol, int fontSize,
+        out Text labelOut, UnityEngine.Events.UnityAction onClick)
+    {
+        GameObject go = CreateStyledButtonObject(parent, name, bgCol, borderCol, txtCol, fontSize, out labelOut, onClick);
+        RectTransform rt = go.GetComponent<RectTransform>();
+        rt.sizeDelta = new Vector2(width, height);
+        return go;
+    }
+
+    private void CreateUIPillButton(
+        RectTransform parent, string name,
+        Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot,
+        Vector2 anchoredPos, Vector2 size,
+        Color bgCol, Color borderCol, Color txtCol, int fontSize,
+        out Text labelOut, UnityEngine.Events.UnityAction onClick)
+    {
+        GameObject go = CreateStyledButtonObject(parent, name, bgCol, borderCol, txtCol, fontSize, out labelOut, onClick);
+        RectTransform rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = anchorMin;
+        rt.anchorMax = anchorMax;
+        rt.pivot = pivot;
+        rt.anchoredPosition = anchoredPos;
+        rt.sizeDelta = size;
+    }
+
+    private GameObject CreateStyledButtonObject(
+        RectTransform parent, string name,
+        Color bgCol, Color borderCol, Color txtCol, int fontSize,
+        out Text labelOut, UnityEngine.Events.UnityAction onClick)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        Image img = go.AddComponent<Image>();
+        img.color = bgCol;
+        Outline outline = go.AddComponent<Outline>();
+        outline.effectColor = borderCol;
+        outline.effectDistance = new Vector2(2f, -2f);
+
+        Button btn = go.AddComponent<Button>();
+        btn.targetGraphic = img;
+        btn.onClick.AddListener(onClick);
+
+        GameObject lblGo = new GameObject("Label");
+        lblGo.transform.SetParent(go.transform, false);
+        RectTransform lblRt = lblGo.AddComponent<RectTransform>();
+        lblRt.anchorMin = Vector2.zero;
+        lblRt.anchorMax = Vector2.one;
+        lblRt.offsetMin = new Vector2(12f, 4f);
+        lblRt.offsetMax = new Vector2(-12f, -4f);
+
+        labelOut = lblGo.AddComponent<Text>();
+        labelOut.font = uiFont;
+        labelOut.fontSize = fontSize;
+        labelOut.fontStyle = FontStyle.Bold;
+        labelOut.color = txtCol;
+        labelOut.alignment = TextAnchor.MiddleCenter;
+        labelOut.horizontalOverflow = HorizontalWrapMode.Wrap;
+        return go;
     }
 
     // ------------------------------------------------------------------
