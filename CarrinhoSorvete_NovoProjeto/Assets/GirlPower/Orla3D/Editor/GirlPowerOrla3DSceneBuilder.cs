@@ -83,10 +83,9 @@ public static class GirlPowerOrla3DSceneBuilder
         RenderSettings.ambientEquatorColor = new Color(0.72f, 0.68f, 0.64f);
         RenderSettings.ambientGroundColor = new Color(0.34f, 0.30f, 0.32f);
         RenderSettings.fog = true;
-        RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogColor = new Color(0.62f, 0.78f, 0.90f);
-        RenderSettings.fogStartDistance = 58f;
-        RenderSettings.fogEndDistance = 135f;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogColor = new Color(0.64f, 0.80f, 0.92f);
+        RenderSettings.fogDensity = 0.0095f;
 
         GameObject root = new GameObject("Orla das Fadas 3D - Resort Magico Pet Friendly");
 
@@ -1769,11 +1768,11 @@ public static class GirlPowerOrla3DSceneBuilder
         cam.depthTextureMode |= DepthTextureMode.Depth;
         camObj.AddComponent<AudioListener>();
         GirlPowerOrla3DCameraPost post = camObj.AddComponent<GirlPowerOrla3DCameraPost>();
-        post.exposure = 0.94f;
-        post.contrast = 1.07f;
+        post.exposure = 0.89f;
+        post.contrast = 1.06f;
         post.saturation = 1.08f;
-        post.vignetteStrength = 0.06f;
-        post.warmTint = new Color(1.00f, 1.00f, 1.00f, 1f);
+        post.vignetteStrength = 0.08f;
+        post.warmTint = new Color(1.015f, 0.992f, 0.962f, 1f);
         return cam;
     }
 

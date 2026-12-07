@@ -508,7 +508,7 @@ public sealed class GirlPowerOrla3DAmbient : MonoBehaviour
                 RenderSettings.fogDensity = 0.0095f;
                 RenderSettings.fogColor = new Color(0.64f, 0.80f, 0.92f);
                 if (targetCamera != null) targetCamera.backgroundColor = new Color(0.42f, 0.72f, 0.90f);
-                if (cameraPost != null) cameraPost.ApplyAtmosphere(0.88f, 1.07f, 0.07f, new Color(1.00f, 1.00f, 1.00f, 1f));
+                if (cameraPost != null) cameraPost.ApplyAtmosphere(0.89f, 1.08f, 0.08f, new Color(1.015f, 0.992f, 0.962f, 1f));
                 lanternScale = 0.85f;
                 SetArrayActive(butterflies, true);
                 SetArrayActive(fireflies, true);

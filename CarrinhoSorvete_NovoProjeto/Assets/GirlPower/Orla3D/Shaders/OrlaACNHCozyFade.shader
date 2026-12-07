@@ -19,6 +19,8 @@ Shader "GirlPower/OrlaACNHCozyFade"
         _FadeStartHeight ("Fade Only Above Roofline", Range(0.5, 4.0)) = 1.70
         _UseWorldUV ("World Space Tiling", Range(0.0, 1.0)) = 0.0
         _TileScale ("World Tile Scale", Range(0.05, 4.0)) = 0.35
+        _TexStrength ("Texture Blend", Range(0.0, 1.0)) = 0.28
+        _MicroDetail ("Surface Micro-Grain", Range(0.0, 0.15)) = 0.045
     }
 
     SubShader
@@ -47,6 +49,8 @@ Shader "GirlPower/OrlaACNHCozyFade"
         half _FadeStartHeight;
         half _UseWorldUV;
         float _TileScale;
+        half _TexStrength;
+        half _MicroDetail;
         float4 _BaiaPlayerPos;
         float4 _BaiaCamPos;
         float _BaiaOccluderActive;
@@ -90,7 +94,9 @@ Shader "GirlPower/OrlaACNHCozyFade"
                 half3 shadowCol = s.Albedo * lerp(_ShadowColor.rgb, _ShadowColor.rgb * 0.75 + ambientTint * 0.45, 0.55);
                 half3 litCol = s.Albedo * (_LightColor0.rgb * 0.94 + ambientTint * 0.22);
                 half3 finalDiffuse = lerp(shadowCol, litCol, lit);
-                half spec = pow(NdotH, 36.0) * _Glossiness * lit * 0.14;
+                half specPower = lerp(12.0, 48.0, saturate(_Glossiness * 2.2));
+                half specGain = lerp(0.08, 0.24, saturate(_Glossiness * 2.0));
+                half spec = pow(NdotH, specPower) * _Glossiness * lit * specGain;
                 return half4(finalDiffuse + _LightColor0.rgb * spec, s.Alpha);
             #endif
         }
@@ -116,11 +122,17 @@ Shader "GirlPower/OrlaACNHCozyFade"
             float2 sampleUV = (_UseWorldUV > 0.5)
                 ? (IN.worldPos.xz * _TileScale + float2(IN.worldPos.y * _TileScale * 0.5, 0.0))
                 : IN.uv_MainTex;
-            fixed4 c = tex2D(_MainTex, sampleUV) * _Color;
+            fixed3 texSample = tex2D(_MainTex, sampleUV).rgb;
+            fixed3 blendedTex = lerp(fixed3(1.0, 1.0, 1.0), texSample, _TexStrength);
+            fixed4 c = fixed4(blendedTex, 1.0) * _Color;
+
+            float g1 = sin(IN.worldPos.x * 27.0 + IN.worldPos.z * 21.0);
+            float g2 = cos(IN.worldPos.y * 31.0 - IN.worldPos.x * 17.0);
+            float microMod = 1.0 + (g1 * g2) * _MicroDetail;
 
             float aoH = saturate((IN.worldPos.y + 0.16) / max(0.1, _GroundAOHeight));
             float groundAO = lerp(1.0 - _GroundAO * 0.55, 1.0, smoothstep(0.0, 1.0, aoH));
-            o.Albedo = saturate(c.rgb * groundAO);
+            o.Albedo = saturate(c.rgb * microMod * groundAO);
             o.Alpha = c.a * alphaFade;
 
             half rim = 1.0 - saturate(dot(normalize(IN.viewDir), o.Normal));
