@@ -90,8 +90,8 @@ public sealed class GirlPowerOrla3DPetCompanion : MonoBehaviour
 
     private void Start()
     {
-        // Keep strictly 1 companion dog following the protagonist (disable stray duplicate dog followers)
-        if (!isCat && followTarget != null)
+        // Keep strictly 1 companion dog following when no customizer is active
+        if (!isCat && followTarget != null && FindObjectOfType<GirlPowerOrla3DPlayerCustomizer>() == null)
         {
             GirlPowerOrla3DLifeActivities life = FindObjectOfType<GirlPowerOrla3DLifeActivities>();
             if (life != null && life.petDog != null && life.petDog != this)

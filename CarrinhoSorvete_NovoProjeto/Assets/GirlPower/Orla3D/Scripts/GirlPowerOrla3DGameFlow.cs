@@ -36,7 +36,8 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         ControlsGuide,
         Credits,
         ParentsArea,
-        ConfirmAction
+        ConfirmAction,
+        Customize
     }
 
     private sealed class ConfettiPiece
@@ -84,6 +85,8 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
     public bool IsPlaying => CurrentState == GameState.Playing;
 
     private SubModal activeModal = SubModal.None;
+    private GirlPowerOrla3DPlayerCustomizer playerCustomizer;
+    private System.Action pendingStartAfterCustomize;
     private float menuOrbitClock;
     private int chapterCoinsStart;
     private int chapterPaintStart;
@@ -145,6 +148,8 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
     {
         if (sceneCamera == null) sceneCamera = Camera.main;
         if (characterAnimator == null) characterAnimator = FindObjectOfType<GirlPowerOrla3DCharacterAnimator>();
+        playerCustomizer = FindObjectOfType<GirlPowerOrla3DPlayerCustomizer>();
+        if (playerCustomizer == null) playerCustomizer = gameObject.AddComponent<GirlPowerOrla3DPlayerCustomizer>();
         if (sceneCamera != null)
         {
             sceneCamera.fieldOfView = 48f;
@@ -775,14 +780,18 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         float btnH = 52f * s;
         float by = titlePanel.yMax + 16f * s;
 
-        // Primary Pink CTA: "Continuar" (when saved) or "Jogar" (when new)
+        // Primary Pink CTA: "Continuar" (when saved) or "Jogar" (when new) -> opens quick Character & Pet choice on start!
         string primaryLbl = hasSave
             ? GirlPowerOrla3DLocalization.T("Continuar", "Continue", "Continuar")
             : GirlPowerOrla3DLocalization.T("Jogar", "Play", "Jugar");
         if (GUI.Button(new Rect(lx, by, bw, btnH), primaryLbl, pedalGoldBtn))
         {
-            if (hasSave) StartOrContinueGame();
-            else StartChapter(1);
+            pendingStartAfterCustomize = () =>
+            {
+                if (hasSave) StartOrContinueGame();
+                else StartChapter(1);
+            };
+            activeModal = SubModal.Customize;
         }
         by += btnH + 12f * s;
 
@@ -798,8 +807,25 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
                         "Iniciar um novo jogo vai reiniciar o seu progresso salvo a partir do Capítulo 1. Deseja continuar?",
                         "Starting a new game will reset your saved progress back to Chapter 1. Continue?",
                         "Iniciar una nueva partida reiniciará tu progreso guardado al Capítulo 1. ¿Continuar?"),
-                    () => StartChapter(1));
+                    () =>
+                    {
+                        pendingStartAfterCustomize = () => StartChapter(1);
+                        activeModal = SubModal.Customize;
+                    });
             }
+            by += btnH + 12f * s;
+        }
+
+        // Direct Character & Pet selector on the Title Screen
+        string curGender = playerCustomizer != null ? playerCustomizer.GetGenderLabel() : "Mulher";
+        string curPet = playerCustomizer != null
+            ? GirlPowerOrla3DPlayerCustomizer.GetCompanionLabel(playerCustomizer.CurrentCompanion)
+            : "Cachorro";
+        string custBtnLbl = GirlPowerOrla3DLocalization.T("Personagem & Pet: ", "Hero & Pet: ", "Personaje y Pet: ") + curGender + " • " + curPet;
+        if (GUI.Button(new Rect(lx, by, bw, 42f * s), custBtnLbl, pedalDarkBtn))
+        {
+            pendingStartAfterCustomize = null;
+            activeModal = SubModal.Customize;
         }
 
         // ORGANIZED BOTTOM-LEFT SECONDARY MENU (uniform readable pills, consistent spacing; Quit omitted on mobile!)
@@ -855,7 +881,7 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
 
         Rect safe = GetGuiSafeArea();
         float w = Mathf.Min(430f * s, safe.width - 28f * s);
-        float h = Mathf.Min(440f * s, safe.height - 44f * s);
+        float h = Mathf.Min(490f * s, safe.height - 44f * s);
         Rect card = new Rect(safe.x + (safe.width - w) * 0.5f, safe.y + (safe.height - h) * 0.5f, w, h);
         GUI.Box(card, GUIContent.none, GirlPowerOrla3DUITheme.CardCreamStyle);
 
@@ -867,9 +893,16 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         float bw = w - 60f * s;
         float by = card.y + 42f * s;
 
-        if (GUI.Button(new Rect(bx, by, bw, 52f * s), GirlPowerOrla3DLocalization.T("▶  VOLTAR AO JOGO", "▶  RESUME GAME", "▶  VOLVER AL JUEGO"), GirlPowerOrla3DUITheme.BtnPrimaryStyle))
+        if (GUI.Button(new Rect(bx, by, bw, 50f * s), GirlPowerOrla3DLocalization.T("▶  VOLTAR AO JOGO", "▶  RESUME GAME", "▶  VOLVER AL JUEGO"), GirlPowerOrla3DUITheme.BtnPrimaryStyle))
             ResumeGame();
-        by += 64f * s;
+        by += 60f * s;
+
+        if (GUI.Button(new Rect(bx, by, bw, 44f * s), GirlPowerOrla3DLocalization.T("PERSONAGEM & PET", "HERO & PET", "PERSONAJE Y PET"), GirlPowerOrla3DUITheme.BtnSecondaryStyle))
+        {
+            pendingStartAfterCustomize = null;
+            activeModal = SubModal.Customize;
+        }
+        by += 54f * s;
 
         if (GUI.Button(new Rect(bx, by, bw, 46f * s), GirlPowerOrla3DLocalization.T("REINICIAR CAPÍTULO", "RESTART CHAPTER", "REINICIAR CAPÍTULO"), GirlPowerOrla3DUITheme.BtnSecondaryStyle))
         {
@@ -1143,6 +1176,7 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
             case SubModal.ControlsGuide: title = GirlPowerOrla3DLocalization.T("GUIA DE CONTROLES", "CONTROLS GUIDE", "GUÍA DE CONTROLES"); break;
             case SubModal.Credits: title = GirlPowerOrla3DLocalization.T("CRÉDITOS", "CREDITS", "CRÉDITOS"); break;
             case SubModal.ParentsArea: title = GirlPowerOrla3DLocalization.T("ÁREA DOS PAIS", "PARENTS AREA", "ÁREA DE PADRES"); break;
+            case SubModal.Customize: title = GirlPowerOrla3DLocalization.T("PERSONAGEM & PET", "HERO & PET", "PERSONAJE Y PET"); break;
         }
 
         Rect head = new Rect(card.x + 68f * s, card.y - 20f * s, w - 136f * s, 44f * s);
@@ -1159,9 +1193,91 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
             DrawCreditsModalContent(card, s);
         else if (activeModal == SubModal.ParentsArea)
             DrawParentsAreaModalContent(card, s);
+        else if (activeModal == SubModal.Customize)
+            DrawCustomizeModalContent(card, s);
 
-        if (GUI.Button(new Rect(card.x + (w - 190f * s) * 0.5f, card.yMax - 58f * s, 190f * s, 42f * s), GirlPowerOrla3DLocalization.T("VOLTAR", "BACK", "VOLVER"), GirlPowerOrla3DUITheme.BtnSecondaryStyle))
+        if (activeModal == SubModal.Customize && pendingStartAfterCustomize != null)
+        {
+            float half = (w - 64f * s) * 0.5f;
+            if (GUI.Button(new Rect(card.x + 24f * s, card.yMax - 58f * s, half, 44f * s), GirlPowerOrla3DLocalization.T("VOLTAR", "BACK", "VOLVER"), GirlPowerOrla3DUITheme.BtnSecondaryStyle))
+            {
+                pendingStartAfterCustomize = null;
+                activeModal = SubModal.None;
+            }
+            if (GUI.Button(new Rect(card.x + 40f * s + half, card.yMax - 58f * s, half, 44f * s), GirlPowerOrla3DLocalization.T("▶  COMEÇAR!", "▶  START!", "▶  ¡EMPEZAR!"), GirlPowerOrla3DUITheme.BtnPrimaryStyle))
+            {
+                System.Action go = pendingStartAfterCustomize;
+                pendingStartAfterCustomize = null;
+                activeModal = SubModal.None;
+                go?.Invoke();
+            }
+        }
+        else if (GUI.Button(new Rect(card.x + (w - 190f * s) * 0.5f, card.yMax - 58f * s, 190f * s, 42f * s), GirlPowerOrla3DLocalization.T("VOLTAR", "BACK", "VOLVER"), GirlPowerOrla3DUITheme.BtnSecondaryStyle))
+        {
+            pendingStartAfterCustomize = null;
             activeModal = SubModal.None;
+        }
+    }
+
+    private void DrawCustomizeModalContent(Rect card, float s)
+    {
+        float x = card.x + 30f * s;
+        float w = card.width - 60f * s;
+        float y = card.y + 42f * s;
+
+        GUI.Label(new Rect(x, y, w, 28f * s),
+            GirlPowerOrla3DLocalization.T("Escolha com quem jogar:", "Choose your hero:", "Elige con quién jugar:"),
+            GirlPowerOrla3DUITheme.BodyDarkStyle);
+        y += 32f * s;
+
+        float half = (w - 14f * s) * 0.5f;
+        bool isWoman = playerCustomizer == null || playerCustomizer.CurrentGender == GirlPowerOrla3DPlayerCustomizer.PlayerGender.Mulher;
+        if (GUI.Button(new Rect(x, y, half, 44f * s), GirlPowerOrla3DLocalization.T("Mulher", "Woman", "Mujer"),
+            isWoman ? GirlPowerOrla3DUITheme.BtnPrimaryStyle : GirlPowerOrla3DUITheme.BtnTileStyle))
+        {
+            if (playerCustomizer != null) playerCustomizer.SetGender(GirlPowerOrla3DPlayerCustomizer.PlayerGender.Mulher);
+            if (audioController != null) audioController.PlayChime();
+        }
+        if (GUI.Button(new Rect(x + half + 14f * s, y, half, 44f * s), GirlPowerOrla3DLocalization.T("Homem", "Man", "Hombre"),
+            !isWoman ? GirlPowerOrla3DUITheme.BtnPrimaryStyle : GirlPowerOrla3DUITheme.BtnTileStyle))
+        {
+            if (playerCustomizer != null) playerCustomizer.SetGender(GirlPowerOrla3DPlayerCustomizer.PlayerGender.Homem);
+            if (audioController != null) audioController.PlayChime();
+        }
+        y += 62f * s;
+
+        GUI.Label(new Rect(x, y, w, 28f * s),
+            GirlPowerOrla3DLocalization.T("Escolha 1 animal para acompanhar você:", "Choose 1 companion animal:", "Elige 1 animal compañero:"),
+            GirlPowerOrla3DUITheme.BodyDarkStyle);
+        y += 34f * s;
+
+        GirlPowerOrla3DPlayerCustomizer.CompanionKind[] kinds =
+        {
+            GirlPowerOrla3DPlayerCustomizer.CompanionKind.Cachorro,
+            GirlPowerOrla3DPlayerCustomizer.CompanionKind.Gato,
+            GirlPowerOrla3DPlayerCustomizer.CompanionKind.Dinossauro,
+            GirlPowerOrla3DPlayerCustomizer.CompanionKind.Sapo,
+            GirlPowerOrla3DPlayerCustomizer.CompanionKind.Arara,
+            GirlPowerOrla3DPlayerCustomizer.CompanionKind.Calopsita
+        };
+
+        float colGap = 10f * s;
+        float rowGap = 12f * s;
+        float cellW = (w - colGap * 2f) / 3f;
+        float cellH = 54f * s;
+        for (int i = 0; i < kinds.Length; i++)
+        {
+            int col = i % 3;
+            int row = i / 3;
+            Rect r = new Rect(x + col * (cellW + colGap), y + row * (cellH + rowGap), cellW, cellH);
+            bool sel = playerCustomizer != null && playerCustomizer.CurrentCompanion == kinds[i];
+            string lbl = GirlPowerOrla3DPlayerCustomizer.GetCompanionLabel(kinds[i]);
+            if (GUI.Button(r, lbl, sel ? GirlPowerOrla3DUITheme.BtnPrimaryStyle : GirlPowerOrla3DUITheme.BtnTileStyle))
+            {
+                if (playerCustomizer != null) playerCustomizer.SetCompanion(kinds[i]);
+                if (audioController != null) audioController.PlayChime();
+            }
+        }
     }
 
     private void DrawParentsAreaModalContent(Rect card, float s)

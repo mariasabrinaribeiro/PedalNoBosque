@@ -106,6 +106,23 @@ public sealed class GirlPowerOrla3DContactShadows : MonoBehaviour
         });
     }
 
+    public void RegisterDynamicShadow(Transform target, Vector2 sizeXZ)
+    {
+        if (target == null || quadMesh == null || blobMat == null) return;
+        for (int i = 0; i < instances.Count; i++)
+        {
+            if (instances[i].target == target) return;
+        }
+        Transform parent = instances.Count > 0 && instances[0].quad != null ? instances[0].quad.parent : transform;
+        SpawnShadow(parent, new ShadowEntry
+        {
+            target = target,
+            sizeXZ = sizeXZ,
+            yOffset = 0f,
+            isDynamic = true
+        });
+    }
+
     private void SpawnShadow(Transform parent, ShadowEntry e)
     {
         GameObject go = new GameObject("BlobShadow_" + e.target.name);

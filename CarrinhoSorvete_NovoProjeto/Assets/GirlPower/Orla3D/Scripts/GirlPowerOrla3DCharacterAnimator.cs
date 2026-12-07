@@ -111,6 +111,19 @@ public sealed class GirlPowerOrla3DCharacterAnimator : MonoBehaviour
         RefreshEquippedProps();
     }
 
+    public void RebindVisualRoot(Transform newVisual)
+    {
+        if (newVisual == null) return;
+        visualRoot = newVisual;
+        cachedAnimator = visualRoot.GetComponentInChildren<Animator>(true);
+        visualBaseLocalPos = visualRoot.localPosition;
+        visualRoot.localRotation = Quaternion.Euler(0f, visualRoot.localEulerAngles.y, 0f);
+        prevYaw = visualRoot.localEulerAngles.y;
+        CacheArticulatedJoints();
+        FaceForwardSign = GirlPowerOrla3DCharacterFacing.DetectFaceForwardSign(visualRoot, 1f);
+        RefreshEquippedProps();
+    }
+
     private void CacheArticulatedJoints()
     {
         if (visualRoot == null) return;
