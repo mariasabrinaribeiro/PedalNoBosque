@@ -89,6 +89,8 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
 
     private SubModal activeModal = SubModal.None;
     private GirlPowerOrla3DPlayerCustomizer playerCustomizer;
+    private GirlPowerOrla3DFairBusinesses fairBusinesses;
+    private bool wasPopupOpenLastFrame;
     private System.Action pendingStartAfterCustomize;
     private float menuOrbitClock;
     private int chapterCoinsStart;
@@ -160,6 +162,7 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         if (dialogueController == null) dialogueController = FindObjectOfType<GirlPowerOrla3DDialogue>();
         if (photoOverlay == null) photoOverlay = FindObjectOfType<GirlPowerOrla3DPhotoOverlay>();
         if (characterAnimator == null) characterAnimator = FindObjectOfType<GirlPowerOrla3DCharacterAnimator>();
+        if (fairBusinesses == null) fairBusinesses = FindObjectOfType<GirlPowerOrla3DFairBusinesses>();
         playerCustomizer = FindObjectOfType<GirlPowerOrla3DPlayerCustomizer>();
         if (playerCustomizer == null) playerCustomizer = gameObject.AddComponent<GirlPowerOrla3DPlayerCustomizer>();
         if (sceneCamera != null)
@@ -302,6 +305,7 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         if (photoOverlay != null) photoOverlay.Close();
         if (cardapioUI != null && cardapioUI.IsOpen) cardapioUI.Close();
         if (megaSystems != null && megaSystems.IsAnyModalOpen) megaSystems.CloseModal();
+        if (fairBusinesses != null && fairBusinesses.IsModalOpen) fairBusinesses.CloseModal();
     }
 
     public void TogglePause()
@@ -442,6 +446,16 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
         if (quitFeedbackTimer > 0f)
             quitFeedbackTimer = Mathf.Max(0f, quitFeedbackTimer - Time.unscaledDeltaTime);
 
+        if (fairBusinesses == null) fairBusinesses = FindObjectOfType<GirlPowerOrla3DFairBusinesses>();
+        bool blockingPopupNow = CurrentState == GameState.Playing && (
+            (dialogueController != null && dialogueController.IsOpen)
+            || (photoOverlay != null && photoOverlay.IsShowing)
+            || (lifeActivities != null && lifeActivities.IsShopMenuOpen)
+            || (cardapioUI != null && cardapioUI.IsOpen)
+            || (megaSystems != null && megaSystems.IsAnyModalOpen)
+            || (fairBusinesses != null && fairBusinesses.IsModalOpen)
+            || (storyController != null && (storyController.HasChoiceMenuOpen || storyController.IsCraftingNow)));
+
         Keyboard keys = Keyboard.current;
         if (keys != null && keys.escapeKey.wasPressedThisFrame)
         {
@@ -451,13 +465,7 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
             }
             else if (CurrentState == GameState.Playing)
             {
-                bool blockingPopup = (dialogueController != null && dialogueController.IsOpen)
-                    || (photoOverlay != null && photoOverlay.IsShowing)
-                    || (lifeActivities != null && lifeActivities.IsShopMenuOpen)
-                    || (cardapioUI != null && cardapioUI.IsOpen)
-                    || (megaSystems != null && megaSystems.IsAnyModalOpen)
-                    || (storyController != null && storyController.HasChoiceMenuOpen);
-                if (!blockingPopup)
+                if (!blockingPopupNow && !wasPopupOpenLastFrame)
                     TogglePause();
             }
             else if (CurrentState == GameState.Paused)
@@ -465,6 +473,7 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
                 ResumeGame();
             }
         }
+        wasPopupOpenLastFrame = blockingPopupNow;
 
         if (CurrentState == GameState.TitleMenu)
         {
@@ -692,14 +701,20 @@ public sealed class GirlPowerOrla3DGameFlow : MonoBehaviour
 
     private void EnsureEventSystemForUGUI()
     {
-        EventSystem es = FindObjectOfType<EventSystem>();
-        if (es == null)
+        EventSystem[] all = FindObjectsOfType<EventSystem>(true);
+        if (all == null || all.Length == 0)
         {
             GameObject esGo = new GameObject("EventSystem");
-            es = esGo.AddComponent<EventSystem>();
+            esGo.AddComponent<EventSystem>();
             esGo.AddComponent<InputSystemUIInputModule>();
             return;
         }
+        EventSystem es = all[0];
+        for (int i = 1; i < all.Length; i++)
+        {
+            if (all[i] != null) Destroy(all[i].gameObject);
+        }
+        if (!es.gameObject.activeSelf) es.gameObject.SetActive(true);
         StandaloneInputModule legacyMod = es.GetComponent<StandaloneInputModule>();
         if (legacyMod != null)
         {

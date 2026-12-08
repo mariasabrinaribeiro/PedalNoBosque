@@ -870,7 +870,8 @@ public sealed class GirlPowerOrla3DMegaSystems : MonoBehaviour
             clipping = TextClipping.Clip,
             normal = { textColor = new Color(0.18f, 0.44f, 0.36f) }
         };
-        while (st.fontSize > Mathf.RoundToInt(13f * s) && st.CalcSize(new GUIContent(title)).x > titleRect.width)
+        int fontGuard = 0;
+        while (st.fontSize > Mathf.RoundToInt(13f * s) && st.CalcSize(new GUIContent(title)).x > titleRect.width && fontGuard++ < 24)
             st.fontSize--;
         GUI.Label(titleRect, title, st);
     }

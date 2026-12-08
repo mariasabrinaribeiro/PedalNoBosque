@@ -406,6 +406,11 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
         return best;
     }
 
+    public void CloseModal()
+    {
+        ActiveModal = BusinessModal.None;
+    }
+
     public void OpenStallModal(BusinessModal modal)
     {
         ActiveModal = modal;

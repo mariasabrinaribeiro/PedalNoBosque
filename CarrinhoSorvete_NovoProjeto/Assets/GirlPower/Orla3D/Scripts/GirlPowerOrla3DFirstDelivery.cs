@@ -565,6 +565,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         bool talking = dialogueController != null && dialogueController.IsOpen;
         bool viewingPhoto = photoOverlay != null && photoOverlay.IsShowing && !talking;
         bool modalBlocked = (cardapioUI != null && cardapioUI.IsOpen)
+            || (lifeActivities != null && lifeActivities.IsShopMenuOpen)
             || (megaSystems != null && megaSystems.IsAnyModalOpen)
             || (fairBusinesses != null && fairBusinesses.IsModalOpen);
         Keyboard keys = Keyboard.current;
@@ -611,9 +612,8 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         }
 
         actualPlanarSpeed = 0f;
-        bool playerControllable = !talking && !viewingPhoto && !modalBlocked && !cartOpen && !inviteMenuOpen && onboardingTimer <= 0f;
         if (characterAnimator != null)
-            characterAnimator.SetControlMarkerVisible(playerControllable);
+            characterAnimator.SetControlMarkerVisible(false);
 
         if (!talking && !viewingPhoto && !modalBlocked)
         {
@@ -755,7 +755,8 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         }
         else if (hasTapDest && !talking && !viewingPhoto && !modalBlocked)
         {
-            while (tapRouteIndex < tapRoute.Count)
+            int tapGuard = 0;
+            while (tapRouteIndex < tapRoute.Count && tapGuard++ < 64)
             {
                 bool isFinalWp = tapRouteIndex == tapRoute.Count - 1;
                 float reachSq = isFinalWp ? (0.36f * 0.36f) : (0.50f * 0.50f);
