@@ -2,8 +2,8 @@ Shader "GirlPower/OrlaBlobShadow"
 {
     Properties
     {
-        _Color ("Shadow Tint", Color) = (0.15, 0.11, 0.24, 0.42)
-        _Softness ("Edge Softness", Range(0.1, 1.0)) = 0.65
+        _Color ("Shadow Tint", Color) = (0.18, 0.11, 0.22, 0.62)
+        _Softness ("Edge Softness", Range(0.1, 1.0)) = 0.52
         _CurveStrength ("ACNH Horizon Curve", Range(0.0, 0.01)) = 0.0008
     }
 
@@ -58,7 +58,7 @@ Shader "GirlPower/OrlaBlobShadow"
                 float d = length(centered);
                 float inner = saturate(1.0 - _Softness);
                 float alpha = 1.0 - smoothstep(inner, 1.0, d);
-                alpha = pow(alpha, 1.45) * _Color.a;
+                alpha = pow(alpha, 1.20) * _Color.a;
                 return fixed4(_Color.rgb, alpha);
             }
             ENDCG

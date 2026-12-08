@@ -79,9 +79,9 @@ public static class GirlPowerOrla3DSceneBuilder
 
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = new Color(0.54f, 0.64f, 0.78f);
-        RenderSettings.ambientEquatorColor = new Color(0.72f, 0.68f, 0.64f);
-        RenderSettings.ambientGroundColor = new Color(0.34f, 0.30f, 0.32f);
+        RenderSettings.ambientSkyColor = new Color(0.50f, 0.62f, 0.78f);
+        RenderSettings.ambientEquatorColor = new Color(0.64f, 0.61f, 0.59f);
+        RenderSettings.ambientGroundColor = new Color(0.28f, 0.25f, 0.28f);
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogColor = new Color(0.64f, 0.80f, 0.92f);
@@ -1788,16 +1788,16 @@ public static class GirlPowerOrla3DSceneBuilder
         GameObject sunObj = new GameObject("Sol Fim de Tarde - Matinhos");
         sunObj.transform.SetParent(parent, false);
         // Elevated sun (52°) casts short, breezy soft shadows instead of long dark streaks across the walkway!
-        sunObj.transform.rotation = Quaternion.Euler(52f, -32f, 0f);
+        sunObj.transform.rotation = Quaternion.Euler(50f, -32f, 0f);
         Light l = sunObj.AddComponent<Light>();
         l.type = LightType.Directional;
         l.color = new Color(1.0f, 0.96f, 0.90f);
-        l.intensity = 0.90f;
+        l.intensity = 0.96f;
         l.shadows = LightShadows.Soft;
         l.shadowResolution = UnityEngine.Rendering.LightShadowResolution.VeryHigh;
-        l.shadowStrength = 0.34f;
-        l.shadowBias = 0.035f;
-        l.shadowNormalBias = 0.16f;
+        l.shadowStrength = 0.44f;
+        l.shadowBias = 0.03f;
+        l.shadowNormalBias = 0.20f;
         return l;
     }
 

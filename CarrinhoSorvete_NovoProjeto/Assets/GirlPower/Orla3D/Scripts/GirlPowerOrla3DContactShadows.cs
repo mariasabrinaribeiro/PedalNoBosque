@@ -19,7 +19,7 @@ public sealed class GirlPowerOrla3DContactShadows : MonoBehaviour
 
     public ShadowEntry[] entries;
     public Material serializedBlobMat;
-    public Color shadowColor = new Color(0.22f, 0.10f, 0.22f, 0.56f);
+    public Color shadowColor = new Color(0.20f, 0.11f, 0.22f, 0.64f);
 
     private sealed class ShadowInstance
     {
@@ -108,6 +108,29 @@ public sealed class GirlPowerOrla3DContactShadows : MonoBehaviour
         {
             if (pets[i] != null)
                 EnsureShadow(parent, existing, pets[i].transform, new Vector2(0.76f, 0.68f), 0f, true);
+        }
+
+        // Ensure all market stalls, benches, trees, and merchants have firm contact shadows even in pre-saved scenes
+        GirlPowerOrla3DLifeActivities life = FindObjectOfType<GirlPowerOrla3DLifeActivities>();
+        if (life != null && life.shops != null)
+        {
+            for (int i = 0; i < life.shops.Length; i++)
+            {
+                if (life.shops[i].stallTransform != null)
+                    EnsureShadow(parent, existing, life.shops[i].stallTransform, new Vector2(3.15f, 2.55f), 0f, false);
+            }
+        }
+
+        foreach (Transform tr in FindObjectsOfType<Transform>())
+        {
+            if (tr == null || !tr.gameObject.activeInHierarchy || existing.Contains(tr)) continue;
+            string n = tr.name;
+            if (n.StartsWith("Comerciante_") || n.StartsWith("Barista") || n.StartsWith("Chef Pet"))
+                EnsureShadow(parent, existing, tr, new Vector2(1.02f, 0.90f), 0f, false);
+            else if (n.StartsWith("Banco da Orla"))
+                EnsureShadow(parent, existing, tr, new Vector2(2.25f, 1.05f), 0f, false);
+            else if (n.StartsWith("Arvore ") || n.StartsWith("Limoeiro") || n.StartsWith("Laranjeira"))
+                EnsureShadow(parent, existing, tr, new Vector2(2.40f, 2.20f), 0f, false);
         }
     }
 

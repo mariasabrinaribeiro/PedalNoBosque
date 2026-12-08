@@ -487,22 +487,22 @@ public sealed class GirlPowerOrla3DAmbient : MonoBehaviour
                 if (sunLight != null)
                 {
                     sunLight.color = new Color(1.0f, 0.95f, 0.89f);
-                    sunLight.intensity = 0.86f;
+                    sunLight.intensity = 0.96f;
                     sunLight.shadows = LightShadows.Soft;
-                    sunLight.shadowStrength = 0.34f;
+                    sunLight.shadowStrength = 0.44f;
                     sunLight.shadowBias = 0.03f;
-                    sunLight.shadowNormalBias = 0.35f;
-                    sunLight.transform.rotation = Quaternion.Euler(52f, -32f, 0f);
+                    sunLight.shadowNormalBias = 0.24f;
+                    sunLight.transform.rotation = Quaternion.Euler(50f, -32f, 0f);
                 }
                 if (fillLight != null)
                 {
-                    fillLight.color = new Color(0.76f, 0.86f, 0.98f);
-                    fillLight.intensity = 0.30f;
+                    fillLight.color = new Color(0.70f, 0.84f, 0.98f);
+                    fillLight.intensity = 0.24f;
                     fillLight.transform.rotation = Quaternion.Euler(34f, 146f, 0f);
                 }
-                RenderSettings.ambientSkyColor = new Color(0.54f, 0.64f, 0.78f);
-                RenderSettings.ambientEquatorColor = new Color(0.72f, 0.68f, 0.64f);
-                RenderSettings.ambientGroundColor = new Color(0.34f, 0.30f, 0.32f);
+                RenderSettings.ambientSkyColor = new Color(0.50f, 0.62f, 0.78f);
+                RenderSettings.ambientEquatorColor = new Color(0.64f, 0.61f, 0.59f);
+                RenderSettings.ambientGroundColor = new Color(0.28f, 0.25f, 0.28f);
                 RenderSettings.fog = true;
                 RenderSettings.fogMode = FogMode.ExponentialSquared;
                 RenderSettings.fogDensity = 0.0095f;
