@@ -136,11 +136,7 @@ public sealed class GirlPowerOrla3DCafeRoofFade : MonoBehaviour
             }
         }
 
-        bool lookingInFront = Mathf.Abs(p.x - buildingCenter.x) <= (halfBoundsXZ.x + 0.9f)
-                           && p.z >= (buildingCenter.z - halfBoundsXZ.y - 2.6f)
-                           && p.z <= (buildingCenter.z + halfBoundsXZ.y + 0.6f);
-
-        float targetAlpha = (GlobalShowInteriors || isInsideInterior || lookingInFront || blockingCameraView) ? 0f : 1f;
+        float targetAlpha = (GlobalShowInteriors || isInsideInterior || blockingCameraView) ? 0f : 1f;
         float t = 1f - Mathf.Exp(-fadeSpeed * Time.deltaTime);
         currentAlpha = Mathf.Lerp(currentAlpha, targetAlpha, t);
         if (Mathf.Abs(currentAlpha - targetAlpha) < 0.01f)
@@ -155,8 +151,7 @@ public sealed class GirlPowerOrla3DCafeRoofFade : MonoBehaviour
             if (s.renderer == null) continue;
             if (s.toggleOnly)
             {
-                bool showText = currentAlpha > 0.35f;
-                if (s.renderer.enabled != showText) s.renderer.enabled = showText;
+                if (!s.renderer.enabled) s.renderer.enabled = true;
                 continue;
             }
             if (s.renderer.enabled != visible) s.renderer.enabled = visible;

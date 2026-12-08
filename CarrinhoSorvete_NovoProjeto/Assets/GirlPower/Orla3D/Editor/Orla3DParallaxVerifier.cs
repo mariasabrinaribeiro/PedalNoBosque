@@ -136,7 +136,7 @@ public static class Orla3DParallaxVerifier
             {
                 Vector3 l = kv.Value;
                 float du = r.x - l.x;
-                sb.AppendLine(string.Format("  {0,-28} | left_u={1,6:F3} right_u={2,6:F3} | du={3,+7:F3} | v={4,5:F3} | depthZ={5,6:F1}",
+                sb.AppendLine(string.Format("  {0,-28} | left_u={1,6:F3} right_u={2,6:F3} | du={3,7:+0.000;-0.000;0.000} | v={4,5:F3} | depthZ={5,6:F1}",
                     kv.Key, l.x, r.x, du, r.y, r.z));
             }
         }

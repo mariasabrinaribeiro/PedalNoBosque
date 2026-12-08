@@ -33,6 +33,7 @@ Material:
     - _Glossiness: 0.05
     - _GroundAO: 0.18
     - _GroundAOHeight: 0.72
+    - _MicroDetail: 0.045
     - _OutlineSoft: 0.84
     - _RimPower: 3.2
     - _RimStrength: 0.22

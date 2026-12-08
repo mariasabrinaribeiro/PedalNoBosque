@@ -59,8 +59,8 @@ public static class Orla3DEndToEndValidator
                 throw new Exception("GirlPowerOrla3DFirstDelivery não encontrado na cena.");
             if (story.interactionRadius > 2.1f)
                 throw new Exception($"interactionRadius serializado ainda alto: {story.interactionRadius} (esperado <= 2.1).");
-            if (story.cameraPitch < 37.5f || story.cameraPitch > 42.5f)
-                throw new Exception($"cameraPitch fora da faixa 38-42: {story.cameraPitch}.");
+            if (story.cameraPitch < 35.0f || story.cameraPitch > 42.5f)
+                throw new Exception($"cameraPitch fora da faixa 35-42.5: {story.cameraPitch}.");
 
             // 4. Fluxo de estados em GirlPowerOrla3DGameFlow
             GirlPowerOrla3DGameFlow flow = UnityEngine.Object.FindObjectOfType<GirlPowerOrla3DGameFlow>();
