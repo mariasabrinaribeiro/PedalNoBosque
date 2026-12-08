@@ -299,11 +299,37 @@ public sealed class GirlPowerOrla3DCardapioUI : MonoBehaviour
                 GirlPowerOrla3DJuice.PopScale(lifeActivities.player, 1.12f, 0.24f);
                 GirlPowerOrla3DUITheme.SpawnFloatingFeedback(lifeActivities.player.position, "+1 " + item.name + " (Use [G] p/ presentear)", new Color(0.58f, 0.96f, 0.86f));
             }
+            if (characterAnimator != null) characterAnimator.TriggerCelebration();
+            if (petDog != null && petDog.gameObject.activeInHierarchy) petDog.TriggerHappyBounce();
             if (activeStallTarget != null)
             {
                 GirlPowerOrla3DJuice.PopScale(activeStallTarget, 1.06f, 0.24f);
                 GirlPowerOrla3DJuice.SpawnFlyingCoins(activeStallTarget.position + Vector3.up * 1.1f, 3);
                 GirlPowerOrla3DUITheme.SpawnFloatingFeedback(activeStallTarget.position + Vector3.up * 2.2f, "Obrigada! Bom proveito!", new Color(1f, 0.88f, 0.42f), 2.0f);
+                TriggerMerchantAndFairyCheer(activeStallTarget.position);
+            }
+        }
+    }
+
+    private void TriggerMerchantAndFairyCheer(Vector3 stallPos)
+    {
+        GirlPowerOrla3DNpcAI npcAi = FindObjectOfType<GirlPowerOrla3DNpcAI>();
+        if (npcAi != null) npcAi.TriggerFairyCheerNear(stallPos);
+
+        foreach (GirlPowerOrla3DPetCompanion pet in FindObjectsOfType<GirlPowerOrla3DPetCompanion>())
+        {
+            if (pet != null && pet.gameObject.activeInHierarchy && pet.enabled)
+                pet.TriggerHappyBounce();
+        }
+
+        foreach (Transform tr in FindObjectsOfType<Transform>())
+        {
+            if (tr == null || !tr.gameObject.activeInHierarchy) continue;
+            if (!tr.name.StartsWith("Comerciante_") && !tr.name.StartsWith("Amiga ")) continue;
+            if (Vector2.Distance(new Vector2(tr.position.x, tr.position.z), new Vector2(stallPos.x, stallPos.z)) <= 3.2f)
+            {
+                GirlPowerOrla3DJuice.PopScale(tr, 1.16f, 0.28f);
+                break;
             }
         }
     }

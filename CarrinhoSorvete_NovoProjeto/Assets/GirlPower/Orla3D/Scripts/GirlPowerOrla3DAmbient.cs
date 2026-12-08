@@ -670,11 +670,17 @@ public sealed class GirlPowerOrla3DAmbient : MonoBehaviour
             Transform npc = idleCharacters[i];
             if (npc == null) continue;
 
-            // Gentle cozy breathing + subtle idle sway
-            float bob = Mathf.Abs(Mathf.Sin(t * 2.2f + i * 1.5f)) * 0.04f;
+            // Gentle cozy breathing + livelier welcome bob when protagonist approaches
+            bool nearPlayer = playerTransform != null && (playerTransform.position - npc.position).sqrMagnitude < 12.25f;
+            float bobRate = nearPlayer ? 4.2f : 2.2f;
+            float bobAmp = nearPlayer ? 0.065f : 0.04f;
+            float bob = Mathf.Abs(Mathf.Sin(t * bobRate + i * 1.5f)) * bobAmp;
             npc.position = charBasePos[i] + new Vector3(0f, bob, 0f);
-            float breath = 1f + Mathf.Sin(t * 2.6f + i) * 0.022f;
-            npc.localScale = new Vector3(1f, breath, 1f);
+            if (Mathf.Abs(npc.localScale.x - 1f) < 0.015f)
+            {
+                float breath = 1f + Mathf.Sin(t * 2.6f + i) * 0.022f;
+                npc.localScale = new Vector3(1f, breath, 1f);
+            }
 
             // Smoothly look toward the player when the player approaches!
             if (playerTransform != null)

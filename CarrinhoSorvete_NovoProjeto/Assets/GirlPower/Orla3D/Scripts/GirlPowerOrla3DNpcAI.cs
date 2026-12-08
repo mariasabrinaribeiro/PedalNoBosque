@@ -466,13 +466,36 @@ public sealed class GirlPowerOrla3DNpcAI : MonoBehaviour
         if (chosen == null) return false;
 
         chosen.hasDispatchOrder = true;
-        chosen.dispatchPos = new Vector3(destination.x, 0.72f, destination.z);
+        chosen.dispatchPos = new Vector3(destination.x, 1.52f, destination.z);
         chosen.onDispatchArrive = onArrive;
         chosen.serveWait = 0f;
         GirlPowerOrla3DJuice.PopScale(chosen.root, 1.22f, 0.28f);
         for (int s = 0; s < 5; s++)
             SpawnFairySparkle(chosen.root.position + new Vector3(UnityEngine.Random.Range(-0.35f, 0.35f), UnityEngine.Random.Range(0.2f, 0.9f), UnityEngine.Random.Range(-0.35f, 0.35f)));
         return true;
+    }
+
+    /// <summary>Triggers a bright fairy flutter & sparkle cheer near an active player interaction.</summary>
+    public void TriggerFairyCheerNear(Vector3 pos)
+    {
+        FairyAgent best = null;
+        float bestDist = float.MaxValue;
+        for (int i = 0; i < fairies.Count; i++)
+        {
+            FairyAgent f = fairies[i];
+            if (f.root == null || !f.root.gameObject.activeInHierarchy) continue;
+            float d = Vector2.Distance(new Vector2(f.root.position.x, f.root.position.z), new Vector2(pos.x, pos.z));
+            if (d < bestDist)
+            {
+                bestDist = d;
+                best = f;
+            }
+        }
+        if (best == null || best.root == null) return;
+        best.hoverPauseTimer = 0.95f;
+        GirlPowerOrla3DJuice.PopScale(best.root, 1.20f, 0.28f);
+        for (int s = 0; s < 6; s++)
+            SpawnFairySparkle(best.root.position + new Vector3(UnityEngine.Random.Range(-0.45f, 0.45f), UnityEngine.Random.Range(0.1f, 0.7f), UnityEngine.Random.Range(-0.45f, 0.45f)));
     }
 
     private void UpdateFairyWaitresses(float t, float dt)
@@ -483,7 +506,8 @@ public sealed class GirlPowerOrla3DNpcAI : MonoBehaviour
             if (f.root == null || !f.root.gameObject.activeInHierarchy) continue;
 
             // Fairy aerial movement language: soft flutter while gliding, rapid bright flutter during mid-air hover pauses!
-            bool midAirPause = !f.hasDispatchOrder && f.serveWait <= 0f && f.hoverPauseTimer > 0f;
+            bool nearPlayer = player != null && Vector2.Distance(new Vector2(player.position.x, player.position.z), new Vector2(f.root.position.x, f.root.position.z)) < 3.6f;
+            bool midAirPause = !f.hasDispatchOrder && f.serveWait <= 0f && (f.hoverPauseTimer > 0f || nearPlayer);
             float wingRate = f.hasDispatchOrder ? 30f : (midAirPause ? 32f : 19f);
             float wingAmp = midAirPause ? 40f : 30f;
             float flap = Mathf.Sin(t * wingRate + f.phase) * wingAmp;

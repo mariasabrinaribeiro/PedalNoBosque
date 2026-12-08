@@ -437,7 +437,12 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
         if (audioController != null) audioController.PlayChime();
         if (orangeTreePrimary != null) GirlPowerOrla3DJuice.PopScale(orangeTreePrimary, 1.12f, 0.24f);
         if (player != null) GirlPowerOrla3DJuice.PopScale(player, 1.10f, 0.22f);
-        if (characterAnimator != null && orangeTreePrimary != null) characterAnimator.SpawnLeafBurst(orangeTreePrimary.position + Vector3.up * 1.4f);
+        if (characterAnimator != null)
+        {
+            characterAnimator.TriggerCelebration();
+            if (orangeTreePrimary != null) characterAnimator.SpawnLeafBurst(orangeTreePrimary.position + Vector3.up * 1.4f);
+        }
+        TriggerActivePetsAndFairy(orangeTreePrimary != null ? orangeTreePrimary.position : Vector3.zero);
         Vector3 pop = orangeTreePrimary != null ? orangeTreePrimary.position + Vector3.up * 2.1f : Vector3.zero;
         GirlPowerOrla3DUITheme.SpawnFloatingFeedback(pop, "+" + yield + " Laranjas! (Use nos Sucos)", new Color(1f, 0.72f, 0.24f), 2.3f);
         return true;
@@ -460,7 +465,12 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
         if (audioController != null) audioController.PlayChime();
         if (lemonTree != null) GirlPowerOrla3DJuice.PopScale(lemonTree, 1.12f, 0.24f);
         if (player != null) GirlPowerOrla3DJuice.PopScale(player, 1.10f, 0.22f);
-        if (characterAnimator != null && lemonTree != null) characterAnimator.SpawnLeafBurst(lemonTree.position + Vector3.up * 1.4f);
+        if (characterAnimator != null)
+        {
+            characterAnimator.TriggerCelebration();
+            if (lemonTree != null) characterAnimator.SpawnLeafBurst(lemonTree.position + Vector3.up * 1.4f);
+        }
+        TriggerActivePetsAndFairy(lemonTree != null ? lemonTree.position : Vector3.zero);
         Vector3 pop = lemonTree != null ? lemonTree.position + Vector3.up * 2.1f : Vector3.zero;
         GirlPowerOrla3DUITheme.SpawnFloatingFeedback(pop, "+" + yield + " Limões! (Use no Carrinho/Sucos)", new Color(0.95f, 0.90f, 0.24f), 2.3f);
         return true;
@@ -482,9 +492,22 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
         if (audioController != null) audioController.PlayChime();
         if (mintPlanter != null) GirlPowerOrla3DJuice.PopScale(mintPlanter, 1.14f, 0.24f);
         if (player != null) GirlPowerOrla3DJuice.PopScale(player, 1.10f, 0.22f);
+        if (characterAnimator != null) characterAnimator.TriggerCelebration();
+        TriggerActivePetsAndFairy(mintPlanter != null ? mintPlanter.position : Vector3.zero);
         Vector3 pop = mintPlanter != null ? mintPlanter.position + Vector3.up * 1.0f : Vector3.zero;
         GirlPowerOrla3DUITheme.SpawnFloatingFeedback(pop, "+2 Hortelã! (Use no Carrinho/Sucos)", new Color(0.36f, 0.90f, 0.58f), 2.1f);
         return true;
+    }
+
+    private void TriggerActivePetsAndFairy(Vector3 pos)
+    {
+        GirlPowerOrla3DNpcAI npcAi = FindObjectOfType<GirlPowerOrla3DNpcAI>();
+        if (npcAi != null) npcAi.TriggerFairyCheerNear(pos);
+        foreach (GirlPowerOrla3DPetCompanion pet in FindObjectsOfType<GirlPowerOrla3DPetCompanion>())
+        {
+            if (pet != null && pet.gameObject.activeInHierarchy && pet.enabled)
+                pet.TriggerHappyBounce();
+        }
     }
 
     private void SyncFruitVisuals()
