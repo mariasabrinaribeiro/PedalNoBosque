@@ -834,6 +834,13 @@ public sealed class GirlPowerOrla3DPetFriendlySystem : MonoBehaviour
         bool focusIsBowl = nearestBowlIdx >= 0 && (nearestGuest == null || nearestBowlDist <= nearestGuestDist);
 
         // 1. Small, understated anchored indicator right above the single nearest actionable target upon approaching!
+        if (GirlPowerOrla3DInteractionHub.Instance != null && GirlPowerOrla3DInteractionHub.Instance.HasActiveCandidate)
+        {
+            Transform activeT = GirlPowerOrla3DInteractionHub.Instance.ActiveTarget;
+            Transform myTarget = focusIsBowl ? bowls[nearestBowlIdx].cfg.bowlRoot : (nearestGuest != null ? nearestGuest.cfg.actor : null);
+            if (activeT != null && myTarget != activeT)
+                return;
+        }
         if (focusIsBowl)
         {
             Transform bowlT = bowls[nearestBowlIdx].cfg.bowlRoot;

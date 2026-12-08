@@ -123,7 +123,8 @@ public sealed class GirlPowerOrla3DInteractionHub : MonoBehaviour
                 }
             }
             if (c.isPrimaryMission) score -= 25f;
-            if (!string.IsNullOrEmpty(stickyId) && c.id == stickyId) score -= 0.40f;
+            if (c.id.StartsWith("story_beto") || c.id.StartsWith("story_clara")) score += 0.85f;
+            if (!string.IsNullOrEmpty(stickyId) && c.id == stickyId) score -= 0.60f;
 
             if (score < bestScore)
             {

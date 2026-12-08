@@ -933,10 +933,10 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
             }
         }
 
-        SubmitNpcCandidate(hub, "story_nina", friendNina, "Falar com Nina", "Nina", 2.4f);
-        SubmitNpcCandidate(hub, "story_bia", friendBia, "Falar com Bia", "Bia", 2.5f);
-        SubmitNpcCandidate(hub, "story_beto", pedestrianBlue, "Falar com Beto", "Beto", 2.5f);
-        SubmitNpcCandidate(hub, "story_clara", pedestrianCoral, "Falar com Clara", "Clara", 2.5f);
+        SubmitNpcCandidate(hub, "story_nina", friendNina, "Falar com Nina", "Nina", 1.85f);
+        SubmitNpcCandidate(hub, "story_bia", friendBia, "Falar com Bia", "Bia", 1.85f);
+        SubmitNpcCandidate(hub, "story_beto", pedestrianBlue, "Falar com Beto", "Beto", 1.85f);
+        SubmitNpcCandidate(hub, "story_clara", pedestrianCoral, "Falar com Clara", "Clara", 1.85f);
     }
 
     private void SubmitNpcCandidate(GirlPowerOrla3DInteractionHub hub, string id, Transform npc, string btnLabel, string badgeLabel, float maxDist)
@@ -2231,13 +2231,23 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
     private void DrawCompactOrderCard(float s)
     {
         Rect safe = GetGuiSafeArea();
-        float cw = Mathf.Clamp(safe.width * 0.42f, 276f * s, 356f * s);
+        float cw = Mathf.Clamp(safe.width * 0.44f, 300f * s, 404f * s);
         bool hasTimer = gameFlow != null && gameFlow.HasActiveTimer;
-        float ch = hasTimer ? 94f * s : 76f * s;
+        GetOrderVisuals(out Texture2D clientIcon, out Texture2D itemIcon, out string headline, out string subline, out string counterBadge);
+
+        GUIStyle subSt = new GUIStyle(GirlPowerOrla3DUITheme.BodyDarkStyle)
+        {
+            fontSize = Mathf.RoundToInt(13.5f * s),
+            fontStyle = FontStyle.Normal,
+            wordWrap = true,
+            alignment = TextAnchor.UpperLeft
+        };
+        subSt.normal.textColor = new Color(0.32f, 0.19f, 0.23f, 1f);
+        float subW = cw - 74f * s - (!string.IsNullOrEmpty(counterBadge) ? 54f * s : 0f);
+        float subH = Mathf.Max(34f * s, subSt.CalcHeight(new GUIContent(subline), Mathf.Max(80f * s, subW)) + 4f * s);
+        float ch = Mathf.Max(hasTimer ? 96f * s : 78f * s, 36f * s + subH + (hasTimer ? 22f * s : 10f * s));
         Rect card = new Rect(safe.x + 12f * s, safe.y + 10f * s, cw, ch);
         GUI.Box(card, GUIContent.none, GirlPowerOrla3DUITheme.CardCreamStyle);
-
-        GetOrderVisuals(out Texture2D clientIcon, out Texture2D itemIcon, out string headline, out string subline, out string counterBadge);
 
         // Order item / portrait visual on left (high clarity on cream card)
         float iconSz = 48f * s;
@@ -2280,16 +2290,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         GUI.Label(new Rect(textX, card.y + 9f * s, textW, 24f * s), headline, headSt);
 
         // LINE 2: Short clear subtitle + progress counter pill (0/1 -> 1/1)
-        GUIStyle subSt = new GUIStyle(GirlPowerOrla3DUITheme.BodyDarkStyle)
-        {
-            fontSize = Mathf.RoundToInt(13.5f * s),
-            fontStyle = FontStyle.Normal,
-            wordWrap = true,
-            alignment = TextAnchor.UpperLeft
-        };
-        subSt.normal.textColor = new Color(0.32f, 0.19f, 0.23f, 1f);
-        float subW = cw - 74f * s - (!string.IsNullOrEmpty(counterBadge) ? 54f * s : 0f);
-        GUI.Label(new Rect(textX, card.y + 35f * s, subW, 32f * s), subline, subSt);
+        GUI.Label(new Rect(textX, card.y + 35f * s, subW, subH), subline, subSt);
 
         if (!string.IsNullOrEmpty(counterBadge))
         {
@@ -2456,9 +2457,9 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                 item = GirlPowerOrla3DUITheme.IconFestivalTrio;
                 tag = GirlPowerOrla3DLocalization.T("ORLA EM FESTA", "FESTIVAL LIVE", "ORLA EN FIESTA");
                 task = GirlPowerOrla3DLocalization.T(
-                    "Orla das Fadas em festa! Explore a orla.",
-                    "Orla das Fadas celebrating! Explore freely.",
-                    "¡Orla das Fadas de fiesta! Explora la orla.");
+                    "Explore a orla e atenda os visitantes!",
+                    "Explore the coast and serve visitors!",
+                    "¡Explora la orla y atiende visitantes!");
                 counter = "★★★";
                 break;
             default:
