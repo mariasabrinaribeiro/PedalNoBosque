@@ -197,8 +197,8 @@ public sealed class GirlPowerOrla3DNpcAI : MonoBehaviour
         if (fairyWaitresses == null) return;
         Vector3[][] fairyRoutes =
         {
-            // Fairy 1: Glides cleanly above Café das Fadas, patio tables & central plaza so she stays visible above props!
-            new[] { new Vector3(5.6f, 1.52f, -10.4f), new Vector3(8.6f, 1.56f, -7.8f), new Vector3(4.6f, 1.48f, -5.8f), new Vector3(1.6f, 1.55f, -8.8f) },
+            // Fairy 1: Glides in clear central boardwalk/café-to-beach sightlines (never grazing the bottom-left edge!)
+            new[] { new Vector3(6.2f, 1.45f, -3.2f), new Vector3(9.4f, 1.48f, -1.2f), new Vector3(5.8f, 1.42f, 1.4f), new Vector3(2.8f, 1.46f, -1.6f) },
             // Fairy 2: Glides between Batata & Mar Restaurant -> Restaurant Tables -> West Promenade!
             new[] { new Vector3(-14.0f, 1.50f, -4.6f), new Vector3(-11.2f, 1.48f, -1.6f), new Vector3(-15.2f, 1.48f, -1.6f), new Vector3(-7.4f, 1.54f, -4.4f) },
             // Fairy 3: Glides between Florist -> Feira -> Pavilion Garden!
@@ -251,6 +251,55 @@ public sealed class GirlPowerOrla3DNpcAI : MonoBehaviour
         UpdateDistantSailboats(t);
         UpdateStartledSeagulls(t, dt);
         UpdateShallowFish(t);
+        SubmitFairyInteractionCandidate();
+    }
+
+    private float fairyBlessCooldown;
+
+    private void SubmitFairyInteractionCandidate()
+    {
+        if (fairyBlessCooldown > 0f) fairyBlessCooldown -= Time.deltaTime;
+        var hub = GirlPowerOrla3DInteractionHub.Instance;
+        if (hub == null || player == null || fairies.Count == 0) return;
+
+        for (int i = 0; i < fairies.Count; i++)
+        {
+            FairyAgent f = fairies[i];
+            if (f.root == null || !f.root.gameObject.activeInHierarchy) continue;
+            float d = Vector2.Distance(new Vector2(player.position.x, player.position.z), new Vector2(f.root.position.x, f.root.position.z));
+            if (d <= 2.6f)
+            {
+                Transform fairyTr = f.root;
+                hub.SubmitCandidate(new GirlPowerOrla3DInteractionHub.Candidate
+                {
+                    id = "fairy_talk_" + i,
+                    target = fairyTr,
+                    buttonLabel = GirlPowerOrla3DLocalization.T("Falar com Fada", "Talk to Fairy", "Hablar con Hada"),
+                    targetBadgeLabel = GirlPowerOrla3DLocalization.T("Fada da Orla", "Bay Fairy", "Hada de la Orla"),
+                    distance = d,
+                    markerHeight = 1.45f,
+                    isPrimaryMission = false,
+                    onExecute = () =>
+                    {
+                        TriggerFairyCheerNear(fairyTr.position);
+                        GirlPowerOrla3DAudio aud = FindObjectOfType<GirlPowerOrla3DAudio>();
+                        if (aud != null) aud.PlayChime();
+                        if (fairyBlessCooldown <= 0f)
+                        {
+                            fairyBlessCooldown = 6.0f;
+                            GirlPowerOrla3DLifeActivities life = FindObjectOfType<GirlPowerOrla3DLifeActivities>();
+                            if (life != null) life.AddCoins(2);
+                            GirlPowerOrla3DUITheme.SpawnFloatingFeedback(fairyTr.position + Vector3.up * 1.1f, "✨ Brisa mágica da Orla! +2 moedas", new Color(0.96f, 0.72f, 0.96f), 2.1f);
+                        }
+                        else
+                        {
+                            GirlPowerOrla3DUITheme.SpawnFloatingFeedback(fairyTr.position + Vector3.up * 1.1f, "✨ Aproveite o dia na Orla!", new Color(0.96f, 0.72f, 0.96f), 1.8f);
+                        }
+                    }
+                });
+                break;
+            }
+        }
     }
 
     private void UpdateWaypointWalkers(float t, float dt)
@@ -713,7 +762,6 @@ public sealed class GirlPowerOrla3DNpcAI : MonoBehaviour
                 float circleX = Mathf.Sin(p * Mathf.PI * 2f) * 4.5f;
                 float circleZ = Mathf.Cos(p * Mathf.PI * 2f) * 2.8f;
                 g.position = gullBase[i] + new Vector3(circleX, arcY, circleZ);
-                g.Rotate(0f, 110f * dt, 0f, Space.World);
             }
             else
             {

@@ -804,7 +804,7 @@ public static class GirlPowerOrla3DSceneBuilder
         List<Transform> fairyList = new List<Transform>();
         Vector3[] fairySpawns =
         {
-            new Vector3(6.2f, 1.52f, -9.8f),
+            new Vector3(6.2f, 1.45f, -3.2f),
             new Vector3(-11.2f, 1.50f, -4.6f),
             new Vector3(24.0f, 1.52f, -6.2f)
         };

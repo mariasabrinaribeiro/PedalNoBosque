@@ -71,6 +71,7 @@ public static class Orla3DSceneCleanupTool
                 || n.StartsWith("BlueOval")
                 || n.StartsWith("Sombra_Nuvem_Movel")
                 || n.StartsWith("PinturaRua_")
+                || n.StartsWith("Folha_Brisa_")
                 || n == "Pote Agua - Entrada Horta"
                 || n == "Pote Agua - Cafe das Fadas"
                 || n == "Pote Agua - Florista Luna"

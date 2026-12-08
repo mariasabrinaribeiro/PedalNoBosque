@@ -105,6 +105,11 @@ public sealed class GirlPowerOrla3DAmbient : MonoBehaviour
         boatBaseRot = CaptureRotations(floatingBoats);
         buoyBasePos = CapturePositions(floatingBuoys);
         leafBasePos = CapturePositions(ambientLeaves);
+        if (ambientLeaves != null)
+        {
+            for (int i = 0; i < ambientLeaves.Length; i++)
+                if (ambientLeaves[i] != null) ambientLeaves[i].gameObject.SetActive(false);
+        }
         sparkleBasePos = CapturePositions(waterSparkles);
 
         CacheWings(seagulls, out gullWingL, out gullWingR);
@@ -801,15 +806,12 @@ public sealed class GirlPowerOrla3DAmbient : MonoBehaviour
             // Short lateral bursts along the shoreline foam with natural resting pauses!
             float phase = Mathf.Repeat(t * (0.28f + i * 0.05f) + i * 0.37f, 1f);
             float lateral;
-            bool scuttling = false;
-            if (phase < 0.25f) { lateral = Mathf.SmoothStep(-0.9f, 0.9f, phase / 0.25f); scuttling = true; }
-            else if (phase < 0.55f) { lateral = 0.9f; }
-            else if (phase < 0.80f) { lateral = Mathf.SmoothStep(0.9f, -0.9f, (phase - 0.55f) / 0.25f); scuttling = true; }
-            else { lateral = -0.9f; }
-            float hop = scuttling ? Mathf.Abs(Mathf.Sin(t * 14f + i)) * 0.018f : 0f;
-            float roll = scuttling ? Mathf.Sin(t * 16f + i) * 6f : 0f;
-            tr.position = crabBasePos[i] + new Vector3(lateral, hop, Mathf.Sin(t * 0.6f + i) * 0.06f);
-            tr.localRotation = crabBaseLocalRotations[i] * Quaternion.Euler(0f, 0f, roll);
+            if (phase < 0.25f) lateral = Mathf.SmoothStep(-0.45f, 0.45f, phase / 0.25f);
+            else if (phase < 0.55f) lateral = 0.45f;
+            else if (phase < 0.80f) lateral = Mathf.SmoothStep(0.45f, -0.45f, (phase - 0.55f) / 0.25f);
+            else lateral = -0.45f;
+            tr.position = crabBasePos[i] + new Vector3(lateral, 0f, 0f);
+            tr.localRotation = crabBaseLocalRotations[i];
         }
     }
 
