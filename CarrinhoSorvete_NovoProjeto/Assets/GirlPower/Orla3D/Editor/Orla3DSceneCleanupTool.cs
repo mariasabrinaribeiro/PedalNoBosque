@@ -177,8 +177,17 @@ public static class Orla3DSceneCleanupTool
                 }
 
                 // Ground static stalls, benches, and merchants (fairies hover intentionally)
-                if (!n.StartsWith("Fada Garconete") && TrySnapToGround(tr))
-                    groundedCount++;
+                if (!n.StartsWith("Fada Garconete"))
+                {
+                    if (n.StartsWith("Comerciante_") && tr.position.z < -17.0f)
+                    {
+                        Undo.RecordObject(tr, "Mover comerciante para frente da barraca");
+                        tr.position = new Vector3(tr.position.x, tr.position.y, -15.68f);
+                        tr.rotation = Quaternion.Euler(0f, 0f, 0f);
+                    }
+                    if (TrySnapToGround(tr))
+                        groundedCount++;
+                }
             }
         }
 

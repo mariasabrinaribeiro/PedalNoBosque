@@ -70,9 +70,12 @@ public sealed class GirlPowerOrla3DCardapioUI : MonoBehaviour
         if (characterAnimator == null) characterAnimator = FindObjectOfType<GirlPowerOrla3DCharacterAnimator>();
     }
 
-    public void Open(Tab tab = Tab.Comidas)
+    private Transform activeStallTarget;
+
+    public void Open(Tab tab = Tab.Comidas, Transform stallTarget = null)
     {
         currentTab = tab;
+        activeStallTarget = stallTarget;
         IsOpen = true;
         if (audioController != null) audioController.PlayPaperFlip();
     }
@@ -285,7 +288,7 @@ public sealed class GirlPowerOrla3DCardapioUI : MonoBehaviour
             lifeActivities.AddItemToBag(item.name);
             int nextQty = ownedCounts.TryGetValue(item.name, out int cur) ? cur + 1 : 1;
             ownedCounts[item.name] = nextQty;
-            buyFeedbackBanner = "✓ Adquirido: " + item.name + " (x" + nextQty + ")  -" + item.price + "m";
+            buyFeedbackBanner = "✓ Adquirido: " + item.name + " (x" + nextQty + ") • Use [G] perto de visitantes!";
             if (audioController != null)
             {
                 audioController.PlayCoinClink(1.05f + Mathf.Min(0.4f, nextQty * 0.05f));
@@ -294,7 +297,13 @@ public sealed class GirlPowerOrla3DCardapioUI : MonoBehaviour
             if (lifeActivities.player != null)
             {
                 GirlPowerOrla3DJuice.PopScale(lifeActivities.player, 1.12f, 0.24f);
-                GirlPowerOrla3DUITheme.SpawnFloatingFeedback(lifeActivities.player.position, "+1 " + item.name + " (-" + item.price + "m)", new Color(0.58f, 0.96f, 0.86f));
+                GirlPowerOrla3DUITheme.SpawnFloatingFeedback(lifeActivities.player.position, "+1 " + item.name + " (Use [G] p/ presentear)", new Color(0.58f, 0.96f, 0.86f));
+            }
+            if (activeStallTarget != null)
+            {
+                GirlPowerOrla3DJuice.PopScale(activeStallTarget, 1.06f, 0.24f);
+                GirlPowerOrla3DJuice.SpawnFlyingCoins(activeStallTarget.position + Vector3.up * 1.1f, 3);
+                GirlPowerOrla3DUITheme.SpawnFloatingFeedback(activeStallTarget.position + Vector3.up * 2.2f, "Obrigada! Bom proveito!", new Color(1f, 0.88f, 0.42f), 2.0f);
             }
         }
     }

@@ -517,16 +517,16 @@ public static class GirlPowerOrla3DSceneBuilder
         GameObject basilPot = PlaceModel(root.transform, "BasilPot", "Vaso de Manjericao da Florista", new Vector3(2.35f, 0f, -3.55f), -12f, 1.15f, cozyMats);
         if (basilPot != null) basilPot.SetActive(false);
 
-        // Amiga 1: Nina stationed visibly at Doces stall from frame 1!
-        GameObject friendNina = PlaceModel(root.transform, "Char_FriendNina", "Amiga 1 - Nina (Doces)", new Vector3(-25.45f, 0f, -15.65f), 180f, 1.0f, cozyMats);
+        // Amiga 1: Nina stationed visibly on the plaza side of Doces stall!
+        GameObject friendNina = PlaceModel(root.transform, "Char_FriendNina", "Amiga 1 - Nina (Doces)", new Vector3(-25.45f, 0f, -15.65f), 0f, 1.0f, cozyMats);
         if (friendNina != null)
         {
             AddBlockingBox(friendNina, new Vector3(0f, 0.75f, 0f), new Vector3(0.60f, 1.5f, 0.60f), obstacles);
             idleCharacters.Add(friendNina.transform);
         }
 
-        // Amiga 2: Bia stationed visibly at Artesanato stall from frame 1!
-        GameObject friendBia = PlaceModel(root.transform, "Char_FriendBia", "Amiga 2 - Bia (Artesanato)", new Vector3(25.25f, 0f, -15.65f), 180f, 1.0f, cozyMats);
+        // Amiga 2: Bia stationed visibly on the plaza side of Artesanato stall!
+        GameObject friendBia = PlaceModel(root.transform, "Char_FriendBia", "Amiga 2 - Bia (Artesanato)", new Vector3(25.25f, 0f, -15.65f), 0f, 1.0f, cozyMats);
         if (friendBia != null)
         {
             AddBlockingBox(friendBia, new Vector3(0f, 0.75f, 0f), new Vector3(0.60f, 1.5f, 0.60f), obstacles);
@@ -1404,8 +1404,8 @@ public static class GirlPowerOrla3DSceneBuilder
         {
             var ms = merchantSpecs[mi];
             if (ms.stall == null) continue;
-            Vector3 mPos = ms.stall.transform.position + new Vector3(-0.82f, 0f, -0.78f);
-            GameObject merch = PlaceModel(fairBizRoot.transform, ms.model, ms.name, mPos, 180f, 0.96f, cozyMats);
+            Vector3 mPos = ms.stall.transform.position + new Vector3(-0.92f, 0f, 0.92f);
+            GameObject merch = PlaceModel(fairBizRoot.transform, ms.model, ms.name, mPos, 0f, 0.98f, cozyMats);
             if (merch != null)
             {
                 AddBlockingBox(merch, new Vector3(0f, 0.75f, 0f), new Vector3(0.55f, 1.5f, 0.55f), obstacles);

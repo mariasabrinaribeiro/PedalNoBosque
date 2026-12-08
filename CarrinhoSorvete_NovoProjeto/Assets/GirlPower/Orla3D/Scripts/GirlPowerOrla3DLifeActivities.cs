@@ -203,7 +203,7 @@ public sealed class GirlPowerOrla3DLifeActivities : MonoBehaviour
             else if (nm.Contains("doce")) tab = GirlPowerOrla3DCardapioUI.Tab.SorvetesDoces;
             else if (nm.Contains("coco") || nm.Contains("suco") || nm.Contains("refri")) tab = GirlPowerOrla3DCardapioUI.Tab.Bebidas;
             else if (nm.Contains("artesanato") || nm.Contains("planta")) tab = GirlPowerOrla3DCardapioUI.Tab.Artesanatos;
-            cardapioUI.Open(tab);
+            cardapioUI.Open(tab, shops[shopIdx].stallTransform);
             return;
         }
         openShopIndex = (openShopIndex == shopIdx) ? -1 : shopIdx;
