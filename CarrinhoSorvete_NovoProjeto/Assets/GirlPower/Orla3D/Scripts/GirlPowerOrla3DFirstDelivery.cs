@@ -74,9 +74,9 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
     public float interactionRadius = 2.0f;
 
     [Header("Readable Cozy Diorama Camera (Large Hero, Clear Faces & Silhouettes)")]
-    public Vector3 cameraOffset = new Vector3(0f, 5.9f, -8.8f);
-    public float cameraPitch = 38.5f;
-    public float cameraSmoothTime = 0.20f;
+    public Vector3 cameraOffset = new Vector3(0f, 6.4f, -9.8f);
+    public float cameraPitch = 36.5f;
+    public float cameraSmoothTime = 0.15f;
     public float minZoom = 0.68f;
     public float maxZoom = 1.45f;
 
@@ -1191,16 +1191,16 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         float coastBlend = !closeUpFocus ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-4.5f, 3.0f, player.position.z)) : 0f;
         float shopZoneBlend = !closeUpFocus ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-6.2f, -12.5f, player.position.z)) : 0f;
 
-        Vector3 landOff = Vector3.Lerp(cameraOffset, new Vector3(0f, 5.6f, -8.6f), coastBlend);
-        float landPitch = Mathf.Lerp(cameraPitch, 38.0f, coastBlend);
+        Vector3 landOff = Vector3.Lerp(cameraOffset, new Vector3(0f, 6.0f, -9.4f), coastBlend);
+        float landPitch = Mathf.Lerp(cameraPitch, 35.5f, coastBlend);
 
-        Vector3 shopOverlookOff = new Vector3(0f, cameraOffset.y + 1.15f, cameraOffset.z - 0.55f);
+        Vector3 shopOverlookOff = new Vector3(0f, cameraOffset.y + 1.05f, cameraOffset.z - 0.65f);
         landOff = Vector3.Lerp(landOff, shopOverlookOff, shopZoneBlend);
-        landPitch = Mathf.Lerp(landPitch, 41.5f, shopZoneBlend);
+        landPitch = Mathf.Lerp(landPitch, 39.5f, shopZoneBlend);
 
         Vector3 baseOff = closeUpFocus ? new Vector3(0f, 5.5f, -8.0f) : landOff;
         float targetPitch = closeUpFocus ? 27.5f : landPitch;
-        float targetFov = closeUpFocus ? 41f : Mathf.Lerp(42f, 46.5f, shopZoneBlend);
+        float targetFov = closeUpFocus ? 42f : Mathf.Lerp(45.0f, 48.5f, shopZoneBlend);
 
         // Gentle framing pull when approaching Cart/Florist while keeping protagonist prominently centered!
         float arrivalLiftY = 0f;
@@ -1243,8 +1243,8 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         cameraUserYaw = Mathf.LerpAngle(cameraUserYaw, closeUpFocus ? 0f : targetCameraYaw, 1f - Mathf.Exp(-7.5f * Time.deltaTime));
         Vector3 scaledOffset = baseOff * (closeUpFocus ? 1f : zoomFactor);
         Vector3 rotatedOffset = Quaternion.Euler(0f, cameraUserYaw, 0f) * scaledOffset;
-        float lookAheadX = closeUpFocus ? 0f : Mathf.Clamp(currentMoveVel.x * 0.14f, -0.85f, 0.85f);
-        float lookAheadZ = closeUpFocus ? 0.12f : (Mathf.Clamp(currentMoveVel.y * 0.10f, -0.55f, 0.55f) + 0.20f);
+        float lookAheadX = closeUpFocus ? 0f : Mathf.Clamp(currentMoveVel.x * 0.18f, -1.15f, 1.15f);
+        float lookAheadZ = closeUpFocus ? 0.12f : (Mathf.Clamp(currentMoveVel.y * 0.14f, -0.70f, 0.70f) + 0.32f);
         float focusX = Mathf.Clamp(player.position.x + lookAheadX + servicePullXZ.x + (closeUpFocus ? 0f : cameraPanOffsetXZ.x), minWorldX + 2.5f, maxWorldX - 2.5f);
         float focusZ = Mathf.Clamp(player.position.z + lookAheadZ + servicePullXZ.y + (closeUpFocus ? 0f : cameraPanOffsetXZ.y), minWorldZ + 1.2f, maxWorldZ - 2.0f);
         float desiredX = focusX + rotatedOffset.x;
