@@ -803,22 +803,7 @@ public static class GirlPowerOrla3DPropsBuilder
         List<Transform> leaves,
         List<Transform> sparkles)
     {
-        GameObject leafGrp = new GameObject("Particulas_Folhas_Brisa");
-        leafGrp.transform.SetParent(parent, false);
-        Material leafA = GetMat(mats, "AC_PalmLeafTip");
-        Material leafB = GetMat(mats, "AC_FlowerPink");
-        Material leafC = GetMat(mats, "AC_SunnyYellow");
-
-        for (int i = 0; i < 14; i++)
-        {
-            float x = -8f + i * 2.8f;
-            float z = -1.8f + (i % 4) * 1.9f;
-            GameObject leaf = MakePrim(leafGrp.transform, PrimitiveType.Sphere, "Folha_Brisa_" + (i + 1),
-                new Vector3(x, 2.5f + (i % 3) * 0.9f, z),
-                new Vector3(0.16f, 0.03f, 0.10f), Quaternion.identity,
-                i % 3 == 0 ? leafA : (i % 3 == 1 ? leafB : leafC), false);
-            leaves.Add(leaf.transform);
-        }
+        // Loose spinning breeze leaves (Folha_Brisa_*) omitted so no stray colored spheres fall/spin onto the beach sand.
         // Open ocean sparkles intentionally omitted so Depth-Buffer Stylized Water stays pure & calm!
     }
 
