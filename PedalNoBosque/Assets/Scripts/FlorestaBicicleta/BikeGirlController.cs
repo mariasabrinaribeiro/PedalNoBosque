@@ -67,9 +67,9 @@ namespace FlorestaBicicleta
         private Transform visualRoot;
         private SpriteRenderer bikeSR;
         private SpriteRenderer basketDecorSR;
-        // Plano visual de contato dos pneus acima de PlayableGroundY (mantém os pneus apoiados na terra em Y=-2.773
-        // após corrigir o pivô de girl_bike.png para a base exata dos pneus em y=68/1024, sem subir a bike na cena).
-        public const float TireVisualGroundOffsetY = 0.247f;
+        // Plano visual de contato dos pneus acima de PlayableGroundY (mantém os pneus apoiados sobre a faixa de terra
+        // da trilha em Y=-2.14, bem acima das pontas da grama frontal em -2.44, sincronizado com rampas e pontes).
+        public const float TireVisualGroundOffsetY = 0.12f;
         private const float BikeVisualRoadOffsetY = TireVisualGroundOffsetY;
         private SpriteRenderer basketPuppySR;
         private SpriteRenderer walkingGirlSR;
@@ -152,14 +152,14 @@ namespace FlorestaBicicleta
             // SortingGroup único na protagonista: impede intercalação indevida entre bike, cesta, cachorrinho e objetos do cenário!
             SortingGroup sg = gameObject.GetComponent<SortingGroup>();
             if (sg == null) sg = gameObject.AddComponent<SortingGroup>();
-            sg.sortingOrder = WorldDepth.PlayerSortingGroup;
+            baseGroundY = WorldDepth.PlayableGroundY;
+            sg.sortingOrder = WorldDepth.ComputeYSortOrder(baseGroundY);
 
             visualRoot = new GameObject("BikeVisual").transform;
             visualRoot.SetParent(transform);
             visualRoot.localPosition = new Vector3(0f, BikeVisualRoadOffsetY, 0f);
             // Alinha visualmente os pneus à faixa de terra sem deslocar a raiz física nem seus colisores.
             visualRoot.localScale = Vector3.one * 1.10f;
-            baseGroundY = WorldDepth.PlayableGroundY;
             Vector3 initPos = transform.position;
             initPos.y = baseGroundY;
             transform.position = initPos;
@@ -566,16 +566,16 @@ namespace FlorestaBicicleta
                 : currentTrackElevation;
 
             GameObject bike = new GameObject("BicicletaEstacionada");
-            bike.transform.position = new Vector3(parkedBikeX, baseGroundY + parkedElev, 0f);
+            bike.transform.position = new Vector3(parkedBikeX, baseGroundY + TireVisualGroundOffsetY + parkedElev, 0f);
             parkedBikeSR = bike.AddComponent<SpriteRenderer>();
             parkedBikeSR.sprite = parkedBikeSprite;
             parkedBikeSR.flipX = facingDir < 0f;
-            parkedBikeSR.sortingOrder = WorldDepth.ParkedBike;
+            parkedBikeSR.sortingOrder = WorldDepth.ComputeYSortOrder(baseGroundY, tieBreakerOffset: -2);
             BiomePropsFactory.AddContactShadow(bike.transform, new Vector3(0f, 0.02f, 0f), new Vector2(1.95f, 0.24f), WorldDepth.ParkedBikeShadow - 1);
 
             GameObject girl = new GameObject("MeninaExplorandoAPe");
             girl.transform.SetParent(transform, false);
-            girl.transform.localPosition = Vector3.zero;
+            girl.transform.localPosition = new Vector3(0f, BikeVisualRoadOffsetY, 0f);
             walkingGirlSR = girl.AddComponent<SpriteRenderer>();
             walkingGirlSR.sprite = walkingGirlSprite;
             walkingGirlSR.flipX = facingDir < 0f;
@@ -586,7 +586,7 @@ namespace FlorestaBicicleta
             {
                 GameObject puppy = new GameObject("CachorrinhoExplorandoAPe");
                 puppy.transform.SetParent(transform, false);
-                puppy.transform.localPosition = new Vector3(1.05f * facingDir, 0f, 0f);
+                puppy.transform.localPosition = new Vector3(1.05f * facingDir, BikeVisualRoadOffsetY, 0f);
                 walkingPuppySR = puppy.AddComponent<SpriteRenderer>();
                 walkingPuppySR.sprite = walkingPuppySprite;
                 walkingPuppySR.flipX = facingDir < 0f;
@@ -1417,7 +1417,7 @@ namespace FlorestaBicicleta
                 float forwardLean = onElevatedDeck ? 0f : -Mathf.Clamp(currentSpeed / Mathf.Max(1f, fastSpeed), -1f, 1f) * 1.8f * (1f - slopeAlignBlend);
                 float tilt = combinedSlopeDeg + forwardLean;
                 visualRoot.localPosition = new Vector3(0f, BikeVisualRoadOffsetY + bob, 0f);
-                float rotSpeed = onElevatedDeck ? 32f : 18f;
+                float rotSpeed = onElevatedDeck ? 32f : 26f;
                 visualRoot.localRotation = Quaternion.Lerp(visualRoot.localRotation, Quaternion.Euler(0f, 0f, tilt), rotSpeed * Time.deltaTime);
             }
             else
@@ -1807,8 +1807,8 @@ namespace FlorestaBicicleta
             ForestAnimal animal = other.GetComponent<ForestAnimal>();
             if (animal != null)
             {
-                // Só atropela se passar RÁPIDO por cima do animal! Passando devagar, respeita o bichinho.
-                if (Mathf.Abs(currentSpeed) > 9.8f && animal.OnRunOver())
+                // Só penaliza se passar rápido no chão; saltos altos por cima não atingem o animal.
+                if (jumpHeight < 0.85f && Mathf.Abs(currentSpeed) > 10.2f && animal.OnRunOver())
                 {
                     score = Mathf.Max(0, score - 50);
                     happyCombo = 0;

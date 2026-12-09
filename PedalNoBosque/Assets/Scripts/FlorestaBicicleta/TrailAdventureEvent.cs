@@ -130,22 +130,6 @@ namespace FlorestaBicicleta
             mainSR.sprite = GetEventSprite(kind, completed: false);
             mainSR.sortingOrder = (kind == EventKind.PassaroCaido) ? WorldDepth.AnimalsAndResidents : 5;
 
-            // Evento PassaroCaido ganha sua própria árvore com casinha de passarinhos e galho de pouso!
-            if (kind == EventKind.PassaroCaido)
-            {
-                Sprite treeSp = BiomePropsFactory.CreateBirdhousePostSprite();
-                if (treeSp != null)
-                {
-                    GameObject treeObj = new GameObject("ArvoreCasinhaResgate");
-                    treeObj.transform.SetParent(transform.parent, false);
-                    treeObj.transform.position = new Vector3(basePos.x - 0.74f, basePos.y, 0f);
-                    treeObj.transform.localScale = new Vector3(1.08f, 1.08f, 1f);
-                    SpriteRenderer treeSr = treeObj.AddComponent<SpriteRenderer>();
-                    treeSr.sprite = treeSp;
-                    treeSr.sortingOrder = WorldDepth.PropsBehindTrail;
-                }
-            }
-
             // Brilho discreto convidativo para a criança notar o ponto de interesse
             GameObject spObj = new GameObject("BrilhoEvento");
             spObj.transform.SetParent(transform, false);
@@ -176,7 +160,7 @@ namespace FlorestaBicicleta
                 else if (birdPerchedOnBranch)
                 {
                     float happyHop = Mathf.Abs(Mathf.Sin(Time.time * 3.8f + bobPhase)) * 0.045f;
-                    transform.position = basePos + new Vector3(0f, 1.40f + happyHop, 0f);
+                    transform.position = basePos + new Vector3(0f, happyHop, 0f);
                 }
             }
         }
@@ -350,7 +334,7 @@ namespace FlorestaBicicleta
         private IEnumerator FlyToBirdhouseBranchRoutine()
         {
             Vector3 startPos = transform.position;
-            Vector3 targetPos = basePos + new Vector3(0f, 1.40f, 0f);
+            Vector3 targetPos = basePos;
             float duration = 0.65f;
             float elapsed = 0f;
             while (elapsed < duration)

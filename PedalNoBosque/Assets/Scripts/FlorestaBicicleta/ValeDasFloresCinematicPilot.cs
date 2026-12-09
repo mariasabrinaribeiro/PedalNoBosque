@@ -72,9 +72,7 @@ namespace FlorestaBicicleta
 
             EnsureSprites();
             BuildSunBloom();
-            BuildValleyMistLayer();
-            BuildFloweringValleyTrees();
-            BuildVolumetricGodRays();
+            // Removidas neblina/árvores/raios translúcidos do piloto para manter o fundo limpo
             BuildTrailCanopyShadows();
             BuildUpperCanopyAndVines();
             BuildLowerTropicalFerns();
@@ -198,8 +196,8 @@ namespace FlorestaBicicleta
                 go.transform.SetParent(transform, false);
                 SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = cachedGodRaySprite;
-                // Raios solares atrás dos animais e da protagonista para preservar o contraste no pôr do sol
-                sr.sortingOrder = WorldDepth.WorldTreesBehindTrail + 1;
+                // Raios solares atrás das árvores para não cortar troncos
+                sr.sortingOrder = WorldDepth.MidgroundTrees - 1;
                 float sx = 1.05f + (i % 2) * 0.35f;
                 go.transform.localScale = new Vector3(sx, 1.45f, 1f);
                 go.transform.localRotation = Quaternion.Euler(0f, 0f, -24f + (i % 2) * 4f);

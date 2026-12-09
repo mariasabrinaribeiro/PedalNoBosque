@@ -93,8 +93,7 @@ namespace FlorestaBicicleta
             petalSprite = CreatePetalSprite();
 
             BuildSkyClouds();
-            BuildDistantForestLayer();
-            BuildMidgroundLayer();
+            // Removidas as árvores semi-transparentes (FlorestaDistante / FundoIntermediario)
             BuildNearTreesLayer();
             BuildForegroundLayer();
             BuildFlyingBirds();
@@ -110,14 +109,14 @@ namespace FlorestaBicicleta
         private void BuildSkyClouds()
         {
             float[] cloudOffsets = { -19.5f, -10.8f, -1.2f, 8.6f, 17.8f };
-            float[] cloudHeights = { 3.55f, 4.15f, 3.15f, 4.05f, 3.45f };
+            float[] cloudHeights = { 3.65f, 4.20f, 3.35f, 4.10f, 3.55f };
             float[] cloudScales = { 0.92f, 1.18f, 0.82f, 1.08f, 0.96f };
             for (int i = 0; i < cloudOffsets.Length; i++)
             {
                 GameObject cObj = new GameObject($"NuvemDistante_{i}");
                 cObj.transform.SetParent(transform, false);
                 float startX = cloudOffsets[i] + Random.Range(-0.9f, 0.9f);
-                float y = cloudHeights[i] + Random.Range(-0.18f, 0.18f);
+                float y = cloudHeights[i] + Random.Range(-0.14f, 0.14f);
                 cObj.transform.position = new Vector3(startX, y, 2f);
                 float sc = cloudScales[i];
                 cObj.transform.localScale = new Vector3(sc, sc * 0.84f, 1f);
@@ -125,7 +124,7 @@ namespace FlorestaBicicleta
                 SpriteRenderer sr = cObj.AddComponent<SpriteRenderer>();
                 sr.sprite = cloudSprite;
                 sr.flipX = (i % 2 == 1);
-                sr.color = new Color(1f, 0.99f, 0.97f, Random.Range(0.44f, 0.60f));
+                sr.color = new Color(1f, 0.995f, 0.985f, Random.Range(0.92f, 0.98f));
                 sr.sortingOrder = WorldDepth.SkyClouds;
 
                 clouds.Add(new CloudItem
@@ -154,8 +153,8 @@ namespace FlorestaBicicleta
                 farSr.sprite = BiomePropsFactory.CreateMidgroundTreeClusterSprite(i + 2);
                 farSr.flipX = (i % 2 == 0);
                 farSr.sortingOrder = WorldDepth.DistantForest - 1;
-                farSr.color = new Color(0.48f, 0.68f, 0.56f, 0.54f);
-                float farY = -1.78f + (i % 3) * 0.20f;
+                farSr.color = new Color(0.58f, 0.76f, 0.62f, 0.88f);
+                float farY = WorldDepth.UpperVergeY + 0.14f + (i % 3) * 0.16f;
                 float farScale = 0.24f + (i % 3) * 0.035f;
                 farGo.transform.localScale = new Vector3(farScale * 1.28f, farScale, 1f);
                 distantForestProps.Add(new ParallaxProp
@@ -177,9 +176,9 @@ namespace FlorestaBicicleta
                 sr.sprite = BiomePropsFactory.CreateMidgroundTreeClusterSprite(i);
                 sr.flipX = (i % 2 == 1);
                 sr.sortingOrder = WorldDepth.DistantForest; // Entre montanhas distantes (-20) e árvores intermediárias (-10)
-                // Tonalidade verde-bosque coesa para não parecer recorte apagado/lavado atrás do bebedouro
-                sr.color = new Color(0.46f, 0.68f, 0.50f, 0.80f);
-                float y = -2.15f + (i % 3) * 0.22f;
+                // Tonalidade verde-bosque coesa sem transparência fantasma sobre as colinas
+                sr.color = new Color(0.54f, 0.74f, 0.56f, 0.95f);
+                float y = WorldDepth.UpperVergeY + 0.02f + (i % 3) * 0.16f;
                 float scale = 0.28f + (i % 3) * 0.04f;
                 go.transform.localScale = new Vector3(scale * 1.15f, scale, 1f);
                 distantForestProps.Add(new ParallaxProp
@@ -237,7 +236,14 @@ namespace FlorestaBicicleta
             float[] screenOffsets = { -35.5f, -18.2f, -3.4f, 14.6f, 30.8f };
             float[] treeScales    = {  0.72f,  0.86f,  0.76f, 0.90f, 0.74f };
             float[] aspectRatios  = {  0.98f,  1.06f,  0.96f, 1.04f, 1.00f };
-            float[] groundYs      = { -2.26f, -2.20f, -2.28f, -2.18f, -2.25f };
+            float[] groundYs      =
+            {
+                WorldDepth.WorldTreeY + 0.06f,
+                WorldDepth.WorldTreeY + 0.12f,
+                WorldDepth.WorldTreeY + 0.04f,
+                WorldDepth.WorldTreeY + 0.14f,
+                WorldDepth.WorldTreeY + 0.07f
+            };
             const float totalScreenSpan = 76f;
 
             for (int i = 0; i < screenOffsets.Length; i++)
@@ -248,7 +254,11 @@ namespace FlorestaBicicleta
                 sr.sprite = BiomePropsFactory.LoadOakTreeSprite();
                 sr.flipX = (i == 1 || i == 3);
                 bool slightlyBack = (i == 1 || i == 3);
-                sr.sortingOrder = slightlyBack ? (WorldDepth.NearParallaxTrees - 1) : WorldDepth.NearParallaxTrees;
+                sr.sortingOrder = WorldDepth.ComputeYSortOrder(
+                    groundYs[i],
+                    tieBreakerOffset: -5,
+                    minOrder: WorldDepth.RoadSurface + 1,
+                    maxOrder: WorldDepth.HillAndFenceSurface - 1);
                 sr.color = slightlyBack
                     ? new Color(0.93f, 0.97f, 0.92f, 1f)
                     : (i % 2 == 0 ? Color.white : new Color(0.97f, 0.99f, 0.96f, 1f));
@@ -257,7 +267,8 @@ namespace FlorestaBicicleta
                 go.transform.localScale = new Vector3(sc, sc * aspectRatios[i], 1f);
 
                 // Sombra de contato proporcional assentada na grama atrás do meio-fio (nunca invade a estrada)
-                BiomePropsFactory.AddContactShadow(go.transform, new Vector3(0f, 0.02f, 0f), new Vector2(2.10f, 0.30f), WorldDepth.NearParallaxShadow);
+                int shadowOrder = Mathf.Max(WorldDepth.RoadSurface + 1, sr.sortingOrder - 1);
+                BiomePropsFactory.AddContactShadow(go.transform, new Vector3(0f, 0.02f, 0f), new Vector2(2.10f, 0.30f), shadowOrder);
 
                 GentleSway sway = go.AddComponent<GentleSway>();
                 sway.maxAngleDeg = 1.15f;

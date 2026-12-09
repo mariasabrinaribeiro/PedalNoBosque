@@ -31,7 +31,7 @@ namespace FlorestaBicicleta
             sr.sortingOrder = WorldDepth.JumpRamp;
 
             // Sombra de contato natural ancorando a rampa à trilha de terra (sem alterar colisor/física do salto)
-            BiomePropsFactory.AddContactShadow(transform, new Vector3(0.02f, 0.01f, 0f), new Vector2(2.38f, 0.30f), WorldDepth.JumpRamp - 1);
+            BiomePropsFactory.AddContactShadow(transform, new Vector3(0.02f, -0.01f, 0f), new Vector2(2.65f, 0.36f), WorldDepth.JumpRamp - 1);
 
             // Colisor alinhado ao instante em que a roda dianteira (+0.84u à frente do centro) alcança a crista da rampa
             BoxCollider2D col = gameObject.AddComponent<BoxCollider2D>();

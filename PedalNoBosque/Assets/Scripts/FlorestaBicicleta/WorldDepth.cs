@@ -14,17 +14,17 @@ namespace FlorestaBicicleta
     public static class WorldDepth
     {
         // ─── Planos Verticais Oficiais (Coordenadas de Mundo) ────────
-        /// <summary>Piso físico da bicicleta, pneus, obstáculos físicos, rampas, tablado da ponte e base das colinas (faixa arenosa de bg_floresta.png: Y = -3.18..-2.22).</summary>
-        public const float PlayableGroundY = -3.02f;
+        /// <summary>Piso físico da bicicleta, pneus, obstáculos físicos, rampas, tablado da ponte e base das colinas (faixa arenosa de bg_floresta.png: Y = -2.37..-1.56).</summary>
+        public const float PlayableGroundY = -2.26f;
 
-        /// <summary>Margem superior da trilha alinhada exatamente à linha de contato terra/grama de EstradaFisica_* (-2.40): animais, moradores, bancos, barracas, casas, troncos, arbustos e placas.</summary>
-        public const float UpperVergeY = -2.40f;
+        /// <summary>Margem superior da trilha alinhada exatamente à linha de contato terra/grama (-1.56): animais, moradores, bancos, barracas, bebedouro, postes, arbustos e placas.</summary>
+        public const float UpperVergeY = -1.56f;
 
-        /// <summary>Base de árvores fixas no mundo (carvalhos e árvores floridas) ancoradas logo atrás da margem superior.</summary>
-        public const float WorldTreeY = -2.32f;
+        /// <summary>Base de árvores e casas fixas no mundo (carvalhos e chalés) ancoradas na grama atrás da margem superior.</summary>
+        public const float WorldTreeY = -1.48f;
 
         /// <summary>Borda inferior mais próxima da câmera (vegetação ornamental de primeiro plano, abaixo da pista).</summary>
-        public const float ForegroundEdgeY = -4.52f;
+        public const float ForegroundEdgeY = -3.76f;
 
         // ─── Fatores de Parallax Oficiais (Referencial Único: camX) ──
         public const float ParallaxSkyClouds      = 0.06f; // Céu / Nuvens (6%)
@@ -86,10 +86,10 @@ namespace FlorestaBicicleta
 
         // Ordens LOCAIS dentro do SortingGroup da protagonista (nunca intercalam com sprites externos!)
         public const int PlayerLocalShadow     = 0;
-        public const int PlayerLocalBikeOrGirl = 1;
-        public const int PlayerLocalBasket     = 2;
-        public const int PlayerLocalPuppy      = 3;
-        public const int PlayerLocalHeadlight  = 4;
+        public const int PlayerLocalBikeOrGirl = 2;
+        public const int PlayerLocalBasket     = 3;
+        public const int PlayerLocalPuppy      = 4;
+        public const int PlayerLocalHeadlight  = 5;
 
         // 6. ÍCONES DE MUNDO, COLECIONÁVEIS E EFEITOS (12..16)
         public const int AnimalOrderBubble     = 12;
@@ -106,5 +106,19 @@ namespace FlorestaBicicleta
         // 7. PRIMEIRO PLANO ORNAMENTAL (17..18)
         public const int ForegroundBase        = 17; // Vegetação na borda inferior (118%)
         public const int ForegroundFraming     = 18; // Copa superior, cipós e samambaias de moldura (122%)
+
+        /// <summary>
+        /// Calcula o sortingOrder a partir da cota Y do ponto de apoio no solo:
+        /// quanto menor o Y (mais baixo na tela / mais próximo da câmera), maior o sortingOrder.
+        /// </summary>
+        public static int ComputeYSortOrder(
+            float groundY,
+            int tieBreakerOffset = 0,
+            int minOrder = HillAndFenceSurface + 1,
+            int maxOrder = PlayerSortingGroup)
+        {
+            int order = PlayerSortingGroup - Mathf.RoundToInt((groundY - PlayableGroundY) * 10f) + tieBreakerOffset;
+            return Mathf.Clamp(order, minOrder, maxOrder);
+        }
     }
 }

@@ -335,54 +335,52 @@ namespace FlorestaBicicleta
             int w = 180 * S, h = 112 * S;
             Texture2D tex = CreateBlankTex(w, h);
 
-            Color softInk = new Color(0.20f, 0.24f, 0.12f, 0.62f);
-            Color petalInk = new Color(0.26f, 0.16f, 0.16f, 0.52f);
-            Color baseShade = new Color(0.14f, 0.26f, 0.11f, 0.22f);
-            Color grassDeep = new Color(0.17f, 0.40f, 0.14f, 1f);
-            Color grassDark = new Color(0.24f, 0.50f, 0.18f, 1f);
-            Color grassMid = new Color(0.38f, 0.64f, 0.22f, 1f);
-            Color grassLight = new Color(0.58f, 0.80f, 0.28f, 1f);
-            Color grassSun = new Color(0.74f, 0.88f, 0.36f, 1f);
+            Color storybookInk = new Color(0.20f, 0.14f, 0.08f, 0.88f);
+            Color petalInk = new Color(0.24f, 0.15f, 0.10f, 0.84f);
+            Color grassDeep = new Color(0.20f, 0.42f, 0.15f, 1f);
+            Color grassDark = new Color(0.26f, 0.52f, 0.18f, 1f);
+            Color grassMid = new Color(0.40f, 0.66f, 0.23f, 1f);
+            Color grassLight = new Color(0.58f, 0.79f, 0.29f, 1f);
+            Color grassSun = new Color(0.72f, 0.86f, 0.36f, 1f);
 
-            // 1. Sombra muito suave e tufos naturais de grama (sem almofada oval escura colada na areia!)
-            FillEllipse(tex, 90 * S, 10 * S, 62 * S, 6 * S, baseShade);
-
-            // Folhas largas de base estilo livro ilustrado
-            int[] leafX = { 36 * S, 62 * S, 90 * S, 118 * S, 144 * S };
+            // 1. Tufos orgânicos irregulares na base (sem borda reta horizontal!)
+            int[] leafX = { 34 * S, 60 * S, 88 * S, 118 * S, 146 * S };
             for (int i = 0; i < leafX.Length; i++)
             {
                 int ox = (((key * 7 + i * 5) % 9) - 4) * S;
-                int rx = (14 + (i % 3) * 4) * S;
-                int ry = (7 + (i % 2) * 3) * S;
-                FillEllipse(tex, leafX[i] + ox, 15 * S, rx, ry, (i % 2 == 0) ? grassDeep : grassDark);
-                FillEllipse(tex, leafX[i] + ox - 2 * S, 17 * S, (int)(rx * 0.72f), Mathf.Max(4, ry - 3), grassMid);
+                int oy = ((i % 2 == 0) ? 14 : 17) * S;
+                int rx = (12 + (i % 3) * 3) * S;
+                int ry = (6 + (i % 2) * 3) * S;
+                FillEllipse(tex, leafX[i] + ox, oy, rx, ry, (i % 2 == 0) ? grassDeep : grassDark);
+                FillEllipse(tex, leafX[i] + ox - 2 * S, oy + 2 * S, (int)(rx * 0.70f), Mathf.Max(4, ry - 3), grassMid);
             }
 
-            // Lâminas exuberantes de relva com pontas iluminadas
-            for (int b = 0; b < 24; b++)
+            // Lâminas de relva com alturas variadas na base para fundir com o gramado sem recorte reto
+            for (int b = 0; b < 28; b++)
             {
-                int bx = (22 + b * 6 + ((b + key) % 3) * 2) * S;
-                int bh = (16 + ((b * 9 + key * 5) % 24)) * S;
-                int lean = ((b + key) % 2 == 0 ? -1 : 1) * (6 + (b * 3) % 14);
+                int bx = (20 + b * 5 + ((b + key) % 3) * 2) * S;
+                int baseY = (7 + ((b * 3 + key) % 5)) * S;
+                int bh = (15 + ((b * 9 + key * 5) % 22)) * S;
+                int lean = ((b + key) % 2 == 0 ? -1 : 1) * (5 + (b * 3) % 13);
                 Color bCol = (b % 3 == 0) ? grassSun : ((b % 2 == 0) ? grassLight : grassMid);
-                DrawCurvedBranch(tex, new Vector2(bx, 10 * S), new Vector2(bx + lean * 0.55f, 10 * S + bh * 0.55f),
-                    new Vector2(bx + lean * 1.25f, 10 * S + bh), 2.8f, 0.8f, grassDark, bCol);
+                DrawCurvedBranch(tex, new Vector2(bx, baseY), new Vector2(bx + lean * 0.55f, baseY + bh * 0.55f),
+                    new Vector2(bx + lean * 1.25f, baseY + bh), 2.8f, 0.8f, grassDark, bCol);
             }
 
-            // 2. Paletas ricas de flores silvestres estilo storybook (margaridas, botões-de-ouro, lavanda e rosas)
+            // 2. Paletas harmônicas com o fundo (saturação suavizada para integrar com bg_floresta.png e carvalho_bosque)
             Color[][] palettes =
             {
-                new[] { new Color(1.00f, 0.88f, 0.24f, 1f), new Color(0.98f, 0.98f, 0.94f, 1f), new Color(0.96f, 0.52f, 0.68f, 1f) },
-                new[] { new Color(0.66f, 0.48f, 0.92f, 1f), new Color(1.00f, 0.86f, 0.26f, 1f), new Color(0.98f, 0.98f, 0.95f, 1f) },
-                new[] { new Color(0.98f, 0.56f, 0.36f, 1f), new Color(1.00f, 0.88f, 0.28f, 1f), new Color(0.96f, 0.58f, 0.74f, 1f) },
-                new[] { new Color(0.98f, 0.98f, 0.95f, 1f), new Color(0.56f, 0.78f, 0.98f, 1f), new Color(0.98f, 0.84f, 0.26f, 1f) }
+                new[] { new Color(0.95f, 0.83f, 0.30f, 1f), new Color(0.96f, 0.95f, 0.89f, 1f), new Color(0.90f, 0.53f, 0.62f, 1f) },
+                new[] { new Color(0.66f, 0.54f, 0.84f, 1f), new Color(0.95f, 0.82f, 0.32f, 1f), new Color(0.96f, 0.95f, 0.89f, 1f) },
+                new[] { new Color(0.92f, 0.58f, 0.42f, 1f), new Color(0.95f, 0.84f, 0.34f, 1f), new Color(0.90f, 0.56f, 0.66f, 1f) },
+                new[] { new Color(0.96f, 0.95f, 0.89f, 1f), new Color(0.56f, 0.74f, 0.90f, 1f), new Color(0.94f, 0.80f, 0.32f, 1f) }
             };
             Color[] pal = palettes[key];
 
-            // Espigas de lavanda / campainhas verticais nas variantes pares e ímpares para variedade real de silhueta
+            // Espigas de lavanda / campainhas verticais nas variantes pares e ímpares
             int[] spikeXs = (key % 2 == 0) ? new[] { 46 * S, 128 * S } : new[] { 66 * S, 140 * S };
-            Color spikeCol = (key % 2 == 0) ? new Color(0.66f, 0.48f, 0.92f, 1f) : new Color(0.95f, 0.55f, 0.72f, 1f);
-            Color spikeHi = Color.Lerp(spikeCol, Color.white, 0.35f);
+            Color spikeCol = (key % 2 == 0) ? new Color(0.66f, 0.54f, 0.84f, 1f) : new Color(0.90f, 0.55f, 0.66f, 1f);
+            Color spikeHi = Color.Lerp(spikeCol, Color.white, 0.30f);
             for (int sIdx = 0; sIdx < spikeXs.Length; sIdx++)
             {
                 int sx = spikeXs[sIdx];
@@ -396,13 +394,13 @@ namespace FlorestaBicicleta
                     int bx = Mathf.RoundToInt(sx + lean * u + ((b % 2 == 0) ? -4 : 4));
                     int by = Mathf.RoundToInt(Mathf.Lerp(12 * S, topY, u));
                     int br = (b < 4) ? 6 : 5;
-                    FillCircle(tex, bx, by, br + 1, petalInk);
+                    FillCircle(tex, bx, by, br + 2, petalInk);
                     FillCircle(tex, bx, by, br, spikeCol);
                     FillCircle(tex, bx - 1, by + 1, Mathf.Max(2, br - 3), spikeHi);
                 }
             }
 
-            // Flores principais maiores, bem desenhadas (pétalas cheias, miolo dourado e folhinhas nos caules)
+            // Flores principais com contorno unificado estilo carvalho_bosque
             int[] fx = { 28 * S, 56 * S, 84 * S, 112 * S, 148 * S, 70 * S, 102 * S, 130 * S };
             int[] fy = { 42 * S, 64 * S, 74 * S, 62 * S, 44 * S, 44 * S, 46 * S, 38 * S };
             int[] leans = { -18, -8, 6, 12, 18, -10, 10, 14 };
@@ -419,8 +417,8 @@ namespace FlorestaBicicleta
 
                 DrawCurvedBranch(
                     tex,
-                    new Vector2(baseX, 13 * S),
-                    new Vector2(baseX + lean * 0.40f, (13 * S + topY) * 0.54f),
+                    new Vector2(baseX, 12 * S),
+                    new Vector2(baseX + lean * 0.40f, (12 * S + topY) * 0.54f),
                     new Vector2(topX, topY - 4),
                     2.8f, 1.3f, grassDark, grassMid);
 
@@ -428,13 +426,13 @@ namespace FlorestaBicicleta
                 int side = lean >= 0 ? -1 : 1;
                 int midX = (baseX + topX) / 2 + side * 8;
                 int midY = (14 * S + topY) / 2;
-                FillEllipse(tex, midX, midY, 10, 4, softInk);
+                FillEllipse(tex, midX, midY, 10, 4, storybookInk);
                 FillEllipse(tex, midX, midY, 8, 3, grassMid);
                 FillEllipse(tex, midX - 1, midY + 1, 5, 2, grassLight);
 
                 Color pCol = pal[(i + key) % pal.Length];
-                Color pLight = Color.Lerp(pCol, Color.white, 0.34f);
-                Color pShade = Color.Lerp(pCol, new Color(0.55f, 0.30f, 0.25f, 1f), 0.22f);
+                Color pLight = Color.Lerp(pCol, Color.white, 0.30f);
+                Color pShade = Color.Lerp(pCol, new Color(0.55f, 0.32f, 0.25f, 1f), 0.22f);
                 int pr = Mathf.Max(5, Mathf.RoundToInt(rad[i] * 0.56f));
                 int petalCount = (i % 2 == 0) ? 6 : 5;
                 for (int a = 0; a < petalCount; a++)
@@ -448,10 +446,14 @@ namespace FlorestaBicicleta
                     FillCircle(tex, px - 2, py + 2, Mathf.Max(2, pr - 3), pLight);
                 }
                 int centerR = Mathf.Max(4, pr - 2);
-                FillCircle(tex, topX, topY, centerR + 1, new Color(0.62f, 0.36f, 0.08f, 0.88f));
-                FillCircle(tex, topX, topY, centerR, new Color(0.99f, 0.82f, 0.18f, 1f));
-                FillCircle(tex, topX - 1, topY + 1, Mathf.Max(2, centerR - 2), new Color(1f, 0.96f, 0.68f, 1f));
+                FillCircle(tex, topX, topY, centerR + 2, new Color(0.56f, 0.34f, 0.10f, 0.90f));
+                FillCircle(tex, topX, topY, centerR, new Color(0.96f, 0.79f, 0.22f, 1f));
+                FillCircle(tex, topX - 1, topY + 1, Mathf.Max(2, centerR - 2), new Color(1f, 0.94f, 0.68f, 1f));
             }
+
+            // Contorno storybook contínuo de mesma espessura do carvalho e oclusão suave na base
+            ApplyStorybookOutline(tex, storybookInk, 2);
+            FillEllipse(tex, 90 * S, 7 * S, 64 * S, 5 * S, new Color(0.14f, 0.22f, 0.09f, 0.16f));
 
             tex.Apply();
             Sprite sp = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 10f * S / (float)h), 96f * S);
@@ -2675,39 +2677,35 @@ namespace FlorestaBicicleta
             int w = 176 * S, h = 114 * S;
             Texture2D tex = CreateBlankTex(w, h);
 
-            Color outline = new Color(0.14f, 0.27f, 0.12f, 0.85f);
-            Color roseInk = new Color(0.36f, 0.12f, 0.16f, 0.78f);
-            Color leafDeep = new Color(0.13f, 0.34f, 0.14f, 1f);
-            Color leafDark = new Color(0.20f, 0.46f, 0.18f, 1f);
-            Color leafMid = new Color(0.32f, 0.60f, 0.22f, 1f);
-            Color leafLight = new Color(0.50f, 0.76f, 0.27f, 1f);
+            Color outline = new Color(0.20f, 0.14f, 0.08f, 0.88f);
+            Color roseInk = new Color(0.32f, 0.14f, 0.14f, 0.84f);
+            Color leafDeep = new Color(0.19f, 0.41f, 0.15f, 1f);
+            Color leafDark = new Color(0.26f, 0.52f, 0.18f, 1f);
+            Color leafMid = new Color(0.39f, 0.65f, 0.23f, 1f);
+            Color leafLight = new Color(0.58f, 0.79f, 0.29f, 1f);
 
-            // Sombra de contato difusa na margem gramada
-            FillEllipse(tex, 88 * S, 10 * S, 64 * S, 6 * S, new Color(0.12f, 0.22f, 0.10f, 0.24f));
-
-            // Folhagem densa e arredondada da roseira
+            // Folhagem densa e arredondada da roseira (paleta harmonizada com o carvalho)
             DrawOrganicFoliageLobe(tex, 48 * S, 36 * S, 32 * S, 24 * S, leafDark, leafMid, leafDeep);
             DrawOrganicFoliageLobe(tex, 128 * S, 36 * S, 32 * S, 24 * S, leafDark, leafMid, leafDeep);
             DrawOrganicFoliageLobe(tex, 74 * S, 56 * S, 36 * S, 28 * S, leafMid, leafLight, leafDark);
             DrawOrganicFoliageLobe(tex, 108 * S, 54 * S, 34 * S, 26 * S, leafMid, leafLight, leafDark);
             DrawOrganicFoliageLobe(tex, 88 * S, 68 * S, 34 * S, 24 * S, leafMid, leafLight, leafDark);
 
-            // Raminhos de folhas na base
-            int[] baseBlades = { 26 * S, 44 * S, 66 * S, 92 * S, 118 * S, 140 * S };
+            // Tufos irregulares de grama e folhinhas na base (elimina borda reta)
+            int[] baseBlades = { 24 * S, 38 * S, 54 * S, 70 * S, 88 * S, 106 * S, 124 * S, 142 * S };
             for (int i = 0; i < baseBlades.Length; i++)
             {
-                int lean = (i < 3 ? -7 : 7);
-                int bh = (11 + (i % 3) * 4) * S;
-                DrawCurvedBranch(tex, new Vector2(baseBlades[i], 10 * S), new Vector2(baseBlades[i] + lean * 0.5f, 10 * S + bh * 0.55f),
-                    new Vector2(baseBlades[i] + lean, 10 * S + bh), 2.5f, 0.8f, leafDark, leafLight);
+                int lean = (i < 4 ? -7 : 7);
+                int baseY = (7 + (i % 4) * 2) * S;
+                int bh = (12 + (i % 3) * 4) * S;
+                DrawCurvedBranch(tex, new Vector2(baseBlades[i], baseY), new Vector2(baseBlades[i] + lean * 0.5f, baseY + bh * 0.55f),
+                    new Vector2(baseBlades[i] + lean, baseY + bh), 2.8f, 0.9f, leafDark, leafLight);
             }
 
-            ApplyStorybookOutline(tex, outline, 2);
-
-            // Paleta das rosas (base profunda, pétala principal, brilho cremoso no espiral)
-            Color[] rDeep = { new Color(0.70f, 0.11f, 0.24f, 1f), new Color(0.84f, 0.34f, 0.24f, 1f), new Color(0.82f, 0.26f, 0.48f, 1f) };
-            Color[] rMain = { new Color(0.94f, 0.24f, 0.38f, 1f), new Color(0.99f, 0.62f, 0.44f, 1f), new Color(0.99f, 0.56f, 0.72f, 1f) };
-            Color[] rHi   = { new Color(1.00f, 0.68f, 0.76f, 1f), new Color(1.00f, 0.90f, 0.78f, 1f), new Color(1.00f, 0.88f, 0.93f, 1f) };
+            // Paleta das rosas suavizada para integrar com as flores do cenário
+            Color[] rDeep = { new Color(0.76f, 0.24f, 0.30f, 1f), new Color(0.84f, 0.42f, 0.30f, 1f), new Color(0.80f, 0.34f, 0.50f, 1f) };
+            Color[] rMain = { new Color(0.90f, 0.42f, 0.48f, 1f), new Color(0.94f, 0.64f, 0.48f, 1f), new Color(0.94f, 0.58f, 0.70f, 1f) };
+            Color[] rHi   = { new Color(0.98f, 0.76f, 0.80f, 1f), new Color(0.98f, 0.88f, 0.78f, 1f), new Color(0.98f, 0.86f, 0.90f, 1f) };
 
             int[] rx = { 46 * S, 70 * S, 92 * S, 118 * S, 134 * S, 60 * S, 104 * S, 82 * S, 122 * S };
             int[] ry = { 42 * S, 68 * S, 76 * S, 62 * S, 40 * S, 44 * S, 48 * S, 54 * S, 36 * S };
@@ -2739,6 +2737,10 @@ namespace FlorestaBicicleta
                 FillCircle(tex, cx + 1, cy + 2, (int)(rad * 0.28f), cHi);
                 FillCircle(tex, cx, cy, Mathf.Max(2, (int)(rad * 0.16f)), cDeep);
             }
+
+            // Contorno storybook unificado (mesma espessura do carvalho) + sombra suave de oclusão na base
+            ApplyStorybookOutline(tex, outline, 3);
+            FillEllipse(tex, 88 * S, 8 * S, 64 * S, 5 * S, new Color(0.14f, 0.22f, 0.09f, 0.18f));
 
             tex.Apply();
             Sprite sp = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 10f * S / (float)h), 106f * S);
@@ -3508,7 +3510,6 @@ namespace FlorestaBicicleta
             Texture2D tex = CreateBlankTex(w, h);
 
             Color ink = new Color(0.24f, 0.14f, 0.09f, 0.90f);
-            Color leafOutline = new Color(0.14f, 0.28f, 0.12f, 0.88f);
             Color baseShadeOuter = new Color(0.12f, 0.18f, 0.09f, 0.18f);
             Color baseShadeInner = new Color(0.10f, 0.16f, 0.08f, 0.34f);
             Color barkDark = new Color(0.38f, 0.21f, 0.11f, 1f);
@@ -3529,22 +3530,16 @@ namespace FlorestaBicicleta
             Color mossDark = new Color(0.24f, 0.48f, 0.17f, 1f);
             Color mossLight = new Color(0.47f, 0.72f, 0.26f, 1f);
 
-            // 1. Sombra de contato difusa sob a árvore da casinha de passarinhos
+            // 1. Sombra de contato difusa sob o poste/tronco da casinha de passarinhos
             FillEllipse(tex, 106 * S, 12 * S, 64 * S, 10 * S, baseShadeOuter);
             FillEllipse(tex, 106 * S, 12 * S, 44 * S, 6 * S, baseShadeInner);
 
-            // 2. Copa frondosa de fundo (lobos mais escuros atrás dos galhos e da casinha)
-            DrawOrganicFoliageLobe(tex, 64 * S, 186 * S, 44 * S, 36 * S, leafMid, leafBright, leafDeep);
-            DrawOrganicFoliageLobe(tex, 148 * S, 198 * S, 48 * S, 38 * S, leafMid, leafBright, leafDeep);
-            DrawOrganicFoliageLobe(tex, 104 * S, 218 * S, 56 * S, 40 * S, leafMid, leafBright, leafDeep);
-            DrawOrganicFoliageLobe(tex, 186 * S, 174 * S, 34 * S, 26 * S, leafMid, leafBright, leafDeep);
-
-            // 3. Raízes orgânicas e tronco robusto de carvalho jovem estilo storybook
+            // 2. Raízes orgânicas e tronco robusto de madeira estilo storybook (sem copa de árvore ao fundo)
             DrawCurvedBranch(tex, new Vector2(96 * S, 16 * S), new Vector2(78 * S, 13 * S), new Vector2(60 * S, 11 * S), 11f, 3.5f, barkDark, barkMid);
             DrawCurvedBranch(tex, new Vector2(114 * S, 16 * S), new Vector2(134 * S, 13 * S), new Vector2(150 * S, 11 * S), 11f, 3.5f, barkDark, barkMid);
-            for (int y = 12 * S; y <= 186 * S; y++)
+            for (int y = 12 * S; y <= 176 * S; y++)
             {
-                float t = (y - 12f * S) / (174f * S);
+                float t = (y - 12f * S) / (164f * S);
                 float sway = Mathf.Sin(t * Mathf.PI * 0.9f) * 5.5f * S;
                 float cx = 104f * S - sway;
                 int halfW = Mathf.RoundToInt(Mathf.Lerp(17.5f, 10.0f, Mathf.SmoothStep(0f, 0.55f, t)) * S);
@@ -3573,15 +3568,12 @@ namespace FlorestaBicicleta
             // Ramificação superior do galho direito com folhinhas frescas
             DrawCurvedBranch(tex, new Vector2(182 * S, 123 * S), new Vector2(198 * S, 134 * S), new Vector2(214 * S, 144 * S), 6.5f, 3.0f, ink, barkMid);
 
-            // Folhas em destaque na frente da copa e na ponta do galho
-            DrawOrganicFoliageLobe(tex, 56 * S, 164 * S, 30 * S, 22 * S, leafMid, leafBright, leafDeep);
-            DrawOrganicFoliageLobe(tex, 108 * S, 206 * S, 44 * S, 30 * S, leafBright, leafSun, leafMid);
-            DrawOrganicFoliageLobe(tex, 152 * S, 194 * S, 36 * S, 24 * S, leafBright, leafSun, leafMid);
+            // Folhinhas frescas apenas na ponta do galho de pouso (sem copa grande atrás da casinha)
             DrawOrganicFoliageLobe(tex, 208 * S, 144 * S, 22 * S, 16 * S, leafMid, leafBright, leafDeep);
             DrawOrganicFoliageLobe(tex, 214 * S, 134 * S, 15 * S, 11 * S, leafBright, leafSun, leafMid);
 
-            // Contorno suave de livro ilustrado ao redor da árvore e dos galhos
-            ApplyStorybookOutline(tex, leafOutline, 2);
+            // Contorno suave de livro ilustrado ao redor do tronco e dos galhos
+            ApplyStorybookOutline(tex, ink, 2);
 
             // 5. Lanterna âmbar pendurada no galho esquerdo
             FillRect(tex, 58 * S, 128 * S, 60 * S, 140 * S, ink);

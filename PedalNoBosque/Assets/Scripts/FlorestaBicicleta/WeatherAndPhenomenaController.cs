@@ -108,7 +108,7 @@ namespace FlorestaBicicleta
             mistSR = go.AddComponent<SpriteRenderer>();
             mistSR.sprite = CreateMistSprite();
             // Atrás dos animais e da bicicleta para não lavar as cores da protagonista
-            mistSR.sortingOrder = WorldDepth.WorldTreesBehindTrail + 1;
+            mistSR.sortingOrder = WorldDepth.ValleyMist;
             mistSR.color = new Color(0.95f, 0.97f, 1f, 0f);
         }
 

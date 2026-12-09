@@ -34,8 +34,8 @@ namespace FlorestaTopDown
 
             BiomePropsFactory.AddContactShadow(
                 transform,
-                new Vector3(0f, 0.01f, 0f),
-                new Vector2(2.82f, 0.34f),
+                new Vector3(0f, -0.02f, 0f),
+                new Vector2(3.10f, 0.40f),
                 WorldDepth.PropsBehindTrail);
             AddMarketStallDetails();
 

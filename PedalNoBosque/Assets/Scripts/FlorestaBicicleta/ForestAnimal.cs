@@ -61,9 +61,22 @@ namespace FlorestaBicicleta
         private bool picnicAttracted = false;
         private float picnicAttractionTime = 0f;
         private float picnicTargetX = 0f;
+        private static readonly List<ForestAnimal> activeBubbleOwners = new List<ForestAnimal>();
+
         private float bubbleBaseY = 1.55f;
         private float currentBubbleY = 1.55f;
         private Vector3 restScale = Vector3.one;
+
+        private void OnEnable()
+        {
+            if (!activeBubbleOwners.Contains(this))
+                activeBubbleOwners.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            activeBubbleOwners.Remove(this);
+        }
 
         public void Setup(
             ParkSpriteFactory.AnimalKind animalKind,
@@ -88,32 +101,18 @@ namespace FlorestaBicicleta
             restScale = transform.localScale;
             bobPhase = Random.Range(0f, Mathf.PI * 2f);
 
+            int animalOrder = WorldDepth.ComputeYSortOrder(
+                basePosition.y,
+                tieBreakerOffset: 2,
+                minOrder: WorldDepth.AnimalsAndResidents,
+                maxOrder: WorldDepth.PlayerSortingGroup - 1);
+
             bodyRenderer = gameObject.AddComponent<SpriteRenderer>();
             bodyRenderer.sprite = LoadSideAnimalSprite(kind);
             bodyRenderer.flipX = (Mathf.Abs(Mathf.RoundToInt(basePosition.x * 10f)) % 2 == 1);
-            bodyRenderer.sortingOrder = 6;
+            bodyRenderer.sortingOrder = animalOrder;
 
             AttachAnimalPersonalizedOutfit();
-
-            // Passarinhos pousam no galho da árvore com casinha de passarinhos (muito mais natural do que no chão!)
-            if (kind == ParkSpriteFactory.AnimalKind.Passarinhos)
-            {
-                Sprite perchTreeSp = BiomePropsFactory.CreateBirdhousePostSprite();
-                if (perchTreeSp != null)
-                {
-                    GameObject perchObj = new GameObject("ArvoreCasinhaPassarinhos");
-                    perchObj.transform.SetParent(transform.parent, false);
-                    perchObj.transform.position = new Vector3(basePosition.x - 0.74f, basePosition.y, 0f);
-                    perchObj.transform.localScale = new Vector3(1.08f, 1.08f, 1f);
-                    SpriteRenderer perchSr = perchObj.AddComponent<SpriteRenderer>();
-                    perchSr.sprite = perchTreeSp;
-                    perchSr.sortingOrder = WorldDepth.PropsBehindTrail;
-                }
-
-                // Eleva os passarinhos exatamente sobre o topo do galho direito da árvore
-                basePosition = new Vector3(basePosition.x, basePosition.y + 1.40f, basePosition.z);
-                transform.position = basePosition;
-            }
 
             // Sombra de contato proporcional à largura real da espécie (evita que grupos como a Família de Ursos pareçam soltos)
             Vector2 shadowSize;
@@ -129,7 +128,7 @@ namespace FlorestaBicicleta
             else
                 shadowSize = new Vector2(1.04f, 0.22f);
 
-            BiomePropsFactory.AddContactShadow(transform, new Vector3(0f, 0.01f, 0f), shadowSize, WorldDepth.AnimalsAndResidents - 1);
+            BiomePropsFactory.AddContactShadow(transform, new Vector3(0f, 0.01f, 0f), shadowSize, animalOrder - 1);
 
             GameObject iconObj = new GameObject("OrderBubble");
             iconObj.transform.SetParent(transform);
@@ -455,25 +454,72 @@ namespace FlorestaBicicleta
                 if (requestQuantityText != null)
                     requestQuantityText.gameObject.SetActive(revealOrder && hasActiveFoodOrder);
 
+                float scaleY = Mathf.Max(0.5f, Mathf.Abs(transform.localScale.y));
+                float scaleX = Mathf.Max(0.5f, Mathf.Abs(transform.localScale.x));
                 float targetBubbleY = bubbleBaseY;
-                // Quando a bicicleta se aproxima ou passa ao lado do animal, eleva o balão bem acima do capacete da menina
-                // para jamais encostar no rosto dela, no capacete ou no cachorrinho na cesta!
+                float targetBubbleLocalX = 0f;
+
+                // Mantém o balão centralizado sobre o próprio animal e eleva suavemente quando a bicicleta se aproxima
                 if (trackedPlayer != null)
                 {
-                    float dxPlayer = Mathf.Abs(trackedPlayer.position.x - transform.position.x);
-                    if (dxPlayer < 3.8f)
+                    float dxPlayer = Mathf.Abs(transform.position.x - trackedPlayer.position.x);
+                    if (dxPlayer < 4.2f)
                     {
-                        float scaleY = Mathf.Max(0.5f, Mathf.Abs(transform.localScale.y));
-                        float clearHelmetLocalY = Mathf.Max(bubbleBaseY, 3.85f / scaleY);
-                        float tClear = Mathf.Clamp01((3.8f - dxPlayer) / 1.4f);
+                        float clearHelmetLocalY = Mathf.Max(bubbleBaseY, 3.95f / scaleY);
+                        float tClear = Mathf.Clamp01((4.2f - dxPlayer) / 1.6f);
                         targetBubbleY = Mathf.Lerp(bubbleBaseY, clearHelmetLocalY, tClear);
                     }
                 }
+
+                // Evita sobreposição entre balões de animais próximos
+                float myWorldX = transform.position.x;
+                float myWorldY = transform.position.y + targetBubbleY * scaleY;
+                for (int i = 0; i < activeBubbleOwners.Count; i++)
+                {
+                    ForestAnimal other = activeBubbleOwners[i];
+                    if (other == null || other == this || other.statusIconTransform == null || !other.statusIconTransform.gameObject.activeSelf)
+                        continue;
+                    // Desempate determinístico por posição X (ou InstanceID) para não oscilar
+                    if (other.transform.position.x > myWorldX + 0.01f
+                        || (Mathf.Abs(other.transform.position.x - myWorldX) <= 0.01f && other.GetInstanceID() > GetInstanceID()))
+                        continue;
+
+                    Vector3 otherWorld = other.statusIconTransform.position;
+                    if (Mathf.Abs(otherWorld.x - myWorldX) < 1.65f && Mathf.Abs(otherWorld.y - myWorldY) < 1.35f)
+                    {
+                        targetBubbleY = Mathf.Max(targetBubbleY, (otherWorld.y + 1.25f - transform.position.y) / scaleY);
+                        myWorldY = transform.position.y + targetBubbleY * scaleY;
+                    }
+                }
+
+                // Mantém o balão abaixo do HUD superior e dentro das bordas laterais sem desconectar do animal
+                Camera mainCam = Camera.main;
+                if (mainCam != null && mainCam.orthographic)
+                {
+                    float maxHudWorldY = mainCam.transform.position.y + mainCam.orthographicSize - 1.15f;
+                    float maxLocalY = (maxHudWorldY - transform.position.y) / scaleY;
+                    if (maxLocalY > bubbleBaseY)
+                        targetBubbleY = Mathf.Min(targetBubbleY, maxLocalY);
+
+                    float halfW = mainCam.orthographicSize * mainCam.aspect;
+                    float safeMargin = 0.95f;
+                    float minWorldX = mainCam.transform.position.x - halfW + safeMargin;
+                    float maxWorldX = mainCam.transform.position.x + halfW - safeMargin;
+                    if (maxWorldX > minWorldX)
+                    {
+                        float clampedWorldX = Mathf.Clamp(myWorldX, minWorldX, maxWorldX);
+                        float maxShift = 0.45f;
+                        float shiftWorld = Mathf.Clamp(clampedWorldX - myWorldX, -maxShift, maxShift);
+                        targetBubbleLocalX = shiftWorld / scaleX;
+                    }
+                }
+
                 currentBubbleY = Mathf.Lerp(currentBubbleY, targetBubbleY, 18f * Time.deltaTime);
 
                 float spd = (emotion == EmotionState.Empolgado || emotion == EmotionState.Comendo) ? 7.5f : 3.4f;
                 float amp = (emotion == EmotionState.Empolgado || emotion == EmotionState.Comendo) ? 0.12f : 0.07f;
-                statusIconTransform.localPosition = new Vector3(0f, currentBubbleY + Mathf.Sin(Time.time * spd + bobPhase) * amp, 0f);
+                float curLocalX = Mathf.Lerp(statusIconTransform.localPosition.x, targetBubbleLocalX, 18f * Time.deltaTime);
+                statusIconTransform.localPosition = new Vector3(curLocalX, currentBubbleY + Mathf.Sin(Time.time * spd + bobPhase) * amp, 0f);
             }
 
             // Lobo se acalma depois de alguns segundos quando a menina desacelera
@@ -863,6 +909,17 @@ namespace FlorestaBicicleta
         private void SpawnHeart(Vector3 pos)
         {
             if (heartParticles == null || heartParticles.Length == 0) return;
+            // Afasta o coração da região imediata da roda/cesta quando a bicicleta está ao lado do animal
+            if (trackedPlayer != null)
+            {
+                float dx = pos.x - trackedPlayer.position.x;
+                if (Mathf.Abs(dx) < 2.4f)
+                {
+                    float awaySign = Mathf.Abs(dx) > 0.05f ? Mathf.Sign(dx) : 1f;
+                    pos.x += awaySign * 0.85f;
+                    pos.y = Mathf.Max(pos.y, transform.position.y + 1.85f);
+                }
+            }
             GameObject go = new GameObject("CoracaoFeliz");
             go.transform.position = pos;
             float sc = Random.Range(0.6f, 1.0f);
