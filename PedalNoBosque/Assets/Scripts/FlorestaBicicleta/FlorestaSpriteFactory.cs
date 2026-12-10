@@ -52,7 +52,7 @@ namespace FlorestaBicicleta
             return cachedReadableBgTex;
         }
 
-        private static Texture2D GetReadableTextureCopy(Texture2D source)
+        public static Texture2D GetReadableTextureCopy(Texture2D source)
         {
             if (source == null) return null;
 

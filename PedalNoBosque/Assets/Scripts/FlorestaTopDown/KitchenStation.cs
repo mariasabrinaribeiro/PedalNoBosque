@@ -11,24 +11,62 @@ namespace FlorestaTopDown
     {
         public bool playerInside { get; private set; } = false;
 
+        private static Sprite cachedKioskSprite;
+
         public void Setup()
         {
             SpriteRenderer sr = gameObject.AddComponent<SpriteRenderer>();
-            Texture2D tex = Resources.Load<Texture2D>("Floresta/barraca_cozinha");
-            if (tex != null)
+            if (cachedKioskSprite == null)
             {
-                sr.sprite = Sprite.Create(
-                    tex,
-                    new Rect(0, 0, tex.width, tex.height),
-                    new Vector2(0.5f, 0.1396f),
-                    tex.height / 3.36f,
-                    0,
-                    SpriteMeshType.FullRect);
+                Texture2D tex = Resources.Load<Texture2D>("Floresta/barraca_cozinha");
+                if (tex != null)
+                {
+                    Texture2D kioskTex = FlorestaSpriteFactory.GetReadableTextureCopy(tex);
+                    if (kioskTex != null && kioskTex.isReadable)
+                    {
+                        // Adapta as faixas rosas do toldo para verde-musgo e creme, transformando a barraca em quiosque do bosque
+                        Color[] px = kioskTex.GetPixels();
+                        int kw = kioskTex.width;
+                        int kh = kioskTex.height;
+                        int minY = Mathf.RoundToInt(kh * 0.50f);
+                        int maxY = Mathf.RoundToInt(kh * 0.74f);
+                        for (int y = minY; y < maxY; y++)
+                        {
+                            int row = y * kw;
+                            for (int x = 0; x < kw; x++)
+                            {
+                                Color c = px[row + x];
+                                if (c.a > 0.2f && c.r > c.g * 1.22f && c.r > c.b * 1.15f)
+                                {
+                                    float shade = Mathf.Clamp01((c.r + c.g + c.b) / (3f * 0.72f));
+                                    Color moss = Color.Lerp(
+                                        new Color(0.24f, 0.37f, 0.18f, c.a),
+                                        new Color(0.42f, 0.57f, 0.29f, c.a),
+                                        shade);
+                                    px[row + x] = moss;
+                                }
+                            }
+                        }
+                        kioskTex.SetPixels(px);
+                        kioskTex.Apply();
+                        kioskTex.filterMode = FilterMode.Bilinear;
+                        kioskTex.wrapMode = TextureWrapMode.Clamp;
+                        tex = kioskTex;
+                    }
+                    cachedKioskSprite = Sprite.Create(
+                        tex,
+                        new Rect(0, 0, tex.width, tex.height),
+                        new Vector2(0.5f, 0.1396f),
+                        tex.height / 3.36f,
+                        0,
+                        SpriteMeshType.FullRect);
+                }
+                else
+                {
+                    cachedKioskSprite = ParkSpriteFactory.CreateKitchenStallSprite();
+                }
             }
-            else
-            {
-                sr.sprite = ParkSpriteFactory.CreateKitchenStallSprite();
-            }
+            sr.sprite = cachedKioskSprite;
             // Camada de mobiliário/estrutura de margem: sempre atrás de animais (6) e da bicicleta (10)
             sr.sortingOrder = WorldDepth.BenchAndFurniture;
 

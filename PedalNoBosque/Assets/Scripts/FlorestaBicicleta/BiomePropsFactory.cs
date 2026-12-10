@@ -1357,13 +1357,43 @@ namespace FlorestaBicicleta
             Texture2D cottageTex = Resources.Load<Texture2D>(resName);
             if (cottageTex != null)
             {
-                cottageTex.filterMode = FilterMode.Bilinear;
-                cottageTex.wrapMode = TextureWrapMode.Clamp;
+                Texture2D finalTex = cottageTex;
+                if (key == 0)
+                {
+                    // Suaviza o vermelho forte do telhado do chalé da praça para harmonizar com o bosque
+                    Texture2D copy = FlorestaSpriteFactory.GetReadableTextureCopy(cottageTex);
+                    if (copy != null && copy.isReadable)
+                    {
+                        Color[] px = copy.GetPixels();
+                        int cw = copy.width;
+                        int ch = copy.height;
+                        int roofMinY = Mathf.RoundToInt(ch * 0.42f);
+                        for (int y = roofMinY; y < ch; y++)
+                        {
+                            int row = y * cw;
+                            for (int x = 0; x < cw; x++)
+                            {
+                                Color c = px[row + x];
+                                if (c.a > 0.2f && c.r > c.g * 1.40f && c.r > c.b * 1.55f)
+                                {
+                                    float lum = Mathf.Clamp((c.r + c.g + c.b) / 3f, 0.25f, 0.95f);
+                                    Color softTerracotta = new Color(0.76f * lum + 0.14f, 0.54f * lum + 0.12f, 0.44f * lum + 0.10f, c.a);
+                                    px[row + x] = Color.Lerp(c, softTerracotta, 0.44f);
+                                }
+                            }
+                        }
+                        copy.SetPixels(px);
+                        copy.Apply();
+                        finalTex = copy;
+                    }
+                }
+                finalTex.filterMode = FilterMode.Bilinear;
+                finalTex.wrapMode = TextureWrapMode.Clamp;
                 // Proporção harmonizada com carvalhos e barraca (~3.95u de largura) para leitura clara de profundidade
-                float ppu = Mathf.Max(140f, cottageTex.width / 3.95f);
+                float ppu = Mathf.Max(140f, finalTex.width / 3.95f);
                 Sprite handDrawnSp = Sprite.Create(
-                    cottageTex,
-                    new Rect(0f, 0f, cottageTex.width, cottageTex.height),
+                    finalTex,
+                    new Rect(0f, 0f, finalTex.width, finalTex.height),
                     new Vector2(0.5f, 0.03f),
                     ppu,
                     0,
