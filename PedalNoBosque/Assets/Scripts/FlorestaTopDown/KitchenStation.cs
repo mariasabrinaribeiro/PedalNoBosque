@@ -47,6 +47,34 @@ namespace FlorestaTopDown
                                 }
                             }
                         }
+
+                        // Suaviza o amarelo da frente do balcão tomando a madeira castanha suave do banco (banco_praca.png) como referência
+                        int frontMinY = Mathf.RoundToInt(kh * 0.15f);
+                        int frontMaxY = Mathf.RoundToInt(kh * 0.335f);
+                        int frontMinX = Mathf.RoundToInt(kw * 0.27f);
+                        int frontMaxX = Mathf.RoundToInt(kw * 0.73f);
+                        for (int y = frontMinY; y < frontMaxY; y++)
+                        {
+                            float vy = Mathf.SmoothStep(0f, 1f, Mathf.Min(y - frontMinY, frontMaxY - 1 - y) / 10f);
+                            int row = y * kw;
+                            for (int x = frontMinX; x < frontMaxX; x++)
+                            {
+                                float vx = Mathf.SmoothStep(0f, 1f, Mathf.Min(x - frontMinX, frontMaxX - 1 - x) / 14f);
+                                float mask = vy * vx;
+                                if (mask <= 0.01f) continue;
+
+                                Color c = px[row + x];
+                                if (c.a > 0.2f && c.r > 0.36f && c.r > c.b * 1.32f && c.g > c.b * 1.14f)
+                                {
+                                    Color benchWood = new Color(
+                                        c.r * 0.94f,
+                                        c.g * 0.85f,
+                                        Mathf.Min(1f, c.b * 1.10f + 0.025f),
+                                        c.a);
+                                    px[row + x] = Color.Lerp(c, benchWood, 0.65f * mask);
+                                }
+                            }
+                        }
                         kioskTex.SetPixels(px);
                         kioskTex.Apply();
                         kioskTex.filterMode = FilterMode.Bilinear;
