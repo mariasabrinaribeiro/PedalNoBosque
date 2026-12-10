@@ -360,11 +360,12 @@ namespace FlorestaBicicleta
                 targetHighlightRenderer.enabled = isHighlightedTarget;
                 if (isHighlightedTarget)
                 {
-                    float pulse = 1.08f + Mathf.Sin(Time.time * 4.2f) * 0.035f;
+                    // Destaca apenas o balão do destinatário atual com contorno dourado nítido ao redor do prato redondo
+                    float pulse = 1.24f + Mathf.Sin(Time.time * 4.2f) * 0.03f;
                     targetHighlightRenderer.transform.localScale = new Vector3(pulse, pulse, 1f);
                     targetHighlightRenderer.color = playerHasItem
-                        ? new Color(0.32f, 0.96f, 0.56f, 0.92f)
-                        : new Color(0.86f, 0.68f, 0.36f, 0.62f);
+                        ? new Color(1.00f, 0.84f, 0.22f, 0.98f)
+                        : new Color(0.95f, 0.74f, 0.20f, 0.92f);
                 }
             }
         }
@@ -423,10 +424,10 @@ namespace FlorestaBicicleta
                 for (int x = 0; x < s; x++)
                 {
                     float d = Mathf.Sqrt((x - half) * (x - half) + (y - half) * (y - half)) / half;
-                    float ring = (d >= 0.72f && d <= 0.98f)
-                        ? Mathf.Sin(((d - 0.72f) / 0.26f) * Mathf.PI)
+                    float ring = (d >= 0.78f && d <= 0.97f)
+                        ? Mathf.Sin(((d - 0.78f) / 0.19f) * Mathf.PI)
                         : 0f;
-                    px[y * s + x] = new Color(1f, 1f, 1f, ring);
+                    px[y * s + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(ring * 1.15f));
                 }
             }
             tex.SetPixels(px);

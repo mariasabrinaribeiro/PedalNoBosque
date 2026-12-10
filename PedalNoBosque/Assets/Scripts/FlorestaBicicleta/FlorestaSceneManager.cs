@@ -52,6 +52,11 @@ namespace FlorestaBicicleta
         private TextMeshProUGUI basketPopoverText;
         private TextMeshProUGUI nearbyOrderText;
         private TextMeshProUGUI messageText;
+        private GameObject discoveryCardObj;
+        private Image discoveryCardPortrait;
+        private TextMeshProUGUI discoveryCardTitleText;
+        private TextMeshProUGUI discoveryCardSubtitleText;
+        private float discoveryCardExpireTime = 0f;
         private Slider waterSlider;
         private TextMeshProUGUI waterLabel;
         private Image sunsetOverlay;
@@ -195,6 +200,7 @@ namespace FlorestaBicicleta
             progressManager = gameObject.AddComponent<PlayerProgressManager>();
             LocalizationManager.LoadFromSave(progressManager.Data);
             progressManager.OnMilestoneBanner += (msg, col) => ShowMessage(msg, 4.4f, col);
+            progressManager.OnAnimalDiscovered += ShowDiscoveryCard;
 
             CacheFoodSprites();
             SetupCamera();
@@ -710,6 +716,7 @@ namespace FlorestaBicicleta
             if (basketPopoverPanel != null && basketPopoverPanel.activeSelf) basketPopoverPanel.SetActive(false);
             if (victoryPanel != null && victoryPanel.activeSelf) victoryPanel.SetActive(false);
             if (messagePlate != null) messagePlate.SetActive(false);
+            if (discoveryCardObj != null) discoveryCardObj.SetActive(false);
             if (gameplayHudRootObj != null) gameplayHudRootObj.SetActive(false);
             if (gameplayHudGroupRef != null)
             {
@@ -885,8 +892,28 @@ namespace FlorestaBicicleta
                 return;
             messageText.text = msg;
             messageText.color = color ?? new Color(1f, 0.98f, 0.78f, 1f);
-            if (messagePlate != null) messagePlate.SetActive(true);
+            messagePlate.SetActive(true);
             messageExpireTime = Time.time + Mathf.Min(duration, 4.0f);
+        }
+
+        private void ShowDiscoveryCard(AnimalBookEntry entry)
+        {
+            if (discoveryCardObj == null || entry == null) return;
+            if (!gameOverTriggeredByHunger && kitchenPanel != null && kitchenPanel.activeSelf)
+                return;
+
+            if (discoveryCardPortrait != null)
+            {
+                discoveryCardPortrait.sprite = EcosystemSpriteFactory.LoadOrCreateAnimalSprite(entry.kind);
+                discoveryCardPortrait.color = Color.white;
+            }
+            if (discoveryCardTitleText != null)
+                discoveryCardTitleText.text = entry.displayName;
+            if (discoveryCardSubtitleText != null)
+                discoveryCardSubtitleText.text = $"{entry.nativeRegion} · {entry.favoriteFood}";
+
+            discoveryCardObj.SetActive(true);
+            discoveryCardExpireTime = Time.time + 4.2f;
         }
 
         private void LateUpdate()
@@ -1678,6 +1705,55 @@ namespace FlorestaBicicleta
             messageText.overflowMode = TextOverflowModes.Ellipsis;
             ApplySafeTmpOutline(messageText, new Color32(20, 38, 30, 255), 0.20f);
             messagePlate.SetActive(false);
+
+            // Cartão de Descoberta com acabamento do Diário do Pedal (papel creme, contorno fino verde-musgo e retrato pixel art)
+            discoveryCardObj = CreateRoundedPanel(hudRoot, "DiscoveryCard",
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, topActionY - 96f), new Vector2(368f, 92f),
+                new Color(0.97f, 0.94f, 0.87f, 0.98f));
+            Image discoveryBgImg = discoveryCardObj.GetComponent<Image>();
+            if (discoveryBgImg != null) discoveryBgImg.raycastTarget = false;
+            Outline discoveryOutline = discoveryCardObj.AddComponent<Outline>();
+            discoveryOutline.effectColor = new Color(0.24f, 0.46f, 0.34f, 1f);
+            discoveryOutline.effectDistance = new Vector2(2f, -2f);
+
+            GameObject portraitFrame = CreateRoundedPanel(discoveryCardObj.transform, "DiscoveryPortraitFrame",
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(48f, 0f), new Vector2(68f, 68f),
+                new Color(0.90f, 0.95f, 0.88f, 1f));
+            Image frameImg = portraitFrame.GetComponent<Image>();
+            if (frameImg != null) frameImg.raycastTarget = false;
+            Outline frameOutline = portraitFrame.AddComponent<Outline>();
+            frameOutline.effectColor = new Color(0.24f, 0.46f, 0.34f, 0.92f);
+            frameOutline.effectDistance = new Vector2(1.5f, -1.5f);
+
+            GameObject portraitObj = new GameObject("DiscoveryPortrait");
+            portraitObj.transform.SetParent(portraitFrame.transform, false);
+            RectTransform portraitRt = portraitObj.AddComponent<RectTransform>();
+            portraitRt.sizeDelta = new Vector2(56f, 56f);
+            discoveryCardPortrait = portraitObj.AddComponent<Image>();
+            discoveryCardPortrait.preserveAspect = true;
+            discoveryCardPortrait.raycastTarget = false;
+
+            TextMeshProUGUI tagTmp = CreateTMP(discoveryCardObj.transform, "DiscoveryTag", "NOVA DESCOBERTA · DIÁRIO DO PEDAL",
+                11, new Vector2(40f, 25f), new Vector2(260f, 18f), TextAlignmentOptions.Left);
+            tagTmp.color = new Color(0.24f, 0.46f, 0.34f, 1f);
+            tagTmp.fontStyle = FontStyles.Bold;
+
+            discoveryCardTitleText = CreateTMP(discoveryCardObj.transform, "DiscoveryTitle", "",
+                19, new Vector2(40f, 1f), new Vector2(260f, 26f), TextAlignmentOptions.Left);
+            discoveryCardTitleText.color = new Color(0.20f, 0.36f, 0.26f, 1f);
+            discoveryCardTitleText.fontStyle = FontStyles.Bold;
+            discoveryCardTitleText.enableWordWrapping = false;
+            discoveryCardTitleText.overflowMode = TextOverflowModes.Ellipsis;
+
+            discoveryCardSubtitleText = CreateTMP(discoveryCardObj.transform, "DiscoverySubtitle", "",
+                13, new Vector2(40f, -24f), new Vector2(260f, 22f), TextAlignmentOptions.Left);
+            discoveryCardSubtitleText.color = new Color(0.34f, 0.28f, 0.22f, 0.95f);
+            discoveryCardSubtitleText.enableWordWrapping = false;
+            discoveryCardSubtitleText.overflowMode = TextOverflowModes.Ellipsis;
+
+            discoveryCardObj.SetActive(false);
 
             // Dica discreta de gestos táteis no rodapé (exibida apenas no modo touch/celular quando nenhum painel está aberto)
             mobileTouchHintObj = CreateRoundedPanel(hudRoot, "MobileTouchHintPill",
@@ -2799,6 +2875,10 @@ namespace FlorestaBicicleta
             {
                 regionBannerObj.SetActive(false);
             }
+            if (discoveryCardObj != null && discoveryCardObj.activeSelf && Time.time > discoveryCardExpireTime)
+            {
+                discoveryCardObj.SetActive(false);
+            }
 
             if (basketText != null && player != null)
                 basketText.text = $"{player.BasketUsedSlots}/{player.maxBasketSize} tipos";
@@ -3167,6 +3247,7 @@ namespace FlorestaBicicleta
             {
                 messageText.text = "";
                 if (messagePlate != null) messagePlate.SetActive(false);
+            if (discoveryCardObj != null) discoveryCardObj.SetActive(false);
             }
         }
 

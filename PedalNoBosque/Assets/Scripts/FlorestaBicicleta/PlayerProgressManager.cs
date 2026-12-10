@@ -78,6 +78,7 @@ namespace FlorestaBicicleta
         public readonly List<CustomizationItemDef> Customizations = new List<CustomizationItemDef>();
 
         public event Action<string, Color> OnMilestoneBanner;
+        public event Action<AnimalBookEntry> OnAnimalDiscovered;
         public event Action OnCustomizationChanged;
 
         private void Awake()
@@ -320,7 +321,20 @@ namespace FlorestaBicicleta
             string name = entry != null ? entry.displayName : key;
 
             FlorestaSoundFX.Instance?.PlayStar();
-            OnMilestoneBanner?.Invoke($"Nova descoberta no Livro dos Animais: {name}!", new Color(1f, 0.92f, 0.56f, 1f));
+            if (OnAnimalDiscovered != null)
+            {
+                OnAnimalDiscovered.Invoke(entry ?? new AnimalBookEntry
+                {
+                    kind = kind,
+                    displayName = name,
+                    nativeRegion = "Bosque",
+                    favoriteFood = "Petisco"
+                });
+            }
+            else
+            {
+                OnMilestoneBanner?.Invoke($"Nova descoberta no Livro dos Animais: {name}!", new Color(1f, 0.92f, 0.56f, 1f));
+            }
 
             if (Data.discoveredAnimals.Count >= 6)
                 TryUnlockAchievement("animal_lover");
