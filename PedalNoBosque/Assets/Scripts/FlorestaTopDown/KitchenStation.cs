@@ -115,13 +115,13 @@ namespace FlorestaTopDown
             const float stallScaleRatio = 3.36f / 3.82f;
             int detailOrder = WorldDepth.BenchAndFurniture + 1;
 
-            // Faixa sutil de sombra/textura sob a borda do toldo da barraca
-            GameObject trimObj = new GameObject("ToldoDetalhe");
+            // Travessa de madeira fina entre o telhado e o toldo verde-musgo/creme para deixar o encaixe claro
+            GameObject trimObj = new GameObject("TravessaMadeiraFina");
             trimObj.transform.SetParent(transform, false);
-            trimObj.transform.localPosition = new Vector3(0f, 2.22f * stallScaleRatio, 0f);
+            trimObj.transform.localPosition = new Vector3(0f, 2.25f * stallScaleRatio, -0.005f);
             trimObj.transform.localScale = Vector3.one * stallScaleRatio;
             SpriteRenderer trimSr = trimObj.AddComponent<SpriteRenderer>();
-            trimSr.sprite = BiomePropsFactory.CreateStallAwningDetailSprite();
+            trimSr.sprite = GetOrCreateWoodenCrossbeamSprite();
             trimSr.sortingOrder = detailOrder;
 
             // Pequena placa de madeira identificando a "Cozinha do Bosque"
@@ -147,28 +147,45 @@ namespace FlorestaTopDown
             signTmp.outlineColor = new Color32(58, 34, 16, 255);
             signTmp.enableWordWrapping = false;
             signTmp.sortingOrder = detailOrder + 1;
+            // Os 3 grupos de alimentos ilustrados da própria arte (potes, sucos e sanduíches) permanecem apoiados na madeira,
+            // sem medalhões/balões redondos extras sobre o balcão para reservar os balões apenas aos pedidos dos animais.
+        }
 
-            // Poucos itens discretos no balcão para não competir com o balão de pedido dos animais
-            (FoodType kind, Vector3 pos, float scale)[] displayItems =
-            {
-                (FoodType.Maca, new Vector3(-0.66f * stallScaleRatio, 1.09f * stallScaleRatio, 0f), 0.17f * stallScaleRatio),
-                (FoodType.Mel,  new Vector3( 0.02f * stallScaleRatio, 1.10f * stallScaleRatio, 0f), 0.17f * stallScaleRatio),
-                (FoodType.Pao,  new Vector3( 0.68f * stallScaleRatio, 1.09f * stallScaleRatio, 0f), 0.17f * stallScaleRatio)
-            };
+        private static Sprite cachedWoodenCrossbeamSprite;
 
-            for (int i = 0; i < displayItems.Length; i++)
+        private static Sprite GetOrCreateWoodenCrossbeamSprite()
+        {
+            if (cachedWoodenCrossbeamSprite != null) return cachedWoodenCrossbeamSprite;
+            const int w = 232;
+            const int h = 16;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color[] px = new Color[w * h];
+            Color ink = new Color(0.24f, 0.13f, 0.07f, 0.98f);
+            Color woodDark = new Color(0.45f, 0.27f, 0.14f, 0.98f);
+            Color woodMid = new Color(0.62f, 0.40f, 0.22f, 0.98f);
+            Color woodLight = new Color(0.75f, 0.52f, 0.30f, 0.98f);
+
+            for (int y = 0; y < h; y++)
             {
-                Sprite itemSp = ParkSpriteFactory.CreateFoodSprite(displayItems[i].kind);
-                if (itemSp == null) continue;
-                GameObject itemObj = new GameObject($"ItemBalcao_{displayItems[i].kind}");
-                itemObj.transform.SetParent(transform, false);
-                itemObj.transform.localPosition = displayItems[i].pos;
-                itemObj.transform.localScale = Vector3.one * displayItems[i].scale;
-                SpriteRenderer isr = itemObj.AddComponent<SpriteRenderer>();
-                isr.sprite = itemSp;
-                isr.color = new Color(1f, 1f, 1f, 0.88f);
-                isr.sortingOrder = detailOrder;
+                for (int x = 0; x < w; x++)
+                {
+                    if (y < 2 || y >= h - 2 || x < 2 || x >= w - 2)
+                    {
+                        px[y * w + x] = ink;
+                        continue;
+                    }
+                    float grain = Mathf.Sin(y * 0.8f + Mathf.Sin(x * 0.07f) * 1.2f) * 0.5f + 0.5f;
+                    Color c = Color.Lerp(woodDark, woodMid, (y / (float)(h - 1)) * 0.6f + grain * 0.4f);
+                    if (y >= h - 4) c = Color.Lerp(c, woodLight, 0.45f);
+                    px[y * w + x] = c;
+                }
             }
+            tex.SetPixels(px);
+            tex.Apply();
+            cachedWoodenCrossbeamSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 96f);
+            return cachedWoodenCrossbeamSprite;
         }
 
         private static Sprite cachedWoodenSignSprite;
