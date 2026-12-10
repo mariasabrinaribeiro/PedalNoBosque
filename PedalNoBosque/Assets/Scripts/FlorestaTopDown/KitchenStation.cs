@@ -96,15 +96,36 @@ namespace FlorestaTopDown
             trimSr.sprite = BiomePropsFactory.CreateStallAwningDetailSprite();
             trimSr.sortingOrder = detailOrder;
 
-            // Variedade extra de frutas, legumes e doces expostos sobre o balcão da barraca
+            // Pequena placa de madeira identificando a "Cozinha do Bosque"
+            GameObject signObj = new GameObject("PlacaCozinha");
+            signObj.transform.SetParent(transform, false);
+            signObj.transform.localPosition = new Vector3(0f, 2.74f * stallScaleRatio, -0.01f);
+            signObj.transform.localScale = Vector3.one * stallScaleRatio;
+            SpriteRenderer signSr = signObj.AddComponent<SpriteRenderer>();
+            signSr.sprite = GetOrCreateWoodenSignSprite();
+            signSr.sortingOrder = detailOrder;
+
+            GameObject signTextObj = new GameObject("PlacaCozinhaTexto");
+            signTextObj.transform.SetParent(signObj.transform, false);
+            signTextObj.transform.localPosition = new Vector3(0f, 0.01f, -0.01f);
+            TMPro.TextMeshPro signTmp = signTextObj.AddComponent<TMPro.TextMeshPro>();
+            signTmp.rectTransform.sizeDelta = new Vector2(2.1f, 0.42f);
+            signTmp.text = "Cozinha do Bosque";
+            signTmp.fontSize = 1.65f;
+            signTmp.fontStyle = TMPro.FontStyles.Bold;
+            signTmp.alignment = TMPro.TextAlignmentOptions.Center;
+            signTmp.color = new Color32(255, 246, 220, 255);
+            signTmp.outlineWidth = 0.16f;
+            signTmp.outlineColor = new Color32(58, 34, 16, 255);
+            signTmp.enableWordWrapping = false;
+            signTmp.sortingOrder = detailOrder + 1;
+
+            // Poucos itens discretos no balcão para não competir com o balão de pedido dos animais
             (FoodType kind, Vector3 pos, float scale)[] displayItems =
             {
-                (FoodType.Maca,             new Vector3(-0.92f * stallScaleRatio, 1.12f * stallScaleRatio, 0f), 0.24f * stallScaleRatio),
-                (FoodType.Cenoura,          new Vector3(-0.56f * stallScaleRatio, 1.10f * stallScaleRatio, 0f), 0.25f * stallScaleRatio),
-                (FoodType.FrutasSilvestres, new Vector3(-0.18f * stallScaleRatio, 1.11f * stallScaleRatio, 0f), 0.23f * stallScaleRatio),
-                (FoodType.Mel,              new Vector3( 0.22f * stallScaleRatio, 1.13f * stallScaleRatio, 0f), 0.24f * stallScaleRatio),
-                (FoodType.Pao,              new Vector3( 0.60f * stallScaleRatio, 1.11f * stallScaleRatio, 0f), 0.24f * stallScaleRatio),
-                (FoodType.Doces,            new Vector3( 0.94f * stallScaleRatio, 1.12f * stallScaleRatio, 0f), 0.23f * stallScaleRatio)
+                (FoodType.Maca, new Vector3(-0.66f * stallScaleRatio, 1.09f * stallScaleRatio, 0f), 0.17f * stallScaleRatio),
+                (FoodType.Mel,  new Vector3( 0.02f * stallScaleRatio, 1.10f * stallScaleRatio, 0f), 0.17f * stallScaleRatio),
+                (FoodType.Pao,  new Vector3( 0.68f * stallScaleRatio, 1.09f * stallScaleRatio, 0f), 0.17f * stallScaleRatio)
             };
 
             for (int i = 0; i < displayItems.Length; i++)
@@ -117,8 +138,48 @@ namespace FlorestaTopDown
                 itemObj.transform.localScale = Vector3.one * displayItems[i].scale;
                 SpriteRenderer isr = itemObj.AddComponent<SpriteRenderer>();
                 isr.sprite = itemSp;
+                isr.color = new Color(1f, 1f, 1f, 0.88f);
                 isr.sortingOrder = detailOrder;
             }
+        }
+
+        private static Sprite cachedWoodenSignSprite;
+
+        private static Sprite GetOrCreateWoodenSignSprite()
+        {
+            if (cachedWoodenSignSprite != null) return cachedWoodenSignSprite;
+            const int w = 160;
+            const int h = 38;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color[] px = new Color[w * h];
+            Color ink = new Color(0.24f, 0.13f, 0.07f, 0.98f);
+            Color woodDark = new Color(0.46f, 0.27f, 0.14f, 0.98f);
+            Color woodMid = new Color(0.62f, 0.39f, 0.21f, 0.98f);
+            Color woodLight = new Color(0.74f, 0.50f, 0.28f, 0.98f);
+
+            for (int y = 0; y < h; y++)
+            {
+                float v = y / (float)(h - 1);
+                for (int x = 0; x < w; x++)
+                {
+                    bool border = (x < 3 || x >= w - 3 || y < 3 || y >= h - 3);
+                    if (border)
+                    {
+                        px[y * w + x] = ink;
+                        continue;
+                    }
+                    float grain = Mathf.Sin(y * 0.65f + Mathf.Sin(x * 0.08f) * 1.4f) * 0.5f + 0.5f;
+                    Color baseCol = Color.Lerp(woodDark, woodMid, v * 0.65f + grain * 0.35f);
+                    if (y >= h - 6) baseCol = Color.Lerp(baseCol, woodLight, 0.45f);
+                    px[y * w + x] = baseCol;
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            cachedWoodenSignSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 82f);
+            return cachedWoodenSignSprite;
         }
 
         private void OnTriggerEnter2D(Collider2D other)

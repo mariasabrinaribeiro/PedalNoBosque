@@ -516,85 +516,112 @@ namespace FlorestaBicicleta
             Color pebbleDark  = new Color(0.62f, 0.47f, 0.28f, 0.55f);
             Color pebbleLight = new Color(0.93f, 0.83f, 0.58f, 0.55f);
 
-            // 1. Pinta a encosta gramada nítida + trilha curva usando TerrainHeightProfile.EvaluateHill!
-            for (int x = 0; x < w; x++)
+            // 1. Pinta a encosta gramada + trilha curva amostrando a arte ilustrada real de bg_floresta.png (sem listras ou borrões!)
+            Texture2D bgSrc = FlorestaSpriteFactory.GetReadableBgTexture();
+            if (bgSrc != null)
             {
-                float t = x / (float)(w - 1);
-                float hWorld = TerrainHeightProfile.EvaluateHill(t, peakHeight, out _);
-                float tireY = baseTireY + hWorld * ppu;
-                float trailBotY = tireY - 8f * S + Mathf.Sin(t * 18f) * 1.4f * S;
-                float trailTopY = tireY + 39f * S + Mathf.Cos(t * 14f) * 1.6f * S;
+                int bgW = bgSrc.width;
+                int bgH = bgSrc.height;
+                Color[] bgPx = bgSrc.GetPixels();
+                int origH = bgH > 800 ? Mathf.Max(1, bgH - 160) : bgH;
+                int bottomExtRows = bgH - origH;
+                float origPpu = origH / 8.84f;
+                float srcTireY = bottomExtRows + (2.92f - 2.26f) * origPpu;
 
-                float endFade = TerrainHeightProfile.SmoothRange(0f, 0.16f, t)
-                              * TerrainHeightProfile.SmoothRange(0f, 0.16f, 1f - t);
-                float liftMask = TerrainHeightProfile.SmoothRange(0.01f, 0.18f, hWorld);
-                float combinedFade = endFade * Mathf.Lerp(0.32f, 1f, liftMask);
-                if (combinedFade <= 0.002f) continue;
-
-                // 1a. Encosta verde gramada opaca e texturizada (alta nitidez, sem aspecto borrado)
-                int slopeTop = Mathf.Min(h - 1, Mathf.CeilToInt(trailBotY + 3f * S));
-                float baseWave = (Mathf.Sin(t * 24f) * 2.2f + Mathf.Cos(t * 48f) * 1.2f) * S;
-                for (int y = 0; y <= slopeTop; y++)
+                for (int x = 0; x < w; x++)
                 {
-                    float bottomFade = TerrainHeightProfile.SmoothRange(0f, 10f * S + Mathf.Max(0f, baseWave), y);
-                    if (bottomFade <= 0.002f) continue;
-                    float vGrass = Mathf.Clamp01(y / Mathf.Max(1f, trailBotY));
-                    Color gc = Color.Lerp(grassDeep, grassMid, TerrainHeightProfile.SmoothRange(0.05f, 0.50f, vGrass));
-                    gc = Color.Lerp(gc, grassBright, TerrainHeightProfile.SmoothRange(0.45f, 0.88f, vGrass));
-                    float topRim = TerrainHeightProfile.SmoothRange(0.84f, 1.0f, vGrass);
-                    gc = Color.Lerp(gc, grassSunlit, topRim * 0.55f);
+                    float t = x / (float)(w - 1);
+                    float hWorld = TerrainHeightProfile.EvaluateHill(t, peakHeight, out _);
+                    float tireY = baseTireY + hWorld * ppu;
+                    float endFade = TerrainHeightProfile.SmoothRange(0f, 0.16f, t)
+                                  * TerrainHeightProfile.SmoothRange(0f, 0.16f, 1f - t);
+                    float liftMask = TerrainHeightProfile.SmoothRange(0.01f, 0.14f, hWorld);
+                    float horzFade = endFade * liftMask;
+                    if (horzFade <= 0.002f) continue;
 
-                    // Textura fina de relva ensolarada em camadas (evita gradiente liso embaçado!)
-                    float bladeTex = Mathf.Sin(x * 0.24f + Mathf.Sin(y * 0.07f) * 2.2f) * 0.022f
-                                   + Mathf.Sin(x * 0.032f + y * 0.045f) * 0.024f;
-                    gc = new Color(
-                        Mathf.Clamp01(gc.r + bladeTex),
-                        Mathf.Clamp01(gc.g + bladeTex * 1.15f),
-                        Mathf.Clamp01(gc.b + bladeTex * 0.65f),
-                        Mathf.Clamp01(endFade * liftMask * bottomFade));
-                    buf[y * w + x] = gc;
+                    float uPingPong = Mathf.PingPong((x / (float)w) * 1.5f, 1f);
+                    float srcX = uPingPong * (bgW - 1);
+                    int x0 = Mathf.Clamp(Mathf.FloorToInt(srcX), 0, bgW - 1);
+                    int x1 = Mathf.Min(bgW - 1, x0 + 1);
+                    float fx = srcX - x0;
+
+                    int hillTopY = Mathf.Min(h - 1, Mathf.CeilToInt(tireY + 0.88f * ppu));
+                    for (int y = 0; y <= hillTopY; y++)
+                    {
+                        float dyWorld = (y - tireY) / ppu;
+                        float topFade = 1f - TerrainHeightProfile.SmoothRange(0.56f, 0.86f, dyWorld);
+                        float bottomFade = TerrainHeightProfile.SmoothRange(0f, 22f, y);
+                        float alpha = horzFade * topFade * bottomFade;
+                        if (alpha <= 0.002f) continue;
+
+                        float srcY = Mathf.Clamp(srcTireY + dyWorld * origPpu, 0f, bgH - 1);
+                        int y0 = Mathf.Clamp(Mathf.FloorToInt(srcY), 0, bgH - 1);
+                        int y1 = Mathf.Min(bgH - 1, y0 + 1);
+                        float fy = srcY - y0;
+
+                        Color c0 = Color.Lerp(bgPx[y0 * bgW + x0], bgPx[y0 * bgW + x1], fx);
+                        Color c1 = Color.Lerp(bgPx[y1 * bgW + x0], bgPx[y1 * bgW + x1], fx);
+                        Color c = Color.Lerp(c0, c1, fy);
+                        c.a = alpha;
+                        buf[y * w + x] = c;
+                    }
                 }
 
-                // 1b. Trilha curva de terra acompanhando a subida e descida
-                int tMin = Mathf.Max(0, Mathf.FloorToInt(trailBotY - 3f * S));
-                int tMax = Mathf.Min(h - 1, Mathf.CeilToInt(trailTopY + 4f * S));
-                for (int y = tMin; y <= tMax; y++)
-                {
-                    float inBot = TerrainHeightProfile.SmoothRange(trailBotY - 2.5f * S, trailBotY + 2.0f * S, y);
-                    float inTop = 1f - TerrainHeightProfile.SmoothRange(trailTopY - 2.5f * S, trailTopY + 3.0f * S, y);
-                    float mask = inBot * inTop;
-                    if (mask <= 0.002f) continue;
-
-                    float vNorm = Mathf.Clamp01((y - trailBotY) / Mathf.Max(1f, trailTopY - trailBotY));
-                    float ridge = 1f - Mathf.Abs(vNorm - 0.50f) * 2f;
-                    Color tc = Color.Lerp(dirtWarm, dirtSun, TerrainHeightProfile.SmoothRange(0.15f, 0.90f, ridge));
-
-                    float edgeDark = 1f - TerrainHeightProfile.SmoothRange(0f, 0.20f, Mathf.Min(vNorm, 1f - vNorm));
-                    tc = Color.Lerp(tc, dirtEdge, edgeDark * 0.40f);
-
-                    float d1 = (y - (tireY + 22f * S)) / (5.2f * S);
-                    float d2 = (y - (tireY + 6f * S)) / (5.2f * S);
-                    float trackW = Mathf.Clamp01((Mathf.Exp(-d1 * d1) + Mathf.Exp(-d2 * d2)) * 0.28f);
-                    tc = Color.Lerp(tc, dirtTrack, trackW);
-
-                    int dh = (x * 1664525 + y * 1013904223);
-                    dh = (dh ^ (dh >> 13)) * 1274126177;
-                    float gNoise = (((dh ^ (dh >> 16)) & 0x7FFFFFFF) / 2147483647f - 0.5f) * 0.028f;
-                    tc = new Color(
-                        Mathf.Clamp01(tc.r + gNoise),
-                        Mathf.Clamp01(tc.g + gNoise * 0.92f),
-                        Mathf.Clamp01(tc.b + gNoise * 0.80f),
-                        combinedFade);
-
-                    Color prev = buf[y * w + x];
-                    float outA = Mathf.Clamp01(prev.a * (1f - mask) + tc.a * mask);
-                    Color blended = (prev.a > 0.01f) ? Color.Lerp(prev, tc, mask) : tc;
-                    blended.a = outA;
-                    buf[y * w + x] = blended;
-                }
+                tex.SetPixels(buf);
             }
+            else
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float t = x / (float)(w - 1);
+                    float hWorld = TerrainHeightProfile.EvaluateHill(t, peakHeight, out _);
+                    float tireY = baseTireY + hWorld * ppu;
+                    float trailBotY = tireY - 8f * S + Mathf.Sin(t * 18f) * 1.4f * S;
+                    float trailTopY = tireY + 39f * S + Mathf.Cos(t * 14f) * 1.6f * S;
 
-            tex.SetPixels(buf);
+                    float endFade = TerrainHeightProfile.SmoothRange(0f, 0.16f, t)
+                                  * TerrainHeightProfile.SmoothRange(0f, 0.16f, 1f - t);
+                    float liftMask = TerrainHeightProfile.SmoothRange(0.01f, 0.18f, hWorld);
+                    float combinedFade = endFade * Mathf.Lerp(0.32f, 1f, liftMask);
+                    if (combinedFade <= 0.002f) continue;
+
+                    int slopeTop = Mathf.Min(h - 1, Mathf.CeilToInt(trailBotY + 3f * S));
+                    float baseWave = (Mathf.Sin(t * 24f) * 2.2f + Mathf.Cos(t * 48f) * 1.2f) * S;
+                    for (int y = 0; y <= slopeTop; y++)
+                    {
+                        float bottomFade = TerrainHeightProfile.SmoothRange(0f, 10f * S + Mathf.Max(0f, baseWave), y);
+                        if (bottomFade <= 0.002f) continue;
+                        float vGrass = Mathf.Clamp01(y / Mathf.Max(1f, trailBotY));
+                        Color gc = Color.Lerp(grassDeep, grassMid, TerrainHeightProfile.SmoothRange(0.05f, 0.50f, vGrass));
+                        gc = Color.Lerp(gc, grassBright, TerrainHeightProfile.SmoothRange(0.45f, 0.88f, vGrass));
+                        gc.a = Mathf.Clamp01(endFade * liftMask * bottomFade);
+                        buf[y * w + x] = gc;
+                    }
+
+                    int tMin = Mathf.Max(0, Mathf.FloorToInt(trailBotY - 3f * S));
+                    int tMax = Mathf.Min(h - 1, Mathf.CeilToInt(trailTopY + 4f * S));
+                    for (int y = tMin; y <= tMax; y++)
+                    {
+                        float inBot = TerrainHeightProfile.SmoothRange(trailBotY - 2.5f * S, trailBotY + 2.0f * S, y);
+                        float inTop = 1f - TerrainHeightProfile.SmoothRange(trailTopY - 2.5f * S, trailTopY + 3.0f * S, y);
+                        float mask = inBot * inTop;
+                        if (mask <= 0.002f) continue;
+
+                        float vNorm = Mathf.Clamp01((y - trailBotY) / Mathf.Max(1f, trailTopY - trailBotY));
+                        float ridge = 1f - Mathf.Abs(vNorm - 0.50f) * 2f;
+                        Color tc = Color.Lerp(dirtWarm, dirtSun, TerrainHeightProfile.SmoothRange(0.15f, 0.90f, ridge));
+                        tc.a = combinedFade;
+
+                        Color prev = buf[y * w + x];
+                        float outA = Mathf.Clamp01(prev.a * (1f - mask) + tc.a * mask);
+                        Color blended = (prev.a > 0.01f) ? Color.Lerp(prev, tc, mask) : tc;
+                        blended.a = outA;
+                        buf[y * w + x] = blended;
+                    }
+                }
+
+                tex.SetPixels(buf);
+            }
 
             // 2. Pedrinhas discretas de terra batida
             for (int i = 0; i < 18; i++)
@@ -610,48 +637,39 @@ namespace FlorestaBicicleta
                 FillEllipse(tex, sx, stY + 1, Mathf.RoundToInt(2 * S), 1, pebbleLight);
             }
 
-            // 2b. Transição orgânica e nítida de relva ensolarada na borda inferior (sem borda escura serrilhada!)
-            Color softEdgeMid = new Color(0.36f, 0.58f, 0.21f, 0.92f);
-            Color softEdgeSun = new Color(0.56f, 0.76f, 0.28f, 0.94f);
-            Color softBladeShade = new Color(0.27f, 0.47f, 0.18f, 0.86f);
-            int tuftCount = 56;
-            for (int i = 0; i < tuftCount; i++)
+            // 2b. Tufos apenas no fallback procedural (quando bgSrc != null, bg_floresta.png já traz grama e flores ilustradas)
+            if (bgSrc == null)
             {
-                float jitter = (((i * 17) % 7) - 3) * 0.0020f;
-                float t = Mathf.Clamp(0.08f + (i / (float)(tuftCount - 1)) * 0.84f + jitter, 0.08f, 0.92f);
-                float hWorld = TerrainHeightProfile.EvaluateHill(t, peakHeight, out _);
-                if (hWorld < 0.05f) continue;
-
-                int gx = Mathf.RoundToInt(t * (w - 1));
-                float tireY = baseTireY + hWorld * ppu;
-                int botEdgeY = Mathf.RoundToInt(tireY - 8f * S + Mathf.Sin(t * 18f) * 1.4f * S);
-
-                FillEllipse(tex, gx, botEdgeY - 3, Mathf.RoundToInt((7 + (i % 3) * 2) * S), Mathf.RoundToInt(3 * S), softEdgeMid);
-                FillEllipse(tex, gx - 2, botEdgeY - 1, Mathf.RoundToInt((5 + (i % 2) * 2) * S), Mathf.RoundToInt(2 * S), softEdgeSun);
-
-                int blades = 2 + (i % 3);
-                for (int b = 0; b < blades; b++)
+                Color softEdgeMid = new Color(0.36f, 0.58f, 0.21f, 0.92f);
+                Color softEdgeSun = new Color(0.56f, 0.76f, 0.28f, 0.94f);
+                Color softBladeShade = new Color(0.27f, 0.47f, 0.18f, 0.86f);
+                int tuftCount = 56;
+                for (int i = 0; i < tuftCount; i++)
                 {
-                    float offset = (b - (blades - 1) * 0.5f) * 3.8f * S;
-                    float lean = ((b - (blades - 1) * 0.5f) * 2.6f + ((i % 2 == 0) ? 1.0f : -1.0f)) * S;
-                    float bh = (5 + ((i * 5 + b * 3) % 6)) * S;
-                    Color bladeCol = (b == blades / 2) ? grassSunlit : ((b % 2 == 0) ? softEdgeSun : grassBright);
-                    float bx = gx + offset;
-                    float by = botEdgeY - 4;
-                    DrawCurvedBranch(tex, new Vector2(bx, by), new Vector2(bx + lean * 0.55f, by + bh * 0.55f),
-                        new Vector2(bx + lean, by + bh), 2.2f, 0.7f, softBladeShade, bladeCol);
-                }
+                    float jitter = (((i * 17) % 7) - 3) * 0.0020f;
+                    float t = Mathf.Clamp(0.08f + (i / (float)(tuftCount - 1)) * 0.84f + jitter, 0.08f, 0.92f);
+                    float hWorld = TerrainHeightProfile.EvaluateHill(t, peakHeight, out _);
+                    if (hWorld < 0.05f) continue;
 
-                // Tufos delicados de relva espalhados pela encosta verde (dá nitidez natural sem losangos!)
-                if (hWorld > 0.20f && (i % 2 == 0))
-                {
-                    int slopeY = Mathf.Clamp(botEdgeY - Mathf.RoundToInt((14 + ((i * 19) % 30)) * S), 14, botEdgeY - 12);
-                    DrawCurvedBranch(tex, new Vector2(gx - 4, slopeY - 3), new Vector2(gx - 7f, slopeY + 4f),
-                        new Vector2(gx - 9f, slopeY + 9f), 2.1f, 0.7f, softBladeShade, grassMid);
-                    DrawCurvedBranch(tex, new Vector2(gx + 1, slopeY - 3), new Vector2(gx + 3f, slopeY + 5f),
-                        new Vector2(gx + 5f, slopeY + 11f), 2.2f, 0.7f, softBladeShade, grassBright);
-                    DrawCurvedBranch(tex, new Vector2(gx + 6, slopeY - 3), new Vector2(gx + 9f, slopeY + 3f),
-                        new Vector2(gx + 12f, slopeY + 8f), 1.9f, 0.7f, softBladeShade, grassSunlit);
+                    int gx = Mathf.RoundToInt(t * (w - 1));
+                    float tireY = baseTireY + hWorld * ppu;
+                    int botEdgeY = Mathf.RoundToInt(tireY - 8f * S + Mathf.Sin(t * 18f) * 1.4f * S);
+
+                    FillEllipse(tex, gx, botEdgeY - 3, Mathf.RoundToInt((7 + (i % 3) * 2) * S), Mathf.RoundToInt(3 * S), softEdgeMid);
+                    FillEllipse(tex, gx - 2, botEdgeY - 1, Mathf.RoundToInt((5 + (i % 2) * 2) * S), Mathf.RoundToInt(2 * S), softEdgeSun);
+
+                    int blades = 2 + (i % 3);
+                    for (int b = 0; b < blades; b++)
+                    {
+                        float offset = (b - (blades - 1) * 0.5f) * 3.8f * S;
+                        float lean = ((b - (blades - 1) * 0.5f) * 2.6f + ((i % 2 == 0) ? 1.0f : -1.0f)) * S;
+                        float bh = (5 + ((i * 5 + b * 3) % 6)) * S;
+                        Color bladeCol = (b == blades / 2) ? grassSunlit : ((b % 2 == 0) ? softEdgeSun : grassBright);
+                        float bx = gx + offset;
+                        float by = botEdgeY - 4;
+                        DrawCurvedBranch(tex, new Vector2(bx, by), new Vector2(bx + lean * 0.55f, by + bh * 0.55f),
+                            new Vector2(bx + lean, by + bh), 2.2f, 0.7f, softBladeShade, bladeCol);
+                    }
                 }
             }
 

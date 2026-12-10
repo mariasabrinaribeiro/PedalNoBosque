@@ -43,7 +43,7 @@ namespace FlorestaBicicleta
         private static Texture2D cachedReadableGirlBikeTex;
         private static Texture2D cachedReadableBgTex;
 
-        private static Texture2D GetReadableBgTexture()
+        public static Texture2D GetReadableBgTexture()
         {
             if (cachedReadableBgTex != null) return cachedReadableBgTex;
             Texture2D raw = Resources.Load<Texture2D>("Floresta/bg_floresta");
