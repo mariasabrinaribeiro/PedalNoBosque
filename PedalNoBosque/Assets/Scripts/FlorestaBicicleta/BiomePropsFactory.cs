@@ -1376,34 +1376,91 @@ namespace FlorestaBicicleta
             if (cottageTex != null)
             {
                 Texture2D finalTex = cottageTex;
-                if (key == 0)
+                Texture2D copy = FlorestaSpriteFactory.GetReadableTextureCopy(cottageTex);
+                if (copy != null && copy.isReadable)
                 {
-                    // Suaviza o vermelho forte do telhado do chalé da praça para harmonizar com o bosque
-                    Texture2D copy = FlorestaSpriteFactory.GetReadableTextureCopy(cottageTex);
-                    if (copy != null && copy.isReadable)
+                    Color[] srcPx = copy.GetPixels();
+                    int cw = copy.width;
+                    int ch = copy.height;
+                    Color[] px = (Color[])srcPx.Clone();
+                    int roofMinY = Mathf.RoundToInt(ch * 0.42f);
+
+                    for (int y = 1; y < ch - 1; y++)
                     {
-                        Color[] px = copy.GetPixels();
-                        int cw = copy.width;
-                        int ch = copy.height;
-                        int roofMinY = Mathf.RoundToInt(ch * 0.42f);
-                        for (int y = roofMinY; y < ch; y++)
+                        int row = y * cw;
+                        bool inRoofBand = y >= roofMinY;
+                        bool inWindowZone = y < Mathf.RoundToInt(ch * 0.72f);
+
+                        for (int x = 1; x < cw - 1; x++)
                         {
-                            int row = y * cw;
-                            for (int x = 0; x < cw; x++)
+                            Color c = srcPx[row + x];
+                            if (c.a < 0.08f) continue;
+
+                            // Remove eventual franja magenta residual nas bordas semitransparentes
+                            if (c.a < 0.96f && c.r > c.g * 1.22f && c.b > c.g * 1.22f)
                             {
-                                Color c = px[row + x];
-                                if (c.a > 0.2f && c.r > c.g * 1.40f && c.r > c.b * 1.55f)
+                                px[row + x] = Color.clear;
+                                continue;
+                            }
+
+                            // Preserva o contorno externo da silhueta
+                            bool isOuterEdge = srcPx[row + x - 1].a < 0.45f || srcPx[row + x + 1].a < 0.45f
+                                || srcPx[(y - 1) * cw + x].a < 0.45f || srcPx[(y + 1) * cw + x].a < 0.45f;
+                            if (isOuterEdge) continue;
+
+                            // 1) Agrupa telhas em faixas maiores e suaviza contraste interno de pedras/tijolos
+                            Color avg = (srcPx[row + x - 1] + srcPx[row + x + 1] + srcPx[row + x] * 2f
+                                + srcPx[(y - 1) * cw + x] * 0.5f + srcPx[(y + 1) * cw + x] * 0.5f) / 5f;
+                            float lum = (c.r + c.g + c.b) / 3f;
+                            bool isInternalLine = lum < 0.34f && ((avg.r + avg.g + avg.b) / 3f) > lum + 0.08f;
+                            if (isInternalLine)
+                            {
+                                // Suaviza linhas finas entre telhas/pedras/tijolos para leitura em massas maiores
+                                c = Color.Lerp(c, avg, inRoofBand ? 0.52f : 0.42f);
+                            }
+                            else
+                            {
+                                c = Color.Lerp(c, avg, inRoofBand ? 0.42f : 0.28f);
+                            }
+
+                            // 2) Reduz o brilho excessivo das janelas iluminadas
+                            if (inWindowZone && c.r > 0.84f && c.g > 0.60f && c.b < 0.58f)
+                            {
+                                Color calmWindow = new Color(0.79f, 0.65f, 0.43f, c.a);
+                                c = Color.Lerp(c, calmWindow, 0.44f);
+                            }
+
+                            // 3) Ajusta a cor do telhado conforme a variante
+                            if (inRoofBand)
+                            {
+                                float rLum = Mathf.Clamp((c.r + c.g + c.b) / 3f, 0.24f, 0.94f);
+                                if (key == 0 && c.r > c.g * 1.40f && c.r > c.b * 1.55f)
                                 {
-                                    float lum = Mathf.Clamp((c.r + c.g + c.b) / 3f, 0.25f, 0.95f);
-                                    Color softTerracotta = new Color(0.76f * lum + 0.14f, 0.54f * lum + 0.12f, 0.44f * lum + 0.10f, c.a);
-                                    px[row + x] = Color.Lerp(c, softTerracotta, 0.44f);
+                                    Color softTerracotta = new Color(0.76f * rLum + 0.14f, 0.54f * rLum + 0.12f, 0.44f * rLum + 0.10f, c.a);
+                                    c = Color.Lerp(c, softTerracotta, 0.44f);
+                                }
+                                else if (key == 1 && c.g > c.r * 1.05f && c.g > c.b * 1.10f)
+                                {
+                                    // Verde acinzentado para separar o telhado da copa das árvores atrás dele
+                                    Color slateSage = new Color(rLum * 0.86f + 0.05f, rLum * 0.96f + 0.06f, rLum * 0.92f + 0.06f, c.a);
+                                    c = Color.Lerp(c, slateSage, 0.62f);
                                 }
                             }
+
+                            // 4) Suaviza contraste das pedras cinzas na base/paredes (key == 1)
+                            if (key == 1 && !inRoofBand && Mathf.Abs(c.r - c.g) < 0.08f && Mathf.Abs(c.g - c.b) < 0.09f && lum > 0.26f && lum < 0.68f)
+                            {
+                                Color softStone = new Color(0.56f, 0.54f, 0.49f, c.a);
+                                c = Color.Lerp(c, softStone, 0.30f);
+                            }
+
+                            px[row + x] = c;
                         }
-                        copy.SetPixels(px);
-                        copy.Apply();
-                        finalTex = copy;
                     }
+
+                    copy.SetPixels(px);
+                    copy.Apply();
+                    finalTex = copy;
                 }
                 finalTex.filterMode = FilterMode.Bilinear;
                 finalTex.wrapMode = TextureWrapMode.Clamp;

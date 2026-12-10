@@ -876,6 +876,7 @@ namespace FlorestaBicicleta
             float cottageY = WorldDepth.WorldTreeY + 0.30f;
             int cottageOrder = WorldDepth.ComputeYSortOrder(cottageY);
             SpawnProp(p, BiomePropsFactory.CreateVillageCottageSprite(seg.index), new Vector3(s + 7.5f, cottageY, 0f), 0.72f, cottageOrder);
+            BiomePropsFactory.AddContactShadow(p, new Vector3(s + 7.5f, cottageY + 0.03f, 0f), new Vector2(2.70f, 0.30f), cottageOrder - 1);
 
             // Postes e placa direcional da praça
             SpawnProp(p, BiomePropsFactory.CreateDirectionalTrailSignSprite(seg.index), new Vector3(s + 1.8f, WorldDepth.UpperVergeY, 0f), 0.88f, WorldDepth.ComputeYSortOrder(WorldDepth.UpperVergeY));
