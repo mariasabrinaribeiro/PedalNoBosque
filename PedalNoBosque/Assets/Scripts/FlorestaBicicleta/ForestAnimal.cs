@@ -62,6 +62,12 @@ namespace FlorestaBicicleta
         private float picnicAttractionTime = 0f;
         private SpriteRenderer diaryIconRenderer;
         private static Sprite cachedDiaryIconSprite;
+
+        private enum BehaviorState { Idle, Atencao, Reacao, Retorno }
+        private BehaviorState behaviorState = BehaviorState.Idle;
+        private float patrolTargetX;
+        private float patrolWaitTimer = 1.8f;
+        private bool isPatrolStepping = false;
         private float picnicTargetX = 0f;
         private static readonly List<ForestAnimal> activeBubbleOwners = new List<ForestAnimal>();
 
@@ -100,6 +106,8 @@ namespace FlorestaBicicleta
             heartParticles = heartParticleSprites;
 
             basePosition = transform.position;
+            patrolTargetX = basePosition.x;
+            patrolWaitTimer = Random.Range(1.2f, 3.2f);
             restScale = transform.localScale;
             bobPhase = Random.Range(0f, Mathf.PI * 2f);
 
@@ -607,11 +615,14 @@ namespace FlorestaBicicleta
                 {
                     float dx = basePosition.x - transform.position.x;
                     float step = Mathf.Clamp(dx * 2.2f, -3f, 3f) * Time.deltaTime;
-                    transform.position = new Vector3(transform.position.x + step, basePosition.y, 0f);
+                    float retBob = Mathf.Abs(Mathf.Sin(Time.time * 6.5f + bobPhase)) * (Mathf.Abs(dx) > 0.14f ? 0.08f : 0f);
+                    transform.position = new Vector3(transform.position.x + step, basePosition.y + retBob, 0f);
+                    if (Mathf.Abs(dx) > 0.14f) SetFacingLeft(dx < 0f);
                     if (Mathf.Abs(dx) < 0.12f)
                     {
                         transform.position = basePosition;
                         picnicAttracted = false;
+                        behaviorState = BehaviorState.Idle;
                         emotion = mealsEaten >= requiredMeals ? EmotionState.Saciado : EmotionState.ComFome;
                         UpdateBubble();
                     }
@@ -625,7 +636,7 @@ namespace FlorestaBicicleta
                 float step = Mathf.Clamp(dx * 3.6f, -6.5f, 6.5f) * Time.deltaTime;
                 float trotBounce = Mathf.Abs(Mathf.Sin(Time.time * 11f)) * (Mathf.Abs(dx) > 0.35f ? 0.22f : 0.04f);
                 transform.position = new Vector3(transform.position.x + step, basePosition.y + trotBounce, 0f);
-                if (bodyRenderer != null && Mathf.Abs(dx) > 0.2f) bodyRenderer.flipX = dx < 0f;
+                if (Mathf.Abs(dx) > 0.2f) SetFacingLeft(dx < 0f);
 
                 catHeartTimer += Time.deltaTime;
                 if (catHeartTimer >= 2.2f)
@@ -639,28 +650,16 @@ namespace FlorestaBicicleta
                     isCatFollowing = false;
                     basePosition = new Vector3(transform.position.x, basePosition.y, 0f);
                     transform.position = basePosition;
+                    behaviorState = BehaviorState.Idle;
                 }
             }
-            else if (emotion != EmotionState.Comendo && emotion != EmotionState.Chorando && emotion != EmotionState.Cavando)
+            else if (emotion == EmotionState.Comendo || emotion == EmotionState.Chorando || emotion == EmotionState.Cavando)
             {
-                // Animações naturais por espécie (pulinhos do sapo, bater de asas de passarinhos/coruja)
-                if (kind == ParkSpriteFactory.AnimalKind.Sapo)
-                {
-                    float hop = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(Time.time * 2.1f + bobPhase)), 6f) * 0.42f;
-                    transform.position = basePosition + new Vector3(0f, hop, 0f);
-                }
-                else if (kind == ParkSpriteFactory.AnimalKind.Passarinhos)
-                {
-                    // Pulinho delicado para cima sobre o galho (sem afundar abaixo da madeira!)
-                    float hop = Mathf.Abs(Mathf.Sin(Time.time * 3.8f + bobPhase)) * 0.045f;
-                    transform.position = basePosition + new Vector3(0f, hop, 0f);
-                }
-                else if (kind == ParkSpriteFactory.AnimalKind.CorujaNoturna)
-                {
-                    // Balanço discreto apenas para cima a partir da base (nunca afunda nem flutua solta no solo)
-                    float flutter = Mathf.Abs(Mathf.Sin(Time.time * 3.2f + bobPhase)) * 0.035f;
-                    transform.position = basePosition + new Vector3(0f, flutter, 0f);
-                }
+                behaviorState = BehaviorState.Reacao;
+            }
+            else
+            {
+                UpdateAnimalBehaviorStateMachine();
             }
 
             // Animais normais voltam a sentir fome depois de ~35s para manter o jogo longo
@@ -875,13 +874,14 @@ namespace FlorestaBicicleta
         private IEnumerator EatAndHeartsRoutine(int heartCount, bool keepSaciado)
         {
             Vector3 baseScale = restScale.sqrMagnitude > 0.01f ? restScale : Vector3.one;
-            // Mantém as patas apoiadas no chão durante toda a reação
-            transform.position = basePosition;
+            // Mantém as patas apoiadas no chão durante toda a reação sem salto brusco de X
+            Vector3 reactPos = new Vector3(transform.position.x, basePosition.y, 0f);
+            transform.position = reactPos;
 
             // Um único coração discreto já confirma a entrega sem roubar atenção da reação do animal
             int heartsToSpawn = Mathf.Clamp(heartCount, 1, 1);
             for (int i = 0; i < heartsToSpawn; i++)
-                SpawnHeart(transform.position + new Vector3(0f, 1.85f, 0f));
+                SpawnHeart(reactPos + new Vector3(0f, 1.85f, 0f));
 
             // 1. Pequena reação da cabeça (inclinação breve e alegre, mantendo patas apoiadas)
             float headDur = 0.28f;
@@ -891,7 +891,7 @@ namespace FlorestaBicicleta
                 t += Time.deltaTime;
                 float u = Mathf.Clamp01(t / headDur);
                 float nod = Mathf.Sin(u * Mathf.PI);
-                transform.position = basePosition;
+                transform.position = reactPos;
                 transform.localRotation = Quaternion.Euler(0f, 0f, -4.5f * nod);
                 transform.localScale = new Vector3(baseScale.x * (1f + 0.025f * nod), baseScale.y * (1f - 0.02f * nod), baseScale.z);
                 yield return null;
@@ -907,7 +907,7 @@ namespace FlorestaBicicleta
                     wt += Time.deltaTime;
                     float u = Mathf.Clamp01(wt / wagDur);
                     float swing = Mathf.Sin(u * Mathf.PI * 2f);
-                    transform.position = basePosition;
+                    transform.position = reactPos;
                     transform.localRotation = Quaternion.Euler(0f, 0f, swing * 3.4f);
                     transform.localScale = new Vector3(baseScale.x * (1f + Mathf.Abs(swing) * 0.03f), baseScale.y, baseScale.z);
                     yield return null;
@@ -917,11 +917,139 @@ namespace FlorestaBicicleta
             // 3. Retorna suavemente à pose de repouso
             transform.localRotation = Quaternion.identity;
             transform.localScale = baseScale;
-            transform.position = basePosition;
+            transform.position = reactPos;
 
             if (!keepSaciado && emotion == EmotionState.Comendo)
             {
                 PickNextFoodOrder();
+            }
+            behaviorState = Mathf.Abs(transform.position.x - basePosition.x) > 0.10f
+                ? BehaviorState.Retorno
+                : BehaviorState.Idle;
+        }
+
+        private void SetFacingLeft(bool faceLeft)
+        {
+            if (bodyRenderer != null) bodyRenderer.flipX = faceLeft;
+            if (animalOutfitRenderer != null) animalOutfitRenderer.flipX = faceLeft;
+        }
+
+        private void UpdateAnimalBehaviorStateMachine()
+        {
+            Vector3 baseScale = restScale.sqrMagnitude > 0.01f ? restScale : Vector3.one;
+            float distToPlayer = trackedPlayer != null
+                ? Mathf.Abs(trackedPlayer.position.x - transform.position.x)
+                : float.PositiveInfinity;
+            bool playerInAttention = trackedPlayer != null && distToPlayer <= 7.5f
+                && !isFullySatisfied && !isWolfCautious && !isRestingBySchedule;
+
+            // Transições limpas entre Idle -> Atenção -> Retorno
+            if (behaviorState == BehaviorState.Reacao)
+                behaviorState = Mathf.Abs(transform.position.x - basePosition.x) > 0.10f ? BehaviorState.Retorno : BehaviorState.Idle;
+
+            if (playerInAttention)
+                behaviorState = BehaviorState.Atencao;
+            else if (behaviorState == BehaviorState.Atencao)
+                behaviorState = Mathf.Abs(transform.position.x - basePosition.x) > 0.08f ? BehaviorState.Retorno : BehaviorState.Idle;
+
+            // Respiração orgânica contínua para todos os animais (pés apoiados no chão)
+            float breath = Mathf.Sin(Time.time * (behaviorState == BehaviorState.Atencao ? 3.8f : 2.2f) + bobPhase);
+            float breathAmp = behaviorState == BehaviorState.Atencao ? 0.022f : 0.014f;
+            transform.localScale = new Vector3(
+                baseScale.x * (1f - breathAmp * 0.65f * breath),
+                baseScale.y * (1f + breathAmp * breath),
+                baseScale.z);
+
+            if (behaviorState == BehaviorState.Atencao && trackedPlayer != null)
+            {
+                float dxToPlayer = trackedPlayer.position.x - transform.position.x;
+                if (Mathf.Abs(dxToPlayer) > 0.25f)
+                    SetFacingLeft(dxToPlayer < 0f);
+
+                bool canStep = kind != ParkSpriteFactory.AnimalKind.Passarinhos
+                    && kind != ParkSpriteFactory.AnimalKind.CorujaNoturna
+                    && kind != ParkSpriteFactory.AnimalKind.FilhoteUrso;
+                if (canStep)
+                {
+                    float desiredX = basePosition.x + Mathf.Clamp(dxToPlayer * 0.20f, -0.45f, 0.45f);
+                    float stepDx = desiredX - transform.position.x;
+                    if (Mathf.Abs(stepDx) > 0.05f)
+                    {
+                        float move = Mathf.Clamp(stepDx * 2.4f, -1.35f, 1.35f) * Time.deltaTime;
+                        float hop = Mathf.Abs(Mathf.Sin(Time.time * 8.5f + bobPhase)) * 0.075f;
+                        transform.position = new Vector3(transform.position.x + move, basePosition.y + hop, 0f);
+                    }
+                    else
+                    {
+                        transform.position = new Vector3(transform.position.x, basePosition.y, 0f);
+                    }
+                }
+                return;
+            }
+
+            if (behaviorState == BehaviorState.Retorno)
+            {
+                float dx = basePosition.x - transform.position.x;
+                if (Mathf.Abs(dx) > 0.06f)
+                {
+                    SetFacingLeft(dx < 0f);
+                    float move = Mathf.Clamp(dx * 2.2f, -1.5f, 1.5f) * Time.deltaTime;
+                    float hop = Mathf.Abs(Mathf.Sin(Time.time * 8.0f + bobPhase)) * 0.07f;
+                    transform.position = new Vector3(transform.position.x + move, basePosition.y + hop, 0f);
+                }
+                else
+                {
+                    transform.position = basePosition;
+                    behaviorState = BehaviorState.Idle;
+                }
+                return;
+            }
+
+            // BehaviorState.Idle: animações por espécie + micro-patrulha suave com passada/hop
+            if (kind == ParkSpriteFactory.AnimalKind.Sapo)
+            {
+                float hop = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(Time.time * 2.1f + bobPhase)), 6f) * 0.42f;
+                transform.position = new Vector3(transform.position.x, basePosition.y + hop, 0f);
+            }
+            else if (kind == ParkSpriteFactory.AnimalKind.Passarinhos)
+            {
+                float hop = Mathf.Abs(Mathf.Sin(Time.time * 3.8f + bobPhase)) * 0.045f;
+                transform.position = basePosition + new Vector3(0f, hop, 0f);
+            }
+            else if (kind == ParkSpriteFactory.AnimalKind.CorujaNoturna)
+            {
+                float flutter = Mathf.Abs(Mathf.Sin(Time.time * 3.2f + bobPhase)) * 0.035f;
+                transform.position = basePosition + new Vector3(0f, flutter, 0f);
+            }
+            else if (!isRestingBySchedule && kind != ParkSpriteFactory.AnimalKind.FilhoteUrso)
+            {
+                if (isPatrolStepping)
+                {
+                    float dx = patrolTargetX - transform.position.x;
+                    if (Mathf.Abs(dx) > 0.05f)
+                    {
+                        SetFacingLeft(dx < 0f);
+                        float move = Mathf.Clamp(dx * 2.0f, -0.85f, 0.85f) * Time.deltaTime;
+                        float hop = Mathf.Abs(Mathf.Sin(Time.time * 7.2f + bobPhase)) * 0.06f;
+                        transform.position = new Vector3(transform.position.x + move, basePosition.y + hop, 0f);
+                    }
+                    else
+                    {
+                        transform.position = new Vector3(patrolTargetX, basePosition.y, 0f);
+                        isPatrolStepping = false;
+                        patrolWaitTimer = Random.Range(2.4f, 4.6f);
+                    }
+                }
+                else
+                {
+                    patrolWaitTimer -= Time.deltaTime;
+                    if (patrolWaitTimer <= 0f)
+                    {
+                        patrolTargetX = basePosition.x + Random.Range(-0.42f, 0.42f);
+                        isPatrolStepping = Mathf.Abs(patrolTargetX - transform.position.x) > 0.10f;
+                        if (!isPatrolStepping) patrolWaitTimer = Random.Range(2.0f, 3.8f);
+                    }
+                }
             }
         }
 
