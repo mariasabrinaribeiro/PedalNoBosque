@@ -74,7 +74,7 @@ namespace FlorestaBicicleta
         private readonly List<ButterflyItem> butterflies = new List<ButterflyItem>();
         private readonly List<MoteItem> motes = new List<MoteItem>();
 
-        private Sprite cloudSprite;
+        private Sprite cloudSprite = null;
         private Sprite birdSprite;
         private Sprite butterflySprite;
         private Sprite moteSprite;
@@ -86,13 +86,13 @@ namespace FlorestaBicicleta
         public void Initialize(Camera targetCamera)
         {
             cam = targetCamera;
-            cloudSprite = CreateCloudSprite();
             birdSprite = CreateBirdSprite();
             butterflySprite = CreateButterflySprite();
             moteSprite = CreateGlowMoteSprite();
             petalSprite = CreatePetalSprite();
 
-            BuildSkyClouds();
+            // Nuvens móveis separadas desativadas: bg_floresta.png já traz nuvens ilustradas no céu
+            // e, como céu e montanhas estão no mesmo sprite opaco, nuvens separadas passam por cima das montanhas.
             // Removidas as árvores semi-transparentes (FlorestaDistante / FundoIntermediario)
             BuildNearTreesLayer();
             BuildForegroundLayer();
