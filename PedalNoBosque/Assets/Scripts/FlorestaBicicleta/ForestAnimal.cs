@@ -771,7 +771,7 @@ namespace FlorestaBicicleta
                 {
                     emotion = EmotionState.Cavando;
                     UpdateBubble();
-                    StartCoroutine(EatAndHeartsRoutine(14, true));
+                    StartCoroutine(EatAndHeartsRoutine(1, true));
                     return FeedResult.TriggeredSquirrelSecret;
                 }
                 else
@@ -779,7 +779,7 @@ namespace FlorestaBicicleta
                     emotion = EmotionState.Saciado;
                     reHungryTimer = 0f;
                     UpdateBubble();
-                    StartCoroutine(EatAndHeartsRoutine(12, true));
+                    StartCoroutine(EatAndHeartsRoutine(1, true));
 
                     // Gato saciado começa a acompanhar a bicicleta!
                     if (kind == ParkSpriteFactory.AnimalKind.Gato && trackedPlayer != null)
@@ -795,7 +795,7 @@ namespace FlorestaBicicleta
             {
                 emotion = EmotionState.Comendo;
                 UpdateBubble();
-                StartCoroutine(EatAndHeartsRoutine(9, false));
+                StartCoroutine(EatAndHeartsRoutine(1, false));
                 return FeedResult.AteNeedsMore;
             }
         }
@@ -875,45 +875,47 @@ namespace FlorestaBicicleta
         private IEnumerator EatAndHeartsRoutine(int heartCount, bool keepSaciado)
         {
             Vector3 baseScale = restScale.sqrMagnitude > 0.01f ? restScale : Vector3.one;
+            // Mantém as patas apoiadas no chão durante toda a reação
+            transform.position = basePosition;
 
-            for (int i = 0; i < heartCount; i++)
+            // Um único coração discreto já confirma a entrega sem roubar atenção da reação do animal
+            int heartsToSpawn = Mathf.Clamp(heartCount, 1, 1);
+            for (int i = 0; i < heartsToSpawn; i++)
+                SpawnHeart(transform.position + new Vector3(0f, 1.85f, 0f));
+
+            // 1. Pequena reação da cabeça (inclinação breve e alegre, mantendo patas apoiadas)
+            float headDur = 0.28f;
+            float t = 0f;
+            while (t < headDur)
             {
-                SpawnHeart(transform.position + new Vector3(Random.Range(-0.85f, 0.85f), Random.Range(1.5f, 2.4f), 0f));
-                if (i % 3 == 0) yield return new WaitForSeconds(0.06f);
+                t += Time.deltaTime;
+                float u = Mathf.Clamp01(t / headDur);
+                float nod = Mathf.Sin(u * Mathf.PI);
+                transform.position = basePosition;
+                transform.localRotation = Quaternion.Euler(0f, 0f, -4.5f * nod);
+                transform.localScale = new Vector3(baseScale.x * (1f + 0.025f * nod), baseScale.y * (1f - 0.02f * nod), baseScale.z);
+                yield return null;
             }
 
-            // Squash-and-stretch elástico sutil ao mastigar e comemorar (preservando a escala natural da espécie!)
-            for (int chew = 0; chew < 3; chew++)
+            // 2. Duas abanadas de cauda / corpo em ritmo alegre (sem tirar as patas do chão)
+            for (int wag = 0; wag < 2; wag++)
             {
-                float dur = 0.24f;
-                float t = 0f;
-                while (t < dur)
+                float wagDur = 0.22f;
+                float wt = 0f;
+                while (wt < wagDur)
                 {
-                    t += Time.deltaTime;
-                    float u = Mathf.Clamp01(t / dur);
-                    float hop = Mathf.Sin(u * Mathf.PI);
-                    // Antecipação comprimida -> estica no topo do pulinho -> aterrissagem macia
-                    float stretch = Mathf.Sin(u * Mathf.PI * 2f) * 0.11f;
-                    float sx = baseScale.x * (1f - stretch);
-                    float sy = baseScale.y * (1f + stretch * 1.15f);
-                    transform.localScale = new Vector3(sx, sy, baseScale.z);
-                    transform.position = basePosition + new Vector3(0f, hop * 0.24f, 0f);
+                    wt += Time.deltaTime;
+                    float u = Mathf.Clamp01(wt / wagDur);
+                    float swing = Mathf.Sin(u * Mathf.PI * 2f);
+                    transform.position = basePosition;
+                    transform.localRotation = Quaternion.Euler(0f, 0f, swing * 3.4f);
+                    transform.localScale = new Vector3(baseScale.x * (1f + Mathf.Abs(swing) * 0.03f), baseScale.y, baseScale.z);
                     yield return null;
                 }
             }
 
-            // Assentamento elástico final suave
-            float settleT = 0f;
-            while (settleT < 0.14f)
-            {
-                settleT += Time.deltaTime;
-                float u = Mathf.Clamp01(settleT / 0.14f);
-                float damp = Mathf.Sin(u * Mathf.PI) * (1f - u) * 0.08f;
-                transform.localScale = new Vector3(baseScale.x * (1f + damp), baseScale.y * (1f - damp), baseScale.z);
-                transform.position = basePosition;
-                yield return null;
-            }
-
+            // 3. Retorna suavemente à pose de repouso
+            transform.localRotation = Quaternion.identity;
             transform.localScale = baseScale;
             transform.position = basePosition;
 

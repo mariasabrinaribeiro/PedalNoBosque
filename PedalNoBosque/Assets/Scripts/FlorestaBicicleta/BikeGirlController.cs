@@ -1202,12 +1202,14 @@ namespace FlorestaBicicleta
                     int bIdx = Mathf.FloorToInt(Time.time * bRate) % bFrames.Length;
                     basketPuppySR.sprite = bFrames[bIdx];
                 }
-                float basketBob = (basketState == FlorestaSpriteFactory.PuppyAnimState.Descansando)
-                    ? Mathf.Sin(Time.time * 1.6f) * 0.006f
-                    : Mathf.Sin(Time.time * (isMovingBike ? 7.5f : 3.4f)) * 0.014f;
+                // Oscilação leve ligada à bicicleta, mantendo o corpo do cão apoiado no cesto
+                float bikeLinkFreq = isMovingBike ? (3.8f + Mathf.Abs(currentSpeed) * 0.35f) : 1.6f;
+                float basketBob = isMovingBike
+                    ? Mathf.Sin(Time.time * bikeLinkFreq) * 0.006f
+                    : Mathf.Sin(Time.time * 1.6f) * 0.002f;
                 basketPuppySR.transform.localPosition = new Vector3(0.799f * facingDir, 1.357f + basketBob, 0f);
                 float curiousTilt = (basketState == FlorestaSpriteFactory.PuppyAnimState.Curioso)
-                    ? Mathf.Sin(Time.time * 2.5f) * 7f : 0f;
+                    ? Mathf.Sin(Time.time * 2.2f) * 2.5f : 0f;
                 basketPuppySR.transform.localRotation = Quaternion.Lerp(
                     basketPuppySR.transform.localRotation,
                     Quaternion.Euler(0f, 0f, curiousTilt),
