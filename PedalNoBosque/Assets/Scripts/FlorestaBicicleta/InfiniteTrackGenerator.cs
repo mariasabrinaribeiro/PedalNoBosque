@@ -872,40 +872,40 @@ namespace FlorestaBicicleta
             Transform p = seg.root.transform;
             float s = seg.startX;
 
-            // Chalés enxaimel recuados para a faixa de fundo da vila (ordenados pela base Y atrás das árvores, bancos, postes, barraca e animais)
+            // 1. Chalé enxaimel na entrada da praça da vila (atrás de postes, placas e animais)
             float cottageY = WorldDepth.WorldTreeY + 0.10f;
             int cottageOrder = WorldDepth.ComputeYSortOrder(cottageY);
             SpawnProp(p, BiomePropsFactory.CreateVillageCottageSprite(seg.index), new Vector3(s + 7.5f, cottageY, 0f), 0.88f, cottageOrder);
-            SpawnProp(p, BiomePropsFactory.CreateVillageCottageSprite(seg.index + 1), new Vector3(s + 41.5f, cottageY, 0f), 0.86f, cottageOrder);
 
-            // Postes de ferro forjado com lanterna em escala proporcional à ciclista e à barraca
+            // Postes e placa direcional da praça
+            SpawnProp(p, BiomePropsFactory.CreateDirectionalTrailSignSprite(seg.index), new Vector3(s + 1.8f, WorldDepth.UpperVergeY, 0f), 0.88f, WorldDepth.ComputeYSortOrder(WorldDepth.UpperVergeY));
             SpawnProp(p, BiomePropsFactory.CreateVillageLampSprite(), new Vector3(s + 3.2f, WorldDepth.UpperVergeY, 0f), 0.86f, WorldDepth.PropsBehindTrail);
-            SpawnProp(p, BiomePropsFactory.CreateVillageLampSprite(), new Vector3(s + 21.0f, WorldDepth.UpperVergeY, 0f), 0.86f, WorldDepth.PropsBehindTrail);
-            SpawnProp(p, BiomePropsFactory.CreateVillageLampSprite(), new Vector3(s + 36.8f, WorldDepth.UpperVergeY, 0f), 0.86f, WorldDepth.PropsBehindTrail);
+            SpawnProp(p, BiomePropsFactory.CreateVillageLampSprite(), new Vector3(s + 24.8f, WorldDepth.UpperVergeY, 0f), 0.86f, WorldDepth.PropsBehindTrail);
+            SpawnProp(p, BiomePropsFactory.CreateVillageLampSprite(), new Vector3(s + 44.0f, WorldDepth.UpperVergeY, 0f), 0.86f, WorldDepth.PropsBehindTrail);
 
-            // Vegetação e canteiros da vila antes da barraca para que a área da cozinha fique limpa de sobreposições
+            // Vegetação e canteiros da vila ao longo da margem
             SpawnMeadowFlowers(seg, p, s, seg.index + 4);
 
-            // Barraca da Cozinha garantida na Vila dos Viajantes (s + 15.5f)
-            SpawnKitchenStation(p, s + 15.5f, blocked);
-            hasKitchen = true;
+            // 2. Árvore acolhedora com animal e banco de praça na área central (s + 18..24)
+            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(s + 18.2f, WorldDepth.WorldTreeY, 0f), 0.80f, WorldDepth.ComputeYSortOrder(WorldDepth.WorldTreeY), 1.1f);
+            SpawnBench(p, s + 23.4f);
 
-            // Banco de praça na área central (s + 25.0f)
-            SpawnBench(p, s + 25.0f);
-
-            // Bebedouro na praça da vila (s + 31.8f, livre de qualquer chalé!)
+            // Bebedouro entre o banco e o quiosque (s + 27.2f)
             if (segmentsSinceLastWater >= 1)
             {
-                SpawnWaterColumn(p, s + 31.8f, blocked);
+                SpawnWaterColumn(p, s + 27.2f, blocked);
                 hasWater = true;
             }
 
-            // Carvalho acolhedor e detalhes artesanais da praça da vila atrás do meio-fio
-            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(s + 28.5f, WorldDepth.WorldTreeY, 0f), 0.80f, WorldDepth.ComputeYSortOrder(WorldDepth.WorldTreeY), 1.1f);
-            SpawnProp(p, BiomePropsFactory.CreateDirectionalTrailSignSprite(seg.index), new Vector3(s + 1.8f, WorldDepth.UpperVergeY, 0f), 0.88f, WorldDepth.ComputeYSortOrder(WorldDepth.UpperVergeY));
-            SpawnProp(p, BiomePropsFactory.CreatePicnicBasketAndCrateSprite(), new Vector3(s + 18.2f, WorldDepth.UpperVergeY, 0f), 0.92f, 2);
+            // 3. Quiosque / Barraca da Cozinha (s + 32.2f)
+            SpawnKitchenStation(p, s + 32.2f, blocked);
+            hasKitchen = true;
 
-            // Moradores da Vila com Missões Aleatórias posicionados ao lado do banco e na saída da praça (sem sobreposição!)
+            // 4. Mesa de piquenique com toalha xadrez e cesta mais adiante do quiosque (s + 39.2f)
+            SpawnProp(p, BiomePropsFactory.CreatePicnicTableWithBlanketAndBasketSprite(),
+                new Vector3(s + 39.2f, WorldDepth.UpperVergeY + 0.04f, 0f), 0.96f, WorldDepth.BenchAndFurniture);
+
+            // Moradores da Vila com Missões Aleatórias posicionados ao lado do banco e da mesa de piquenique
             VillageResident.ResidentKind[] residentPool =
             {
                 VillageResident.ResidentKind.Crianca,
@@ -917,13 +917,13 @@ namespace FlorestaBicicleta
             };
             VillageResident.ResidentKind r1 = residentPool[seg.index % residentPool.Length];
             VillageResident.ResidentKind r2 = residentPool[(seg.index + 2) % residentPool.Length];
-            SpawnResident(seg, r1, s + 20.2f, blocked);
-            SpawnResident(seg, r2, s + 35.0f, blocked);
+            SpawnResident(seg, r1, s + 21.5f, blocked);
+            SpawnResident(seg, r2, s + 42.2f, blocked);
 
-            // Animais variados e bem distribuídos na vila (sem duplicações agrupadas!)
+            // Animais distribuídos: perto do chalé, junto à árvore da praça e após a mesa de piquenique
             SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Cachorrinho da Vila", 2, s + 11.2f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Esquilo, "Esquilo da Praça", 2, s + 28.4f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Gato da Praça", 2, s + 44.5f, blocked);
+            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Esquilo, "Esquilo da Praça", 2, s + 18.8f, blocked);
+            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Gato da Praça", 2, s + 45.2f, blocked);
         }
 
         private void BuildBosqueDaLua(

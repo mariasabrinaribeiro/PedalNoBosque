@@ -48,6 +48,7 @@ namespace FlorestaBicicleta
         private static Sprite cachedAnimalBurrow;
         private static Sprite cachedDigSiteSoilPatch;
         private static Sprite cachedPicnicCrate;
+        private static Sprite cachedPicnicTable;
 
         /// <summary>
         /// Sombra de contato suave elíptica no chão para ancoragem realista de personagens, banco, barraca e árvores.
@@ -3817,6 +3818,102 @@ namespace FlorestaBicicleta
             tex.Apply();
             cachedPicnicCrate = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.08f), 100f);
             return cachedPicnicCrate;
+        }
+
+        /// <summary>
+        /// Mesa de piquenique de madeira com toalha xadrez caída e cesta de vime sobre a toalha (440x248, 184 PPU).
+        /// </summary>
+        public static Sprite CreatePicnicTableWithBlanketAndBasketSprite()
+        {
+            if (cachedPicnicTable != null) return cachedPicnicTable;
+
+            const int S = 2;
+            int w = 220 * S, h = 124 * S;
+            Texture2D tex = CreateBlankTex(w, h);
+
+            Color ink = new Color(0.22f, 0.10f, 0.07f, 0.96f);
+            Color woodDark = new Color(0.46f, 0.25f, 0.12f, 1f);
+            Color woodMid = new Color(0.70f, 0.44f, 0.21f, 1f);
+            Color woodLight = new Color(0.88f, 0.64f, 0.36f, 1f);
+            Color clothRed = new Color(0.88f, 0.26f, 0.28f, 1f);
+            Color clothRedDark = new Color(0.68f, 0.16f, 0.19f, 1f);
+            Color clothCream = new Color(0.99f, 0.95f, 0.86f, 1f);
+            Color clothCreamShade = new Color(0.89f, 0.82f, 0.70f, 1f);
+            Color wicker = new Color(0.86f, 0.66f, 0.34f, 1f);
+            Color wickerDark = new Color(0.62f, 0.42f, 0.18f, 1f);
+
+            // 1. Pernas inclinadas da mesa de piquenique (em A) e travessa inferior
+            DrawCurvedBranch(tex, new Vector2(68 * S, 10 * S), new Vector2(80 * S, 32 * S), new Vector2(92 * S, 54 * S), 5.5f, 5.0f, ink, woodDark);
+            DrawCurvedBranch(tex, new Vector2(152 * S, 10 * S), new Vector2(140 * S, 32 * S), new Vector2(128 * S, 54 * S), 5.5f, 5.0f, ink, woodDark);
+            FillRect(tex, 42 * S, 24 * S, 178 * S, 32 * S, ink);
+            FillRect(tex, 44 * S, 26 * S, 176 * S, 30 * S, woodDark);
+
+            // 2. Bancos laterais integrados (esquerdo e direito)
+            FillRect(tex, 32 * S, 10 * S, 42 * S, 34 * S, ink);
+            FillRect(tex, 34 * S, 12 * S, 40 * S, 32 * S, woodDark);
+            FillRect(tex, 178 * S, 10 * S, 188 * S, 34 * S, ink);
+            FillRect(tex, 180 * S, 12 * S, 186 * S, 32 * S, woodDark);
+
+            FillRect(tex, 20 * S, 32 * S, 64 * S, 42 * S, ink);
+            FillRect(tex, 22 * S, 34 * S, 62 * S, 40 * S, woodMid);
+            FillRect(tex, 22 * S, 38 * S, 62 * S, 40 * S, woodLight);
+
+            FillRect(tex, 156 * S, 32 * S, 200 * S, 42 * S, ink);
+            FillRect(tex, 158 * S, 34 * S, 198 * S, 40 * S, woodMid);
+            FillRect(tex, 158 * S, 38 * S, 198 * S, 40 * S, woodLight);
+
+            // 3. Tampo amplo de tábuas da mesa
+            FillRect(tex, 42 * S, 50 * S, 178 * S, 64 * S, ink);
+            FillRect(tex, 44 * S, 52 * S, 176 * S, 62 * S, woodMid);
+            FillRect(tex, 44 * S, 58 * S, 176 * S, 62 * S, woodLight);
+            FillRect(tex, 44 * S, 52 * S, 176 * S, 55 * S, woodDark);
+
+            // 4. Toalha xadrez vermelha e creme sobre a mesa com dobra caída na frente
+            int clothLeft = 70 * S;
+            int clothRight = 152 * S;
+            int clothTop = 64 * S;
+            int clothDrop = 40 * S;
+            FillRect(tex, clothLeft - 2, clothDrop - 2, clothRight + 2, clothTop + 2, ink);
+            int cell = 8 * S;
+            for (int y = clothDrop; y <= clothTop; y++)
+            {
+                bool isFrontFold = y < 56 * S;
+                int cy = (y - clothDrop) / cell;
+                for (int x = clothLeft; x <= clothRight; x++)
+                {
+                    int cx = (x - clothLeft) / cell;
+                    bool isRed = ((cx + cy) % 2 == 0);
+                    Color c = isRed
+                        ? (isFrontFold ? clothRedDark : clothRed)
+                        : (isFrontFold ? clothCreamShade : clothCream);
+                    tex.SetPixel(x, y, c);
+                }
+            }
+            // Borda inferior ondulada sutil da toalha
+            FillRect(tex, clothLeft, clothDrop, clothRight, clothDrop + 2, ink);
+
+            // 5. Cesta de piquenique de vime sobre a toalha (com alça, maçã e potinho de mel)
+            int bx0 = 92 * S, bx1 = 136 * S, by0 = 64 * S, by1 = 88 * S;
+            // Alça arqueada da cesta
+            DrawCurvedBranch(tex, new Vector2(96 * S, by1), new Vector2(114 * S, 108 * S), new Vector2(132 * S, by1), 4.0f, 3.6f, ink, wickerDark);
+            // Corpo trançado
+            FillRect(tex, bx0 - 2, by0 - 2, bx1 + 2, by1 + 2, ink);
+            FillRect(tex, bx0, by0, bx1, by1, wicker);
+            for (int wx = bx0 + 6 * S; wx < bx1; wx += 7 * S)
+                FillRect(tex, wx, by0, wx + 2, by1, wickerDark);
+            for (int wy = by0 + 6 * S; wy < by1; wy += 7 * S)
+                FillRect(tex, bx0, wy, bx1, wy + 2, wickerDark);
+            // Tampa entreaberta com maçã e mel
+            FillRect(tex, bx0 - 2 * S, by1 - 2, bx1 + 2 * S, by1 + 5 * S, ink);
+            FillRect(tex, bx0 - S, by1, bx1 + S, by1 + 4 * S, woodLight);
+            FillCircle(tex, 102 * S, by1 + 7 * S, 5 * S, ink);
+            FillCircle(tex, 102 * S, by1 + 7 * S, 4 * S, new Color(0.88f, 0.22f, 0.20f, 1f));
+            FillRect(tex, 118 * S, by1 + 2 * S, 129 * S, by1 + 12 * S, ink);
+            FillRect(tex, 119 * S, by1 + 3 * S, 128 * S, by1 + 11 * S, new Color(0.96f, 0.78f, 0.24f, 1f));
+
+            tex.Apply();
+            cachedPicnicTable = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.08f), 92f * S);
+            return cachedPicnicTable;
         }
     }
 }
