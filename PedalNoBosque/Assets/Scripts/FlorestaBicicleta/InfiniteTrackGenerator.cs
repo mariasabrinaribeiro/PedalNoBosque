@@ -979,13 +979,23 @@ namespace FlorestaBicicleta
 
             GameObject glowObj = new GameObject("BrilhoPoste");
             glowObj.transform.SetParent(go.transform, false);
-            glowObj.transform.localPosition = new Vector3(0f, 2.48f, -0.01f);
-            glowObj.transform.localScale = new Vector3(1.65f, 1.65f, 1f);
+            glowObj.transform.localPosition = new Vector3(0f, 2.36f, -0.01f);
+            glowObj.transform.localScale = new Vector3(2.45f, 2.45f, 1f);
             SpriteRenderer glowSr = glowObj.AddComponent<SpriteRenderer>();
             glowSr.sprite = GetOrCreateLampGlowSprite();
             glowSr.sortingOrder = sortOrder + 1;
-            glowSr.color = new Color(1f, 0.90f, 0.52f, 0f);
-            glowObj.AddComponent<VillageLampGlowRunner>().Init(glowSr, pos.x * 0.37f);
+            glowSr.color = new Color(1f, 0.90f, 0.50f, 0f);
+
+            GameObject coreObj = new GameObject("BrilhoNucleoPoste");
+            coreObj.transform.SetParent(go.transform, false);
+            coreObj.transform.localPosition = new Vector3(0f, 2.36f, -0.02f);
+            coreObj.transform.localScale = new Vector3(0.72f, 0.72f, 1f);
+            SpriteRenderer coreSr = coreObj.AddComponent<SpriteRenderer>();
+            coreSr.sprite = glowSr.sprite;
+            coreSr.sortingOrder = sortOrder + 2;
+            coreSr.color = new Color(1f, 0.97f, 0.76f, 0f);
+
+            glowObj.AddComponent<VillageLampGlowRunner>().Init(glowSr, coreSr, pos.x * 0.37f);
         }
 
         private static Sprite cachedLampGlowSprite;
@@ -1006,7 +1016,7 @@ namespace FlorestaBicicleta
                     float dx = (x - half) / half;
                     float dy = (y - half) / half;
                     float d = Mathf.Sqrt(dx * dx + dy * dy);
-                    float a = Mathf.Pow(Mathf.Clamp01(1f - d), 2.1f);
+                    float a = Mathf.Pow(Mathf.Clamp01(1f - d), 1.55f);
                     px[y * s + x] = new Color(1f, 0.92f, 0.56f, a);
                 }
             }
@@ -1019,20 +1029,24 @@ namespace FlorestaBicicleta
         private class VillageLampGlowRunner : MonoBehaviour
         {
             private SpriteRenderer glowSr;
+            private SpriteRenderer coreSr;
             private float phase;
 
-            public void Init(SpriteRenderer sr, float animPhase)
+            public void Init(SpriteRenderer sr, SpriteRenderer core, float animPhase)
             {
                 glowSr = sr;
+                coreSr = core;
                 phase = animPhase;
             }
 
             private void Update()
             {
-                if (glowSr == null) return;
                 float night = DayNightCycleController.CurrentNightStrength;
-                float pulse = 0.88f + 0.12f * Mathf.Sin(Time.time * 2.4f + phase);
-                glowSr.color = new Color(1f, 0.90f, 0.52f, night * 0.44f * pulse);
+                float pulse = 0.90f + 0.10f * Mathf.Sin(Time.time * 2.4f + phase);
+                if (glowSr != null)
+                    glowSr.color = new Color(1f, 0.90f, 0.50f, night * 0.78f * pulse);
+                if (coreSr != null)
+                    coreSr.color = new Color(1f, 0.97f, 0.76f, night * 0.65f * pulse);
             }
         }
 
