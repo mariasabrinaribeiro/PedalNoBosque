@@ -57,6 +57,8 @@ namespace FlorestaBicicleta
         private TextMeshProUGUI discoveryCardTitleText;
         private TextMeshProUGUI discoveryCardSubtitleText;
         private float discoveryCardExpireTime = 0f;
+        private enum TopBannerPriority { Low = 0, Actionable = 1, UrgentAction = 2 }
+        private TopBannerPriority currentMessagePriority = TopBannerPriority.Low;
         private Slider waterSlider;
         private TextMeshProUGUI waterLabel;
         private Image sunsetOverlay;
@@ -199,7 +201,7 @@ namespace FlorestaBicicleta
             gameObject.AddComponent<FlorestaSoundFX>();
             progressManager = gameObject.AddComponent<PlayerProgressManager>();
             LocalizationManager.LoadFromSave(progressManager.Data);
-            progressManager.OnMilestoneBanner += (msg, col) => ShowMessage(msg, 4.4f, col);
+            progressManager.OnMilestoneBanner += (msg, col) => ShowMessage(msg, 4.4f, col, TopBannerPriority.Low);
             progressManager.OnAnimalDiscovered += ShowDiscoveryCard;
 
             CacheFoodSprites();
@@ -223,7 +225,6 @@ namespace FlorestaBicicleta
             weatherController = gameObject.AddComponent<WeatherAndPhenomenaController>();
             weatherController.Initialize(mainCam, dayNightCycle);
             weatherController.SetBiome(currentBiome);
-            weatherController.OnWeatherMessage += (msg, col) => ShowMessage(msg, 4.0f, col);
 
             // Cenário-Piloto Cinematográfico do Vale das Flores (reversível ao vivo com tecla V; não altera os outros 5 biomas!)
             GameObject pilotObj = new GameObject("ValeDasFloresCinematicPilot");
@@ -337,14 +338,6 @@ namespace FlorestaBicicleta
 
         private void OnDayPeriodChanged(DayPeriod period)
         {
-            string msg = DayNightCycleController.GetPeriodNotification(period);
-            if (!string.IsNullOrEmpty(msg))
-            {
-                Color tint = (period == DayPeriod.Noite || period == DayPeriod.Madrugada)
-                    ? new Color(0.76f, 0.88f, 1f, 1f)
-                    : new Color(1f, 0.94f, 0.68f, 1f);
-                ShowMessage(msg, 4.2f, tint);
-            }
             if (period == DayPeriod.Noite)
                 FlorestaSoundFX.Instance?.PlayAnimalVoice(ParkSpriteFactory.AnimalKind.CorujaNoturna);
             FlorestaSoundFX.Instance?.SetDayPeriod(period);
@@ -377,28 +370,28 @@ namespace FlorestaBicicleta
                 case ForestAnimal.FeedResult.AteNeedsMore:
                     puppyCompanion?.TriggerHappy();
                     if (animal.kind == ParkSpriteFactory.AnimalKind.Lobo)
-                        ShowMessage($"Uau! Você acalmou o Lobo com carinho ({animal.mealsEaten}/{animal.requiredMeals})! +120 pts", 3.2f, new Color(0.75f, 1f, 0.82f, 1f));
+                        ShowMessage($"Uau! Você acalmou o Lobo com carinho ({animal.mealsEaten}/{animal.requiredMeals})! +120 pts", 3.2f, new Color(0.75f, 1f, 0.82f, 1f), TopBannerPriority.Low);
                     else
-                        ShowMessage($"Nham! O {animal.animalName} amou ({animal.mealsEaten}/{animal.requiredMeals}) e soltou corações! +80 pts", 3.0f, new Color(0.75f, 1f, 0.78f, 1f));
+                        ShowMessage($"Nham! O {animal.animalName} amou ({animal.mealsEaten}/{animal.requiredMeals}) e soltou corações! +80 pts", 3.0f, new Color(0.75f, 1f, 0.78f, 1f), TopBannerPriority.Low);
                     break;
                 case ForestAnimal.FeedResult.FullySatisfied:
                     puppyCompanion?.TriggerHappy(3.5f);
                     bool isNamedTrailDog = animal.animalName.Contains("Cachorr") || animal.animalName.Contains("Cão");
                     if (animal.kind == ParkSpriteFactory.AnimalKind.Gato && !isNamedTrailDog)
-                        ShowMessage("Miau! O Gato ficou super feliz e agora está acompanhando a sua bicicleta! +175 pts", 4.5f, new Color(1f, 0.82f, 0.94f, 1f));
+                        ShowMessage("Miau! O Gato ficou super feliz e agora está acompanhando a sua bicicleta! +175 pts", 4.5f, new Color(1f, 0.82f, 0.94f, 1f), TopBannerPriority.Low);
                     else if (isNamedTrailDog)
-                        ShowMessage("Au-au! O Cachorrinho da Trilha ficou feliz e está acompanhando você! +175 pts", 4.0f, new Color(0.84f, 1f, 0.86f, 1f));
+                        ShowMessage("Au-au! O Cachorrinho da Trilha ficou feliz e está acompanhando você! +175 pts", 4.0f, new Color(0.84f, 1f, 0.86f, 1f), TopBannerPriority.Low);
                     else if (animal.kind == ParkSpriteFactory.AnimalKind.Lobo)
-                        ShowMessage("O Lobo confiou em você e ficou seu amigo protetor na floresta! +220 pts", 4.2f, new Color(0.72f, 1f, 0.86f, 1f));
+                        ShowMessage("O Lobo confiou em você e ficou seu amigo protetor na floresta! +220 pts", 4.2f, new Color(0.72f, 1f, 0.86f, 1f), TopBannerPriority.Low);
                     else
-                        ShowMessage($"O {animal.animalName} está SUPER SACIADO e cheio de corações! +150 pts", 3.5f, new Color(0.68f, 1f, 0.75f, 1f));
+                        ShowMessage($"O {animal.animalName} está SUPER SACIADO e cheio de corações! +150 pts", 3.5f, new Color(0.68f, 1f, 0.75f, 1f), TopBannerPriority.Low);
                     break;
                 case ForestAnimal.FeedResult.TriggeredSquirrelSecret:
-                    ShowMessage("Entrega ao Esquilo concluída · +300 pts. Ele revelou uma toca secreta!", 3.4f, new Color(1f, 0.88f, 0.48f, 1f));
+                    ShowMessage("Entrega ao Esquilo concluída · +300 pts. Ele revelou uma toca secreta!", 3.4f, new Color(1f, 0.88f, 0.48f, 1f), TopBannerPriority.Low);
                     digSite.ActivateDigging(animal);
                     break;
                 case ForestAnimal.FeedResult.AlreadyFull:
-                    ShowMessage($"O {animal.animalName} já está cheio, mas adorou o carinho! +20 pts", 2.2f, new Color(1f, 0.85f, 0.95f, 1f));
+                    ShowMessage($"O {animal.animalName} já está cheio, mas adorou o carinho! +20 pts", 2.2f, new Color(1f, 0.85f, 0.95f, 1f), TopBannerPriority.Low);
                     break;
             }
 
@@ -471,7 +464,7 @@ namespace FlorestaBicicleta
 
         private void OnWaterRefilled()
         {
-            ShowMessage("O cachorrinho bebeu água.", 2.0f, new Color(0.65f, 0.92f, 1f, 1f));
+            // Animação de gotas de água e barra do HUD já comunicam o reabastecimento sem poluir a faixa superior.
         }
 
         private void OnDiamondsVictory()
@@ -885,14 +878,18 @@ namespace FlorestaBicicleta
             lastPersistedBasket = string.Join("|", progressManager.Data.bikeBasket);
         }
 
-        private void ShowMessage(string msg, float duration, Color? color = null)
+        private void ShowMessage(string msg, float duration, Color? color = null, TopBannerPriority priority = TopBannerPriority.Actionable)
         {
             if (messageText == null) return;
             if (!gameOverTriggeredByHunger && kitchenPanel != null && kitchenPanel.activeSelf)
                 return;
+            if (messagePlate != null && messagePlate.activeSelf && Time.time < messageExpireTime && priority < currentMessagePriority)
+                return;
+
+            currentMessagePriority = priority;
             messageText.text = msg;
             messageText.color = color ?? new Color(1f, 0.98f, 0.78f, 1f);
-            messagePlate.SetActive(true);
+            if (messagePlate != null) messagePlate.SetActive(true);
             messageExpireTime = Time.time + Mathf.Min(duration, 4.0f);
         }
 
@@ -1685,12 +1682,12 @@ namespace FlorestaBicicleta
             // ── 3. Banner Breve de Região no Topo Central (aparece ao entrar em uma região e some depois) ──
             regionBannerObj = CreateRoundedPanel(hudRoot, "RegionBanner",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -(topMargin + 17f)), new Vector2(286f, 34f),
+                new Vector2(0f, -(topMargin + 17f)), new Vector2(348f, 34f),
                 new Color(0.11f, 0.22f, 0.17f, 0.86f));
             regionBannerObj.GetComponent<Image>().raycastTarget = false;
-            biomeSlopeText = CreateSingleLineTMP(regionBannerObj.transform, "BiomeSlopeText", "Vale das Flores · Manhã",
+            biomeSlopeText = CreateSingleLineTMP(regionBannerObj.transform, "BiomeSlopeText", "Vale das Flores · Manhã fresca",
                 15, TextAlignmentOptions.Center, InfiniteTrackGenerator.GetBiomeAccentColor(BiomeType.CampoFlorido));
-            biomeSlopeText.rectTransform.sizeDelta = new Vector2(266f, 28f);
+            biomeSlopeText.rectTransform.sizeDelta = new Vector2(328f, 28f);
             regionBannerObj.SetActive(false);
 
             // Mensagem de feedback centralizada abaixo da linha de botões superiores (sem encostar em Entregar)
@@ -2856,10 +2853,10 @@ namespace FlorestaBicicleta
 
         private void UpdateHUD(ForestAnimal nearest, float nearestAnimalDist, VillageResident nearestResident, float nearestResidentDist)
         {
-            // Banner breve de região no topo central (exibido ao entrar em uma região ou mudar o período do dia)
+            // Banner breve de região + rótulo curto de clima/período no topo central
             string biomeName = InfiniteTrackGenerator.GetBiomeDisplayName(currentBiome);
-            string periodName = dayNightCycle != null ? DayNightCycleController.GetPeriodDisplayName(dayNightCycle.CurrentPeriod) : "Manhã";
-            string regionKey = $"{biomeName} · {periodName}";
+            string climateLabel = GetShortClimateLabel();
+            string regionKey = $"{biomeName} · {climateLabel}";
             if (regionKey != lastShownRegionKey)
             {
                 lastShownRegionKey = regionKey;
@@ -3239,16 +3236,32 @@ namespace FlorestaBicicleta
                     : new Color(0.92f, 0.95f, 0.93f, 0.92f);
             }
 
-            if (player.waterLevel < 25f && Time.time > messageExpireTime)
+            if (player.waterLevel < 25f && (Time.time > messageExpireTime || currentMessagePriority < TopBannerPriority.UrgentAction))
             {
-                ShowMessage("O cachorrinho está com sede! Passe em uma Coluna de Água!", 2.5f, new Color(0.65f, 0.92f, 1f, 1f));
+                ShowMessage("O cachorro precisa de água! Passe em uma Coluna de Água.", 2.5f, new Color(0.65f, 0.92f, 1f, 1f), TopBannerPriority.UrgentAction);
             }
             else if (messageText != null && Time.time > messageExpireTime && !string.IsNullOrEmpty(messageText.text))
             {
                 messageText.text = "";
+                currentMessagePriority = TopBannerPriority.Low;
                 if (messagePlate != null) messagePlate.SetActive(false);
-            if (discoveryCardObj != null) discoveryCardObj.SetActive(false);
             }
+        }
+
+        private string GetShortClimateLabel()
+        {
+            if (weatherController != null)
+            {
+                switch (weatherController.CurrentWeather)
+                {
+                    case WeatherState.ChuvaLeve: return "Chuva leve";
+                    case WeatherState.ArcoIris:  return "Arco-íris";
+                    case WeatherState.Neblina:   return "Neblina suave";
+                }
+            }
+            return dayNightCycle != null
+                ? DayNightCycleController.GetPeriodDisplayName(dayNightCycle.CurrentPeriod)
+                : "Manhã fresca";
         }
 
         // ─── UI Helpers ──────────────────────────────────────────────

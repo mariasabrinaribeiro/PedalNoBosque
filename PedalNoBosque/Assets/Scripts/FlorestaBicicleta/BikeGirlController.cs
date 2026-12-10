@@ -1705,7 +1705,6 @@ namespace FlorestaBicicleta
                         score += 15;
                         PlayerProgressManager.Instance?.RecordSkillProgress(PlayerSkillKind.Equilibrio);
                         FlorestaSoundFX.Instance?.PlayStar();
-                        onInfoMessage?.Invoke($"Belo salto sobre o(a) {ob.DisplayName}! +15 pts");
                     }
                     continue;
                 }
@@ -1746,7 +1745,6 @@ namespace FlorestaBicicleta
                 if (slope.slopeType == SlopeZone.SlopeType.Descida)
                 {
                     FlorestaSoundFX.Instance?.PlayDogBark();
-                    onInfoMessage?.Invoke("Au-au! O cachorrinho esta adorando embalar na descida!");
                 }
                 return;
             }
@@ -1771,7 +1769,6 @@ namespace FlorestaBicicleta
             {
                 float boostVel = ramp.launchVelocity + Mathf.Clamp(Mathf.Abs(currentSpeed) * 0.22f, 0f, 2.2f);
                 TriggerJump(boostVel);
-                onInfoMessage?.Invoke("Uhuu! Salto na rampa!");
                 return;
             }
 

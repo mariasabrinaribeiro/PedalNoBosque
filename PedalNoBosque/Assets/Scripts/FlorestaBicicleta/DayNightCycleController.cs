@@ -83,12 +83,12 @@ namespace FlorestaBicicleta
         {
             switch (period)
             {
-                case DayPeriod.Manha:     return "Manhã";
-                case DayPeriod.Tarde:     return "Tarde";
-                case DayPeriod.PorDoSol:  return "Pôr do Sol";
-                case DayPeriod.Noite:     return "Noite";
-                case DayPeriod.Madrugada: return "Madrugada";
-                default:                  return "Dia";
+                case DayPeriod.Manha:     return "Manhã fresca";
+                case DayPeriod.Tarde:     return "Tarde ensolarada";
+                case DayPeriod.PorDoSol:  return "Pôr do sol dourado";
+                case DayPeriod.Noite:     return "Noite estrelada";
+                case DayPeriod.Madrugada: return "Madrugada serena";
+                default:                  return "Dia ensolarado";
             }
         }
 
