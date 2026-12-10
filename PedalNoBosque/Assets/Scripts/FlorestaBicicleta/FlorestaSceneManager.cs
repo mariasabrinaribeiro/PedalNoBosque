@@ -57,6 +57,7 @@ namespace FlorestaBicicleta
         private TextMeshProUGUI discoveryCardTitleText;
         private TextMeshProUGUI discoveryCardSubtitleText;
         private float discoveryCardExpireTime = 0f;
+        private ForestAnimal nearbyUndiscoveredAnimal;
         private enum TopBannerPriority { Low = 0, Actionable = 1, UrgentAction = 2 }
         private TopBannerPriority currentMessagePriority = TopBannerPriority.Low;
         private Slider waterSlider;
@@ -356,6 +357,8 @@ namespace FlorestaBicicleta
         private void OnFoodDelivered(ForestAnimal animal, FoodType given, ForestAnimal.FeedResult res)
         {
             PersistBasketIfChanged();
+            if (animal != null && progressManager != null && !progressManager.IsAnimalDiscovered(animal.kind))
+                progressManager.RecordAnimalDiscovery(animal.kind);
             string givenName = FoodInfo.GetDisplayName(given);
             string wantedName = FoodInfo.GetDisplayName(animal.wantedFood);
 
@@ -905,7 +908,7 @@ namespace FlorestaBicicleta
                 discoveryCardPortrait.color = Color.white;
             }
             if (discoveryCardTitleText != null)
-                discoveryCardTitleText.text = entry.displayName;
+                discoveryCardTitleText.text = $"{entry.displayName} registrado no Diário";
             if (discoveryCardSubtitleText != null)
                 discoveryCardSubtitleText.text = $"{entry.nativeRegion} · {entry.favoriteFood}";
 
@@ -1027,6 +1030,8 @@ namespace FlorestaBicicleta
             float bestD = float.PositiveInfinity;
             VillageResident nearestResident = null;
             float bestResD = float.PositiveInfinity;
+            nearbyUndiscoveredAnimal = null;
+            float bestUndiscoveredD = float.PositiveInfinity;
             if (trackGenerator != null)
             {
                 float playerX = player.transform.position.x;
@@ -1049,7 +1054,11 @@ namespace FlorestaBicicleta
                     if (a == null) continue;
                     float dx = a.transform.position.x - playerX;
                     float d = Mathf.Abs(dx);
-                    if (d < 6.5f) progressManager?.RecordAnimalDiscovery(a.kind);
+                    if (d <= deliveryRadius && d < bestUndiscoveredD && progressManager != null && !progressManager.IsAnimalDiscovered(a.kind))
+                    {
+                        bestUndiscoveredD = d;
+                        nearbyUndiscoveredAnimal = a;
+                    }
                     bool wolfStartled = a.OnPlayerApproaching(d < 6.5f, player.currentSpeed, player.transform);
                     if (wolfStartled)
                     {
@@ -1579,6 +1588,12 @@ namespace FlorestaBicicleta
                 new Color(0.20f, 0.58f, 0.34f, 0.99f), 15,
                 () =>
                 {
+                    if (nearbyUndiscoveredAnimal != null)
+                    {
+                        progressManager?.RecordAnimalDiscovery(nearbyUndiscoveredAnimal.kind);
+                        nearbyUndiscoveredAnimal = null;
+                        return;
+                    }
                     if (missingItemForNearbyTarget)
                     {
                         OpenKitchenForPlayer();
@@ -1706,7 +1721,7 @@ namespace FlorestaBicicleta
             // Cartão de Descoberta com acabamento do Diário do Pedal (papel creme, contorno fino verde-musgo e retrato pixel art)
             discoveryCardObj = CreateRoundedPanel(hudRoot, "DiscoveryCard",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, topActionY - 96f), new Vector2(368f, 92f),
+                new Vector2(0f, topActionY - 96f), new Vector2(396f, 92f),
                 new Color(0.97f, 0.94f, 0.87f, 0.98f));
             Image discoveryBgImg = discoveryCardObj.GetComponent<Image>();
             if (discoveryBgImg != null) discoveryBgImg.raycastTarget = false;
@@ -1738,7 +1753,7 @@ namespace FlorestaBicicleta
             tagTmp.fontStyle = FontStyles.Bold;
 
             discoveryCardTitleText = CreateTMP(discoveryCardObj.transform, "DiscoveryTitle", "",
-                19, new Vector2(40f, 1f), new Vector2(260f, 26f), TextAlignmentOptions.Left);
+                16, new Vector2(44f, 1f), new Vector2(288f, 26f), TextAlignmentOptions.Left);
             discoveryCardTitleText.color = new Color(0.20f, 0.36f, 0.26f, 1f);
             discoveryCardTitleText.fontStyle = FontStyles.Bold;
             discoveryCardTitleText.enableWordWrapping = false;
@@ -3184,7 +3199,8 @@ namespace FlorestaBicicleta
                     mobileTouchHintObj.SetActive(showHint);
             }
 
-            bool canDeliverNow = hasHungryTarget && hasWantedItem && !wolfBlocksDelivery;
+            bool canObserveNow = nearbyUndiscoveredAnimal != null && !wolfBlocksDelivery;
+            bool canDeliverNow = !canObserveNow && hasHungryTarget && hasWantedItem && !wolfBlocksDelivery;
             // Mantém o botão "Entregar" em posição fixa (inclusive no celular) com estado explícito
             bool showDeliverButton = !showFullKitchen;
             if (comidaButtonObj != null && comidaButtonObj.activeSelf != showDeliverButton)
@@ -3198,15 +3214,21 @@ namespace FlorestaBicicleta
             }
             if (comidaButtonImage != null)
             {
-                comidaButtonImage.color = canDeliverNow
-                    ? new Color(0.20f, 0.58f, 0.34f, 0.99f)
-                    : (missingItemForNearbyTarget
-                        ? new Color(0.68f, 0.44f, 0.18f, 0.95f)
-                        : new Color(0.20f, 0.28f, 0.24f, 0.84f));
+                comidaButtonImage.color = canObserveNow
+                    ? new Color(0.24f, 0.46f, 0.34f, 0.99f)
+                    : (canDeliverNow
+                        ? new Color(0.20f, 0.58f, 0.34f, 0.99f)
+                        : (missingItemForNearbyTarget
+                            ? new Color(0.68f, 0.44f, 0.18f, 0.95f)
+                            : new Color(0.20f, 0.28f, 0.24f, 0.84f)));
             }
             if (comidaButtonLabel != null)
             {
-                if (canDeliverNow)
+                if (canObserveNow)
+                {
+                    comidaButtonLabel.text = "Observar";
+                }
+                else if (canDeliverNow)
                 {
                     comidaButtonLabel.text = "Entregar";
                 }

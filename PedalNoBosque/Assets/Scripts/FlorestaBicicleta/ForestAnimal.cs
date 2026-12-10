@@ -60,6 +60,8 @@ namespace FlorestaBicicleta
         private bool isRestingBySchedule = false;
         private bool picnicAttracted = false;
         private float picnicAttractionTime = 0f;
+        private SpriteRenderer diaryIconRenderer;
+        private static Sprite cachedDiaryIconSprite;
         private float picnicTargetX = 0f;
         private static readonly List<ForestAnimal> activeBubbleOwners = new List<ForestAnimal>();
 
@@ -186,6 +188,16 @@ namespace FlorestaBicicleta
             targetHighlightRenderer.sprite = GetOrCreateTargetRingSprite();
             targetHighlightRenderer.sortingOrder = WorldDepth.AnimalOrderBubble;
             targetHighlightRenderer.enabled = false;
+
+            // Pequeno ícone de Diário ao lado do balão enquanto o animal ainda não foi registrado
+            GameObject diaryObj = new GameObject("DiaryDiscoveryIcon");
+            diaryObj.transform.SetParent(iconObj.transform, false);
+            diaryObj.transform.localPosition = new Vector3(0.64f, 0.38f, -0.02f);
+            diaryObj.transform.localScale = new Vector3(0.72f, 0.72f, 1f);
+            diaryIconRenderer = diaryObj.AddComponent<SpriteRenderer>();
+            diaryIconRenderer.sprite = GetOrCreateDiaryIconSprite();
+            diaryIconRenderer.sortingOrder = WorldDepth.AnimalOrderBubble + 2;
+            diaryObj.SetActive(false);
 
             BoxCollider2D col = gameObject.AddComponent<BoxCollider2D>();
             col.isTrigger = true;
@@ -436,6 +448,45 @@ namespace FlorestaBicicleta
             return cachedTargetRingSprite;
         }
 
+        private static Sprite GetOrCreateDiaryIconSprite()
+        {
+            if (cachedDiaryIconSprite != null) return cachedDiaryIconSprite;
+            const int s = 32;
+            Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Point;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color[] px = new Color[s * s];
+            Color moss = new Color(0.22f, 0.44f, 0.32f, 1f);
+            Color sage = new Color(0.32f, 0.58f, 0.42f, 1f);
+            Color cream = new Color(0.98f, 0.95f, 0.86f, 1f);
+            Color gold = new Color(0.96f, 0.80f, 0.28f, 1f);
+
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    if (x < 5 || x > 26 || y < 3 || y > 28)
+                    {
+                        px[y * s + x] = Color.clear;
+                        continue;
+                    }
+                    bool isBorder = (x == 5 || x == 26 || y == 3 || y == 28);
+                    bool isSpine = (x >= 6 && x <= 8);
+                    bool isPages = (x >= 23 && x <= 25 && y >= 5 && y <= 26);
+                    bool isEmblem = (x >= 13 && x <= 19 && y >= 13 && y <= 19);
+                    if (isBorder) px[y * s + x] = moss;
+                    else if (isSpine) px[y * s + x] = moss;
+                    else if (isPages) px[y * s + x] = cream;
+                    else if (isEmblem) px[y * s + x] = gold;
+                    else px[y * s + x] = sage;
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            cachedDiaryIconSprite = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 44f);
+            return cachedDiaryIconSprite;
+        }
+
         private void Update()
         {
             if (statusIconTransform != null)
@@ -454,6 +505,12 @@ namespace FlorestaBicicleta
                 statusIconTransform.gameObject.SetActive(revealOrder || !hasActiveFoodOrder);
                 if (requestQuantityText != null)
                     requestQuantityText.gameObject.SetActive(revealOrder && hasActiveFoodOrder);
+                if (diaryIconRenderer != null)
+                {
+                    bool isUndiscovered = PlayerProgressManager.Instance != null
+                        && !PlayerProgressManager.Instance.IsAnimalDiscovered(kind);
+                    diaryIconRenderer.gameObject.SetActive(isUndiscovered && playerDistance <= 24f);
+                }
 
                 float scaleY = Mathf.Max(0.5f, Mathf.Abs(transform.localScale.y));
                 float scaleX = Mathf.Max(0.5f, Mathf.Abs(transform.localScale.x));

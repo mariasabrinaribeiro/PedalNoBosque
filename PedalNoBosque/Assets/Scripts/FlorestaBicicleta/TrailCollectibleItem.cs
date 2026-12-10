@@ -44,8 +44,112 @@ namespace FlorestaBicicleta
         {
             if (collected) return false;
             collected = true;
+            SpawnPickupSparkleAndText(transform.position, kind, bonusPoints);
             gameObject.SetActive(false);
             return true;
+        }
+
+        private static Sprite cachedPickupGlowSprite;
+
+        private static Sprite GetOrCreatePickupGlowSprite()
+        {
+            if (cachedPickupGlowSprite != null) return cachedPickupGlowSprite;
+            const int s = 48;
+            Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color[] px = new Color[s * s];
+            float half = (s - 1) * 0.5f;
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    float dx = (x - half) / half;
+                    float dy = (y - half) / half;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float glow = Mathf.Clamp01(1f - d);
+                    glow = glow * glow;
+                    float star = (Mathf.Abs(dx) < 0.14f || Mathf.Abs(dy) < 0.14f) ? Mathf.Clamp01(1f - d) * 0.55f : 0f;
+                    px[y * s + x] = new Color(1f, 0.96f, 0.72f, Mathf.Clamp01(glow * 0.75f + star));
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            cachedPickupGlowSprite = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 36f);
+            return cachedPickupGlowSprite;
+        }
+
+        private static void SpawnPickupSparkleAndText(Vector3 pos, CollectibleKind kind, int pts)
+        {
+            GameObject fxObj = new GameObject("CollectiblePickupFX");
+            fxObj.transform.position = pos;
+            var runner = fxObj.AddComponent<CollectiblePickupFXRunner>();
+            string label = $"{PlayerProgressManager.GetCollectibleDisplayName(kind)} · +{pts} pts";
+            runner.Init(GetOrCreatePickupGlowSprite(), label);
+        }
+
+        private class CollectiblePickupFXRunner : MonoBehaviour
+        {
+            private SpriteRenderer glowSr;
+            private TMPro.TextMeshPro tmp;
+            private float elapsed;
+            private const float Duration = 1.05f;
+            private Vector3 startPos;
+
+            public void Init(Sprite glowSprite, string label)
+            {
+                startPos = transform.position;
+
+                GameObject glowObj = new GameObject("PickupGlow");
+                glowObj.transform.SetParent(transform, false);
+                glowSr = glowObj.AddComponent<SpriteRenderer>();
+                glowSr.sprite = glowSprite;
+                glowSr.sortingOrder = WorldDepth.AnimalOrderBubble + 1;
+                glowSr.color = new Color(1f, 0.95f, 0.68f, 0.9f);
+
+                GameObject textObj = new GameObject("PickupText");
+                textObj.transform.SetParent(transform, false);
+                textObj.transform.localPosition = new Vector3(0f, 0.42f, -0.02f);
+                tmp = textObj.AddComponent<TMPro.TextMeshPro>();
+                tmp.rectTransform.sizeDelta = new Vector2(4.2f, 0.8f);
+                tmp.text = label;
+                tmp.fontSize = 3.2f;
+                tmp.fontStyle = TMPro.FontStyles.Bold;
+                tmp.alignment = TMPro.TextAlignmentOptions.Center;
+                tmp.color = new Color(1f, 0.97f, 0.84f, 1f);
+                tmp.outlineWidth = 0.20f;
+                tmp.outlineColor = new Color32(36, 58, 42, 255);
+                tmp.enableWordWrapping = false;
+                tmp.sortingOrder = WorldDepth.AnimalOrderBubble + 2;
+            }
+
+            private void Update()
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / Duration);
+
+                if (glowSr != null)
+                {
+                    float gt = Mathf.Clamp01(elapsed / 0.45f);
+                    float scale = Mathf.Lerp(0.75f, 1.55f, gt);
+                    glowSr.transform.localScale = new Vector3(scale, scale, 1f);
+                    Color gc = glowSr.color;
+                    gc.a = (1f - gt) * 0.85f;
+                    glowSr.color = gc;
+                }
+
+                if (tmp != null)
+                {
+                    tmp.transform.position = startPos + new Vector3(0f, 0.42f + t * 0.65f, -0.02f);
+                    float alpha = t < 0.65f ? 1f : Mathf.Clamp01(1f - (t - 0.65f) / 0.35f);
+                    Color tc = tmp.color;
+                    tc.a = alpha;
+                    tmp.color = tc;
+                }
+
+                if (elapsed >= Duration)
+                    Destroy(gameObject);
+            }
         }
 
         public static Sprite GetOrCreateSprite(CollectibleKind kind)

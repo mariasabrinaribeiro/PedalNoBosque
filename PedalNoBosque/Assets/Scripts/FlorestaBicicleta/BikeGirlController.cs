@@ -1791,7 +1791,6 @@ namespace FlorestaBicicleta
                 score += natureItem.bonusPoints;
                 PlayerProgressManager.Instance?.AddCollectible(natureItem.kind, 1);
                 FlorestaSoundFX.Instance?.PlayStar();
-                onInfoMessage?.Invoke($"Colecionável encontrado: {PlayerProgressManager.GetCollectibleDisplayName(natureItem.kind)}! +{natureItem.bonusPoints} pts");
                 return;
             }
 
