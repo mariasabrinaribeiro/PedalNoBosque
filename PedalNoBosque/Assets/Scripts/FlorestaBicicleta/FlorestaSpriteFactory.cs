@@ -279,14 +279,14 @@ namespace FlorestaBicicleta
             // Amostra a cor real do gramado na borda inferior de bg_floresta.png por coluna (filtrando pétalas de flores)
             // para eliminar 100% qualquer linha horizontal ou salto de tonalidade na emenda inferior.
             Color[] sampledColGrass = new Color[w];
-            int sampleRows = Mathf.Min(14, stripH);
+            int sampleRows = Mathf.Min(6, stripH);
             for (int x = 0; x < w; x++)
             {
                 float sx = (x + 0.5f) / S - 0.5f;
                 int x0 = ((Mathf.FloorToInt(sx) % w1x) + w1x) % w1x;
                 Color sum = new Color(0f, 0f, 0f, 0f);
                 int count = 0;
-                for (int sy = 1; sy < sampleRows; sy++)
+                for (int sy = 0; sy < sampleRows; sy++)
                 {
                     Color p = srcPixels1x[sy * w1x + x0];
                     if (p.g >= p.r * 0.96f && p.g >= p.b * 1.05f)
@@ -297,7 +297,7 @@ namespace FlorestaBicicleta
                 }
                 sampledColGrass[x] = count > 0
                     ? (sum / count)
-                    : new Color(0.36f, 0.57f, 0.22f, 1f);
+                    : new Color(0.38f, 0.58f, 0.22f, 1f);
             }
 
             // Suavização horizontal nas cores amostradas + média global do prado para evitar listras verticais
@@ -317,16 +317,16 @@ namespace FlorestaBicicleta
             }
             Color meadowAvg = meadowSum / Mathf.Max(1, w);
             Color meadowBottom = new Color(
-                meadowAvg.r * 0.76f,
-                meadowAvg.g * 0.80f,
-                meadowAvg.b * 0.74f,
+                meadowAvg.r * 0.90f,
+                meadowAvg.g * 0.92f,
+                meadowAvg.b * 0.89f,
                 1f);
 
             Color grassLit   = new Color(0.50f, 0.71f, 0.28f, 1f);
-            Color grassShade = new Color(0.24f, 0.42f, 0.16f, 1f);
+            Color grassShade = new Color(0.26f, 0.44f, 0.17f, 1f);
 
-            // Extensão inferior contínua a partir da cor real do prado de bg_floresta.png (zero linha divisória)
-            int overlapIntoBg = 16 * S;
+            // Extensão inferior contínua preservando 100% da nitidez de bg_floresta.png (sobreposição de apenas 3-4px na borda)
+            int overlapIntoBg = 4 * S;
             int maxBlendY = Mathf.Min(totalH - 1, extraBottomRows2 + overlapIntoBg);
             for (int y = 0; y <= maxBlendY; y++)
             {
@@ -336,23 +336,23 @@ namespace FlorestaBicicleta
                     float u = x / (float)w; // Estritamente periódico [0..1) => ZERO emenda entre tiles!
                     float waveA = Mathf.Sin(u * Mathf.PI * 6f + 0.4f) * 0.5f + 0.5f;
                     float waveB = Mathf.Cos(u * Mathf.PI * 14f - 0.7f) * 0.5f + 0.5f;
-                    float seamJitter = ((waveA - 0.5f) * 7f + (waveB - 0.5f) * 3.5f) * S;
-                    float effectiveSeamY = extraBottomRows2 + 4f * S + seamJitter;
+                    float seamJitter = ((waveA - 0.5f) * 2.2f + (waveB - 0.5f) * 1.2f) * S;
+                    float effectiveSeamY = extraBottomRows2 + 1.5f * S + seamJitter;
 
-                    if (y > effectiveSeamY + 12f * S) continue;
+                    if (y > effectiveSeamY + 2.5f * S) continue;
 
                     float distBelowSeam = Mathf.Max(0f, effectiveSeamY - y);
                     float depthT = Mathf.Clamp01(distBelowSeam / Mathf.Max(1f, extraBottomRows2 - 1));
-                    float relaxT = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(distBelowSeam / (18f * S)));
+                    float relaxT = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(distBelowSeam / (14f * S)));
 
                     Color colTop = Color.Lerp(smoothColGrass[x], meadowAvg, relaxT);
-                    Color baseCol = Color.Lerp(colTop, meadowBottom, depthT * 0.88f);
+                    Color baseCol = Color.Lerp(colTop, meadowBottom, depthT * 0.75f);
 
                     // Manchas suaves e orgânicas de sol/sombra no gramado
                     float sunPatch = Mathf.Sin(u * Mathf.PI * 10f + depthT * 3.1f) * 0.5f + 0.5f;
                     float softMod = sunPatch * waveA;
-                    baseCol = Color.Lerp(baseCol, grassLit, softMod * 0.13f * (1f - depthT * 0.45f));
-                    baseCol = Color.Lerp(baseCol, grassShade, (1f - waveB) * 0.08f * (0.3f + depthT * 0.7f));
+                    baseCol = Color.Lerp(baseCol, grassLit, softMod * 0.12f * (1f - depthT * 0.40f));
+                    baseCol = Color.Lerp(baseCol, grassShade, (1f - waveB) * 0.06f * (0.3f + depthT * 0.7f));
                     baseCol.a = 1f;
 
                     if (y < extraBottomRows2)
@@ -361,7 +361,7 @@ namespace FlorestaBicicleta
                     }
                     else
                     {
-                        float span = Mathf.Max(1f, (effectiveSeamY + 12f * S) - extraBottomRows2);
+                        float span = Mathf.Max(1f, (effectiveSeamY + 2.5f * S) - extraBottomRows2);
                         float overT = Mathf.Clamp01(1f - (y - extraBottomRows2) / span);
                         overT = overT * overT * (3f - 2f * overT);
                         Color orig = outPixels[row + x];
