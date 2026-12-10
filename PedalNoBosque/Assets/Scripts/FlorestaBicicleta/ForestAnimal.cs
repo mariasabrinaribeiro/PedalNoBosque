@@ -63,11 +63,16 @@ namespace FlorestaBicicleta
         private SpriteRenderer diaryIconRenderer;
         private static Sprite cachedDiaryIconSprite;
 
-        private enum BehaviorState { Idle, Atencao, Reacao, Retorno }
+        private enum BehaviorState { Idle, Notice, Celebrate, Move }
         private BehaviorState behaviorState = BehaviorState.Idle;
         private float patrolTargetX;
         private float patrolWaitTimer = 1.8f;
         private bool isPatrolStepping = false;
+        private float horizontalVelocity = 0f;
+        private Animator animalAnimator;
+        private float lastAnimSpeed = -1f;
+        private bool lastAnimIsHappy = false;
+        private bool lastAnimCelebrate = false;
         private float picnicTargetX = 0f;
         private static readonly List<ForestAnimal> activeBubbleOwners = new List<ForestAnimal>();
 
@@ -118,6 +123,7 @@ namespace FlorestaBicicleta
                 maxOrder: WorldDepth.PlayerSortingGroup - 1);
 
             bodyRenderer = gameObject.AddComponent<SpriteRenderer>();
+            animalAnimator = GetComponent<Animator>();
             bodyRenderer.sprite = LoadSideAnimalSprite(kind);
             bodyRenderer.flipX = (Mathf.Abs(Mathf.RoundToInt(basePosition.x * 10f)) % 2 == 1);
             bodyRenderer.sortingOrder = animalOrder;
@@ -614,29 +620,34 @@ namespace FlorestaBicicleta
                 else
                 {
                     float dx = basePosition.x - transform.position.x;
-                    float step = Mathf.Clamp(dx * 2.2f, -3f, 3f) * Time.deltaTime;
-                    float retBob = Mathf.Abs(Mathf.Sin(Time.time * 6.5f + bobPhase)) * (Mathf.Abs(dx) > 0.14f ? 0.08f : 0f);
-                    transform.position = new Vector3(transform.position.x + step, basePosition.y + retBob, 0f);
-                    if (Mathf.Abs(dx) > 0.14f) SetFacingLeft(dx < 0f);
+                    float targetVel = Mathf.Abs(dx) > 0.12f ? Mathf.Clamp(dx * 2.2f, -3f, 3f) : 0f;
+                    horizontalVelocity = Mathf.MoveTowards(horizontalVelocity, targetVel, 12f * Time.deltaTime);
+                    float retBob = Mathf.Abs(Mathf.Sin(Time.time * 6.5f + bobPhase)) * (Mathf.Abs(horizontalVelocity) > 0.12f ? 0.08f : 0f);
+                    transform.position = new Vector3(transform.position.x + horizontalVelocity * Time.deltaTime, basePosition.y + retBob, 0f);
+                    if (Mathf.Abs(horizontalVelocity) > 0.05f) SetFacingLeft(horizontalVelocity < 0f);
                     if (Mathf.Abs(dx) < 0.12f)
                     {
+                        horizontalVelocity = 0f;
                         transform.position = basePosition;
                         picnicAttracted = false;
                         behaviorState = BehaviorState.Idle;
                         emotion = mealsEaten >= requiredMeals ? EmotionState.Saciado : EmotionState.ComFome;
                         UpdateBubble();
                     }
+                    SyncAnimatorParameters(Mathf.Abs(horizontalVelocity), emotion == EmotionState.Saciado, false);
                 }
             }
             else if (isCatFollowing && trackedPlayer != null)
             {
+                behaviorState = BehaviorState.Move;
                 catFollowTimer -= Time.deltaTime;
                 float targetX = trackedPlayer.position.x - 2.6f;
                 float dx = targetX - transform.position.x;
-                float step = Mathf.Clamp(dx * 3.6f, -6.5f, 6.5f) * Time.deltaTime;
-                float trotBounce = Mathf.Abs(Mathf.Sin(Time.time * 11f)) * (Mathf.Abs(dx) > 0.35f ? 0.22f : 0.04f);
-                transform.position = new Vector3(transform.position.x + step, basePosition.y + trotBounce, 0f);
-                if (Mathf.Abs(dx) > 0.2f) SetFacingLeft(dx < 0f);
+                float targetVel = Mathf.Abs(dx) > 0.18f ? Mathf.Clamp(dx * 3.6f, -6.5f, 6.5f) : 0f;
+                horizontalVelocity = Mathf.MoveTowards(horizontalVelocity, targetVel, 18f * Time.deltaTime);
+                float trotBounce = Mathf.Abs(Mathf.Sin(Time.time * 11f)) * (Mathf.Abs(horizontalVelocity) > 0.25f ? 0.22f : 0.04f);
+                transform.position = new Vector3(transform.position.x + horizontalVelocity * Time.deltaTime, basePosition.y + trotBounce, 0f);
+                if (Mathf.Abs(horizontalVelocity) > 0.05f) SetFacingLeft(horizontalVelocity < 0f);
 
                 catHeartTimer += Time.deltaTime;
                 if (catHeartTimer >= 2.2f)
@@ -648,14 +659,18 @@ namespace FlorestaBicicleta
                 if (catFollowTimer <= 0f)
                 {
                     isCatFollowing = false;
+                    horizontalVelocity = 0f;
                     basePosition = new Vector3(transform.position.x, basePosition.y, 0f);
                     transform.position = basePosition;
                     behaviorState = BehaviorState.Idle;
                 }
+                SyncAnimatorParameters(Mathf.Abs(horizontalVelocity), true, false);
             }
             else if (emotion == EmotionState.Comendo || emotion == EmotionState.Chorando || emotion == EmotionState.Cavando)
             {
-                behaviorState = BehaviorState.Reacao;
+                behaviorState = BehaviorState.Celebrate;
+                horizontalVelocity = 0f;
+                SyncAnimatorParameters(0f, emotion == EmotionState.Comendo, emotion == EmotionState.Comendo);
             }
             else
             {
@@ -924,8 +939,9 @@ namespace FlorestaBicicleta
                 PickNextFoodOrder();
             }
             behaviorState = Mathf.Abs(transform.position.x - basePosition.x) > 0.10f
-                ? BehaviorState.Retorno
+                ? BehaviorState.Move
                 : BehaviorState.Idle;
+            SyncAnimatorParameters(0f, emotion == EmotionState.Saciado, false);
         }
 
         private void SetFacingLeft(bool faceLeft)
@@ -934,33 +950,53 @@ namespace FlorestaBicicleta
             if (animalOutfitRenderer != null) animalOutfitRenderer.flipX = faceLeft;
         }
 
+        private void SyncAnimatorParameters(float speed, bool isHappy, bool celebrate)
+        {
+            if (animalAnimator == null || !animalAnimator.isActiveAndEnabled) return;
+            if (!Mathf.Approximately(speed, lastAnimSpeed))
+            {
+                lastAnimSpeed = speed;
+                animalAnimator.SetFloat("Speed", speed);
+            }
+            if (isHappy != lastAnimIsHappy)
+            {
+                lastAnimIsHappy = isHappy;
+                animalAnimator.SetBool("IsHappy", isHappy);
+            }
+            if (celebrate != lastAnimCelebrate)
+            {
+                lastAnimCelebrate = celebrate;
+                animalAnimator.SetBool("Celebrate", celebrate);
+            }
+        }
+
         private void UpdateAnimalBehaviorStateMachine()
         {
             Vector3 baseScale = restScale.sqrMagnitude > 0.01f ? restScale : Vector3.one;
             float distToPlayer = trackedPlayer != null
                 ? Mathf.Abs(trackedPlayer.position.x - transform.position.x)
                 : float.PositiveInfinity;
-            bool playerInAttention = trackedPlayer != null && distToPlayer <= 7.5f
+            bool playerInNotice = trackedPlayer != null && distToPlayer <= 7.5f
                 && !isFullySatisfied && !isWolfCautious && !isRestingBySchedule;
 
-            // Transições limpas entre Idle -> Atenção -> Retorno
-            if (behaviorState == BehaviorState.Reacao)
-                behaviorState = Mathf.Abs(transform.position.x - basePosition.x) > 0.10f ? BehaviorState.Retorno : BehaviorState.Idle;
+            // Transições limpas entre Idle -> Notice -> Move -> Idle
+            if (behaviorState == BehaviorState.Celebrate)
+                behaviorState = Mathf.Abs(transform.position.x - basePosition.x) > 0.10f ? BehaviorState.Move : BehaviorState.Idle;
 
-            if (playerInAttention)
-                behaviorState = BehaviorState.Atencao;
-            else if (behaviorState == BehaviorState.Atencao)
-                behaviorState = Mathf.Abs(transform.position.x - basePosition.x) > 0.08f ? BehaviorState.Retorno : BehaviorState.Idle;
+            if (playerInNotice)
+                behaviorState = BehaviorState.Notice;
+            else if (behaviorState == BehaviorState.Notice)
+                behaviorState = Mathf.Abs(transform.position.x - basePosition.x) > 0.08f ? BehaviorState.Move : BehaviorState.Idle;
 
-            // Respiração orgânica contínua para todos os animais (pés apoiados no chão)
-            float breath = Mathf.Sin(Time.time * (behaviorState == BehaviorState.Atencao ? 3.8f : 2.2f) + bobPhase);
-            float breathAmp = behaviorState == BehaviorState.Atencao ? 0.022f : 0.014f;
+            // Respiração orgânica contínua para todos os animais (patas apoiadas no chão)
+            float breath = Mathf.Sin(Time.time * (behaviorState == BehaviorState.Notice ? 3.8f : 2.2f) + bobPhase);
+            float breathAmp = behaviorState == BehaviorState.Notice ? 0.022f : 0.014f;
             transform.localScale = new Vector3(
                 baseScale.x * (1f - breathAmp * 0.65f * breath),
                 baseScale.y * (1f + breathAmp * breath),
                 baseScale.z);
 
-            if (behaviorState == BehaviorState.Atencao && trackedPlayer != null)
+            if (behaviorState == BehaviorState.Notice && trackedPlayer != null)
             {
                 float dxToPlayer = trackedPlayer.position.x - transform.position.x;
                 if (Mathf.Abs(dxToPlayer) > 0.25f)
@@ -973,51 +1009,64 @@ namespace FlorestaBicicleta
                 {
                     float desiredX = basePosition.x + Mathf.Clamp(dxToPlayer * 0.20f, -0.45f, 0.45f);
                     float stepDx = desiredX - transform.position.x;
-                    if (Mathf.Abs(stepDx) > 0.05f)
+                    float targetVel = Mathf.Abs(stepDx) > 0.05f ? Mathf.Clamp(stepDx * 2.4f, -1.35f, 1.35f) : 0f;
+                    horizontalVelocity = Mathf.MoveTowards(horizontalVelocity, targetVel, 6.5f * Time.deltaTime);
+                    if (Mathf.Abs(horizontalVelocity) > 0.05f)
                     {
-                        float move = Mathf.Clamp(stepDx * 2.4f, -1.35f, 1.35f) * Time.deltaTime;
+                        SetFacingLeft(horizontalVelocity < 0f);
                         float hop = Mathf.Abs(Mathf.Sin(Time.time * 8.5f + bobPhase)) * 0.075f;
-                        transform.position = new Vector3(transform.position.x + move, basePosition.y + hop, 0f);
+                        transform.position = new Vector3(transform.position.x + horizontalVelocity * Time.deltaTime, basePosition.y + hop, 0f);
                     }
                     else
                     {
                         transform.position = new Vector3(transform.position.x, basePosition.y, 0f);
                     }
                 }
+                else
+                {
+                    horizontalVelocity = 0f;
+                }
+                SyncAnimatorParameters(Mathf.Abs(horizontalVelocity), false, false);
                 return;
             }
 
-            if (behaviorState == BehaviorState.Retorno)
+            if (behaviorState == BehaviorState.Move)
             {
                 float dx = basePosition.x - transform.position.x;
                 if (Mathf.Abs(dx) > 0.06f)
                 {
-                    SetFacingLeft(dx < 0f);
-                    float move = Mathf.Clamp(dx * 2.2f, -1.5f, 1.5f) * Time.deltaTime;
+                    float targetVel = Mathf.Clamp(dx * 2.2f, -1.5f, 1.5f);
+                    horizontalVelocity = Mathf.MoveTowards(horizontalVelocity, targetVel, 6.5f * Time.deltaTime);
+                    if (Mathf.Abs(horizontalVelocity) > 0.05f) SetFacingLeft(horizontalVelocity < 0f);
                     float hop = Mathf.Abs(Mathf.Sin(Time.time * 8.0f + bobPhase)) * 0.07f;
-                    transform.position = new Vector3(transform.position.x + move, basePosition.y + hop, 0f);
+                    transform.position = new Vector3(transform.position.x + horizontalVelocity * Time.deltaTime, basePosition.y + hop, 0f);
                 }
                 else
                 {
+                    horizontalVelocity = 0f;
                     transform.position = basePosition;
                     behaviorState = BehaviorState.Idle;
                 }
+                SyncAnimatorParameters(Mathf.Abs(horizontalVelocity), emotion == EmotionState.Saciado, false);
                 return;
             }
 
-            // BehaviorState.Idle: animações por espécie + micro-patrulha suave com passada/hop
+            // BehaviorState.Idle: animações por espécie + micro-patrulha suave com Mathf.MoveTowards
             if (kind == ParkSpriteFactory.AnimalKind.Sapo)
             {
+                horizontalVelocity = 0f;
                 float hop = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(Time.time * 2.1f + bobPhase)), 6f) * 0.42f;
                 transform.position = new Vector3(transform.position.x, basePosition.y + hop, 0f);
             }
             else if (kind == ParkSpriteFactory.AnimalKind.Passarinhos)
             {
+                horizontalVelocity = 0f;
                 float hop = Mathf.Abs(Mathf.Sin(Time.time * 3.8f + bobPhase)) * 0.045f;
                 transform.position = basePosition + new Vector3(0f, hop, 0f);
             }
             else if (kind == ParkSpriteFactory.AnimalKind.CorujaNoturna)
             {
+                horizontalVelocity = 0f;
                 float flutter = Mathf.Abs(Mathf.Sin(Time.time * 3.2f + bobPhase)) * 0.035f;
                 transform.position = basePosition + new Vector3(0f, flutter, 0f);
             }
@@ -1028,13 +1077,15 @@ namespace FlorestaBicicleta
                     float dx = patrolTargetX - transform.position.x;
                     if (Mathf.Abs(dx) > 0.05f)
                     {
-                        SetFacingLeft(dx < 0f);
-                        float move = Mathf.Clamp(dx * 2.0f, -0.85f, 0.85f) * Time.deltaTime;
+                        float targetVel = Mathf.Clamp(dx * 2.0f, -0.85f, 0.85f);
+                        horizontalVelocity = Mathf.MoveTowards(horizontalVelocity, targetVel, 5.0f * Time.deltaTime);
+                        if (Mathf.Abs(horizontalVelocity) > 0.05f) SetFacingLeft(horizontalVelocity < 0f);
                         float hop = Mathf.Abs(Mathf.Sin(Time.time * 7.2f + bobPhase)) * 0.06f;
-                        transform.position = new Vector3(transform.position.x + move, basePosition.y + hop, 0f);
+                        transform.position = new Vector3(transform.position.x + horizontalVelocity * Time.deltaTime, basePosition.y + hop, 0f);
                     }
                     else
                     {
+                        horizontalVelocity = 0f;
                         transform.position = new Vector3(patrolTargetX, basePosition.y, 0f);
                         isPatrolStepping = false;
                         patrolWaitTimer = Random.Range(2.4f, 4.6f);
@@ -1042,6 +1093,7 @@ namespace FlorestaBicicleta
                 }
                 else
                 {
+                    horizontalVelocity = Mathf.MoveTowards(horizontalVelocity, 0f, 6.0f * Time.deltaTime);
                     patrolWaitTimer -= Time.deltaTime;
                     if (patrolWaitTimer <= 0f)
                     {
@@ -1051,6 +1103,11 @@ namespace FlorestaBicicleta
                     }
                 }
             }
+            else
+            {
+                horizontalVelocity = 0f;
+            }
+            SyncAnimatorParameters(Mathf.Abs(horizontalVelocity), emotion == EmotionState.Saciado, false);
         }
 
         private IEnumerator ShakeNoRoutine()
