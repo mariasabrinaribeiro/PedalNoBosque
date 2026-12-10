@@ -300,9 +300,10 @@ namespace FlorestaBicicleta
                     : new Color(0.36f, 0.57f, 0.22f, 1f);
             }
 
-            // Suavização horizontal leve nas cores amostradas para transição contínua sem listras verticais
+            // Suavização horizontal nas cores amostradas + média global do prado para evitar listras verticais
             Color[] smoothColGrass = new Color[w];
-            const int blurRadius = 10;
+            Color meadowSum = new Color(0f, 0f, 0f, 0f);
+            const int blurRadius = 18;
             for (int x = 0; x < w; x++)
             {
                 Color acc = new Color(0f, 0f, 0f, 0f);
@@ -312,7 +313,14 @@ namespace FlorestaBicicleta
                     acc += sampledColGrass[nx];
                 }
                 smoothColGrass[x] = acc / (blurRadius * 2 + 1);
+                meadowSum += smoothColGrass[x];
             }
+            Color meadowAvg = meadowSum / Mathf.Max(1, w);
+            Color meadowBottom = new Color(
+                meadowAvg.r * 0.76f,
+                meadowAvg.g * 0.80f,
+                meadowAvg.b * 0.74f,
+                1f);
 
             Color grassLit   = new Color(0.50f, 0.71f, 0.28f, 1f);
             Color grassShade = new Color(0.24f, 0.42f, 0.16f, 1f);
@@ -335,14 +343,10 @@ namespace FlorestaBicicleta
 
                     float distBelowSeam = Mathf.Max(0f, effectiveSeamY - y);
                     float depthT = Mathf.Clamp01(distBelowSeam / Mathf.Max(1f, extraBottomRows2 - 1));
+                    float relaxT = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(distBelowSeam / (18f * S)));
 
-                    Color colTop = smoothColGrass[x];
-                    Color colBottom = new Color(
-                        colTop.r * 0.76f,
-                        colTop.g * 0.80f,
-                        colTop.b * 0.74f,
-                        1f);
-                    Color baseCol = Color.Lerp(colTop, colBottom, depthT * 0.88f);
+                    Color colTop = Color.Lerp(smoothColGrass[x], meadowAvg, relaxT);
+                    Color baseCol = Color.Lerp(colTop, meadowBottom, depthT * 0.88f);
 
                     // Manchas suaves e orgânicas de sol/sombra no gramado
                     float sunPatch = Mathf.Sin(u * Mathf.PI * 10f + depthT * 3.1f) * 0.5f + 0.5f;
