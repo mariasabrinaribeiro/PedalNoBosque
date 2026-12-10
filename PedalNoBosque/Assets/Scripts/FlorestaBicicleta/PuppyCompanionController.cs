@@ -53,7 +53,6 @@ namespace FlorestaBicicleta
             CurrentMood = PuppyMood.Feliz;
             timedMoodRemaining = duration;
             celebrationPopTimer = 0.55f;
-            SpawnPuppyCelebrationHearts();
         }
 
         private void SpawnPuppyCelebrationHearts()
