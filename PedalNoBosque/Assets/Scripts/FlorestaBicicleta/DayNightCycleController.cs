@@ -43,6 +43,7 @@ namespace FlorestaBicicleta
         public float secondsPerPeriod = 32f;
 
         public DayPeriod CurrentPeriod { get; private set; } = DayPeriod.Manha;
+        public static float CurrentNightStrength { get; private set; } = 0f;
         public bool IsNightOrDawn => CurrentPeriod == DayPeriod.Noite || CurrentPeriod == DayPeriod.Madrugada;
         public event System.Action<DayPeriod> OnPeriodChanged;
 
@@ -202,9 +203,10 @@ namespace FlorestaBicicleta
             if (screenTintOverlay != null) screenTintOverlay.color = currentOverlayColor;
 
             float targetNight = (CurrentPeriod == DayPeriod.Noite) ? 1f
-                              : (CurrentPeriod == DayPeriod.Madrugada ? 0.72f
+                              : (CurrentPeriod == DayPeriod.Madrugada ? 0.86f
                               : (inMoonForest ? 0.85f : 0f));
             nightStrength = Mathf.Lerp(nightStrength, targetNight, 1.8f * Time.deltaTime);
+            CurrentNightStrength = nightStrength;
 
             float camX = cam != null ? cam.transform.position.x : 0f;
 
@@ -256,8 +258,8 @@ namespace FlorestaBicicleta
                 case DayPeriod.Manha:     return Color.clear;
                 case DayPeriod.Tarde:     return Color.clear;
                 case DayPeriod.PorDoSol:  return new Color(0.98f, 0.62f, 0.36f, 0.06f);
-                case DayPeriod.Noite:     return new Color(0.06f, 0.10f, 0.28f, 0.30f);
-                case DayPeriod.Madrugada: return new Color(0.24f, 0.18f, 0.42f, 0.18f);
+                case DayPeriod.Noite:     return new Color(0.06f, 0.10f, 0.28f, 0.34f);
+                case DayPeriod.Madrugada: return new Color(0.09f, 0.12f, 0.34f, 0.33f);
                 default:                  return Color.clear;
             }
         }

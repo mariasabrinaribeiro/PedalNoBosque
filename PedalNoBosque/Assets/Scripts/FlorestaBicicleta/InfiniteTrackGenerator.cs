@@ -880,9 +880,9 @@ namespace FlorestaBicicleta
 
             // Postes e placa direcional da praça
             SpawnProp(p, BiomePropsFactory.CreateDirectionalTrailSignSprite(seg.index), new Vector3(s + 1.8f, WorldDepth.UpperVergeY, 0f), 0.88f, WorldDepth.ComputeYSortOrder(WorldDepth.UpperVergeY));
-            SpawnProp(p, BiomePropsFactory.CreateVillageLampSprite(), new Vector3(s + 3.2f, WorldDepth.UpperVergeY, 0f), 0.86f, WorldDepth.PropsBehindTrail);
-            SpawnProp(p, BiomePropsFactory.CreateVillageLampSprite(), new Vector3(s + 24.8f, WorldDepth.UpperVergeY, 0f), 0.86f, WorldDepth.PropsBehindTrail);
-            SpawnProp(p, BiomePropsFactory.CreateVillageLampSprite(), new Vector3(s + 44.0f, WorldDepth.UpperVergeY, 0f), 0.86f, WorldDepth.PropsBehindTrail);
+            SpawnVillageLamp(p, new Vector3(s + 3.2f, WorldDepth.UpperVergeY, 0f), 0.86f, WorldDepth.PropsBehindTrail);
+            SpawnVillageLamp(p, new Vector3(s + 24.8f, WorldDepth.UpperVergeY, 0f), 0.86f, WorldDepth.PropsBehindTrail);
+            SpawnVillageLamp(p, new Vector3(s + 44.0f, WorldDepth.UpperVergeY, 0f), 0.86f, WorldDepth.PropsBehindTrail);
 
             // Vegetação e canteiros da vila ao longo da margem
             SpawnMeadowFlowers(seg, p, s, seg.index + 4);
@@ -966,6 +966,75 @@ namespace FlorestaBicicleta
         }
 
         // ─── Helpers de Spawn + Regras de Segurança ──────────────────
+
+        private void SpawnVillageLamp(Transform parent, Vector3 pos, float scale, int sortOrder)
+        {
+            GameObject go = new GameObject("PosteVila");
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            go.transform.localScale = new Vector3(scale, scale, 1f);
+            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = BiomePropsFactory.CreateVillageLampSprite();
+            sr.sortingOrder = sortOrder;
+
+            GameObject glowObj = new GameObject("BrilhoPoste");
+            glowObj.transform.SetParent(go.transform, false);
+            glowObj.transform.localPosition = new Vector3(0f, 2.48f, -0.01f);
+            glowObj.transform.localScale = new Vector3(1.65f, 1.65f, 1f);
+            SpriteRenderer glowSr = glowObj.AddComponent<SpriteRenderer>();
+            glowSr.sprite = GetOrCreateLampGlowSprite();
+            glowSr.sortingOrder = sortOrder + 1;
+            glowSr.color = new Color(1f, 0.90f, 0.52f, 0f);
+            glowObj.AddComponent<VillageLampGlowRunner>().Init(glowSr, pos.x * 0.37f);
+        }
+
+        private static Sprite cachedLampGlowSprite;
+
+        private static Sprite GetOrCreateLampGlowSprite()
+        {
+            if (cachedLampGlowSprite != null) return cachedLampGlowSprite;
+            const int s = 64;
+            Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color[] px = new Color[s * s];
+            float half = (s - 1) * 0.5f;
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    float dx = (x - half) / half;
+                    float dy = (y - half) / half;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = Mathf.Pow(Mathf.Clamp01(1f - d), 2.1f);
+                    px[y * s + x] = new Color(1f, 0.92f, 0.56f, a);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            cachedLampGlowSprite = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 42f);
+            return cachedLampGlowSprite;
+        }
+
+        private class VillageLampGlowRunner : MonoBehaviour
+        {
+            private SpriteRenderer glowSr;
+            private float phase;
+
+            public void Init(SpriteRenderer sr, float animPhase)
+            {
+                glowSr = sr;
+                phase = animPhase;
+            }
+
+            private void Update()
+            {
+                if (glowSr == null) return;
+                float night = DayNightCycleController.CurrentNightStrength;
+                float pulse = 0.88f + 0.12f * Mathf.Sin(Time.time * 2.4f + phase);
+                glowSr.color = new Color(1f, 0.90f, 0.52f, night * 0.44f * pulse);
+            }
+        }
 
         private void SpawnProp(Transform parent, Sprite sp, Vector3 pos, float scale, int sortOrder)
         {
