@@ -148,100 +148,109 @@ namespace FlorestaBicicleta
             var content = (RectTransform)new GameObject("MenuInicial", typeof(RectTransform)).transform;
             menuContent = content;
             content.SetParent(root, false);
-            content.anchorMin = content.anchorMax = new Vector2(0.25f, 0.49f);
-            content.sizeDelta = new Vector2(600f, 680f);
+            content.anchorMin = content.anchorMax = new Vector2(0.24f, 0.50f);
+            content.sizeDelta = new Vector2(560f, 650f);
             var cream = new Color32(255, 246, 217, 255);
             var pine = new Color32(24, 65, 49, 255);
 
+            // Moldura externa em madeira carvalho quente (casando com a cesta e o bosque da capa)
             GameObject menuRim = CreateCard(content, "MenuCardRim",
-                Vector2.zero, Vector2.one, Vector2.zero, new Vector2(8f, 8f),
-                new Color(0.96f, 0.84f, 0.56f, 0.72f));
+                Vector2.zero, Vector2.one, Vector2.zero, new Vector2(20f, 20f),
+                new Color(0.66f, 0.40f, 0.19f, 0.98f));
             menuRim.transform.SetAsFirstSibling();
             menuRim.GetComponent<Image>().raycastTarget = false;
 
+            // Filete dourado interno entre a moldura de madeira e o fundo verde-bosque
+            GameObject menuGoldTrim = CreateCard(content, "MenuCardGoldTrim",
+                Vector2.zero, Vector2.one, Vector2.zero, new Vector2(6f, 6f),
+                new Color(0.88f, 0.68f, 0.36f, 0.75f));
+            menuGoldTrim.transform.SetSiblingIndex(1);
+            menuGoldTrim.GetComponent<Image>().raycastTarget = false;
+
             GameObject menuSurface = CreateCard(content, "MenuCardSurface",
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero,
-                new Color(0.06f, 0.18f, 0.14f, 0.94f));
-            menuSurface.transform.SetSiblingIndex(1);
+                new Color(0.11f, 0.24f, 0.15f, 0.96f));
+            menuSurface.transform.SetSiblingIndex(2);
             menuSurface.GetComponent<Image>().raycastTarget = false;
 
             GameObject menuDivider = new GameObject("MenuDivider", typeof(RectTransform), typeof(Image));
             menuDivider.transform.SetParent(content, false);
             RectTransform dividerRect = (RectTransform)menuDivider.transform;
             dividerRect.anchorMin = dividerRect.anchorMax = new Vector2(0.5f, 0.5f);
-            dividerRect.anchoredPosition = new Vector2(0f, -101f);
+            dividerRect.anchoredPosition = new Vector2(0f, -214f);
             dividerRect.sizeDelta = new Vector2(440f, 2f);
             Image dividerImage = menuDivider.GetComponent<Image>();
-            dividerImage.color = new Color32(255, 220, 158, 130);
+            dividerImage.color = new Color(0.88f, 0.72f, 0.38f, 0.55f);
             dividerImage.raycastTarget = false;
 
-            brandTitleTMP = CreateTMP(content, "BrandTitle", "", 76, new Vector2(0, 186), new Vector2(550, 168), cream);
+            brandTitleTMP = CreateTMP(content, "BrandTitle", "", 72, new Vector2(0, 204), new Vector2(520, 156), cream);
             brandTitleTMP.lineSpacing = -14;
             if (brandTitleTMP.fontSharedMaterial != null)
             {
-                brandTitleTMP.outlineColor = new Color32(22, 52, 40, 255);
+                brandTitleTMP.outlineColor = new Color32(18, 42, 28, 255);
                 brandTitleTMP.outlineWidth = 0.16f;
             }
 
-            sloganTMP = CreateTMP(content, "Slogan", "", 25, new Vector2(0, 82), new Vector2(540, 46), cream);
+            sloganTMP = CreateTMP(content, "Slogan", "", 22, new Vector2(0, 102), new Vector2(510, 42), cream);
             sloganTMP.fontStyle = FontStyles.Bold | FontStyles.Italic;
             if (sloganTMP.fontSharedMaterial != null)
             {
-                sloganTMP.outlineColor = new Color32(22, 52, 40, 255);
-                sloganTMP.outlineWidth = 0.24f;
+                sloganTMP.outlineColor = new Color32(18, 42, 28, 255);
+                sloganTMP.outlineWidth = 0.22f;
             }
 
             // Botão Jogar (preserva contrato com VerticalSliceValidator: BtnJogar + filho Play)
-            var play = CreatePillButton(content, "BtnJogar", "", new Vector2(0, 12), new Vector2(288, 66),
-                new Color32(255, 204, 111, 255), 28, OnClickPlayNewOrStart);
+            var play = CreatePillButton(content, "BtnJogar", "", new Vector2(0, 22), new Vector2(310, 62),
+                new Color32(248, 192, 74, 255), 26, OnClickPlayNewOrStart);
             playBtnTMP = play.GetComponentInChildren<TextMeshProUGUI>();
             playBtnTMP.color = pine;
-            playBtnTMP.rectTransform.anchoredPosition = new Vector2(16, 0);
+            playBtnTMP.rectTransform.anchoredPosition = new Vector2(14, 0);
             var glyph = new GameObject("Play", typeof(RectTransform), typeof(Image));
             glyph.transform.SetParent(play.transform, false);
             var glyphRect = (RectTransform)glyph.transform;
-            glyphRect.anchoredPosition = new Vector2(-82, 0);
-            glyphRect.sizeDelta = new Vector2(32, 32);
+            glyphRect.anchoredPosition = new Vector2(-88, 0);
+            glyphRect.sizeDelta = new Vector2(30, 30);
             var playIcon = glyph.GetComponent<Image>();
             playIcon.sprite = StorybookUISpriteFactory.GetIcon(StorybookUISpriteFactory.UIIconKind.Play);
             playIcon.color = pine;
             playIcon.raycastTarget = false;
 
-            // Botão Continuar (disponível somente quando houver progresso salvo!)
-            continueBtnObj = CreatePillButton(content, "BtnContinuar", "Continuar", new Vector2(0, -64), new Vector2(288, 56),
-                new Color32(104, 194, 136, 255), 24, OnClickContinueGame);
+            // Botão Continuar (destaque quando houver progresso salvo)
+            continueBtnObj = CreatePillButton(content, "BtnContinuar", "Continuar", new Vector2(0, -52), new Vector2(276, 52),
+                new Color32(72, 168, 106, 255), 22, OnClickContinueGame);
             continueBtnTMP = continueBtnObj.GetComponentInChildren<TextMeshProUGUI>();
-            continueBtnTMP.color = pine;
+            continueBtnTMP.color = cream;
 
-            // Botões Configurações e Sair lado a lado
-            var settingsBtn = CreatePillButton(content, "BtnConfiguracoes", "Configurações", new Vector2(-86, -132), new Vector2(188, 48),
-                new Color32(52, 108, 86, 245), 18, () => OpenSettings(GameFlowState.TitleScreen));
+            // Ações secundárias discretas e bem espaçadas
+            var settingsBtn = CreatePillButton(content, "BtnConfiguracoes", "Configurações", new Vector2(-84, -116), new Vector2(184, 42),
+                new Color(0.18f, 0.36f, 0.24f, 0.90f), 17, () => OpenSettings(GameFlowState.TitleScreen));
             settingsBtnTMP = settingsBtn.GetComponentInChildren<TextMeshProUGUI>();
 
-            var exitBtn = CreatePillButton(content, "BtnSair", "Sair", new Vector2(96, -132), new Vector2(146, 48),
-                new Color32(158, 76, 76, 245), 18, () => OpenExitConfirm(GameFlowState.TitleScreen));
+            var exitBtn = CreatePillButton(content, "BtnSair", "Sair", new Vector2(94, -116), new Vector2(144, 42),
+                new Color(0.56f, 0.25f, 0.25f, 0.90f), 17, () => OpenExitConfirm(GameFlowState.TitleScreen));
             exitBtnTMP = exitBtn.GetComponentInChildren<TextMeshProUGUI>();
 
-            CreatePillButton(content, "LangPT", "PT", new Vector2(-74, -190), new Vector2(64, 38), pine, 17,
+            CreatePillButton(content, "LangPT", "PT", new Vector2(-68, -168), new Vector2(58, 34), new Color(0.16f, 0.34f, 0.23f, 0.92f), 15,
                 () => LocalizationManager.SetLanguage(GameLanguage.PT));
-            CreatePillButton(content, "LangEN", "EN", new Vector2(0, -190), new Vector2(64, 38), pine, 17,
+            CreatePillButton(content, "LangEN", "EN", new Vector2(0, -168), new Vector2(58, 34), new Color(0.16f, 0.34f, 0.23f, 0.92f), 15,
                 () => LocalizationManager.SetLanguage(GameLanguage.EN));
-            CreatePillButton(content, "LangES", "ES", new Vector2(74, -190), new Vector2(64, 38), pine, 17,
+            CreatePillButton(content, "LangES", "ES", new Vector2(68, -168), new Vector2(58, 34), new Color(0.16f, 0.34f, 0.23f, 0.92f), 15,
                 () => LocalizationManager.SetLanguage(GameLanguage.ES));
 
-            var parents = CreatePillButton(content, "BtnPais", "", new Vector2(0, -238), new Vector2(242, 40),
-                pine, 17, OpenParentalGate);
+            var parents = CreatePillButton(content, "BtnPais", "", new Vector2(0, -250), new Vector2(236, 36),
+                new Color(0.16f, 0.34f, 0.23f, 0.85f), 15, OpenParentalGate);
             parentsBtnTMP = parents.GetComponentInChildren<TextMeshProUGUI>();
 
+            // Rodapé de métricas limpo sobre o verde-bosque (sem caixa extra pesada)
             progressBadgePlate = CreateCard(content, "ProgressBadgePlate",
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -280f), new Vector2(550f, 42f),
-                new Color(0.10f, 0.25f, 0.19f, 0.94f));
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -294f), new Vector2(500f, 38f),
+                new Color(0.08f, 0.19f, 0.12f, 0.45f));
             progressBadgePlate.GetComponent<Image>().raycastTarget = false;
-            progressBadgeTMP = CreateTMP(content, "ProgressBadge", "", 17, new Vector2(0, -280), new Vector2(530, 34), cream);
+            progressBadgeTMP = CreateTMP(content, "ProgressBadge", "", 17, new Vector2(0, -294), new Vector2(490, 34), cream);
             if (progressBadgeTMP.fontSharedMaterial != null)
             {
-                progressBadgeTMP.outlineColor = new Color32(22, 52, 40, 255);
-                progressBadgeTMP.outlineWidth = 0.22f;
+                progressBadgeTMP.outlineColor = new Color32(18, 42, 28, 255);
+                progressBadgeTMP.outlineWidth = 0.20f;
             }
 
             AdaptCover();
