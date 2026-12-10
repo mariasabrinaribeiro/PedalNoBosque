@@ -53,6 +53,8 @@ namespace FlorestaBicicleta
         private TextMeshProUGUI nearbyOrderText;
         private TextMeshProUGUI messageText;
         private GameObject discoveryCardObj;
+        private GameObject challengeStatusPillObj;
+        private TextMeshProUGUI challengeStatusText;
         private Image discoveryCardPortrait;
         private TextMeshProUGUI discoveryCardTitleText;
         private TextMeshProUGUI discoveryCardSubtitleText;
@@ -1644,6 +1646,19 @@ namespace FlorestaBicicleta
             comidaButtonLabel = comidaButtonObj.GetComponentInChildren<TextMeshProUGUI>();
             comidaButtonObj.SetActive(true);
 
+            // Indicador permanente da meta e progresso do Desafio (visível desde o início apenas no modo Desafio)
+            challengeStatusPillObj = CreateRoundedPanel(topLeftHudBlock.transform, "ChallengeStatusPill",
+                new Vector2(0f, 1f), new Vector2(0f, 1f),
+                Vector2.zero, new Vector2(318f, 28f),
+                new Color(0.11f, 0.24f, 0.18f, 0.90f));
+            SetRectPivotTopLeft(challengeStatusPillObj, new Vector2(0f, topActionLocalY - 44f));
+            Image cspImg = challengeStatusPillObj.GetComponent<Image>();
+            if (cspImg != null) cspImg.raycastTarget = false;
+            challengeStatusText = CreateSingleLineTMP(challengeStatusPillObj.transform, "ChallengeStatusText",
+                "Desafio: 0 alimentados · Limite 0/15", 13, TextAlignmentOptions.Center, new Color(1f, 0.95f, 0.78f, 1f));
+            challengeStatusText.rectTransform.sizeDelta = new Vector2(304f, 22f);
+            challengeStatusPillObj.SetActive(false);
+
             // ── 2. Bloco Topo Direito: posicionamento exato sem ContentSizeFitter aninhado (zero caixas cinzentas sobrando!) ──
             GameObject topRightBlock = new GameObject("TopRightStatusBlock", typeof(RectTransform));
             topRightBlock.transform.SetParent(hudRoot, false);
@@ -3078,6 +3093,20 @@ namespace FlorestaBicicleta
             }
 
             // Bloco Topo Esquerdo: reúne pedido local sincronizado + progresso (sem sobrescrever com outro animal no desafio)
+            if (challengeStatusPillObj != null)
+            {
+                challengeStatusPillObj.SetActive(isSpecialChallengeActive);
+                if (isSpecialChallengeActive && challengeStatusText != null)
+                {
+                    string timerPart = specialChallengeTimerStarted ? $"{Mathf.CeilToInt(specialChallengeTimer)}s · " : "";
+                    challengeStatusText.text = $"{timerPart}Meta: alimentar · {roadAnimalsFed} ok · Sem lanche {consecutiveMissedAnimals}/{MaxConsecutiveMissedAnimals}";
+                    challengeStatusText.color = consecutiveMissedAnimals >= MaxConsecutiveMissedAnimals - 3
+                        ? new Color(1f, 0.58f, 0.46f, 1f)
+                        : (consecutiveMissedAnimals >= 8
+                            ? new Color(1f, 0.88f, 0.46f, 1f)
+                            : new Color(0.92f, 0.98f, 0.88f, 1f));
+                }
+            }
             if (orderTitleText != null && nearbyOrderText != null)
             {
                 orderTitleText.color = new Color(1f, 0.95f, 0.78f, 1f);
