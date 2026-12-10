@@ -19,10 +19,10 @@ namespace FlorestaBicicleta
     public class BikeGirlController : MonoBehaviour
     {
         [Header("Velocidades")]
-        public float slowSpeed = 7.2f;
-        public float fastSpeed = 12.2f;
-        public float reverseSpeed = -5.6f;
-        public float acceleration = 22f;
+        public float slowSpeed = 9.0f;
+        public float fastSpeed = 15.5f;
+        public float reverseSpeed = -7.2f;
+        public float acceleration = 28f;
 
         [Header("Limites da Estrada")]
         public bool infiniteRoad = true;
@@ -1806,7 +1806,7 @@ namespace FlorestaBicicleta
             if (animal != null)
             {
                 // Só penaliza se passar rápido no chão; saltos altos por cima não atingem o animal.
-                if (jumpHeight < 0.85f && Mathf.Abs(currentSpeed) > 10.2f && animal.OnRunOver())
+                if (jumpHeight < 0.85f && Mathf.Abs(currentSpeed) > 12.5f && animal.OnRunOver())
                 {
                     score = Mathf.Max(0, score - 50);
                     happyCombo = 0;

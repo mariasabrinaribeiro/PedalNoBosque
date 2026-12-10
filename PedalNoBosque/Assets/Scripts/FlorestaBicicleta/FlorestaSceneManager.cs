@@ -45,6 +45,11 @@ namespace FlorestaBicicleta
         private Image orderProgressFillImage;
         private TextMeshProUGUI biomeSlopeText;
         private GameObject regionBannerObj;
+        private GameObject weatherPillObj;
+        private TextMeshProUGUI weatherPillText;
+        private float weatherPillExpireTime = 0f;
+        private WeatherState lastShownWeather = WeatherState.Ensolarado;
+        private GameObject thirstCardObj;
         private float regionBannerExpireTime = 0f;
         private string lastShownRegionKey = "";
         private TextMeshProUGUI basketText;
@@ -1072,7 +1077,7 @@ namespace FlorestaBicicleta
                     {
                         ShowMessage("Cuidado! O Lobo se assustou com a velocidade! Diminua o ritmo para alimentá-lo!", 3.6f, new Color(1f, 0.72f, 0.48f, 1f));
                     }
-                    else if (!a.isFullySatisfied && dx > 2.2f && dx <= 8.5f && player.currentSpeed > 8.8f && Time.time > messageExpireTime)
+                    else if (!a.isFullySatisfied && dx > 2.2f && dx <= 8.5f && player.currentSpeed > 10.6f && Time.time > messageExpireTime)
                     {
                         ShowMessage("Vá devagar perto dos animais!", 2.0f, new Color(1f, 0.88f, 0.48f, 1f));
                     }
@@ -1667,18 +1672,19 @@ namespace FlorestaBicicleta
             trRT.anchorMax = new Vector2(1f, 1f);
             trRT.pivot = new Vector2(1f, 1f);
             trRT.anchoredPosition = new Vector2(-leftHudMargin, -topMargin);
-            trRT.sizeDelta = new Vector2(414f, 38f);
+            trRT.sizeDelta = new Vector2(446f, 38f);
 
-            GameObject basketBtnObj = CreateIconClickButton(topRightBlock.transform, "BtnCesta", "Cesta 0/6",
+            GameObject basketBtnObj = CreateIconClickButton(topRightBlock.transform, "BtnCesta", "0/6 tipos",
                 StorybookUISpriteFactory.UIIconKind.Basket,
-                new Vector2(0f, 0.5f), new Vector2(58f, 0f), new Vector2(116f, 38f),
+                new Vector2(0f, 0.5f), new Vector2(74f, 0f), new Vector2(148f, 38f),
                 new Color(0.12f, 0.28f, 0.21f, 0.94f), 14, ToggleBasketPopover);
             basketText = basketBtnObj.GetComponentInChildren<TextMeshProUGUI>();
+            if (basketText != null) basketText.richText = true;
 
             // Pílula de Água do Cão com nome claro + Barra + %
             GameObject waterPill = CreateRoundedPanel(topRightBlock.transform, "WaterPill",
                 new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                new Vector2(204f, 0f), new Vector2(168f, 42f),
+                new Vector2(236f, 0f), new Vector2(168f, 42f),
                 new Color(0.10f, 0.22f, 0.18f, 0.94f));
             waterPill.GetComponent<Image>().raycastTarget = false;
 
@@ -1719,13 +1725,39 @@ namespace FlorestaBicicleta
             waterLabel.rectTransform.sizeDelta = new Vector2(42f, 24f);
 
             CreateRoundedClickButton(topRightBlock.transform, "BtnPausa", "Pausa",
-                new Vector2(0f, 0.5f), new Vector2(325f, 0f), new Vector2(82f, 38f),
+                new Vector2(0f, 0.5f), new Vector2(365f, 0f), new Vector2(82f, 38f),
                 new Color(0.22f, 0.40f, 0.54f, 0.96f), 14,
                 () => titleScreenUI?.OpenPauseMenu());
 
             CreateRoundedClickButton(topRightBlock.transform, "BtnOpcoes", "···",
-                new Vector2(0f, 0.5f), new Vector2(394f, 0f), new Vector2(40f, 38f),
+                new Vector2(0f, 0.5f), new Vector2(426f, 0f), new Vector2(40f, 38f),
                 new Color(0.16f, 0.34f, 0.27f, 0.95f), 16, ToggleSecondaryOptionsPanel);
+
+            // Cartão creme de duas linhas (acabamento Diário do Pedal) logo abaixo da barra "Água do cão"
+            thirstCardObj = CreateRoundedPanel(topRightBlock.transform, "ThirstCard",
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(236f, -54f), new Vector2(246f, 54f),
+                new Color(0.97f, 0.94f, 0.87f, 0.98f));
+            Image thirstBg = thirstCardObj.GetComponent<Image>();
+            if (thirstBg != null) thirstBg.raycastTarget = false;
+            Outline thirstOutline = thirstCardObj.AddComponent<Outline>();
+            thirstOutline.effectColor = new Color(0.24f, 0.46f, 0.34f, 1f);
+            thirstOutline.effectDistance = new Vector2(1.8f, -1.8f);
+
+            CreateUIIcon(thirstCardObj.transform, "ThirstDropIcon", StorybookUISpriteFactory.UIIconKind.WaterDrop,
+                new Vector2(-96f, 0f), new Vector2(22f, 22f));
+
+            TextMeshProUGUI thirstTitle = CreateSingleLineTMP(thirstCardObj.transform, "ThirstTitle", "Seu cão está com sede",
+                13, TextAlignmentOptions.Left, new Color(0.18f, 0.34f, 0.24f, 1f));
+            thirstTitle.fontStyle = FontStyles.Bold;
+            thirstTitle.rectTransform.anchoredPosition = new Vector2(14f, 10f);
+            thirstTitle.rectTransform.sizeDelta = new Vector2(192f, 20f);
+
+            TextMeshProUGUI thirstSub = CreateSingleLineTMP(thirstCardObj.transform, "ThirstSub", "Passe por uma coluna de água",
+                11, TextAlignmentOptions.Left, new Color(0.36f, 0.28f, 0.20f, 0.96f));
+            thirstSub.rectTransform.anchoredPosition = new Vector2(14f, -10f);
+            thirstSub.rectTransform.sizeDelta = new Vector2(192f, 18f);
+            thirstCardObj.SetActive(false);
 
             // Popover compacto dos itens da cesta (abre ao tocar em "Cesta 5/6")
             BuildBasketPopoverPanel(hudRoot, sideMargin, -(topMargin + 54f));
@@ -1733,15 +1765,26 @@ namespace FlorestaBicicleta
             BuildLastDeliveryPanel(hudRoot, sideMargin, -(topMargin + 54f));
             BuildSkillsPanel(hudRoot);
 
-            // ── 3. Banner Breve de Região no Topo Central (aparece ao entrar em uma região e some depois) ──
+            // ── 3. Banner Breve de Região compacto no Topo Central + pílula breve de clima ao lado ──
             regionBannerObj = CreateRoundedPanel(hudRoot, "RegionBanner",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -(topMargin + 17f)), new Vector2(348f, 34f),
-                new Color(0.11f, 0.22f, 0.17f, 0.86f));
+                new Vector2(-58f, -(topMargin + 17f)), new Vector2(214f, 32f),
+                new Color(0.11f, 0.22f, 0.17f, 0.88f));
             regionBannerObj.GetComponent<Image>().raycastTarget = false;
-            biomeSlopeText = CreateSingleLineTMP(regionBannerObj.transform, "BiomeSlopeText", "Vale das Flores · Manhã fresca",
-                15, TextAlignmentOptions.Center, InfiniteTrackGenerator.GetBiomeAccentColor(BiomeType.CampoFlorido));
-            biomeSlopeText.rectTransform.sizeDelta = new Vector2(328f, 28f);
+            biomeSlopeText = CreateSingleLineTMP(regionBannerObj.transform, "BiomeSlopeText", "Vale das Flores",
+                14, TextAlignmentOptions.Center, InfiniteTrackGenerator.GetBiomeAccentColor(BiomeType.CampoFlorido));
+            biomeSlopeText.rectTransform.sizeDelta = new Vector2(196f, 26f);
+            regionBannerObj.SetActive(false);
+
+            weatherPillObj = CreateRoundedPanel(hudRoot, "WeatherBriefPill",
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(114f, -(topMargin + 17f)), new Vector2(116f, 28f),
+                new Color(0.12f, 0.24f, 0.18f, 0.90f));
+            weatherPillObj.GetComponent<Image>().raycastTarget = false;
+            weatherPillText = CreateSingleLineTMP(weatherPillObj.transform, "WeatherBriefText", "Arco-íris",
+                13, TextAlignmentOptions.Center, new Color(1f, 0.96f, 0.80f, 1f));
+            weatherPillText.rectTransform.sizeDelta = new Vector2(102f, 22f);
+            weatherPillObj.SetActive(false);
             regionBannerObj.SetActive(false);
 
             // Mensagem de feedback centralizada abaixo da linha de botões superiores (sem encostar em Entregar)
@@ -2953,16 +2996,18 @@ namespace FlorestaBicicleta
 
         private void UpdateHUD(ForestAnimal nearest, float nearestAnimalDist, VillageResident nearestResident, float nearestResidentDist)
         {
-            // Banner breve de região + rótulo curto de clima/período no topo central
+            // Banner compacto de região + aviso breve de clima (ex.: Arco-íris) no topo central
             string biomeName = InfiniteTrackGenerator.GetBiomeDisplayName(currentBiome);
-            string climateLabel = GetShortClimateLabel();
-            string regionKey = $"{biomeName} · {climateLabel}";
+            string periodName = dayNightCycle != null
+                ? DayNightCycleController.GetPeriodDisplayName(dayNightCycle.CurrentPeriod)
+                : "Manhã fresca";
+            string regionKey = biomeName;
             if (regionKey != lastShownRegionKey)
             {
                 lastShownRegionKey = regionKey;
                 if (biomeSlopeText != null)
                 {
-                    biomeSlopeText.text = regionKey;
+                    biomeSlopeText.text = $"{biomeName}";
                     biomeSlopeText.color = InfiniteTrackGenerator.GetBiomeAccentColor(currentBiome);
                 }
                 if (regionBannerObj != null) regionBannerObj.SetActive(true);
@@ -2972,13 +3017,35 @@ namespace FlorestaBicicleta
             {
                 regionBannerObj.SetActive(false);
             }
+
+            WeatherState curWeather = weatherController != null ? weatherController.CurrentWeather : WeatherState.Ensolarado;
+            if (curWeather != lastShownWeather)
+            {
+                lastShownWeather = curWeather;
+                if (curWeather != WeatherState.Ensolarado && weatherPillObj != null && weatherPillText != null)
+                {
+                    weatherPillText.text = curWeather == WeatherState.ArcoIris ? "Arco-íris"
+                        : (curWeather == WeatherState.ChuvaLeve ? "Chuva leve" : "Neblina");
+                    weatherPillObj.SetActive(true);
+                    weatherPillExpireTime = Time.time + 4.2f;
+                }
+                else if (weatherPillObj != null)
+                {
+                    weatherPillObj.SetActive(false);
+                }
+            }
+            else if (weatherPillObj != null && weatherPillObj.activeSelf && Time.time > weatherPillExpireTime)
+            {
+                weatherPillObj.SetActive(false);
+            }
+
             if (discoveryCardObj != null && discoveryCardObj.activeSelf && Time.time > discoveryCardExpireTime)
             {
                 discoveryCardObj.SetActive(false);
             }
 
             if (basketText != null && player != null)
-                basketText.text = $"{player.BasketUsedSlots}/{player.maxBasketSize} tipos";
+                basketText.text = $"{player.BasketUsedSlots}/{player.maxBasketSize} tipos <color=#C8DEC4><size=11>{player.distanceKm:F1} km</size></color>";
             if (basketPopoverPanel != null && basketPopoverPanel.activeSelf)
                 RefreshBasketPopoverText();
 
@@ -3363,11 +3430,14 @@ namespace FlorestaBicicleta
                     : new Color(0.92f, 0.95f, 0.93f, 0.92f);
             }
 
-            if (player.waterLevel < 25f && (Time.time > messageExpireTime || currentMessagePriority < TopBannerPriority.UrgentAction))
+            if (thirstCardObj != null)
             {
-                ShowMessage("O cachorro precisa de água! Passe em uma Coluna de Água.", 2.5f, new Color(0.65f, 0.92f, 1f, 1f), TopBannerPriority.UrgentAction);
+                bool showThirst = player.waterLevel < 25f;
+                if (thirstCardObj.activeSelf != showThirst)
+                    thirstCardObj.SetActive(showThirst);
             }
-            else if (messageText != null && Time.time > messageExpireTime && !string.IsNullOrEmpty(messageText.text))
+
+            if (messageText != null && Time.time > messageExpireTime && !string.IsNullOrEmpty(messageText.text))
             {
                 messageText.text = "";
                 currentMessagePriority = TopBannerPriority.Low;
