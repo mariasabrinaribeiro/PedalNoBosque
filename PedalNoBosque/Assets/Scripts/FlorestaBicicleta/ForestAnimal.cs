@@ -794,14 +794,7 @@ namespace FlorestaBicicleta
                     reHungryTimer = 0f;
                     UpdateBubble();
                     StartCoroutine(EatAndHeartsRoutine(1, true));
-
-                    // Gato saciado começa a acompanhar a bicicleta!
-                    if (kind == ParkSpriteFactory.AnimalKind.Gato && trackedPlayer != null)
-                    {
-                        isCatFollowing = true;
-                        catFollowTimer = 10f;
-                        catHeartTimer = 0.5f;
-                    }
+                    // Mantém o animal presente e vivo na sua área da trilha após a entrega (sem sumir ou fugir do ponto)
                     return FeedResult.FullySatisfied;
                 }
             }
