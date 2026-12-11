@@ -530,22 +530,25 @@ namespace FlorestaBicicleta
 
             SpawnMeadowFlowers(seg, p, s, seg.index);
 
-            // Riqueza ambiental e elementos de descoberta atrás do meio-fio da estrada
-            SpawnSwayingProp(p, BiomePropsFactory.CreateForestBushSprite(), new Vector3(s + 3.2f, WorldDepth.UpperVergeY + 0.12f, 0f), 0.92f, -1, 1.3f);
-            SpawnProp(p, BiomePropsFactory.CreateDirectionalTrailSignSprite(0), new Vector3(s + 5.4f, WorldDepth.UpperVergeY, 0f), 0.94f, WorldDepth.ComputeYSortOrder(WorldDepth.UpperVergeY));
-            SpawnProp(p, BiomePropsFactory.CreatePicnicBasketAndCrateSprite(), new Vector3(s + 10.6f, WorldDepth.UpperVergeY, 0f), 0.90f, 2);
-            SpawnProp(p, BiomePropsFactory.CreateMossyLogAndFernsSprite(), new Vector3(s + 23.2f, WorldDepth.UpperVergeY + 0.08f, 0f), 0.92f, 1);
-            SpawnProp(p, BiomePropsFactory.CreateAnimalBurrowSprite(), new Vector3(s + 35.6f, WorldDepth.UpperVergeY + 0.08f, 0f), 0.94f, 1);
-            SpawnProp(p, BiomePropsFactory.CreateMossyStonesClusterSprite(), new Vector3(s + 41.2f, WorldDepth.UpperVergeY + 0.08f, 0f), 0.92f, 1);
-            SpawnSwayingProp(p, BiomePropsFactory.CreateForestBushSprite(), new Vector3(s + 45.0f, WorldDepth.UpperVergeY + 0.12f, 0f), 0.88f, -1, 1.2f);
+            // Ritmo visual equilibrado nos primeiros metros: placa -> carvalho -> quiosque -> banco -> animais -> água -> carvalho -> rampa
+            SpawnProp(p, BiomePropsFactory.CreateDirectionalTrailSignSprite(0), new Vector3(s + 2.6f, WorldDepth.UpperVergeY, 0f), 0.94f, WorldDepth.ComputeYSortOrder(WorldDepth.UpperVergeY));
+            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(s + 5.2f, WorldDepth.WorldTreeY - 0.02f, 0f), 0.82f, WorldDepth.ComputeYSortOrder(WorldDepth.WorldTreeY - 0.02f), 1.05f, flipX: false);
 
-            SpawnKitchenStation(p, s + 8f, blocked);
-            SpawnBench(p, s + 13f);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Esquilo, "Esquilo", 6, s + 18.0f, blocked);
-            SpawnWaterColumn(p, s + 25f, blocked);
-            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Cachorrinho da Trilha", 2, s + 29.2f, blocked);
-            // Leave a clear delivery-to-jump interval after the trail dog; later biomes supply bears and rabbits.
-            SpawnRampWithStars(p, s + 41.5f, blocked);
+            SpawnKitchenStation(p, s + 9.4f, blocked);
+            SpawnBench(p, s + 13.8f);
+            SpawnProp(p, BiomePropsFactory.CreatePicnicBasketAndCrateSprite(), new Vector3(s + 15.6f, WorldDepth.UpperVergeY, 0f), 0.86f, WorldDepth.PropsBehindTrail);
+
+            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Esquilo, "Esquilo", 6, s + 18.6f, blocked);
+            SpawnProp(p, BiomePropsFactory.CreateMossyLogAndFernsSprite(), new Vector3(s + 22.8f, WorldDepth.UpperVergeY + 0.08f, 0f), 0.90f, WorldDepth.PropsBehindTrail);
+            SpawnWaterColumn(p, s + 26.4f, blocked);
+            SpawnAnimal(seg, ParkSpriteFactory.AnimalKind.Gato, "Cachorrinho da Trilha", 2, s + 30.8f, blocked);
+
+            SpawnSwayingProp(p, BiomePropsFactory.LoadOakTreeSprite(), new Vector3(s + 35.2f, WorldDepth.WorldTreeY + 0.04f, 0f), 0.76f, WorldDepth.ComputeYSortOrder(WorldDepth.WorldTreeY + 0.04f), 1.0f, flipX: true);
+            SpawnProp(p, BiomePropsFactory.CreateAnimalBurrowSprite(), new Vector3(s + 36.8f, WorldDepth.UpperVergeY + 0.08f, 0f), 0.90f, WorldDepth.PropsBehindTrail);
+
+            ClearDecorativePropsAround(p, s + 42.0f, propClearance: 2.2f, treeClearance: 3.0f);
+            SpawnRampWithStars(p, s + 42.0f, blocked);
+            SpawnSwayingProp(p, BiomePropsFactory.CreateForestBushSprite(), new Vector3(s + 46.2f, WorldDepth.UpperVergeY + 0.12f, 0f), 0.88f, WorldDepth.WorldBushesBehind, 1.2f);
 
             hasWater = true;
             hasKitchen = true;
