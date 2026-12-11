@@ -73,6 +73,38 @@ namespace FlorestaBicicleta
         private float lastAnimSpeed = -1f;
         private bool lastAnimIsHappy = false;
         private bool lastAnimCelebrate = false;
+
+        // Rig articulado exclusivo para o cachorrinho da trilha (Idle, Alert, Greeting, Walk, ReturnToIdle)
+        private bool isTrailDog = false;
+        private bool dogRigReady = false;
+        private enum DogAnimState { Idle, Alert, Greeting, Walk, ReturnToIdle }
+        private DogAnimState dogAnimState = DogAnimState.Idle;
+        private Transform dogRigRoot;
+        private Transform dogBodyTr;
+        private Transform dogHeadTr;
+        private Transform dogTailTr;
+        private SpriteRenderer dogHeadSR;
+        private Sprite dogHeadOpenSprite;
+        private Sprite dogHeadBlinkSprite;
+        private Vector3 dogHeadBaseLocalPos;
+        private Vector3 dogTailBaseLocalPos;
+        private float dogBlinkTimer = 2.8f;
+        private float dogBlinkRemaining = 0f;
+        private float dogGreetingTimer = 0f;
+        private float dogHeadAngle = 0f;
+        private float dogTailAngle = 0f;
+        private float dogHeadOffsetY = 0f;
+
+        private struct CachedDogRigSprites
+        {
+            public Sprite body;
+            public Sprite headOpen;
+            public Sprite headBlink;
+            public Sprite tail;
+            public Vector3 headLocalPos;
+            public Vector3 tailLocalPos;
+        }
+        private static readonly Dictionary<int, CachedDogRigSprites> dogRigCache = new Dictionary<int, CachedDogRigSprites>();
         private float picnicTargetX = 0f;
         private static readonly List<ForestAnimal> activeBubbleOwners = new List<ForestAnimal>();
 
@@ -124,9 +156,17 @@ namespace FlorestaBicicleta
 
             bodyRenderer = gameObject.AddComponent<SpriteRenderer>();
             animalAnimator = GetComponent<Animator>();
+            isTrailDog = !string.IsNullOrEmpty(animalName) && (animalName.Contains("Cachorr") || animalName.Contains("Cão"));
             bodyRenderer.sprite = LoadSideAnimalSprite(kind);
-            bodyRenderer.flipX = (Mathf.Abs(Mathf.RoundToInt(basePosition.x * 10f)) % 2 == 1);
+            bool initialFlip = (Mathf.Abs(Mathf.RoundToInt(basePosition.x * 10f)) % 2 == 1);
+            bodyRenderer.flipX = initialFlip;
             bodyRenderer.sortingOrder = animalOrder;
+
+            if (isTrailDog)
+            {
+                TryBuildTrailDogRig(animalOrder, initialFlip);
+                dogBlinkTimer = Random.Range(2.4f, 4.8f);
+            }
 
             AttachAnimalPersonalizedOutfit();
 
@@ -671,6 +711,11 @@ namespace FlorestaBicicleta
                 behaviorState = BehaviorState.Celebrate;
                 horizontalVelocity = 0f;
                 SyncAnimatorParameters(0f, emotion == EmotionState.Comendo, emotion == EmotionState.Comendo);
+                if (isTrailDog && dogRigReady) UpdateTrailDogStateMachine(forceGreeting: emotion == EmotionState.Comendo);
+            }
+            else if (isTrailDog && dogRigReady)
+            {
+                UpdateTrailDogStateMachine(forceGreeting: false);
             }
             else
             {
@@ -891,34 +936,45 @@ namespace FlorestaBicicleta
             for (int i = 0; i < heartsToSpawn; i++)
                 SpawnHeart(reactPos + new Vector3(0f, 1.85f, 0f));
 
-            // 1. Pequena reação da cabeça (inclinação breve e alegre, mantendo patas apoiadas)
-            float headDur = 0.28f;
-            float t = 0f;
-            while (t < headDur)
+            // 1. Pequena reação da cabeça (para o cachorrinho articulado, mantém corpo e patas 100% firmes no chão)
+            if (isTrailDog && dogRigReady)
             {
-                t += Time.deltaTime;
-                float u = Mathf.Clamp01(t / headDur);
-                float nod = Mathf.Sin(u * Mathf.PI);
+                dogGreetingTimer = 1.15f;
                 transform.position = reactPos;
-                transform.localRotation = Quaternion.Euler(0f, 0f, -4.5f * nod);
-                transform.localScale = new Vector3(baseScale.x * (1f + 0.025f * nod), baseScale.y * (1f - 0.02f * nod), baseScale.z);
-                yield return null;
+                transform.localRotation = Quaternion.identity;
+                transform.localScale = baseScale;
+                yield return new WaitForSeconds(0.95f);
             }
-
-            // 2. Duas abanadas de cauda / corpo em ritmo alegre (sem tirar as patas do chão)
-            for (int wag = 0; wag < 2; wag++)
+            else
             {
-                float wagDur = 0.22f;
-                float wt = 0f;
-                while (wt < wagDur)
+                float headDur = 0.28f;
+                float t = 0f;
+                while (t < headDur)
                 {
-                    wt += Time.deltaTime;
-                    float u = Mathf.Clamp01(wt / wagDur);
-                    float swing = Mathf.Sin(u * Mathf.PI * 2f);
+                    t += Time.deltaTime;
+                    float u = Mathf.Clamp01(t / headDur);
+                    float nod = Mathf.Sin(u * Mathf.PI);
                     transform.position = reactPos;
-                    transform.localRotation = Quaternion.Euler(0f, 0f, swing * 3.4f);
-                    transform.localScale = new Vector3(baseScale.x * (1f + Mathf.Abs(swing) * 0.03f), baseScale.y, baseScale.z);
+                    transform.localRotation = Quaternion.Euler(0f, 0f, -4.5f * nod);
+                    transform.localScale = new Vector3(baseScale.x * (1f + 0.025f * nod), baseScale.y * (1f - 0.02f * nod), baseScale.z);
                     yield return null;
+                }
+
+                // 2. Duas abanadas de cauda / corpo em ritmo alegre (sem tirar as patas do chão)
+                for (int wag = 0; wag < 2; wag++)
+                {
+                    float wagDur = 0.22f;
+                    float wt = 0f;
+                    while (wt < wagDur)
+                    {
+                        wt += Time.deltaTime;
+                        float u = Mathf.Clamp01(wt / wagDur);
+                        float swing = Mathf.Sin(u * Mathf.PI * 2f);
+                        transform.position = reactPos;
+                        transform.localRotation = Quaternion.Euler(0f, 0f, swing * 3.4f);
+                        transform.localScale = new Vector3(baseScale.x * (1f + Mathf.Abs(swing) * 0.03f), baseScale.y, baseScale.z);
+                        yield return null;
+                    }
                 }
             }
 
@@ -939,8 +995,274 @@ namespace FlorestaBicicleta
 
         private void SetFacingLeft(bool faceLeft)
         {
+            if (isTrailDog && dogRigReady && dogRigRoot != null)
+            {
+                dogRigRoot.localScale = new Vector3(faceLeft ? -1f : 1f, 1f, 1f);
+                return;
+            }
             if (bodyRenderer != null) bodyRenderer.flipX = faceLeft;
             if (animalOutfitRenderer != null) animalOutfitRenderer.flipX = faceLeft;
+        }
+
+        private void TryBuildTrailDogRig(int animalOrder, bool initialFlip)
+        {
+            int key = Mathf.Abs(Mathf.RoundToInt(basePosition.x)) % 3;
+            if (!dogRigCache.TryGetValue(key, out CachedDogRigSprites rig))
+            {
+                Texture2D src = Resources.Load<Texture2D>($"Floresta/animal_cachorro_{key}");
+                if (src == null) return;
+                Texture2D readable = FlorestaSpriteFactory.GetReadableTextureCopy(src);
+                if (readable == null || !readable.isReadable) return;
+
+                int w = readable.width;
+                int h = readable.height;
+                const float targetWorldHeight = 1.56f;
+                float ppu = h / targetWorldHeight;
+                Vector2 bodyPivot = key == 0
+                    ? new Vector2(0.5205f, 0.1152f)
+                    : (key == 1 ? new Vector2(0.5371f, 0.1104f) : new Vector2(0.5298f, 0.1055f));
+                Vector2 headPivot = new Vector2(0.435f, 0.545f);
+                Vector2 tailPivot = new Vector2(0.700f, 0.245f);
+
+                Color[] srcPx = readable.GetPixels();
+                Color[] bodyPx = new Color[w * h];
+                Color[] headPx = new Color[w * h];
+                Color[] headBlinkPx = new Color[w * h];
+                Color[] tailPx = new Color[w * h];
+
+                int tailMinX = Mathf.RoundToInt(w * 0.695f);
+                int tailMaxY = Mathf.RoundToInt(h * 0.495f);
+                int headOverlapPx = Mathf.RoundToInt(h * 0.015f);
+
+                for (int y = 0; y < h; y++)
+                {
+                    float v = y / (float)(h - 1);
+                    int row = y * w;
+                    for (int x = 0; x < w; x++)
+                    {
+                        float u = x / (float)(w - 1);
+                        Color c = srcPx[row + x];
+                        if (c.a <= 0.01f) continue;
+
+                        if (x >= tailMinX && y <= tailMaxY)
+                        {
+                            tailPx[row + x] = c;
+                            continue;
+                        }
+
+                        // Curva suave logo acima da bandana para separar cabeça/orelhas do tronco
+                        float neckSplitV = 0.555f - Mathf.Clamp01((u - 0.30f) / 0.30f) * 0.015f;
+                        int splitY = Mathf.RoundToInt(neckSplitV * h);
+                        if (y >= splitY - headOverlapPx)
+                            headPx[row + x] = c;
+                        if (y <= splitY + headOverlapPx / 2)
+                            bodyPx[row + x] = c;
+                    }
+                }
+
+                // Gera variação piscando preservando exatamente a pelagem ao redor dos olhos
+                System.Array.Copy(headPx, headBlinkPx, headPx.Length);
+                Color furSample = srcPx[Mathf.RoundToInt(h * 0.72f) * w + Mathf.RoundToInt(w * 0.37f)];
+                if (furSample.a < 0.8f) furSample = new Color(0.86f, 0.76f, 0.60f, 1f);
+                Color lidInk = new Color(0.24f, 0.12f, 0.07f, 1f);
+                PaintDogEyeBlink(headBlinkPx, w, h, 0.302f, 0.665f, 0.044f, 0.036f, furSample, lidInk);
+                PaintDogEyeBlink(headBlinkPx, w, h, 0.448f, 0.656f, 0.046f, 0.036f, furSample, lidInk);
+
+                Texture2D MakeTex(Color[] pixels)
+                {
+                    Texture2D t = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                    t.filterMode = FilterMode.Bilinear;
+                    t.wrapMode = TextureWrapMode.Clamp;
+                    t.SetPixels(pixels);
+                    t.Apply();
+                    return t;
+                }
+
+                rig = new CachedDogRigSprites
+                {
+                    body = Sprite.Create(MakeTex(bodyPx), new Rect(0, 0, w, h), bodyPivot, ppu, 0, SpriteMeshType.FullRect),
+                    headOpen = Sprite.Create(MakeTex(headPx), new Rect(0, 0, w, h), headPivot, ppu, 0, SpriteMeshType.FullRect),
+                    headBlink = Sprite.Create(MakeTex(headBlinkPx), new Rect(0, 0, w, h), headPivot, ppu, 0, SpriteMeshType.FullRect),
+                    tail = Sprite.Create(MakeTex(tailPx), new Rect(0, 0, w, h), tailPivot, ppu, 0, SpriteMeshType.FullRect),
+                    headLocalPos = new Vector3((headPivot.x - bodyPivot.x) * (w / ppu), (headPivot.y - bodyPivot.y) * (h / ppu), -0.005f),
+                    tailLocalPos = new Vector3((tailPivot.x - bodyPivot.x) * (w / ppu), (tailPivot.y - bodyPivot.y) * (h / ppu), 0.005f)
+                };
+                dogRigCache[key] = rig;
+            }
+
+            GameObject rootObj = new GameObject("DogRigRoot");
+            rootObj.transform.SetParent(transform, false);
+            rootObj.transform.localPosition = Vector3.zero;
+            rootObj.transform.localScale = new Vector3(initialFlip ? -1f : 1f, 1f, 1f);
+            dogRigRoot = rootObj.transform;
+
+            GameObject tailObj = new GameObject("DogTail");
+            tailObj.transform.SetParent(dogRigRoot, false);
+            tailObj.transform.localPosition = rig.tailLocalPos;
+            dogTailBaseLocalPos = rig.tailLocalPos;
+            dogTailTr = tailObj.transform;
+            SpriteRenderer tailSr = tailObj.AddComponent<SpriteRenderer>();
+            tailSr.sprite = rig.tail;
+            tailSr.sortingOrder = animalOrder - 1;
+
+            GameObject bodyObj = new GameObject("DogBody");
+            bodyObj.transform.SetParent(dogRigRoot, false);
+            bodyObj.transform.localPosition = Vector3.zero;
+            dogBodyTr = bodyObj.transform;
+            SpriteRenderer bodySr = bodyObj.AddComponent<SpriteRenderer>();
+            bodySr.sprite = rig.body;
+            bodySr.sortingOrder = animalOrder;
+
+            GameObject headObj = new GameObject("DogHead");
+            headObj.transform.SetParent(dogRigRoot, false);
+            headObj.transform.localPosition = rig.headLocalPos;
+            dogHeadBaseLocalPos = rig.headLocalPos;
+            dogHeadTr = headObj.transform;
+            dogHeadSR = headObj.AddComponent<SpriteRenderer>();
+            dogHeadOpenSprite = rig.headOpen;
+            dogHeadBlinkSprite = rig.headBlink;
+            dogHeadSR.sprite = dogHeadOpenSprite;
+            dogHeadSR.sortingOrder = animalOrder + 1;
+
+            bodyRenderer.enabled = false;
+            dogRigReady = true;
+        }
+
+        private static void PaintDogEyeBlink(Color[] px, int w, int h, float cxU, float cyV, float rxU, float ryV, Color fur, Color ink)
+        {
+            int cx = Mathf.RoundToInt(cxU * w);
+            int cy = Mathf.RoundToInt(cyV * h);
+            int rx = Mathf.RoundToInt(rxU * w);
+            int ry = Mathf.RoundToInt(ryV * h);
+            for (int y = Mathf.Max(0, cy - ry); y <= Mathf.Min(h - 1, cy + ry); y++)
+            {
+                for (int x = Mathf.Max(0, cx - rx); x <= Mathf.Min(w - 1, cx + rx); x++)
+                {
+                    float nx = (x - cx) / (float)Mathf.Max(1, rx);
+                    float ny = (y - cy) / (float)Mathf.Max(1, ry);
+                    if (nx * nx + ny * ny <= 1f && px[y * w + x].a > 0.5f)
+                    {
+                        float lidY = -0.22f + 0.34f * (1f - nx * nx);
+                        px[y * w + x] = Mathf.Abs(ny - lidY) < 0.16f ? ink : fur;
+                    }
+                }
+            }
+        }
+
+        private void UpdateTrailDogStateMachine(bool forceGreeting)
+        {
+            if (dogGreetingTimer > 0f) dogGreetingTimer -= Time.deltaTime;
+
+            float distToPlayer = trackedPlayer != null
+                ? Mathf.Abs(trackedPlayer.position.x - transform.position.x)
+                : float.PositiveInfinity;
+            float distFromBase = Mathf.Abs(basePosition.x - transform.position.x);
+
+            if (forceGreeting || dogGreetingTimer > 0f || (trackedPlayer != null && distToPlayer <= 4.5f && !isFullySatisfied))
+                dogAnimState = DogAnimState.Greeting;
+            else if (trackedPlayer != null && distToPlayer <= 9.0f)
+                dogAnimState = DogAnimState.Alert;
+            else if (distFromBase > 0.08f)
+                dogAnimState = DogAnimState.Walk;
+            else if (Mathf.Abs(dogHeadAngle) > 0.5f || Mathf.Abs(dogTailAngle) > 0.5f)
+                dogAnimState = DogAnimState.ReturnToIdle;
+            else
+                dogAnimState = DogAnimState.Idle;
+
+            if (dogAnimState == DogAnimState.Alert || dogAnimState == DogAnimState.Greeting)
+            {
+                if (trackedPlayer != null)
+                {
+                    float dxToPlayer = trackedPlayer.position.x - transform.position.x;
+                    if (Mathf.Abs(dxToPlayer) > 0.30f) SetFacingLeft(dxToPlayer < 0f);
+                }
+            }
+
+            // Caminhada suave caso esteja deslocado da base
+            if (dogAnimState == DogAnimState.Walk)
+            {
+                float dx = basePosition.x - transform.position.x;
+                float targetVel = Mathf.Clamp(dx * 2.2f, -1.6f, 1.6f);
+                horizontalVelocity = Mathf.MoveTowards(horizontalVelocity, targetVel, 7.0f * Time.deltaTime);
+                if (Mathf.Abs(horizontalVelocity) > 0.05f) SetFacingLeft(horizontalVelocity < 0f);
+                float stepArc = Mathf.Abs(Mathf.Sin(Time.time * 8.5f + bobPhase)) * 0.035f;
+                transform.position = new Vector3(transform.position.x + horizontalVelocity * Time.deltaTime, basePosition.y + stepArc, 0f);
+            }
+            else
+            {
+                horizontalVelocity = 0f;
+                transform.position = basePosition;
+            }
+
+            // Piscadas naturais em Idle / Alert / ReturnToIdle
+            if (dogHeadSR != null)
+            {
+                if (dogBlinkRemaining > 0f)
+                {
+                    dogBlinkRemaining -= Time.deltaTime;
+                    dogHeadSR.sprite = dogHeadBlinkSprite != null ? dogHeadBlinkSprite : dogHeadOpenSprite;
+                }
+                else
+                {
+                    dogHeadSR.sprite = dogHeadOpenSprite;
+                    dogBlinkTimer -= Time.deltaTime;
+                    if (dogBlinkTimer <= 0f)
+                    {
+                        dogBlinkRemaining = 0.13f;
+                        dogBlinkTimer = Random.Range(3.2f, 5.6f);
+                    }
+                }
+            }
+
+            // Alvos suaves para cabeça e cauda (zero deformação exagerada, patas sempre apoiadas)
+            float targetHeadAngle = 0f;
+            float targetTailAngle = 0f;
+            float targetHeadY = 0f;
+            if (dogAnimState == DogAnimState.Idle || dogAnimState == DogAnimState.ReturnToIdle)
+            {
+                float breath = Mathf.Sin(Time.time * 2.1f + bobPhase);
+                targetHeadY = breath * 0.006f;
+                targetHeadAngle = breath * 1.1f;
+                targetTailAngle = Mathf.Sin(Time.time * 2.4f + bobPhase) * 2.2f;
+            }
+            else if (dogAnimState == DogAnimState.Alert)
+            {
+                targetHeadY = 0.014f;
+                targetHeadAngle = 4.5f + Mathf.Sin(Time.time * 2.8f + bobPhase) * 1.0f;
+                targetTailAngle = 4.0f + Mathf.Sin(Time.time * 4.5f + bobPhase) * 3.5f;
+            }
+            else if (dogAnimState == DogAnimState.Greeting)
+            {
+                targetHeadY = 0.012f + Mathf.Sin(Time.time * 5.2f + bobPhase) * 0.006f;
+                targetHeadAngle = 3.5f + Mathf.Sin(Time.time * 5.2f + bobPhase) * 3.0f;
+                targetTailAngle = Mathf.Sin(Time.time * 11.5f + bobPhase) * 15.5f;
+            }
+            else if (dogAnimState == DogAnimState.Walk)
+            {
+                targetHeadY = Mathf.Abs(Mathf.Sin(Time.time * 8.5f + bobPhase)) * 0.008f;
+                targetHeadAngle = Mathf.Sin(Time.time * 8.5f + bobPhase) * 2.5f;
+                targetTailAngle = Mathf.Sin(Time.time * 8.5f + bobPhase) * 5.5f;
+            }
+
+            dogHeadOffsetY = Mathf.Lerp(dogHeadOffsetY, targetHeadY, 8f * Time.deltaTime);
+            dogHeadAngle = Mathf.Lerp(dogHeadAngle, targetHeadAngle, 8f * Time.deltaTime);
+            dogTailAngle = Mathf.Lerp(dogTailAngle, targetTailAngle, 12f * Time.deltaTime);
+
+            if (dogHeadTr != null)
+            {
+                dogHeadTr.localPosition = dogHeadBaseLocalPos + new Vector3(0f, dogHeadOffsetY, 0f);
+                dogHeadTr.localRotation = Quaternion.Euler(0f, 0f, dogHeadAngle);
+            }
+            if (dogTailTr != null)
+            {
+                dogTailTr.localRotation = Quaternion.Euler(0f, 0f, dogTailAngle);
+            }
+            if (dogBodyTr != null && dogAnimState != DogAnimState.Walk)
+            {
+                float breathScale = 1f + Mathf.Sin(Time.time * 2.1f + bobPhase) * 0.008f;
+                dogBodyTr.localScale = new Vector3(1f, breathScale, 1f);
+            }
+            SyncAnimatorParameters(Mathf.Abs(horizontalVelocity), dogAnimState == DogAnimState.Greeting, dogAnimState == DogAnimState.Greeting);
         }
 
         private void SyncAnimatorParameters(float speed, bool isHappy, bool celebrate)

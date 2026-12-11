@@ -1325,11 +1325,33 @@ namespace FlorestaBicicleta
                 if (IsWithinRampAnimalClearance(animalDeltaFromRamp)) return;
             }
 
+            bool isTrailDogSpawn = !string.IsNullOrEmpty(displayName)
+                && (displayName.Contains("Cachorr") || displayName.Contains("Cão"));
+            if (isTrailDogSpawn)
+            {
+                // Mantém o cachorrinho afastado de troncos e raízes de árvores para leitura limpa no gramado/trilha
+                for (int i = 0; i < seg.root.transform.childCount; i++)
+                {
+                    Transform ch = seg.root.transform.GetChild(i);
+                    SpriteRenderer sr = ch.GetComponent<SpriteRenderer>();
+                    if (ch.name == "PropVivo" && sr != null && sr.sprite != null && sr.sprite.bounds.size.y > 2.6f)
+                    {
+                        float dxTree = xPos - ch.position.x;
+                        if (Mathf.Abs(dxTree) < 2.6f)
+                        {
+                            float dir = dxTree >= 0f ? 1f : -1f;
+                            xPos = Mathf.Clamp(ch.position.x + dir * 2.8f, seg.startX + 3.8f, seg.endX - 3.8f);
+                        }
+                    }
+                }
+            }
+
             float hillElev = (seg.biome == BiomeType.Colinas) ? ComputeSegmentElevationAtX(seg, xPos, out _) : 0f;
             float hillShift = GetHillPropYShift(seg, hillElev);
+            float dogGroundBias = isTrailDogSpawn ? -0.04f : 0f;
             GameObject obj = new GameObject($"Animal_{displayName}_{seg.index}");
             obj.transform.SetParent(seg.root.transform, false);
-            obj.transform.position = new Vector3(xPos, WorldDepth.UpperVergeY + hillElev + hillShift, 0f);
+            obj.transform.position = new Vector3(xPos, WorldDepth.UpperVergeY + dogGroundBias + hillElev + hillShift, 0f);
 
             // Variação sutil e controlada de tamanho para manter leitura coerente entre espécies
             float scaleVar = 0.94f + ((Mathf.Abs(Mathf.RoundToInt(xPos * 10f)) + seg.index) % 4) * 0.03f;
