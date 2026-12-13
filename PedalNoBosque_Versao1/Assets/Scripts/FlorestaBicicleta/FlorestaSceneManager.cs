@@ -40,7 +40,7 @@ namespace FlorestaBicicleta
         // HUD
         private GameObject gameplayHudRootObj;
         private CanvasGroup gameplayHudGroupRef;
-        private Image topLeftOrderRimImage; private Image topLeftOrderCardImage; private TextMeshProUGUI orderTitleText;
+        private Image topLeftOrderRimImage; private Image topLeftOrderCardImage; private TextMeshProUGUI orderTitleText; private GameObject aheadCuePillObj; private Image aheadCueBgImage; private TextMeshProUGUI aheadCueText; private DayPeriod lastPeriodBonusAwarded = (DayPeriod)(-1); private void TryAwardPeriodDeliveryBonus() { if (dayNightCycle != null && dayNightCycle.CurrentPeriod != lastPeriodBonusAwarded) { lastPeriodBonusAwarded = dayNightCycle.CurrentPeriod; progressManager?.AddStars(1); ShowMessage($"Entrega em {DayNightCycleController.GetPeriodDisplayName(dayNightCycle.CurrentPeriod)}: +1★ bônus!", 3.0f, new Color(1f, 0.90f, 0.52f, 1f), TopBannerPriority.Low); } } private void UpdateAheadTrailCue() { if (aheadCuePillObj == null || player == null) return; float px = player.transform.position.x; float bestWaterDx = 999f; var waters = FlorestaTopDown.WaterColumn.ActiveWaterColumns; for (int i = 0; i < waters.Count; i++) { var w = waters[i]; if (w == null) continue; float dx = w.transform.position.x - px; if (dx >= 9f && dx <= 24f && dx < bestWaterDx) bestWaterDx = dx; } if (player.waterLevel < 42f && bestWaterDx < 900f) { aheadCuePillObj.SetActive(true); if (aheadCueBgImage != null) aheadCueBgImage.color = new Color(0.10f, 0.27f, 0.36f, 0.90f); aheadCueText.text = $"Fonte à frente · {Mathf.RoundToInt(bestWaterDx)}m"; return; } float bestRampDx = 999f; var ramps = JumpRamp.ActiveRamps; for (int i = 0; i < ramps.Count; i++) { var r = ramps[i]; if (r == null) continue; float dx = r.transform.position.x - px; if (dx >= 9f && dx <= 24f && dx < bestRampDx) bestRampDx = dx; } if (bestRampDx < 900f) { aheadCuePillObj.SetActive(true); if (aheadCueBgImage != null) aheadCueBgImage.color = new Color(0.35f, 0.25f, 0.11f, 0.90f); aheadCueText.text = $"Rampa à frente · {Mathf.RoundToInt(bestRampDx)}m"; return; } float bestAnimalDx = 999f; string bestAnimalName = null; if (trackGenerator != null && trackGenerator.ActiveAnimals != null) { var animals = trackGenerator.ActiveAnimals; for (int i = 0; i < animals.Count; i++) { var a = animals[i]; if (a == null || a.isFullySatisfied || a.emotion == ForestAnimal.EmotionState.Saciado) continue; float dx = a.transform.position.x - px; if (dx >= 9f && dx <= 24f && dx < bestAnimalDx) { bestAnimalDx = dx; bestAnimalName = a.animalName; } } } if (!string.IsNullOrEmpty(bestAnimalName)) { aheadCuePillObj.SetActive(true); if (aheadCueBgImage != null) aheadCueBgImage.color = new Color(0.13f, 0.27f, 0.19f, 0.90f); aheadCueText.text = $"{bestAnimalName} · {Mathf.RoundToInt(bestAnimalDx)}m"; return; } aheadCuePillObj.SetActive(false); }
         private Image orderFoodIconImage;
         private Image orderProgressFillImage;
         private TextMeshProUGUI biomeSlopeText;
@@ -395,7 +395,7 @@ namespace FlorestaBicicleta
                         ShowMessage($"{ForestAnimalDialogue.GetAteMoreLine(animal.kind, animal.mealsEaten, animal.requiredMeals)} +80 pts", 3.2f, new Color(0.75f, 1f, 0.78f, 1f), TopBannerPriority.Low);
                     break;
                 case ForestAnimal.FeedResult.FullySatisfied:
-                    puppyCompanion?.TriggerHappy(3.5f);
+                    puppyCompanion?.TriggerHappy(3.5f); TryAwardPeriodDeliveryBonus();
                     bool isNamedTrailDog = animal.animalName.Contains("Cachorr") || animal.animalName.Contains("Cão");
                     if (animal.kind == ParkSpriteFactory.AnimalKind.Gato && !isNamedTrailDog)
                         ShowMessage("Miau! O Gato ficou super feliz e agora está acompanhando a sua bicicleta! +175 pts", 4.5f, new Color(1f, 0.82f, 0.94f, 1f), TopBannerPriority.Low);
@@ -408,7 +408,7 @@ namespace FlorestaBicicleta
                     break;
                 case ForestAnimal.FeedResult.TriggeredSquirrelSecret:
                     ShowMessage("Entrega ao Esquilo concluída · +300 pts. Ele revelou uma toca secreta!", 3.4f, new Color(1f, 0.88f, 0.48f, 1f), TopBannerPriority.Low);
-                    digSite.ActivateDigging(animal);
+                    digSite.ActivateDigging(animal); TryAwardPeriodDeliveryBonus();
                     break;
                 case ForestAnimal.FeedResult.AlreadyFull:
                     ShowMessage($"O {animal.animalName} já está cheio, mas adorou o carinho! +20 pts", 2.2f, new Color(1f, 0.85f, 0.95f, 1f), TopBannerPriority.Low);
@@ -1795,7 +1795,7 @@ namespace FlorestaBicicleta
             weatherPillObj.GetComponent<Image>().raycastTarget = false;
             weatherPillText = CreateSingleLineTMP(weatherPillObj.transform, "WeatherBriefText", "Arco-íris",
                 13, TextAlignmentOptions.Center, new Color(1f, 0.96f, 0.80f, 1f));
-            weatherPillText.rectTransform.sizeDelta = new Vector2(102f, 22f);
+            weatherPillText.rectTransform.sizeDelta = new Vector2(102f, 22f); aheadCuePillObj = CreateRoundedPanel(hudRoot, "AheadTrailCuePill", new Vector2(1f, 0.56f), new Vector2(1f, 0.56f), new Vector2(-16f, 0f), new Vector2(174f, 32f), new Color(0.13f, 0.27f, 0.19f, 0.90f)); aheadCueBgImage = aheadCuePillObj.GetComponent<Image>(); aheadCueBgImage.raycastTarget = false; aheadCueText = CreateSingleLineTMP(aheadCuePillObj.transform, "AheadTrailCueText", "À frente", 13, TextAlignmentOptions.Center, new Color(1f, 0.97f, 0.86f, 1f)); aheadCueText.rectTransform.sizeDelta = new Vector2(160f, 24f); aheadCueText.raycastTarget = false; aheadCuePillObj.SetActive(false);
             weatherPillObj.SetActive(false);
             regionBannerObj.SetActive(false);
 
@@ -3141,7 +3141,7 @@ namespace FlorestaBicicleta
             }
 
             if (basketText != null && player != null)
-                basketText.text = $"{player.BasketUsedSlots}/{player.maxBasketSize} tipos <color=#C8DEC4><size=11>{player.maxDistanceKm:F1} km</size></color>";
+                basketText.text = $"{player.BasketUsedSlots}/{player.maxBasketSize} tipos <color=#C8DEC4><size=11>{player.maxDistanceKm:F1} km</size></color>"; UpdateAheadTrailCue();
             if (basketPopoverPanel != null && basketPopoverPanel.activeSelf)
                 RefreshBasketPopoverText();
 

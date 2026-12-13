@@ -106,7 +106,7 @@ namespace FlorestaBicicleta
         private float nextBasketLookCheck;
         private bool basketAnimalNearby;
         private float slopeMultiplier = 1f;
-        private float bikeSpeedMultiplier = 1f; private int lastAppliedScoreTier = -1;
+        private float bikeSpeedMultiplier = 1f; private float stumbleRecoveryScale = 1f; private int lastAppliedScoreTier = -1;
         private float slopeTiltDeg = 0f;
         private float currentTrackElevation = 0f;
         private float currentTrackPitchDeg = 0f;
@@ -452,7 +452,7 @@ namespace FlorestaBicicleta
                 _                 => 6
             };
 
-            string bikeId = pm.GetEquippedId(CustomizationCategory.Bicicletas);
+            string bikeId = pm.GetEquippedId(CustomizationCategory.Bicicletas); string puppyEquippedId = pm.GetEquippedId(CustomizationCategory.Cachorrinho); waterDrainPerSecond = puppyEquippedId != "puppy_default" ? 1.55f : 2.0f; string accId = pm.GetEquippedId(CustomizationCategory.Acessorios); stumbleRecoveryScale = (accId == "acc_capacete" || bikeId == "bike_estelar") ? 1.65f : (bikeId != "bike_default" ? 1.30f : 1.0f);
             bikeSpeedMultiplier = bikeId switch
             {
                 "bike_estelar" => 1.12f,
@@ -930,7 +930,7 @@ namespace FlorestaBicicleta
                 return;
             }
 
-            float minDragPx = Mathf.Max(20f, Screen.width * 0.020f);
+            float minDragPx = Mathf.Max(26f, Screen.width * 0.024f);
             float maxDragPx = Mathf.Max(95f, Screen.width * 0.11f);
             float swipeUpPx = Mathf.Max(55f, Screen.height * 0.075f);
 
@@ -1004,7 +1004,7 @@ namespace FlorestaBicicleta
                     float heldSec = Time.unscaledTime - touchStartTime;
                     bool overUINow = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(tid);
                     if (!touchStartedOverUI && !overUINow && !touchDragging && !touchSwipeJumped
-                        && touchMaxTravelPx < minDragPx && heldSec <= 0.32f)
+                        && touchMaxTravelPx < minDragPx * 0.80f && heldSec <= 0.28f)
                     {
                         touchTapDeliver = true;
                     }
@@ -1077,7 +1077,7 @@ namespace FlorestaBicicleta
             if (bellPressed) RingBell();
             if (jumpPressed) TriggerJump();
 
-            if (lastAppliedScoreTier >= 0 && (score / 150) > lastAppliedScoreTier) { ApplyCustomizationVisuals(); var pmT = PlayerProgressManager.Instance; GameVisualTheme newSt = StyleThemeManager.GetEffectiveCharacterStyle(StyleThemeManager.ParseTheme(pmT?.Data != null ? pmT.Data.selectedTheme : "bosque"), score, out int newTier); FlorestaSoundFX.Instance?.PlayStar(); onInfoMessage?.Invoke($"Novo visual ({newTier * 150} pts): {StyleThemeManager.GetDisplayName(newSt)}!"); } if (stumbleTimer > 0f) stumbleTimer -= Time.deltaTime;
+            if (lastAppliedScoreTier >= 0 && (score / 150) > lastAppliedScoreTier) { ApplyCustomizationVisuals(); var pmT = PlayerProgressManager.Instance; GameVisualTheme newSt = StyleThemeManager.GetEffectiveCharacterStyle(StyleThemeManager.ParseTheme(pmT?.Data != null ? pmT.Data.selectedTheme : "bosque"), score, out int newTier); FlorestaSoundFX.Instance?.PlayStar(); onInfoMessage?.Invoke($"Novo visual ({newTier * 150} pts): {StyleThemeManager.GetDisplayName(newSt)}!"); } if (stumbleTimer > 0f) stumbleTimer -= Time.deltaTime * stumbleRecoveryScale;
 
             float comboBoost = happyCombo >= 3 ? 1.18f : 1f;
             float thirstPenalty = waterLevel <= 1f ? 0.55f : 1f;

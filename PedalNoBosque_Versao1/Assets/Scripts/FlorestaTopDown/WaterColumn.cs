@@ -8,7 +8,7 @@ namespace FlorestaTopDown
     /// </summary>
     public class WaterColumn : MonoBehaviour
     {
-        public void Setup()
+        public static readonly System.Collections.Generic.List<WaterColumn> ActiveWaterColumns = new System.Collections.Generic.List<WaterColumn>(); private void OnEnable() { if (!ActiveWaterColumns.Contains(this)) ActiveWaterColumns.Add(this); } private void OnDisable() { ActiveWaterColumns.Remove(this); } public void Setup()
         {
             SpriteRenderer sr = gameObject.AddComponent<SpriteRenderer>();
             Texture2D tex = Resources.Load<Texture2D>("Floresta/coluna_agua");

@@ -269,7 +269,7 @@ namespace FlorestaBicicleta
                 bool riding = rider == null || !rider.isOnFoot;
                 float direction = rider != null ? rider.FacingDirection : 1f;
                 headlightSR.transform.localPosition = new Vector3(.77f * direction, 1.22f, 0f);
-                headlightSR.transform.localScale = new Vector3(direction, .76f, 1f);
+                bool hasGoldLantern = PlayerProgressManager.Instance != null && PlayerProgressManager.Instance.GetEquippedId(CustomizationCategory.Acessorios) == "acc_lanterna"; float beamLen = hasGoldLantern ? 1.38f : 1f; headlightSR.transform.localScale = new Vector3(direction * beamLen, hasGoldLantern ? 0.92f : .76f, 1f);
                 headlightSR.transform.localRotation = Quaternion.Euler(0f, 0f, -8f * direction);
                 headlightSR.color = new Color(1f, .91f, .66f, riding ? nightStrength * .58f : 0f);
 
