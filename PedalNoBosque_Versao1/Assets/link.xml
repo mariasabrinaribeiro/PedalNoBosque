@@ -1,0 +1,7 @@
+<linker>
+  <assembly fullname="Assembly-CSharp">
+    <type fullname="FlorestaBicicleta.PlayerSaveData" preserve="all"/>
+    <type fullname="FlorestaBicicleta.CollectibleSaveEntry" preserve="all"/>
+    <type fullname="FlorestaBicicleta.FlorestaSceneManager" preserve="all"/>
+  </assembly>
+</linker>

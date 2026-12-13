@@ -1,0 +1,288 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FlorestaBicicleta
+{
+    public enum GameVisualTheme
+    {
+        Bosque,
+        Natal,
+        Emo,
+        Primavera
+    }
+
+    /// <summary>
+    /// Gerencia os Temas Visuais escolhidos pelo jogador na entrada e a evolução de estilo
+    /// da protagonista, do cachorrinho e da interface a cada 30 pontos ganhos no passeio.
+    /// </summary>
+    public static class StyleThemeManager
+    {
+        private static readonly Dictionary<GameVisualTheme, Sprite> hatCache = new Dictionary<GameVisualTheme, Sprite>();
+        private static readonly Dictionary<GameVisualTheme, Sprite> themedBikeCache = new Dictionary<GameVisualTheme, Sprite>();
+
+        public static Sprite GetOrCreateThemedBikeSprite(Sprite baseSprite, GameVisualTheme style)
+        {
+            if (baseSprite == null || style == GameVisualTheme.Bosque) return baseSprite;
+            if (themedBikeCache.TryGetValue(style, out Sprite cached) && cached != null) return cached;
+
+            Texture2D copy = FlorestaSpriteFactory.GetReadableTextureCopy(baseSprite.texture);
+            if (copy == null || !copy.isReadable) return baseSprite;
+
+            Color[] px = copy.GetPixels();
+            int w = copy.width;
+            int h = copy.height;
+            // Região da cabeça/capacete em girl_bike.png (terço superior esquerdo/central)
+            int minY = Mathf.RoundToInt(h * 0.68f);
+            int maxY = h - 1;
+            int minX = Mathf.RoundToInt(w * 0.18f);
+            int maxX = Mathf.RoundToInt(w * 0.68f);
+
+            for (int y = minY; y <= maxY; y++)
+            {
+                int row = y * w;
+                for (int x = minX; x <= maxX; x++)
+                {
+                    Color c = px[row + x];
+                    if (c.a < 0.2f) continue;
+
+                    // Detecta o capacete ciano-turquesa (azul+verde bem maiores que vermelho)
+                    bool isCyanHelmet = c.b > c.r * 1.25f && c.g > c.r * 1.15f && c.b > 0.35f;
+                    // Faixa branca/clara no capacete
+                    bool isHelmetStripe = isCyanHelmet && c.r > 0.55f && c.g > 0.78f && c.b > 0.78f;
+
+                    if (isCyanHelmet)
+                    {
+                        float lum = Mathf.Clamp01((c.r * 0.25f + c.g * 0.45f + c.b * 0.45f));
+                        if (style == GameVisualTheme.Natal)
+                        {
+                            // Capacete vermelho de Natal com faixa branca fofa
+                            px[row + x] = isHelmetStripe
+                                ? new Color(0.98f, 0.96f, 0.92f, c.a)
+                                : Color.Lerp(new Color(0.58f, 0.08f, 0.12f, c.a), new Color(0.92f, 0.20f, 0.22f, c.a), lum);
+                        }
+                        else if (style == GameVisualTheme.Emo)
+                        {
+                            // Capacete roxo-escuro estilizado com faixa lilás
+                            px[row + x] = isHelmetStripe
+                                ? new Color(0.84f, 0.56f, 1.0f, c.a)
+                                : Color.Lerp(new Color(0.14f, 0.08f, 0.24f, c.a), new Color(0.36f, 0.20f, 0.54f, c.a), lum);
+                        }
+                        else if (style == GameVisualTheme.Primavera)
+                        {
+                            // Capacete rosa-floral com faixa creme
+                            px[row + x] = isHelmetStripe
+                                ? new Color(1.0f, 0.96f, 0.86f, c.a)
+                                : Color.Lerp(new Color(0.68f, 0.24f, 0.44f, c.a), new Color(0.98f, 0.54f, 0.74f, c.a), lum);
+                        }
+                    }
+                }
+            }
+
+            copy.SetPixels(px);
+            copy.Apply();
+            copy.filterMode = FilterMode.Bilinear;
+            copy.wrapMode = TextureWrapMode.Clamp;
+
+            Vector2 normPivot = new Vector2(baseSprite.pivot.x / baseSprite.rect.width, baseSprite.pivot.y / baseSprite.rect.height);
+            Sprite themed = Sprite.Create(copy, baseSprite.rect, normPivot, baseSprite.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            themedBikeCache[style] = themed;
+            return themed;
+        }
+
+        public static GameVisualTheme ParseTheme(string id)
+        {
+            switch ((id ?? "").ToLowerInvariant())
+            {
+                case "natal":     return GameVisualTheme.Natal;
+                case "emo":       return GameVisualTheme.Emo;
+                case "primavera": return GameVisualTheme.Primavera;
+                default:          return GameVisualTheme.Bosque;
+            }
+        }
+
+        public static string ToId(GameVisualTheme theme)
+        {
+            switch (theme)
+            {
+                case GameVisualTheme.Natal:     return "natal";
+                case GameVisualTheme.Emo:       return "emo";
+                case GameVisualTheme.Primavera: return "primavera";
+                default:                        return "bosque";
+            }
+        }
+
+        public static string GetDisplayName(GameVisualTheme theme)
+        {
+            switch (theme)
+            {
+                case GameVisualTheme.Natal:     return "Natal Encantado";
+                case GameVisualTheme.Emo:       return "Estilo Emo";
+                case GameVisualTheme.Primavera: return "Primavera Florida";
+                default:                        return "Bosque Clássico";
+            }
+        }
+
+        public static GameVisualTheme CycleNext(GameVisualTheme current)
+        {
+            int next = ((int)current + 1) % 4;
+            return (GameVisualTheme)next;
+        }
+
+        /// <summary>
+        /// Cor principal dos cartões do HUD casada com o tema escolhido pelo jogador.
+        /// </summary>
+        public static Color GetHudCardColor(GameVisualTheme theme)
+        {
+            switch (theme)
+            {
+                case GameVisualTheme.Natal:     return new Color(0.28f, 0.10f, 0.12f, 0.94f);
+                case GameVisualTheme.Emo:       return new Color(0.15f, 0.10f, 0.24f, 0.95f);
+                case GameVisualTheme.Primavera: return new Color(0.18f, 0.30f, 0.24f, 0.94f);
+                default:                        return new Color(0.08f, 0.21f, 0.16f, 0.94f);
+            }
+        }
+
+        public static Color GetHudAccentColor(GameVisualTheme theme)
+        {
+            switch (theme)
+            {
+                case GameVisualTheme.Natal:     return new Color(0.95f, 0.78f, 0.32f, 0.85f);
+                case GameVisualTheme.Emo:       return new Color(0.76f, 0.54f, 0.98f, 0.85f);
+                case GameVisualTheme.Primavera: return new Color(0.98f, 0.68f, 0.82f, 0.85f);
+                default:                        return new Color(0.96f, 0.86f, 0.60f, 0.72f);
+            }
+        }
+
+        /// <summary>
+        /// Determina o estágio de estilo da personagem/cachorro com base no tema escolhido + pontuação (a cada 30 pts).
+        /// 0..29: tema escolhido | 30..59: Natal | 60..89: Emo | 90..119: Primavera + troca de visual do cachorro.
+        /// </summary>
+        public static GameVisualTheme GetEffectiveCharacterStyle(GameVisualTheme baseTheme, int score, out int tier)
+        {
+            tier = Mathf.Max(0, score / 150);
+            if (tier == 0) return baseTheme;
+            int idx = ((int)baseTheme + tier) % 4;
+            return (GameVisualTheme)idx;
+        }
+
+        public static Color GetBikeTint(GameVisualTheme style)
+        {
+            switch (style)
+            {
+                case GameVisualTheme.Natal:     return new Color(1f, 0.92f, 0.92f, 1f);
+                case GameVisualTheme.Emo:       return new Color(0.88f, 0.82f, 0.98f, 1f);
+                case GameVisualTheme.Primavera: return new Color(1f, 0.94f, 0.98f, 1f);
+                default:                        return Color.white;
+            }
+        }
+
+        public static StyleAccessoriesFactory.PuppyOutfitStyle GetPuppyOutfitForStyle(GameVisualTheme style, int tier)
+        {
+            if (tier >= 3 && style == GameVisualTheme.Bosque) return StyleAccessoriesFactory.PuppyOutfitStyle.Capinha;
+            switch (style)
+            {
+                case GameVisualTheme.Natal:     return StyleAccessoriesFactory.PuppyOutfitStyle.Sueter;
+                case GameVisualTheme.Emo:       return StyleAccessoriesFactory.PuppyOutfitStyle.Bandana;
+                case GameVisualTheme.Primavera: return StyleAccessoriesFactory.PuppyOutfitStyle.ColeiraFlor;
+                default:                        return StyleAccessoriesFactory.PuppyOutfitStyle.Capinha;
+            }
+        }
+
+        public static Sprite GetOrCreateThemeHatSprite(GameVisualTheme style)
+        {
+            if (style == GameVisualTheme.Bosque) return StyleAccessoriesFactory.GetOrCreateTiaraFlowersSprite();
+            if (hatCache.TryGetValue(style, out Sprite cached) && cached != null) return cached;
+
+            const int w = 76, h = 58;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color[] clear = new Color[w * h];
+            for (int i = 0; i < clear.Length; i++) clear[i] = Color.clear;
+            tex.SetPixels(clear);
+
+            Color ink = new Color(0.22f, 0.10f, 0.07f, 1f);
+            if (style == GameVisualTheme.Natal)
+            {
+                // Gorro de Natal aconchegante com pompom creme
+                Color red = new Color(0.86f, 0.18f, 0.22f, 1f);
+                Color cream = new Color(0.98f, 0.96f, 0.90f, 1f);
+                DrawEllipse(tex, 38, 16, 26, 9, ink);
+                DrawEllipse(tex, 38, 16, 24, 7, cream);
+                for (int y = 20; y <= 46; y++)
+                {
+                    float t = (y - 20f) / 26f;
+                    int halfW = Mathf.RoundToInt(Mathf.Lerp(21f, 4f, t));
+                    int cx = Mathf.RoundToInt(Mathf.Lerp(38f, 22f, t * t));
+                    for (int x = cx - halfW - 2; x <= cx + halfW + 2; x++)
+                    {
+                        if (x < 0 || x >= w) continue;
+                        bool border = x < cx - halfW || x > cx + halfW;
+                        tex.SetPixel(x, y, border ? ink : red);
+                    }
+                }
+                DrawCircle(tex, 20, 47, 7, ink);
+                DrawCircle(tex, 20, 47, 5, cream);
+            }
+            else if (style == GameVisualTheme.Emo)
+            {
+                // Boina / gorro estilizado roxo escuro com estrelinha lilás
+                Color purpleDark = new Color(0.20f, 0.12f, 0.30f, 1f);
+                Color lilac = new Color(0.84f, 0.56f, 1f, 1f);
+                DrawEllipse(tex, 38, 22, 27, 15, ink);
+                DrawEllipse(tex, 38, 22, 25, 13, purpleDark);
+                DrawEllipse(tex, 38, 13, 25, 6, ink);
+                DrawEllipse(tex, 38, 13, 23, 4, new Color(0.32f, 0.20f, 0.44f, 1f));
+                DrawCircle(tex, 49, 23, 5, ink);
+                DrawCircle(tex, 49, 23, 3.5f, lilac);
+            }
+            else // Primavera
+            {
+                Color vine = new Color(0.28f, 0.62f, 0.26f, 1f);
+                Color pink = new Color(1f, 0.58f, 0.78f, 1f);
+                Color yellow = new Color(1f, 0.88f, 0.36f, 1f);
+                DrawEllipse(tex, 38, 16, 25, 7, ink);
+                DrawEllipse(tex, 38, 16, 23, 5, vine);
+                int[] fx = { 22, 38, 54 };
+                foreach (int x in fx)
+                {
+                    DrawCircle(tex, x, 22, 7, ink);
+                    DrawCircle(tex, x, 22, 5.5f, pink);
+                    DrawCircle(tex, x, 22, 2.5f, yellow);
+                }
+            }
+
+            tex.Apply();
+            Sprite sp = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.32f), 86f);
+            hatCache[style] = sp;
+            return sp;
+        }
+
+        private static void DrawCircle(Texture2D tex, float cx, float cy, float r, Color c)
+        {
+            int x0 = Mathf.Max(0, Mathf.FloorToInt(cx - r));
+            int x1 = Mathf.Min(tex.width - 1, Mathf.CeilToInt(cx + r));
+            int y0 = Mathf.Max(0, Mathf.FloorToInt(cy - r));
+            int y1 = Mathf.Min(tex.height - 1, Mathf.CeilToInt(cy + r));
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                    if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r)
+                        tex.SetPixel(x, y, c);
+        }
+
+        private static void DrawEllipse(Texture2D tex, float cx, float cy, float rx, float ry, Color c)
+        {
+            int x0 = Mathf.Max(0, Mathf.FloorToInt(cx - rx));
+            int x1 = Mathf.Min(tex.width - 1, Mathf.CeilToInt(cx + rx));
+            int y0 = Mathf.Max(0, Mathf.FloorToInt(cy - ry));
+            int y1 = Mathf.Min(tex.height - 1, Mathf.CeilToInt(cy + ry));
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    float nx = (x - cx) / Mathf.Max(1f, rx);
+                    float ny = (y - cy) / Mathf.Max(1f, ry);
+                    if (nx * nx + ny * ny <= 1f) tex.SetPixel(x, y, c);
+                }
+        }
+    }
+}
