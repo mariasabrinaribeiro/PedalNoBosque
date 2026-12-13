@@ -708,7 +708,7 @@ namespace FlorestaBicicleta
 
         private void TriggerHungerGameOver(string reason)
         {
-            if (gameOverTriggeredByHunger) return;
+            if (gameOverTriggeredByHunger) return; if (!isSpecialChallengeActive) { consecutiveMissedAnimals = 0; secondsSinceLastAnimalFed = 0f; ShowMessage("Os amigos do bosque esperam um lanchinho!", 3.0f, new Color(1f, 0.90f, 0.56f, 1f), TopBannerPriority.Low); return; }
             gameOverTriggeredByHunger = true;
             isSpecialChallengeActive = false;
             specialChallengeTimer = 0f;
@@ -1566,7 +1566,7 @@ namespace FlorestaBicicleta
             orderTitleText.rectTransform.offsetMax = new Vector2(-12f, -7f);
 
             nearbyOrderText = CreateSingleLineTMP(topLeftOrderCard.transform, "NearbyOrder", "Na cesta: 0 · Faltam 6",
-                12, TextAlignmentOptions.Left, new Color(0.86f, 0.98f, 0.89f, 0.96f));
+                15, TextAlignmentOptions.Left, new Color(0.86f, 0.98f, 0.89f, 0.96f)); nearbyOrderText.fontStyle = FontStyles.Bold;
             nearbyOrderText.rectTransform.anchorMin = new Vector2(0f, 0f);
             nearbyOrderText.rectTransform.anchorMax = new Vector2(1f, 0f);
             nearbyOrderText.rectTransform.pivot = new Vector2(0.5f, 0f);
@@ -1864,13 +1864,13 @@ namespace FlorestaBicicleta
             // Dica discreta de gestos táteis no rodapé (exibida apenas no modo touch/celular quando nenhum painel está aberto)
             mobileTouchHintObj = CreateRoundedPanel(hudRoot, "MobileTouchHintPill",
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 18f), new Vector2(468f, 28f),
+                new Vector2(0f, 22f), new Vector2(210f, 38f),
                 new Color(0.09f, 0.19f, 0.14f, 0.80f));
             mobileTouchHintObj.GetComponent<Image>().raycastTarget = false;
             mobileTouchHintText = CreateSingleLineTMP(mobileTouchHintObj.transform, "MobileTouchHintText",
-                "Arraste ◀ ▶ para pedalar · ▲ pular · Toque na tela ou em Entregar",
-                12, TextAlignmentOptions.Center, new Color(0.95f, 0.96f, 0.88f, 0.96f));
-            mobileTouchHintText.rectTransform.sizeDelta = new Vector2(448f, 22f);
+                "Arraste   >>>", 17, TextAlignmentOptions.Center, new Color(1f, 0.96f, 0.78f, 1f)); mobileTouchHintText.fontStyle = FontStyles.Bold; Outline hintOut = mobileTouchHintObj.AddComponent<Outline>(); hintOut.effectColor = new Color(0.96f, 0.78f, 0.34f, 0.92f); hintOut.effectDistance = new Vector2(1.8f, -1.8f);
+                // ok
+            mobileTouchHintText.rectTransform.sizeDelta = new Vector2(196f, 28f);
             mobileTouchHintObj.SetActive(false);
 
             // Painel da Cozinha centralizado na tela (protegido contra qualquer exceção para nunca impedir a Tela de Título!)
@@ -3332,8 +3332,8 @@ namespace FlorestaBicicleta
                         int inBasket = CountInBasket(nearest.wantedFood);
                         int missing = Mathf.Max(0, req - inBasket);
                         nearbyOrderText.text = missing > 0
-                            ? $"{challengeTag}Na cesta: {inBasket} · {(missing == 1 ? "Falta 1" : $"Faltam {missing}")}"
-                            : (nearestAnimalDist <= maxRange ? $"{challengeTag}Pronto na cesta ({inBasket}/{req})" : $"{challengeTag}Pronto na cesta ({inBasket}/{req}) · Aproxime-se");
+                            ? $"{challengeTag}{inBasket}/{req}" : (nearestAnimalDist <= maxRange ? $"{challengeTag}{inBasket}/{req}  OK!" : $"{challengeTag}{inBasket}/{req}");
+                            // ok
                         nearbyOrderText.color = missing > 0
                             ? new Color(1f, 0.88f, 0.56f, 1f)
                             : (nearestAnimalDist <= maxRange ? new Color(0.82f, 1f, 0.84f, 1f) : new Color(0.94f, 0.92f, 0.76f, 1f));
@@ -3458,7 +3458,7 @@ namespace FlorestaBicicleta
             {
                 bool showHint = touchMode && !anyUiPanelOpen && !(hasHungryTarget && hasWantedItem && !wolfBlocksDelivery) && nearbyUndiscoveredAnimal == null && !(digButtonObj != null && digButtonObj.activeSelf) && !(adventureEventButtonObj != null && adventureEventButtonObj.activeSelf) && player != null && player.distanceMeters < 18f;
                 if (mobileTouchHintObj.activeSelf != showHint)
-                    mobileTouchHintObj.SetActive(showHint);
+                    mobileTouchHintObj.SetActive(showHint); if (showHint) { RectTransform hrt = mobileTouchHintObj.GetComponent<RectTransform>(); if (hrt != null) hrt.anchoredPosition = new Vector2(Mathf.Sin(Time.unscaledTime * 3.2f) * 42f, 22f); }
             }
 
             bool canObserveNow = nearbyUndiscoveredAnimal != null && !wolfBlocksDelivery;
