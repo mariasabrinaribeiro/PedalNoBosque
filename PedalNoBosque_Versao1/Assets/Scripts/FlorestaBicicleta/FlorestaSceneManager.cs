@@ -2860,7 +2860,7 @@ namespace FlorestaBicicleta
                     return;
                 }
             }
-            int selected = Mathf.Clamp(current + delta, 0, GetKitchenStock(food));
+            if (delta > 0 && player != null && !player.CanAcceptFoodType(food) && CountInBasket(food) == 0) { if (kitchenPrepStatus != null) kitchenPrepStatus.text = $"Cesta cheia ({player.maxBasketSize}/{player.maxBasketSize} tipos)! Remova 1 item com −."; FlorestaSoundFX.Instance?.PlayWrong(); return; } int stock = GetKitchenStock(food); if (delta > 0 && current >= stock) { if (kitchenPrepStatus != null) kitchenPrepStatus.text = stock <= 0 ? $"Sem estoque de {FoodInfo.GetDisplayName(food)} na cozinha." : $"Limite de estoque atingido ({stock}x {FoodInfo.GetDisplayName(food)})."; FlorestaSoundFX.Instance?.PlayWrong(); return; } int selected = Mathf.Clamp(current + delta, 0, stock);
             pendingBasketQuantities[food] = selected;
             RefreshKitchenBasketUI();
         }
@@ -2887,8 +2887,8 @@ namespace FlorestaBicicleta
                     FoodType wanted = currentTargetWantedFood.Value;
                     int missing = Mathf.Max(0, currentTargetRequiredAmount - CountInBasket(wanted));
                     kitchenCompleteOrderLabel.text = missing > 0
-                        ? $"Completar (+{missing} {FoodInfo.GetDisplayName(wanted)})"
-                        : "Pedido na cesta!";
+                        ? $"Completar e Entregar (+{missing})"
+                        : "Entregar agora!";
                 }
                 else
                 {
@@ -2899,10 +2899,10 @@ namespace FlorestaBicicleta
             {
                 kitchenSaveBasketLabel.text = !kitchenOpenedForActiveOrder
                     ? (totalPending > 0 ? $"Guardar ({totalPending}) e voltar" : "Guardar e voltar ao passeio")
-                    : (totalPending > 0 ? $"Guardar ({totalPending})" : "Guardar na cesta");
+                    : (totalPending > 0 ? $"Guardar ({totalPending})" : "Voltar ao passeio");
             }
             if (kitchenSaveBasketButton != null)
-                kitchenSaveBasketButton.interactable = !kitchenOpenedForActiveOrder || totalPending > 0;
+                kitchenSaveBasketButton.interactable = true;
         }
 
         private void SelectKitchenTab(bool recipes)
@@ -2940,7 +2940,7 @@ namespace FlorestaBicicleta
             {
                 if (kitchenPrepStatus != null)
                     kitchenPrepStatus.text = $"Pedido de {FoodInfo.GetDisplayName(wanted)} já está completo na cesta!";
-                FlorestaSoundFX.Instance?.PlayHappy();
+                FlorestaSoundFX.Instance?.PlayHappy(); kitchenManuallyClosed = true; if (kitchenPanel != null) kitchenPanel.SetActive(false); player?.ThrowFood();
                 return;
             }
 
@@ -2979,7 +2979,7 @@ namespace FlorestaBicicleta
                     : orderNote;
             }
             FlorestaSoundFX.Instance?.PlayHappy();
-            CloseKitchenIfOrderReady(wanted);
+            CloseKitchenIfOrderReady(wanted); if (CountInBasket(wanted) >= currentTargetRequiredAmount) { kitchenManuallyClosed = true; if (kitchenPanel != null) kitchenPanel.SetActive(false); player?.ThrowFood(); }
         }
 
         private void FocusKitchenOnActiveOrder()
@@ -3064,11 +3064,11 @@ namespace FlorestaBicicleta
                     : orderNote;
             }
             FlorestaSoundFX.Instance?.PlayHappy();
-            if (kitchenOpenedForActiveOrder && currentTargetWantedFood.HasValue)
+            if (kitchenOpenedForActiveOrder && currentTargetWantedFood.HasValue && player != null && CountInBasket(currentTargetWantedFood.Value) >= currentTargetRequiredAmount) { kitchenManuallyClosed = true; if (kitchenPanel != null) kitchenPanel.SetActive(false); } else if (kitchenOpenedForActiveOrder && currentTargetWantedFood.HasValue)
             {
                 CloseKitchenIfOrderReady(currentTargetWantedFood.Value);
             }
-            else if (!kitchenOpenedForActiveOrder)
+            else
             {
                 kitchenManuallyClosed = true;
                 if (kitchenPanel != null) kitchenPanel.SetActive(false);

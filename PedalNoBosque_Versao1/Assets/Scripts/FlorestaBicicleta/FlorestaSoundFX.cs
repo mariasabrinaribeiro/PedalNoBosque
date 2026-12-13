@@ -257,7 +257,7 @@ namespace FlorestaBicicleta
 
             // Ducking suave por estado de jogo / painel da cozinha
             float targetDuck = ComputeTargetDuckMultiplier();
-            currentDuck = Mathf.MoveTowards(currentDuck, targetDuck, dt * 2.4f);
+            currentDuck = Mathf.MoveTowards(currentDuck, targetDuck, dt * (targetDuck < currentDuck ? 6.5f : 2.4f));
 
             // Pausa real dos decks quando o usuário zera o volume da música (economiza CPU)
             bool shouldMutePause = MusicVolume <= 0.001f;
@@ -405,7 +405,7 @@ namespace FlorestaBicicleta
                    $"Vol Música: {Mathf.RoundToInt(MusicVolume * 100f)}% | Vol SFX: {Mathf.RoundToInt(SfxVolume * 100f)}%";
         }
 
-        private float ComputeTargetDuckMultiplier()
+        private float ComputeTargetDuckMultiplier() { bool animalVoiceActive = (animalVoiceSource != null && animalVoiceSource.isPlaying) || Time.unscaledTime < animalVoiceSuppressUntil; float stateDuck = 1.0f; switch (currentFlowState) { case GameFlowState.Paused: case GameFlowState.ExitConfirm: stateDuck = 0.48f; break; case GameFlowState.Settings: stateDuck = 0.68f; break; case GameFlowState.MissionComplete: stateDuck = 0.62f; break; case GameFlowState.ChallengeFailed: stateDuck = 0.56f; break; case GameFlowState.Playing: stateDuck = kitchenFocused ? 0.76f : 1.0f; break; } return animalVoiceActive ? Mathf.Min(stateDuck, 0.16f) : stateDuck; } private float UnusedComputeTargetDuckMultiplier()
         {
             switch (currentFlowState)
             {
@@ -729,7 +729,7 @@ namespace FlorestaBicicleta
             {
                 animalVoiceSource.Stop();
                 animalVoiceSource.clip = clip;
-                animalVoiceSource.volume = SfxMasterGain * SfxVolume;
+                animalVoiceSource.volume = SfxMasterGain * SfxVolume; animalVoiceSource.pitch = Random.Range(0.95f, 1.05f);
                 animalVoiceSource.Play();
             }
             else if (source != null)
