@@ -256,7 +256,7 @@ namespace FlorestaBicicleta
             float dt = Mathf.Min(0.1f, Time.unscaledDeltaTime);
 
             // Ducking suave por estado de jogo / painel da cozinha
-            float targetDuck = ComputeTargetDuckMultiplier();
+            if (animalVoiceSource != null && animalVoiceSource.isPlaying && Time.unscaledTime >= animalVoiceSuppressUntil) { animalVoiceSource.volume = Mathf.MoveTowards(animalVoiceSource.volume, 0f, dt * 3.5f); if (animalVoiceSource.volume <= 0.01f) animalVoiceSource.Stop(); } float targetDuck = ComputeTargetDuckMultiplier();
             currentDuck = Mathf.MoveTowards(currentDuck, targetDuck, dt * (targetDuck < currentDuck ? 6.5f : 2.4f));
 
             // Pausa real dos decks quando o usuário zera o volume da música (economiza CPU)
@@ -724,7 +724,7 @@ namespace FlorestaBicicleta
         private void PlayPriorityAnimalClip(AudioClip clip)
         {
             if (clip == null || SfxVolume <= 0.001f) return;
-            animalVoiceSuppressUntil = Time.unscaledTime + Mathf.Clamp(clip.length, 0.25f, 6.0f);
+            animalVoiceSuppressUntil = Time.unscaledTime + Mathf.Clamp(clip.length, 0.25f, 4.8f);
             if (animalVoiceSource != null)
             {
                 animalVoiceSource.Stop();
@@ -755,7 +755,7 @@ namespace FlorestaBicicleta
                 ParkSpriteFactory.AnimalKind.Guaxinim      => clipRaccoonTrill,
                 ParkSpriteFactory.AnimalKind.FilhoteUrso   => clipBearCub,
                 ParkSpriteFactory.AnimalKind.Passarinhos   => clipBirdTweet,
-                ParkSpriteFactory.AnimalKind.Castor        => clipBeaverSlap,
+                ParkSpriteFactory.AnimalKind.Castor        => clipWater != null ? clipWater : clipBeaverSlap,
                 ParkSpriteFactory.AnimalKind.Sapo          => clipFrogRibbit,
                 ParkSpriteFactory.AnimalKind.CorujaNoturna => clipOwlHoot,
                 _ => clipDogBark
