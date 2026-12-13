@@ -40,7 +40,7 @@ namespace FlorestaBicicleta
         // HUD
         private GameObject gameplayHudRootObj;
         private CanvasGroup gameplayHudGroupRef;
-        private Image topLeftOrderRimImage; private Image topLeftOrderCardImage; private TextMeshProUGUI orderTitleText; private GameObject aheadCuePillObj; private Image aheadCueBgImage; private TextMeshProUGUI aheadCueText; private DayPeriod lastPeriodBonusAwarded = (DayPeriod)(-1); private void TryAwardPeriodDeliveryBonus() { if (dayNightCycle != null && dayNightCycle.CurrentPeriod != lastPeriodBonusAwarded) { lastPeriodBonusAwarded = dayNightCycle.CurrentPeriod; progressManager?.AddStars(1); ShowMessage($"Entrega em {DayNightCycleController.GetPeriodDisplayName(dayNightCycle.CurrentPeriod)}: +1 estrela bônus!", 3.0f, new Color(1f, 0.90f, 0.52f, 1f), TopBannerPriority.Low); } } private void UpdateAheadTrailCue() { if (aheadCuePillObj == null || player == null) return; float px = player.transform.position.x; float bestWaterDx = 999f; var waters = FlorestaTopDown.WaterColumn.ActiveWaterColumns; for (int i = 0; i < waters.Count; i++) { var w = waters[i]; if (w == null) continue; float dx = w.transform.position.x - px; if (dx >= 9f && dx <= 24f && dx < bestWaterDx) bestWaterDx = dx; } if (player.waterLevel < 42f && bestWaterDx < 900f) { aheadCuePillObj.SetActive(true); if (aheadCueBgImage != null) aheadCueBgImage.color = new Color(0.10f, 0.27f, 0.36f, 0.90f); aheadCueText.text = $"Fonte à frente · {Mathf.RoundToInt(bestWaterDx)}m"; return; } float bestRampDx = 999f; var ramps = JumpRamp.ActiveRamps; for (int i = 0; i < ramps.Count; i++) { var r = ramps[i]; if (r == null) continue; float dx = r.transform.position.x - px; if (dx >= 9f && dx <= 24f && dx < bestRampDx) bestRampDx = dx; } if (bestRampDx < 900f) { aheadCuePillObj.SetActive(true); if (aheadCueBgImage != null) aheadCueBgImage.color = new Color(0.35f, 0.25f, 0.11f, 0.90f); aheadCueText.text = $"Rampa à frente · {Mathf.RoundToInt(bestRampDx)}m"; return; } float bestAnimalDx = 999f; string bestAnimalName = null; if (trackGenerator != null && trackGenerator.ActiveAnimals != null) { var animals = trackGenerator.ActiveAnimals; for (int i = 0; i < animals.Count; i++) { var a = animals[i]; if (a == null || a.isFullySatisfied || a.emotion == ForestAnimal.EmotionState.Saciado) continue; float dx = a.transform.position.x - px; if (dx >= 9f && dx <= 24f && dx < bestAnimalDx) { bestAnimalDx = dx; bestAnimalName = a.animalName; } } } if (!string.IsNullOrEmpty(bestAnimalName)) { aheadCuePillObj.SetActive(true); if (aheadCueBgImage != null) aheadCueBgImage.color = new Color(0.13f, 0.27f, 0.19f, 0.90f); aheadCueText.text = $"{bestAnimalName} · {Mathf.RoundToInt(bestAnimalDx)}m"; return; } aheadCuePillObj.SetActive(false); }
+        private Image topLeftOrderRimImage; private Image topLeftOrderCardImage; private TextMeshProUGUI orderTitleText; private GameObject aheadCuePillObj; private Image aheadCueBgImage; private TextMeshProUGUI aheadCueText; private DayPeriod lastPeriodBonusAwarded = (DayPeriod)(-1); private void TryAwardPeriodDeliveryBonus() { if (dayNightCycle != null && dayNightCycle.CurrentPeriod != lastPeriodBonusAwarded) { lastPeriodBonusAwarded = dayNightCycle.CurrentPeriod; progressManager?.AddStars(1); ShowMessage($"Entrega em {DayNightCycleController.GetPeriodDisplayName(dayNightCycle.CurrentPeriod)}: +1 estrela bônus!", 3.0f, new Color(1f, 0.90f, 0.52f, 1f), TopBannerPriority.Low); } } private void UpdateAheadTrailCue() { if (aheadCuePillObj == null || player == null) return; float px = player.transform.position.x; float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6.5f); float bestWaterDx = 999f; var waters = FlorestaTopDown.WaterColumn.ActiveWaterColumns; for (int i = 0; i < waters.Count; i++) { var w = waters[i]; if (w == null) continue; float dx = w.transform.position.x - px; if (dx >= 7f && dx <= 28f && dx < bestWaterDx) bestWaterDx = dx; } if (player.waterLevel < 42f && bestWaterDx < 900f) { aheadCuePillObj.SetActive(true); if (aheadCueBgImage != null) aheadCueBgImage.color = Color.Lerp(new Color(0.08f, 0.26f, 0.42f, 0.94f), new Color(0.14f, 0.48f, 0.72f, 0.98f), pulse); aheadCueText.text = $"Fonte à frente · {Mathf.RoundToInt(bestWaterDx)}m"; return; } if (player.waterLevel < 28f) { aheadCuePillObj.SetActive(true); if (aheadCueBgImage != null) aheadCueBgImage.color = Color.Lerp(new Color(0.45f, 0.14f, 0.12f, 0.94f), new Color(0.82f, 0.26f, 0.18f, 0.98f), pulse); aheadCueText.text = "Água do cão baixa! Procure fonte"; return; } float bestRampDx = 999f; var ramps = JumpRamp.ActiveRamps; for (int i = 0; i < ramps.Count; i++) { var r = ramps[i]; if (r == null) continue; float dx = r.transform.position.x - px; if (dx >= 7f && dx <= 24f && dx < bestRampDx) bestRampDx = dx; } if (bestRampDx < 900f) { aheadCuePillObj.SetActive(true); if (aheadCueBgImage != null) aheadCueBgImage.color = Color.Lerp(new Color(0.36f, 0.24f, 0.08f, 0.94f), new Color(0.68f, 0.44f, 0.12f, 0.98f), pulse); aheadCueText.text = $"Rampa à frente · {Mathf.RoundToInt(bestRampDx)}m"; return; } float bestAnimalDx = 999f; string bestAnimalName = null; if (trackGenerator != null && trackGenerator.ActiveAnimals != null) { var animals = trackGenerator.ActiveAnimals; for (int i = 0; i < animals.Count; i++) { var a = animals[i]; if (a == null || a.isFullySatisfied || a.emotion == ForestAnimal.EmotionState.Saciado) continue; float dx = a.transform.position.x - px; if (dx >= 7f && dx <= 24f && dx < bestAnimalDx) { bestAnimalDx = dx; bestAnimalName = a.animalName; } } } if (!string.IsNullOrEmpty(bestAnimalName)) { aheadCuePillObj.SetActive(true); if (aheadCueBgImage != null) aheadCueBgImage.color = new Color(0.13f, 0.29f, 0.19f, 0.94f); aheadCueText.text = $"{bestAnimalName} à frente · {Mathf.RoundToInt(bestAnimalDx)}m"; return; } aheadCuePillObj.SetActive(false); }
         private Image orderFoodIconImage;
         private Image orderProgressFillImage;
         private TextMeshProUGUI biomeSlopeText;
@@ -1651,7 +1651,7 @@ namespace FlorestaBicicleta
                     }
                     player.ThrowFood();
                 });
-            SetRectPivotTopLeft(comidaButtonObj, new Vector2(0f, topActionLocalY));
+            SetRectPivotTopLeft(comidaButtonObj, new Vector2(kitchenBtnW + actionBtnGap, topActionLocalY));
             comidaButton = comidaButtonObj.GetComponent<Button>();
             if (comidaButton != null)
             {
@@ -1689,7 +1689,7 @@ namespace FlorestaBicicleta
             GameObject basketBtnObj = CreateIconClickButton(topRightBlock.transform, "BtnCesta", "0/6 tipos",
                 StorybookUISpriteFactory.UIIconKind.Basket,
                 new Vector2(0f, 0.5f), new Vector2(74f, 0f), new Vector2(148f, 38f),
-                new Color(0.12f, 0.28f, 0.21f, 0.94f), 14, ToggleBasketPopover);
+                new Color(0.28f, 0.19f, 0.12f, 0.96f), 14, ToggleBasketPopover); Outline basketOut = basketBtnObj.AddComponent<Outline>(); basketOut.effectColor = new Color(0.88f, 0.72f, 0.36f, 0.90f); basketOut.effectDistance = new Vector2(1.5f, -1.5f);
             basketText = basketBtnObj.GetComponentInChildren<TextMeshProUGUI>();
             if (basketText != null) basketText.richText = true;
 
@@ -1697,7 +1697,7 @@ namespace FlorestaBicicleta
             GameObject waterPill = CreateRoundedPanel(topRightBlock.transform, "WaterPill",
                 new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
                 new Vector2(236f, 0f), new Vector2(168f, 42f),
-                new Color(0.10f, 0.22f, 0.18f, 0.94f));
+                new Color(0.28f, 0.19f, 0.12f, 0.96f)); Outline waterOut = waterPill.AddComponent<Outline>(); waterOut.effectColor = new Color(0.88f, 0.72f, 0.36f, 0.90f); waterOut.effectDistance = new Vector2(1.5f, -1.5f);
             waterPill.GetComponent<Image>().raycastTarget = false;
 
             CreateUIIcon(waterPill.transform, "WaterDropIcon", StorybookUISpriteFactory.UIIconKind.WaterDrop,
@@ -1738,12 +1738,12 @@ namespace FlorestaBicicleta
 
             CreateRoundedClickButton(topRightBlock.transform, "BtnPausa", "Pausa",
                 new Vector2(0f, 0.5f), new Vector2(365f, 0f), new Vector2(82f, 38f),
-                new Color(0.22f, 0.40f, 0.54f, 0.96f), 14,
+                new Color(0.18f, 0.44f, 0.68f, 0.98f), 14,
                 () => titleScreenUI?.OpenPauseMenu());
 
             CreateRoundedClickButton(topRightBlock.transform, "BtnOpcoes", "···",
                 new Vector2(0f, 0.5f), new Vector2(426f, 0f), new Vector2(40f, 38f),
-                new Color(0.16f, 0.34f, 0.27f, 0.95f), 16, ToggleSecondaryOptionsPanel);
+                new Color(0.32f, 0.22f, 0.14f, 0.96f), 16, ToggleSecondaryOptionsPanel);
 
             // Cartão creme de duas linhas (acabamento Diário do Pedal) logo abaixo da barra "Água do cão"
             thirstCardObj = CreateRoundedPanel(topRightBlock.transform, "ThirstCard",
@@ -1795,7 +1795,7 @@ namespace FlorestaBicicleta
             weatherPillObj.GetComponent<Image>().raycastTarget = false;
             weatherPillText = CreateSingleLineTMP(weatherPillObj.transform, "WeatherBriefText", "Arco-íris",
                 13, TextAlignmentOptions.Center, new Color(1f, 0.96f, 0.80f, 1f));
-            weatherPillText.rectTransform.sizeDelta = new Vector2(102f, 22f); aheadCuePillObj = CreateRoundedPanel(hudRoot, "AheadTrailCuePill", new Vector2(1f, 0.56f), new Vector2(1f, 0.56f), new Vector2(-16f, 0f), new Vector2(174f, 32f), new Color(0.13f, 0.27f, 0.19f, 0.90f)); aheadCueBgImage = aheadCuePillObj.GetComponent<Image>(); aheadCueBgImage.raycastTarget = false; aheadCueText = CreateSingleLineTMP(aheadCuePillObj.transform, "AheadTrailCueText", "À frente", 13, TextAlignmentOptions.Center, new Color(1f, 0.97f, 0.86f, 1f)); aheadCueText.rectTransform.sizeDelta = new Vector2(160f, 24f); aheadCueText.raycastTarget = false; aheadCuePillObj.SetActive(false);
+            weatherPillText.rectTransform.sizeDelta = new Vector2(102f, 22f); aheadCuePillObj = CreateRoundedPanel(hudRoot, "AheadTrailCuePill", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -(topMargin + 50f)), new Vector2(248f, 34f), new Color(0.22f, 0.16f, 0.10f, 0.94f)); aheadCueBgImage = aheadCuePillObj.GetComponent<Image>(); aheadCueBgImage.raycastTarget = false; Outline cueOutline = aheadCuePillObj.AddComponent<Outline>(); cueOutline.effectColor = new Color(0.96f, 0.78f, 0.34f, 0.92f); cueOutline.effectDistance = new Vector2(1.8f, -1.8f); aheadCueText = CreateSingleLineTMP(aheadCuePillObj.transform, "AheadTrailCueText", "À frente", 13, TextAlignmentOptions.Center, new Color(1f, 0.97f, 0.86f, 1f)); aheadCueText.fontStyle = FontStyles.Bold; aheadCueText.rectTransform.sizeDelta = new Vector2(234f, 24f); aheadCueText.raycastTarget = false; aheadCuePillObj.SetActive(false);
             weatherPillObj.SetActive(false);
             regionBannerObj.SetActive(false);
 
@@ -3418,7 +3418,7 @@ namespace FlorestaBicicleta
             if (openKitchenButtonImage != null)
             {
                 openKitchenButtonImage.color = missingItemForNearbyTarget
-                    ? new Color(0.78f, 0.50f, 0.22f, 0.98f)
+                    ? Color.Lerp(new Color(0.78f, 0.44f, 0.12f, 0.98f), new Color(0.98f, 0.68f, 0.20f, 1.0f), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6.5f))
                     : new Color(0.24f, 0.45f, 0.35f, 0.96f);
             }
             FlorestaSoundFX.Instance?.SetKitchenFocused(showFullKitchen);
