@@ -40,7 +40,7 @@ namespace FlorestaBicicleta
         // HUD
         private GameObject gameplayHudRootObj;
         private CanvasGroup gameplayHudGroupRef;
-        private Image topLeftOrderRimImage; private Image topLeftOrderCardImage; private TextMeshProUGUI orderTitleText; private GameObject aheadCuePillObj; private Image aheadCueBgImage; private TextMeshProUGUI aheadCueText; private DayPeriod lastPeriodBonusAwarded = (DayPeriod)(-1); private void TryAwardPeriodDeliveryBonus() { if (dayNightCycle != null && dayNightCycle.CurrentPeriod != lastPeriodBonusAwarded) { lastPeriodBonusAwarded = dayNightCycle.CurrentPeriod; progressManager?.AddStars(1); ShowMessage($"Entrega em {DayNightCycleController.GetPeriodDisplayName(dayNightCycle.CurrentPeriod)}: +1★ bônus!", 3.0f, new Color(1f, 0.90f, 0.52f, 1f), TopBannerPriority.Low); } } private void UpdateAheadTrailCue() { if (aheadCuePillObj == null || player == null) return; float px = player.transform.position.x; float bestWaterDx = 999f; var waters = FlorestaTopDown.WaterColumn.ActiveWaterColumns; for (int i = 0; i < waters.Count; i++) { var w = waters[i]; if (w == null) continue; float dx = w.transform.position.x - px; if (dx >= 9f && dx <= 24f && dx < bestWaterDx) bestWaterDx = dx; } if (player.waterLevel < 42f && bestWaterDx < 900f) { aheadCuePillObj.SetActive(true); if (aheadCueBgImage != null) aheadCueBgImage.color = new Color(0.10f, 0.27f, 0.36f, 0.90f); aheadCueText.text = $"Fonte à frente · {Mathf.RoundToInt(bestWaterDx)}m"; return; } float bestRampDx = 999f; var ramps = JumpRamp.ActiveRamps; for (int i = 0; i < ramps.Count; i++) { var r = ramps[i]; if (r == null) continue; float dx = r.transform.position.x - px; if (dx >= 9f && dx <= 24f && dx < bestRampDx) bestRampDx = dx; } if (bestRampDx < 900f) { aheadCuePillObj.SetActive(true); if (aheadCueBgImage != null) aheadCueBgImage.color = new Color(0.35f, 0.25f, 0.11f, 0.90f); aheadCueText.text = $"Rampa à frente · {Mathf.RoundToInt(bestRampDx)}m"; return; } float bestAnimalDx = 999f; string bestAnimalName = null; if (trackGenerator != null && trackGenerator.ActiveAnimals != null) { var animals = trackGenerator.ActiveAnimals; for (int i = 0; i < animals.Count; i++) { var a = animals[i]; if (a == null || a.isFullySatisfied || a.emotion == ForestAnimal.EmotionState.Saciado) continue; float dx = a.transform.position.x - px; if (dx >= 9f && dx <= 24f && dx < bestAnimalDx) { bestAnimalDx = dx; bestAnimalName = a.animalName; } } } if (!string.IsNullOrEmpty(bestAnimalName)) { aheadCuePillObj.SetActive(true); if (aheadCueBgImage != null) aheadCueBgImage.color = new Color(0.13f, 0.27f, 0.19f, 0.90f); aheadCueText.text = $"{bestAnimalName} · {Mathf.RoundToInt(bestAnimalDx)}m"; return; } aheadCuePillObj.SetActive(false); }
+        private Image topLeftOrderRimImage; private Image topLeftOrderCardImage; private TextMeshProUGUI orderTitleText; private GameObject aheadCuePillObj; private Image aheadCueBgImage; private TextMeshProUGUI aheadCueText; private DayPeriod lastPeriodBonusAwarded = (DayPeriod)(-1); private void TryAwardPeriodDeliveryBonus() { if (dayNightCycle != null && dayNightCycle.CurrentPeriod != lastPeriodBonusAwarded) { lastPeriodBonusAwarded = dayNightCycle.CurrentPeriod; progressManager?.AddStars(1); ShowMessage($"Entrega em {DayNightCycleController.GetPeriodDisplayName(dayNightCycle.CurrentPeriod)}: +1 estrela bônus!", 3.0f, new Color(1f, 0.90f, 0.52f, 1f), TopBannerPriority.Low); } } private void UpdateAheadTrailCue() { if (aheadCuePillObj == null || player == null) return; float px = player.transform.position.x; float bestWaterDx = 999f; var waters = FlorestaTopDown.WaterColumn.ActiveWaterColumns; for (int i = 0; i < waters.Count; i++) { var w = waters[i]; if (w == null) continue; float dx = w.transform.position.x - px; if (dx >= 9f && dx <= 24f && dx < bestWaterDx) bestWaterDx = dx; } if (player.waterLevel < 42f && bestWaterDx < 900f) { aheadCuePillObj.SetActive(true); if (aheadCueBgImage != null) aheadCueBgImage.color = new Color(0.10f, 0.27f, 0.36f, 0.90f); aheadCueText.text = $"Fonte à frente · {Mathf.RoundToInt(bestWaterDx)}m"; return; } float bestRampDx = 999f; var ramps = JumpRamp.ActiveRamps; for (int i = 0; i < ramps.Count; i++) { var r = ramps[i]; if (r == null) continue; float dx = r.transform.position.x - px; if (dx >= 9f && dx <= 24f && dx < bestRampDx) bestRampDx = dx; } if (bestRampDx < 900f) { aheadCuePillObj.SetActive(true); if (aheadCueBgImage != null) aheadCueBgImage.color = new Color(0.35f, 0.25f, 0.11f, 0.90f); aheadCueText.text = $"Rampa à frente · {Mathf.RoundToInt(bestRampDx)}m"; return; } float bestAnimalDx = 999f; string bestAnimalName = null; if (trackGenerator != null && trackGenerator.ActiveAnimals != null) { var animals = trackGenerator.ActiveAnimals; for (int i = 0; i < animals.Count; i++) { var a = animals[i]; if (a == null || a.isFullySatisfied || a.emotion == ForestAnimal.EmotionState.Saciado) continue; float dx = a.transform.position.x - px; if (dx >= 9f && dx <= 24f && dx < bestAnimalDx) { bestAnimalDx = dx; bestAnimalName = a.animalName; } } } if (!string.IsNullOrEmpty(bestAnimalName)) { aheadCuePillObj.SetActive(true); if (aheadCueBgImage != null) aheadCueBgImage.color = new Color(0.13f, 0.27f, 0.19f, 0.90f); aheadCueText.text = $"{bestAnimalName} · {Mathf.RoundToInt(bestAnimalDx)}m"; return; } aheadCuePillObj.SetActive(false); }
         private Image orderFoodIconImage;
         private Image orderProgressFillImage;
         private TextMeshProUGUI biomeSlopeText;
@@ -131,7 +131,7 @@ namespace FlorestaBicicleta
         private bool isPreparingFood = false;
         private bool kitchenBatchPrepX3 = false;
         private TextMeshProUGUI kitchenBatchPrepLabel;
-        private bool kitchenManuallyClosed = true; private int lastAutoKitchenAnimalId = 0;
+        private bool kitchenManuallyClosed = true;
         private float kitchenOpenGraceUntil = 0f;
         private GameObject mobileTouchHintObj;
         private TextMeshProUGUI mobileTouchHintText;
@@ -1185,7 +1185,7 @@ namespace FlorestaBicicleta
                     if (ev.CheckPuppyAlert(d))
                     {
                         puppyCompanion?.TriggerCurious(3.8f);
-                        ShowMessage("Au-au! O cachorrinho farejou um Tesouro Escondido por perto!", 3.6f, new Color(1f, 0.92f, 0.50f, 1f));
+                        ShowMessage("Tesouro Escondido farejado por perto!", 3.6f, new Color(1f, 0.92f, 0.50f, 1f));
                     }
                     if (d < bestEvD)
                     {
@@ -1202,7 +1202,7 @@ namespace FlorestaBicicleta
 
         private void OnClickKitchenFood(FoodType type)
         {
-            if (isPreparingFood || player == null) return;
+            if (player == null) return;
 
             if (!FoodInfo.NeedsPreparation(type))
             {
@@ -1235,15 +1235,15 @@ namespace FlorestaBicicleta
                 }
                 else
                 {
-                    StartCoroutine(PrepareFoodRoutine(type));
+                    PrepareFoodInstant(type);
                 }
                 return;
             }
 
-            StartCoroutine(PrepareFoodRoutine(type));
+            PrepareFoodInstant(type);
         }
 
-        private void OnMiniPrepCompleted(FoodType type, bool isGourmet)
+        private void PrepareFoodInstant(FoodType type) { if (player == null) return; isPreparingFood = false; if (!player.CanAcceptFoodType(type)) { string fullMsg = $"Cesta cheia ({player.maxBasketSize}/{player.maxBasketSize} tipos)! Remova 1 item na aba Cesta."; if (kitchenPrepStatus != null) kitchenPrepStatus.text = fullMsg; ShowMessage(fullMsg, 3.2f, new Color(1f, 0.86f, 0.46f, 1f)); FlorestaSoundFX.Instance?.PlayWrong(); return; } EnsureKitchenStock(); if (!HasRecipeIngredients(type)) { RestockLowKitchenItems(); } if (!HasRecipeIngredients(type)) { string msg = GetMissingRecipeIngredientsMessage(type); if (kitchenPrepStatus != null) kitchenPrepStatus.text = msg; ShowMessage(msg, 3.0f, new Color(1f, 0.76f, 0.50f, 1f)); FlorestaSoundFX.Instance?.PlayWrong(); return; } if (!TryConsumeRecipeIngredients(type) || !player.TryAddFoodToBasket(type)) { FlorestaSoundFX.Instance?.PlayWrong(); return; } PersistBasketIfChanged(); RefreshKitchenBasketUI(); progressManager?.RecordSkillProgress(PlayerSkillKind.Culinaria); FlorestaSoundFX.Instance?.PlayHappy(); string name = FoodInfo.GetDisplayName(type); if (kitchenPrepStatus != null) { string orderNote = GetKitchenActiveOrderSummary(); kitchenPrepStatus.text = string.IsNullOrEmpty(orderNote) ? $"{name} pronto na cesta!" : $"{name} pronto! {orderNote}"; } if (currentTargetWantedFood.HasValue && currentTargetWantedFood.Value == type && CountInBasket(type) >= currentTargetRequiredAmount) { kitchenManuallyClosed = true; if (kitchenPanel != null) kitchenPanel.SetActive(false); player.ThrowFood(); } else { CloseKitchenIfOrderReady(type); } } private void OnMiniPrepCompleted(FoodType type, bool isGourmet)
         {
             if (player == null) return;
             if (player.BasketUsedSlots >= player.maxBasketSize && CountInBasket(type) == 0)
@@ -1603,7 +1603,7 @@ namespace FlorestaBicicleta
                 StorybookUISpriteFactory.UIIconKind.Basket,
                 new Vector2(0f, 1f), new Vector2(0f, topActionLocalY), new Vector2(kitchenBtnW, 38f),
                 new Color(0.20f, 0.44f, 0.34f, 0.96f), 14,
-                () => OpenKitchenForPlayer(false));
+                () => OpenKitchenForPlayer(missingItemForNearbyTarget));
             SetRectPivotTopLeft(openKitchenButtonObj, new Vector2(0f, topActionLocalY));
             openKitchenButtonImage = openKitchenButtonObj.GetComponent<Image>();
             openKitchenButtonObj.SetActive(false);
@@ -2860,7 +2860,7 @@ namespace FlorestaBicicleta
                     return;
                 }
             }
-            if (delta > 0 && player != null && !player.CanAcceptFoodType(food) && CountInBasket(food) == 0) { if (kitchenPrepStatus != null) kitchenPrepStatus.text = $"Cesta cheia ({player.maxBasketSize}/{player.maxBasketSize} tipos)! Remova 1 item com −."; FlorestaSoundFX.Instance?.PlayWrong(); return; } int stock = GetKitchenStock(food); if (delta > 0 && current >= stock) { if (kitchenPrepStatus != null) kitchenPrepStatus.text = stock <= 0 ? $"Sem estoque de {FoodInfo.GetDisplayName(food)} na cozinha." : $"Limite de estoque atingido ({stock}x {FoodInfo.GetDisplayName(food)})."; FlorestaSoundFX.Instance?.PlayWrong(); return; } int selected = Mathf.Clamp(current + delta, 0, stock);
+            if (delta > 0 && player != null && !player.CanAcceptFoodType(food) && CountInBasket(food) == 0) { if (kitchenPrepStatus != null) kitchenPrepStatus.text = $"Cesta cheia ({player.BasketUsedSlots}/{player.maxBasketSize} tipos diferentes)! Remova 1 outro item com −."; FlorestaSoundFX.Instance?.PlayWrong(); return; } int stock = GetKitchenStock(food); if (delta > 0 && current >= stock) { if (kitchenPrepStatus != null) kitchenPrepStatus.text = stock <= 0 ? $"Sem estoque de {FoodInfo.GetDisplayName(food)} na cozinha." : $"Limite de estoque atingido ({stock}x {FoodInfo.GetDisplayName(food)})."; FlorestaSoundFX.Instance?.PlayWrong(); return; } int selected = Mathf.Clamp(current + delta, 0, stock);
             pendingBasketQuantities[food] = selected;
             RefreshKitchenBasketUI();
         }
@@ -3141,7 +3141,7 @@ namespace FlorestaBicicleta
             }
 
             if (basketText != null && player != null)
-                basketText.text = $"{player.BasketUsedSlots}/{player.maxBasketSize} tipos <color=#C8DEC4><size=11>{player.maxDistanceKm:F1} km</size></color>"; UpdateAheadTrailCue();
+                basketText.text = $"Cesta: {player.BasketUsedSlots}/{player.maxBasketSize} <color=#C8DEC4><size=11>{player.maxDistanceKm:F1} km</size></color>"; UpdateAheadTrailCue();
             if (basketPopoverPanel != null && basketPopoverPanel.activeSelf)
                 RefreshBasketPopoverText();
 
@@ -3239,7 +3239,7 @@ namespace FlorestaBicicleta
             }
 
             // Ações contextuais raras (Cavar com o Esquilo / Evento de Aventura)
-            bool showDigNow = digSite != null && digSite.isActive && digSite.playerNearby && !digSite.isCompleted;
+            bool hasPrimaryDeliveryPrompt = (nearest != null && !nearest.isFullySatisfied && nearestAnimalDist <= BikeGirlController.DeliveryProximityRadius && CountInBasket(nearest.wantedFood) >= Mathf.Max(1, nearest.requiredMeals - nearest.mealsEaten)) || (nearestResident != null && nearestResidentDist <= BikeGirlController.DeliveryProximityRadius && CountInBasket(nearestResident.wantedFood) >= 1); bool showDigNow = !hasPrimaryDeliveryPrompt && digSite != null && digSite.isActive && digSite.playerNearby && !digSite.isCompleted;
             if (digButtonObj != null)
             {
                 digButtonObj.SetActive(showDigNow);
@@ -3247,7 +3247,7 @@ namespace FlorestaBicicleta
                     digButtonLabel.text = $"Cavar Junto ({Mathf.RoundToInt(digSite.digProgress)}%)";
             }
 
-            bool showEvent = !showDigNow && nearbyAdventureEvent != null && !nearbyAdventureEvent.isCompleted;
+            bool showEvent = !hasPrimaryDeliveryPrompt && !showDigNow && nearbyAdventureEvent != null && !nearbyAdventureEvent.isCompleted;
             if (adventureEventButtonObj != null)
             {
                 adventureEventButtonObj.SetActive(showEvent);
@@ -3393,7 +3393,7 @@ namespace FlorestaBicicleta
                 waterLabel.color = wPct < 25 ? new Color(1f, 0.50f, 0.48f, 1f) : new Color(0.76f, 0.96f, 1f, 1f);
             }
 
-            bool isPedalingNow = (UnityEngine.InputSystem.Keyboard.current != null && (UnityEngine.InputSystem.Keyboard.current.dKey.isPressed || UnityEngine.InputSystem.Keyboard.current.rightArrowKey.isPressed || UnityEngine.InputSystem.Keyboard.current.aKey.isPressed || UnityEngine.InputSystem.Keyboard.current.leftArrowKey.isPressed)) || (player != null && Mathf.Abs(player.currentSpeed) > 1.2f); if (nearest == null || nearestAnimalDist > BikeGirlController.DeliveryProximityRadius) lastAutoKitchenAnimalId = 0; if (!isValidator && !isPedalingNow && missingItemForNearbyTarget && titleScreenUI != null && titleScreenUI.CurrentState == GameFlowState.Playing && nearest != null && !nearest.isFullySatisfied && nearestAnimalDist <= 6.5f && nearest.GetInstanceID() != lastAutoKitchenAnimalId) { lastAutoKitchenAnimalId = nearest.GetInstanceID(); OpenKitchenForPlayer(forActiveOrder: true); } if (isValidator)
+            if (isValidator)
             {
                 if (player.isNearKitchen) kitchenManuallyClosed = false;
                 else kitchenManuallyClosed = true;
@@ -3414,7 +3414,7 @@ namespace FlorestaBicicleta
             if (kitchenPanel != null) kitchenPanel.SetActive(showFullKitchen);
             if (showFullKitchen) RefreshKitchenBasketUI();
             UpdateKitchenOrderHighlight(showFullKitchen);
-            if (openKitchenButtonObj != null) openKitchenButtonObj.SetActive(false);
+            if (openKitchenButtonObj != null) openKitchenButtonObj.SetActive(!showFullKitchen);
             if (openKitchenButtonImage != null)
             {
                 openKitchenButtonImage.color = missingItemForNearbyTarget
@@ -3456,7 +3456,7 @@ namespace FlorestaBicicleta
 
             if (mobileTouchHintObj != null)
             {
-                bool showHint = touchMode && !anyUiPanelOpen && player != null && player.distanceMeters < 18f;
+                bool showHint = touchMode && !anyUiPanelOpen && !(hasHungryTarget && hasWantedItem && !wolfBlocksDelivery) && nearbyUndiscoveredAnimal == null && !(digButtonObj != null && digButtonObj.activeSelf) && !(adventureEventButtonObj != null && adventureEventButtonObj.activeSelf) && player != null && player.distanceMeters < 18f;
                 if (mobileTouchHintObj.activeSelf != showHint)
                     mobileTouchHintObj.SetActive(showHint);
             }
@@ -3472,7 +3472,7 @@ namespace FlorestaBicicleta
             if (comidaButton != null)
             {
                 // Mantém o botão clicável mesmo quando falta o item (nesse caso abre a Cozinha direto no alimento pedido!)
-                comidaButton.interactable = showDeliverButton;
+                comidaButton.interactable = canObserveNow || canDeliverNow;
             }
             if (comidaButtonImage != null)
             {
