@@ -16,8 +16,7 @@ namespace FlorestaBicicleta
     {
         public static FlorestaSoundFX Instance { get; private set; }
 
-        private AudioSource source;
-        private AudioSource bellSource;
+        private AudioSource source; private AudioSource animalVoiceSource; private AudioSource bellSource;
         private AudioSource wheelLoopSource;
         private AudioSource natureAmbienceSource;
         private AudioSource nightAmbienceSource;
@@ -58,7 +57,7 @@ namespace FlorestaBicicleta
         private bool musicMutedPaused = false;
         private float lastBellUnscaledTime = -10f;
         private float lastTailTriggerTime = -10f;
-        private float lastAnimalVoiceUnscaledTime = -10f;
+        private float lastAnimalVoiceUnscaledTime = -10f; private float animalVoiceSuppressUntil = -10f; private readonly System.Collections.Generic.Dictionary<string, AudioClip[]> animalClipPools = new System.Collections.Generic.Dictionary<string, AudioClip[]>(); private readonly System.Collections.Generic.Dictionary<string, int> lastAnimalClipIndex = new System.Collections.Generic.Dictionary<string, int>();
         private bool usingRealBell = false;
 
         // 9 Trilhas Musicais reais em Resources/Floresta/Audio/Music/
@@ -121,8 +120,7 @@ namespace FlorestaBicicleta
         {
             Instance = this;
 
-            source = CreateAudioSource(loop: false, priority: 110);
-            source.volume = SfxMasterGain * SfxVolume;
+            source = CreateAudioSource(loop: false, priority: 110); source.volume = SfxMasterGain * SfxVolume; animalVoiceSource = CreateAudioSource(loop: false, priority: 80); animalVoiceSource.volume = SfxMasterGain * SfxVolume;
 
             bellSource = CreateAudioSource(loop: false, priority: 64);
             bellSource.volume = RealBellMasterGain * SfxVolume;
@@ -188,7 +186,7 @@ namespace FlorestaBicicleta
             clipStar    = LoadClipTracked("Floresta/Audio/SFX/sfx_star_chime");
             clipDiamond = LoadClipTracked("Floresta/Audio/SFX/sfx_diamond_fanfare");
             clipDogBark = LoadClipTracked("Floresta/Audio/SFX/sfx_puppy_happy_bark");
-            clipWrong   = LoadClipTracked("Floresta/Audio/SFX/sfx_wrong_soft");
+            clipWrong   = LoadClipTracked("Floresta/Audio/SFX/sfx_wrong_soft"); LoadAnimalFolderPools();
         }
 
         private AudioClip LoadClipTracked(string resourcePath)
@@ -554,7 +552,7 @@ namespace FlorestaBicicleta
             MusicVolume = Mathf.Clamp01(musicVol);
             SfxVolume = Mathf.Clamp01(sfxVol);
 
-            if (source != null) source.volume = SfxMasterGain * SfxVolume;
+            if (source != null) source.volume = SfxMasterGain * SfxVolume; if (animalVoiceSource != null) animalVoiceSource.volume = SfxMasterGain * SfxVolume;
             if (bellSource != null) bellSource.volume = (usingRealBell ? RealBellMasterGain : SfxMasterGain) * SfxVolume;
             if (wheelLoopSource != null && SfxVolume <= 0.001f) wheelLoopSource.volume = 0f;
             if (natureAmbienceSource != null && SfxVolume <= 0.001f) natureAmbienceSource.volume = 0f;
@@ -578,13 +576,7 @@ namespace FlorestaBicicleta
             UpdateAmbienceLayer(nightAmbienceSource, ambienceActive ? nightGain * SfxVolume * night : 0f);
 
             if (wheelLoopSource == null || clipWheelRolling == null) return;
-            if (paused || airborneOrOnFoot || absSpeed < 0.25f || SfxVolume <= 0.001f || Time.timeScale <= 0.001f)
-            {
-                wheelLoopSource.volume = Mathf.MoveTowards(wheelLoopSource.volume, 0f, 0.35f * Time.unscaledDeltaTime);
-                if (wheelLoopSource.volume <= 0.001f && wheelLoopSource.isPlaying)
-                    wheelLoopSource.Pause();
-                return;
-            }
+            bool animalVoiceActive = (animalVoiceSource != null && animalVoiceSource.isPlaying) || Time.unscaledTime < animalVoiceSuppressUntil; if (paused || airborneOrOnFoot || animalVoiceActive || absSpeed < 0.25f || SfxVolume <= 0.001f || Time.timeScale <= 0.001f) { wheelLoopSource.volume = Mathf.MoveTowards(wheelLoopSource.volume, 0f, (animalVoiceActive ? 1.25f : 0.35f) * Time.unscaledDeltaTime); if (wheelLoopSource.volume <= 0.001f && wheelLoopSource.isPlaying) wheelLoopSource.Pause(); return; }
 
             if (!wheelLoopSource.isPlaying) wheelLoopSource.Play();
             float speedRatio = Mathf.Clamp01(absSpeed / 12.2f);
@@ -672,11 +664,85 @@ namespace FlorestaBicicleta
             return (carrier + .22f * harmonic) * window * window * distance * .22f;
         }
 
+        private void LoadAnimalFolderPools()
+        {
+            string[] folders = { "cachorro", "gato", "coruja", "esquilo", "coelho", "lobo", "raposa", "cervo", "castor", "sapo", "quati", "guaxinim", "ourico", "passarinhos", "urso" };
+            for (int i = 0; i < folders.Length; i++)
+            {
+                AudioClip[] clips = Resources.LoadAll<AudioClip>($"Floresta/Audio/Animals/{folders[i]}");
+                if (clips != null && clips.Length > 0)
+                {
+                    animalClipPools[folders[i]] = clips;
+                    LoadedRealClipsCount += clips.Length;
+                }
+            }
+            AudioClip[] bikeClips = Resources.LoadAll<AudioClip>("Floresta/Audio/Bike");
+            if (bikeClips != null && bikeClips.Length > 0 && bikeClips[0] != null)
+            {
+                clipWheelRolling = bikeClips[0];
+                if (wheelLoopSource != null) wheelLoopSource.clip = clipWheelRolling;
+                LoadedRealClipsCount += bikeClips.Length;
+            }
+        }
+
+        private static string GetAnimalFolderKey(ParkSpriteFactory.AnimalKind kind)
+        {
+            switch (kind)
+            {
+                case ParkSpriteFactory.AnimalKind.Gato: return "gato";
+                case ParkSpriteFactory.AnimalKind.Lobo: return "lobo";
+                case ParkSpriteFactory.AnimalKind.Esquilo: return "esquilo";
+                case ParkSpriteFactory.AnimalKind.Coelho: return "coelho";
+                case ParkSpriteFactory.AnimalKind.Quati: return "quati";
+                case ParkSpriteFactory.AnimalKind.Raposa: return "raposa";
+                case ParkSpriteFactory.AnimalKind.Cervo: return "cervo";
+                case ParkSpriteFactory.AnimalKind.Ourico: return "ourico";
+                case ParkSpriteFactory.AnimalKind.Guaxinim: return "guaxinim";
+                case ParkSpriteFactory.AnimalKind.FilhoteUrso: return "urso";
+                case ParkSpriteFactory.AnimalKind.Passarinhos: return "passarinhos";
+                case ParkSpriteFactory.AnimalKind.Castor: return "castor";
+                case ParkSpriteFactory.AnimalKind.Sapo: return "sapo";
+                case ParkSpriteFactory.AnimalKind.CorujaNoturna: return "coruja";
+                default: return "cachorro";
+            }
+        }
+
+        private AudioClip PickAnimalClip(string folderKey, AudioClip fallback)
+        {
+            if (animalClipPools.TryGetValue(folderKey, out AudioClip[] pool) && pool != null && pool.Length > 0)
+            {
+                if (pool.Length == 1) return pool[0];
+                int prev = lastAnimalClipIndex.TryGetValue(folderKey, out int idx) ? idx : -1;
+                int next = Random.Range(0, pool.Length);
+                if (next == prev) next = (next + 1) % pool.Length;
+                lastAnimalClipIndex[folderKey] = next;
+                return pool[next];
+            }
+            return fallback;
+        }
+
+        private void PlayPriorityAnimalClip(AudioClip clip)
+        {
+            if (clip == null || SfxVolume <= 0.001f) return;
+            animalVoiceSuppressUntil = Time.unscaledTime + Mathf.Clamp(clip.length, 0.25f, 6.0f);
+            if (animalVoiceSource != null)
+            {
+                animalVoiceSource.Stop();
+                animalVoiceSource.clip = clip;
+                animalVoiceSource.volume = SfxMasterGain * SfxVolume;
+                animalVoiceSource.Play();
+            }
+            else if (source != null)
+            {
+                source.PlayOneShot(clip);
+            }
+        }
+
         public void PlayAnimalVoice(ParkSpriteFactory.AnimalKind kind)
         {
-            if (source == null || SfxVolume <= 0.001f) return;
+            if (SfxVolume <= 0.001f) return;
             if (Time.unscaledTime - lastAnimalVoiceUnscaledTime < 1.4f) return;
-            AudioClip c = kind switch
+            AudioClip fallback = kind switch
             {
                 ParkSpriteFactory.AnimalKind.Gato          => clipCatMeow,
                 ParkSpriteFactory.AnimalKind.Lobo          => clipWolfHowl,
@@ -694,10 +760,11 @@ namespace FlorestaBicicleta
                 ParkSpriteFactory.AnimalKind.CorujaNoturna => clipOwlHoot,
                 _ => clipDogBark
             };
+            AudioClip c = PickAnimalClip(GetAnimalFolderKey(kind), fallback);
             if (c != null)
             {
                 lastAnimalVoiceUnscaledTime = Time.unscaledTime;
-                source.PlayOneShot(c);
+                PlayPriorityAnimalClip(c);
             }
         }
 
@@ -722,7 +789,7 @@ namespace FlorestaBicicleta
             }
         }
 
-        public void PlayDogBark()       { if (source != null && SfxVolume > 0.001f) source.PlayOneShot(clipDogBark); }
+        public void PlayDogBark() { AudioClip c = PickAnimalClip("cachorro", clipDogBark); if (c != null) PlayPriorityAnimalClip(c); }
         public void PlayThirst()        { if (source != null && SfxVolume > 0.001f) source.PlayOneShot(clipThirstPant); }
         public void PlayThrow()         { if (source != null && SfxVolume > 0.001f) source.PlayOneShot(clipThrow); }
         public void PlayHappy()         { if (source != null && SfxVolume > 0.001f) source.PlayOneShot(clipHappy); }
