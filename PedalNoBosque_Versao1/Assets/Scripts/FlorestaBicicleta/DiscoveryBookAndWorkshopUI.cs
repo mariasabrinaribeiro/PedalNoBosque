@@ -447,21 +447,20 @@ namespace FlorestaBicicleta
             tabWorkshopObj.transform.SetParent(parent, false);
             tabWorkshopObj.AddComponent<RectTransform>().sizeDelta = new Vector2(920f, 380f);
 
-            string[] catNames = { "Bicicletas", "Cestas", "Acessórios", "Roupas", "Cachorrinho", "Capacetes" };
+            string[] catNames = { "Bicicletas", "Cestas", "Acessórios", "Cachorrinho" };
+            CustomizationCategory[] catValues = { CustomizationCategory.Bicicletas, CustomizationCategory.Cestas, CustomizationCategory.Acessorios, CustomizationCategory.Cachorrinho };
             Color[] catCols =
             {
                 new Color(0.86f, 0.48f, 0.62f, 0.95f),
                 new Color(0.74f, 0.52f, 0.30f, 0.95f),
                 new Color(0.36f, 0.62f, 0.76f, 0.95f),
-                new Color(0.58f, 0.46f, 0.76f, 0.95f),
-                new Color(0.34f, 0.62f, 0.44f, 0.95f),
-                new Color(0.84f, 0.52f, 0.28f, 0.95f)
+                new Color(0.34f, 0.62f, 0.44f, 0.95f)
             };
 
             for (int i = 0; i < catNames.Length; i++)
             {
-                CustomizationCategory cat = (CustomizationCategory)i;
-                float x = -355f + i * 142f;
+                CustomizationCategory cat = catValues[i];
+                float x = -270f + i * 180f;
                 Button category = CreateButton(tabWorkshopObj.transform, $"Cat_{cat}", catNames[i],
                     new Vector2(x, 128f), new Vector2(134f, 34f), catCols[i], 14, () =>
                     {

@@ -77,6 +77,7 @@ namespace FlorestaBicicleta
 
         // Rig articulado exclusivo para o cachorrinho da trilha (Idle, Alert, Greeting, Walk, ReturnToIdle)
         private bool isTrailDog = false;
+        private Sprite orderPortraitSprite;
         private bool dogRigReady = false;
         private enum DogAnimState { Idle, Alert, Greeting, Walk, ReturnToIdle }
         private DogAnimState dogAnimState = DogAnimState.Idle;
@@ -158,7 +159,8 @@ namespace FlorestaBicicleta
             bodyRenderer = gameObject.AddComponent<SpriteRenderer>();
             animalAnimator = GetComponent<Animator>();
             isTrailDog = !string.IsNullOrEmpty(animalName) && (animalName.Contains("Cachorr") || animalName.Contains("Cão"));
-            bodyRenderer.sprite = LoadSideAnimalSprite(kind);
+            orderPortraitSprite = LoadSideAnimalSprite(kind);
+            bodyRenderer.sprite = orderPortraitSprite;
             bool initialFlip = (Mathf.Abs(Mathf.RoundToInt(basePosition.x * 10f)) % 2 == 1);
             bodyRenderer.flipX = initialFlip;
             bodyRenderer.sortingOrder = animalOrder;
@@ -312,15 +314,14 @@ namespace FlorestaBicicleta
             animalOutfitRenderer.sortingOrder = 7;
         }
 
-        internal Sprite OrderPortraitSprite => bodyRenderer != null ? bodyRenderer.sprite : null;
+        internal Sprite OrderPortraitSprite => orderPortraitSprite;
 
         private Sprite LoadSideAnimalSprite(ParkSpriteFactory.AnimalKind k)
         {
-            if (!string.IsNullOrEmpty(animalName) && (animalName.Contains("Cachorr") || animalName.Contains("Cão")))
+            if (isTrailDog)
             {
                 int variant = Mathf.Abs(Mathf.RoundToInt(basePosition.x));
-                Sprite dogSp = EcosystemSpriteFactory.LoadOrCreateAmbientForestDogSprite(variant);
-                if (dogSp != null) return dogSp;
+                return EcosystemSpriteFactory.LoadOrCreateAmbientForestDogSprite(variant);
             }
             return EcosystemSpriteFactory.LoadOrCreateAnimalSprite(k);
         }
@@ -559,7 +560,8 @@ namespace FlorestaBicicleta
                 {
                     UpdateBubble();
                 }
-                statusIconTransform.gameObject.SetActive(revealOrder || !hasActiveFoodOrder);
+                bool revealDistress = emotion == EmotionState.Chorando && playerDistance <= 24f;
+                statusIconTransform.gameObject.SetActive(revealOrder || revealDistress);
                 if (requestQuantityText != null)
                     requestQuantityText.gameObject.SetActive(revealOrder && hasActiveFoodOrder);
                 if (diaryIconRenderer != null)
@@ -1078,8 +1080,7 @@ namespace FlorestaBicicleta
                 Color furSample = srcPx[Mathf.RoundToInt(h * 0.72f) * w + Mathf.RoundToInt(w * 0.37f)];
                 if (furSample.a < 0.8f) furSample = new Color(0.86f, 0.76f, 0.60f, 1f);
                 Color lidInk = new Color(0.24f, 0.12f, 0.07f, 1f);
-                PaintDogEyeBlink(headBlinkPx, w, h, 0.302f, 0.665f, 0.044f, 0.036f, furSample, lidInk);
-                PaintDogEyeBlink(headBlinkPx, w, h, 0.448f, 0.656f, 0.046f, 0.036f, furSample, lidInk);
+                // Mantém os olhos ilustrados originais sem repintura procedural (evita artefatos na pelagem)
 
                 Texture2D MakeTex(Color[] pixels)
                 {

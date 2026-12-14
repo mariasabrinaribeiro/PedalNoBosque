@@ -459,19 +459,19 @@ namespace FlorestaBicicleta
             Color frameTint = bikeId == "bike_default" ? Color.white : pm.GetEquippedDef(CustomizationCategory.Bicicletas)?.tintColor ?? Color.white;
             Color basketTint = basketId == "basket_default" ? Color.white : pm.GetEquippedDef(CustomizationCategory.Cestas)?.tintColor ?? Color.white;
             if (bikeId == "bike_estelar") frameTint = new Color(.50f, .43f, .80f);
-            bikeSR.sprite = StyleThemeManager.GetOrCreateThemedBikeSprite(mountedBase, activeStyle, missionOutfitIndex, frameTint, basketTint);
+            bikeSR.sprite = StyleThemeManager.GetOrCreateThemedBikeSprite(baseBikeSprite, GameVisualTheme.Bosque, 0, frameTint, basketTint);
             bikeSR.color = Color.white;
 
             // 1. Extensão de cabelo desativada para preservar o visual limpo do sprite principal da ciclista
             if (girlHairSR != null)
             {
                 girlHairSR.sprite = hair;
-                girlHairSR.enabled = !isOnFoot && hair != null;
+                girlHairSR.enabled = false;
                 PositionMountedHair();
             }
 
-            ApplyWardrobePiece(helmetWardrobeSR, pm.GetEquippedId(CustomizationCategory.Capacetes));
-            ApplyWardrobePiece(clothingWardrobeSR, characterId);
+            if (helmetWardrobeSR != null) helmetWardrobeSR.enabled = false;
+            if (clothingWardrobeSR != null) clothingWardrobeSR.enabled = false;
             ApplyWardrobePiece(scarfWardrobeSR, accId);
             UpdateWardrobeBellPosition();
             wardrobeBellSR.enabled = !isOnFoot && accId == "acc_default" && wardrobeBellSR.sprite != null;

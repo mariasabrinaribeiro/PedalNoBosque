@@ -40,7 +40,7 @@ namespace FlorestaBicicleta
         // HUD
         private GameObject gameplayHudRootObj;
         private CanvasGroup gameplayHudGroupRef;
-        private Image topLeftOrderRimImage; private Image topLeftOrderCardImage; private TextMeshProUGUI orderTitleText; private DayPeriod lastPeriodBonusAwarded = (DayPeriod)(-1); private void AdvanceMissionOutfit() { if (player == null) return; player.missionOutfitIndex = (player.missionOutfitIndex % 5) + 1; player.ApplyCustomizationVisuals(); ShowMessage($"Novo figurino: {StyleThemeManager.GetMissionOutfitDisplayName(player.missionOutfitIndex)}!", 2.8f, new Color(1f, 0.92f, 0.62f, 1f), TopBannerPriority.Low); } private bool IsActiveOrderTargetInRange() { if (player == null || trackGenerator == null) return false; BikeGirlController.ResolveDeliveryTarget(trackGenerator, player.transform.position.x, BikeGirlController.DeliveryProximityRadius, out ForestAnimal targetAnimal, out _, out VillageResident targetResident, out _, out bool deliverToResident); return deliverToResident ? (targetResident != null && !targetResident.isHelped) : (targetAnimal != null && !targetAnimal.isFullySatisfied); } private void TryAwardPeriodDeliveryBonus() { if (dayNightCycle != null && dayNightCycle.CurrentPeriod != lastPeriodBonusAwarded) { lastPeriodBonusAwarded = dayNightCycle.CurrentPeriod; progressManager?.AddStars(1); } }
+        private Image topLeftOrderRimImage; private Image topLeftOrderCardImage; private TextMeshProUGUI orderTitleText; private DayPeriod lastPeriodBonusAwarded = (DayPeriod)(-1); private void AdvanceMissionOutfit() { } private bool IsActiveOrderTargetInRange() { if (player == null || trackGenerator == null) return false; BikeGirlController.ResolveDeliveryTarget(trackGenerator, player.transform.position.x, BikeGirlController.DeliveryProximityRadius, out ForestAnimal targetAnimal, out _, out VillageResident targetResident, out _, out bool deliverToResident); return deliverToResident ? (targetResident != null && !targetResident.isHelped) : (targetAnimal != null && !targetAnimal.isFullySatisfied); } private void TryAwardPeriodDeliveryBonus() { if (dayNightCycle != null && dayNightCycle.CurrentPeriod != lastPeriodBonusAwarded) { lastPeriodBonusAwarded = dayNightCycle.CurrentPeriod; progressManager?.AddStars(1); } }
         private Image orderFoodIconImage; private Image orderAnimalPortraitImage; private GameObject orderAnimalPortraitPlateObj;
         private Image orderProgressFillImage;
         private GameObject orderProgressTrack;
@@ -219,7 +219,7 @@ namespace FlorestaBicicleta
             SpawnPlayer();
             BuildHUD();
 
-            progressManager.OnCustomizationChanged += () => player?.ApplyCustomizationVisuals();
+            progressManager.OnCustomizationChanged += ApplyWardrobeToActiveRider;
             progressManager.RecordBiomeVisited(currentBiome); trailGoalTracker.Initialize(player != null ? player.distanceMeters : 0f, currentBiome);
 
             // Ciclo completo de Dia e Noite (5 períodos: Manhã, Tarde, Pôr do Sol, Noite e Madrugada)
@@ -348,6 +348,17 @@ namespace FlorestaBicicleta
                     ShowMessage(msg, 3.5f);
             }, () => ShowDeliveryConfirmation(true));
             player.SetTrackGenerator(trackGenerator);
+        }
+
+        private void ApplyWardrobeToActiveRider()
+        {
+            if (player == null)
+            {
+                Debug.LogWarning("[Figurino] Nenhuma instância ativa da ciclista estava disponível para aplicar a seleção.", this);
+                return;
+            }
+            player.ApplyCustomizationVisuals();
+            player.VerifyAppliedWardrobe();
         }
 
         private void OnDayPeriodChanged(DayPeriod period)
@@ -1553,6 +1564,7 @@ namespace FlorestaBicicleta
 
             const float sideMargin = 18f;
             const float leftHudMargin = 24f;
+            const float orderCardMargin = 34f;
             const float topMargin = 32f;
             const float orderCardW = 300f;
             const float orderCardH = 76f;
@@ -1567,7 +1579,7 @@ namespace FlorestaBicicleta
             Vector2 topControlAnchor = Vector2.one;
             Vector2 kitchenActionPosition = new Vector2(-leftHudMargin - optionsBtnW - pauseBtnW - 2f * topControlGap, -topControlsY);
             Vector2 deliveryActionAnchor = new Vector2(1f, 0f);
-            Vector2 deliveryActionPosition = new Vector2(-leftHudMargin, 22f);
+            Vector2 deliveryActionPosition = new Vector2(-leftHudMargin, 28f);
             const float topActionLocalY = -(orderCardH + 8f);
 
             // ── 1. Bloco Topo Esquerdo unificado (ícone do alimento + 2 linhas + barra de progresso + botões alinhados) ──
@@ -1577,7 +1589,7 @@ namespace FlorestaBicicleta
             topLeftHudRT.anchorMin = new Vector2(0f, 1f);
             topLeftHudRT.anchorMax = new Vector2(0f, 1f);
             topLeftHudRT.pivot = new Vector2(0f, 1f);
-            topLeftHudRT.anchoredPosition = new Vector2(leftHudMargin, -topMargin);
+            topLeftHudRT.anchoredPosition = new Vector2(orderCardMargin, -topMargin);
             topLeftHudRT.sizeDelta = new Vector2(orderCardW, orderCardH + 8f + 38f);
 
             // Moldura creme-dourada delicada envolvendo o cartão de pedido (estilo livro ilustrado)
@@ -1862,7 +1874,7 @@ namespace FlorestaBicicleta
             slotRect.SetParent(hudRoot, false);
             slotRect.anchorMin = new Vector2(0f, 1f);
             slotRect.anchorMax = new Vector2(1f, 1f);
-            slotRect.offsetMin = new Vector2(leftHudMargin + orderCardW + 12f, -topMargin - orderCardH);
+            slotRect.offsetMin = new Vector2(orderCardMargin + orderCardW + 12f, -topMargin - orderCardH);
             slotRect.offsetMax = new Vector2(kitchenActionPosition.x - kitchenBtnW - 12f, -topMargin);
 
             messagePlate = CreateRoundedPanel(slotRect, "MessagePlate",
@@ -3876,10 +3888,10 @@ namespace FlorestaBicicleta
 
             Vector2 anchorMin = safe.position;
             Vector2 anchorMax = safe.position + safe.size;
-            anchorMin.x = Mathf.Clamp(anchorMin.x / Screen.width, 0f, 0.15f);
-            anchorMin.y = Mathf.Clamp(anchorMin.y / Screen.height, 0f, 0.15f);
-            anchorMax.x = Mathf.Clamp(anchorMax.x / Screen.width, 0.85f, 1f);
-            anchorMax.y = Mathf.Clamp(anchorMax.y / Screen.height, 0.85f, 1f);
+            anchorMin.x = Mathf.Clamp01(anchorMin.x / Screen.width);
+            anchorMin.y = Mathf.Clamp01(anchorMin.y / Screen.height);
+            anchorMax.x = Mathf.Clamp01(anchorMax.x / Screen.width);
+            anchorMax.y = Mathf.Clamp01(anchorMax.y / Screen.height);
 
             panelRect.anchorMin = anchorMin;
             panelRect.anchorMax = anchorMax;
