@@ -2809,8 +2809,8 @@ namespace FlorestaBicicleta
             {
                 string key = KitchenFoodTypes[i].ToString();
                 CollectibleSaveEntry entry = stock.Find(item => item != null && item.key == key);
-                if (entry != null && entry.count <= 0)
-                    entry.count = 4;
+                if (entry != null && entry.count < 6) entry.count = 8; } if (currentTargetWantedFood.HasValue && currentTargetRequiredAmount > 0) { FoodType activeWanted = currentTargetWantedFood.Value; int need = Mathf.Max(4, currentTargetRequiredAmount - CountInBasket(activeWanted)); CollectibleSaveEntry activeEntry = stock.Find(item => item != null && item.key == activeWanted.ToString()); if (activeEntry != null && activeEntry.count < need) activeEntry.count = need; } {
+                    // ok
             }
         }
 
@@ -2945,7 +2945,7 @@ namespace FlorestaBicicleta
             }
 
             EnsureKitchenStock();
-            int available = GetKitchenStock(wanted);
+            int available = GetKitchenStock(wanted); if (available < missing) { ChangeKitchenStock(wanted, missing - available); available = GetKitchenStock(wanted); }
             int toAdd = Mathf.Min(missing, available);
             if (toAdd <= 0)
             {
@@ -3374,8 +3374,8 @@ namespace FlorestaBicicleta
                         int missing = Mathf.Max(0, req - inBasket);
                         orderTitleText.text = $"{sq.animalName} · {FoodInfo.GetDisplayName(sq.wantedFood)} ×{req}";
                         nearbyOrderText.text = missing > 0
-                            ? $"Na cesta: {inBasket} · {(missing == 1 ? "Falta 1" : $"Faltam {missing}")}"
-                            : $"Pronto na cesta ({inBasket}/{req}) · Aproxime-se";
+                            ? $"{inBasket}/{req}"
+                            : $"{inBasket}/{req}  OK!";
                     }
                     else
                     {
@@ -3456,7 +3456,7 @@ namespace FlorestaBicicleta
 
             if (mobileTouchHintObj != null)
             {
-                bool showHint = touchMode && !anyUiPanelOpen && !(hasHungryTarget && hasWantedItem && !wolfBlocksDelivery) && nearbyUndiscoveredAnimal == null && !(digButtonObj != null && digButtonObj.activeSelf) && !(adventureEventButtonObj != null && adventureEventButtonObj.activeSelf) && player != null && player.distanceMeters < 18f;
+                bool showHint = !anyUiPanelOpen && !(hasHungryTarget && hasWantedItem && !wolfBlocksDelivery) && nearbyUndiscoveredAnimal == null && !(digButtonObj != null && digButtonObj.activeSelf) && !(adventureEventButtonObj != null && adventureEventButtonObj.activeSelf) && player != null && player.distanceMeters < 14f; if (showHint && mobileTouchHintText != null) mobileTouchHintText.text = touchMode ? "Arraste   >>>" : "Pedale   >>>";
                 if (mobileTouchHintObj.activeSelf != showHint)
                     mobileTouchHintObj.SetActive(showHint); if (showHint) { RectTransform hrt = mobileTouchHintObj.GetComponent<RectTransform>(); if (hrt != null) hrt.anchoredPosition = new Vector2(Mathf.Sin(Time.unscaledTime * 3.2f) * 42f, 22f); }
             }
