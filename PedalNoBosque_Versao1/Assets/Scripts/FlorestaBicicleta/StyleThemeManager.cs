@@ -18,12 +18,12 @@ namespace FlorestaBicicleta
     public static class StyleThemeManager
     {
         private static readonly Dictionary<GameVisualTheme, Sprite> hatCache = new Dictionary<GameVisualTheme, Sprite>();
-        private static readonly Dictionary<GameVisualTheme, Sprite> themedBikeCache = new Dictionary<GameVisualTheme, Sprite>();
+        private static readonly Dictionary<(GameVisualTheme, int), Sprite> themedBikeCache = new Dictionary<(GameVisualTheme, int), Sprite>(); public static string GetMissionOutfitDisplayName(int outfitIndex) { switch (outfitIndex) { case 1: return "Blusa Branca & Calça Preta"; case 2: return "Camisa Rosa & Calça Branca"; case 3: return "Camisa Amarela & Jeans Escuro"; case 4: return "Manga Longa & Legging Preta"; case 5: return "Camisa Verde & Shorts Jeans"; default: return "Visual Original"; } } public static Sprite GetOrCreateThemedBikeSprite(Sprite baseSprite, GameVisualTheme style) => GetOrCreateThemedBikeSprite(baseSprite, style, 0);
 
-        public static Sprite GetOrCreateThemedBikeSprite(Sprite baseSprite, GameVisualTheme style)
+        public static Sprite GetOrCreateThemedBikeSprite(Sprite baseSprite, GameVisualTheme style, int missionOutfitIndex)
         {
-            if (baseSprite == null || style == GameVisualTheme.Bosque) return baseSprite;
-            if (themedBikeCache.TryGetValue(style, out Sprite cached) && cached != null) return cached;
+            if (baseSprite == null || (style == GameVisualTheme.Bosque && missionOutfitIndex <= 0)) return baseSprite;
+            if (themedBikeCache.TryGetValue((style, missionOutfitIndex), out Sprite cached) && cached != null) return cached;
 
             Texture2D copy = FlorestaSpriteFactory.GetReadableTextureCopy(baseSprite.texture);
             if (copy == null || !copy.isReadable) return baseSprite;
@@ -78,6 +78,7 @@ namespace FlorestaBicicleta
                 }
             }
 
+            if (missionOutfitIndex > 0) ApplyMissionOutfitPixels(px, w, h, missionOutfitIndex);
             copy.SetPixels(px);
             copy.Apply();
             copy.filterMode = FilterMode.Bilinear;
@@ -85,8 +86,70 @@ namespace FlorestaBicicleta
 
             Vector2 normPivot = new Vector2(baseSprite.pivot.x / baseSprite.rect.width, baseSprite.pivot.y / baseSprite.rect.height);
             Sprite themed = Sprite.Create(copy, baseSprite.rect, normPivot, baseSprite.pixelsPerUnit, 0, SpriteMeshType.FullRect);
-            themedBikeCache[style] = themed;
+            themedBikeCache[(style, missionOutfitIndex)] = themed;
             return themed;
+        }
+
+        private static void ApplyMissionOutfitPixels(Color[] px, int w, int h, int outfitIndex)
+        {
+            Color shirtDark, shirtLight, pantsDark, pantsLight;
+            switch (outfitIndex)
+            {
+                case 1: shirtDark = new Color(0.78f, 0.80f, 0.84f); shirtLight = new Color(0.98f, 0.98f, 0.99f); pantsDark = new Color(0.08f, 0.09f, 0.11f); pantsLight = new Color(0.22f, 0.23f, 0.27f); break;
+                case 2: shirtDark = new Color(0.72f, 0.26f, 0.46f); shirtLight = new Color(0.98f, 0.56f, 0.74f); pantsDark = new Color(0.78f, 0.79f, 0.82f); pantsLight = new Color(0.98f, 0.98f, 0.96f); break;
+                case 3: shirtDark = new Color(0.78f, 0.58f, 0.12f); shirtLight = new Color(0.99f, 0.86f, 0.30f); pantsDark = new Color(0.08f, 0.14f, 0.30f); pantsLight = new Color(0.18f, 0.28f, 0.52f); break;
+                case 4: shirtDark = new Color(0.24f, 0.36f, 0.58f); shirtLight = new Color(0.46f, 0.62f, 0.86f); pantsDark = new Color(0.06f, 0.06f, 0.08f); pantsLight = new Color(0.17f, 0.17f, 0.21f); break;
+                default: shirtDark = new Color(0.16f, 0.46f, 0.24f); shirtLight = new Color(0.36f, 0.76f, 0.46f); pantsDark = new Color(0.16f, 0.34f, 0.62f); pantsLight = new Color(0.32f, 0.54f, 0.82f); break;
+            }
+            int torsoMinY = Mathf.RoundToInt(h * 0.43f), torsoMaxY = Mathf.RoundToInt(h * 0.64f);
+            int torsoMinX = Mathf.RoundToInt(w * 0.24f), torsoMaxX = Mathf.RoundToInt(w * 0.56f);
+            int pantsMinY = Mathf.RoundToInt(h * 0.20f), pantsMaxY = Mathf.RoundToInt(h * 0.46f);
+            int pantsMinX = Mathf.RoundToInt(w * 0.25f), pantsMaxX = Mathf.RoundToInt(w * 0.56f);
+            int shortCutY = Mathf.RoundToInt(h * 0.34f);
+
+            for (int y = pantsMinY; y <= torsoMaxY; y++)
+            {
+                int row = y * w;
+                for (int x = torsoMinX; x <= torsoMaxX; x++)
+                {
+                    Color c = px[row + x];
+                    if (c.a < 0.2f) continue;
+                    float lum = Mathf.Clamp01(c.r * 0.30f + c.g * 0.50f + c.b * 0.20f);
+                    if (lum < 0.16f) continue;
+
+                    if (y >= torsoMinY && y <= torsoMaxY && x >= torsoMinX && x <= torsoMaxX)
+                    {
+                        bool isCoralOrCreamShirt = c.r > c.b * 1.12f && c.r > 0.46f && !(c.g > 0.62f && c.b > 0.48f && x > w * 0.46f && outfitIndex != 4);
+                        if (isCoralOrCreamShirt)
+                        {
+                            Color tinted = Color.Lerp(shirtDark, shirtLight, Mathf.InverseLerp(0.22f, 0.92f, lum));
+                            tinted.a = c.a;
+                            px[row + x] = tinted;
+                            continue;
+                        }
+                    }
+
+                    if (y >= pantsMinY && y <= pantsMaxY && x >= pantsMinX && x <= pantsMaxX)
+                    {
+                        bool isBlueJeans = c.b > c.r * 1.12f && c.b > 0.24f;
+                        if (isBlueJeans)
+                        {
+                            if (outfitIndex == 5 && y < shortCutY)
+                            {
+                                Color skin = Color.Lerp(new Color(0.76f, 0.55f, 0.43f), new Color(0.95f, 0.77f, 0.64f), Mathf.InverseLerp(0.20f, 0.85f, lum));
+                                skin.a = c.a;
+                                px[row + x] = skin;
+                            }
+                            else
+                            {
+                                Color tinted = Color.Lerp(pantsDark, pantsLight, Mathf.InverseLerp(0.20f, 0.85f, lum));
+                                tinted.a = c.a;
+                                px[row + x] = tinted;
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         public static GameVisualTheme ParseTheme(string id)

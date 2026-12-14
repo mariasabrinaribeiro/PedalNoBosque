@@ -106,7 +106,7 @@ namespace FlorestaBicicleta
         private float nextBasketLookCheck;
         private bool basketAnimalNearby;
         private float slopeMultiplier = 1f;
-        private float bikeSpeedMultiplier = 1f; private float stumbleRecoveryScale = 1f; private int lastAppliedScoreTier = -1;
+        private float bikeSpeedMultiplier = 1f; private float stumbleRecoveryScale = 1f; private int lastAppliedScoreTier = -1; public int missionOutfitIndex = 0;
         private float slopeTiltDeg = 0f;
         private float currentTrackElevation = 0f;
         private float currentTrackPitchDeg = 0f;
@@ -129,6 +129,7 @@ namespace FlorestaBicicleta
         private System.Action onWaterRefilled;
         private readonly HashSet<WaterColumn> waterColumnsUsedThisContact = new HashSet<WaterColumn>();
         private System.Action<string> onInfoMessage;
+        private System.Action onResidentDeliveryConfirmed;
 
         public void Setup(
             Dictionary<FoodType, Sprite> foodMap,
@@ -136,7 +137,8 @@ namespace FlorestaBicicleta
             System.Action<ForestAnimal, FoodType, ForestAnimal.FeedResult> deliveredCb,
             System.Action<ForestAnimal> runOverCb,
             System.Action waterCb,
-            System.Action<string> infoCb)
+            System.Action<string> infoCb,
+            System.Action residentDeliveryConfirmedCb = null)
         {
             foodSprites = foodMap;
             digSiteRef = digSite;
@@ -144,6 +146,7 @@ namespace FlorestaBicicleta
             onAnimalRunOver = runOverCb;
             onWaterRefilled = waterCb;
             onInfoMessage = infoCb;
+            onResidentDeliveryConfirmed = residentDeliveryConfirmedCb;
 
             tearSprite = ParkSpriteFactory.CreateTearDropSprite();
 
@@ -406,7 +409,7 @@ namespace FlorestaBicicleta
             var pm = PlayerProgressManager.Instance;
             if (pm == null || bikeSR == null) return;
 
-            GameVisualTheme baseTheme = StyleThemeManager.ParseTheme(pm.Data != null ? pm.Data.selectedTheme : "bosque"); GameVisualTheme activeStyle = StyleThemeManager.GetEffectiveCharacterStyle(baseTheme, score, out int tier); lastAppliedScoreTier = tier; bikeSR.sprite = StyleThemeManager.GetOrCreateThemedBikeSprite(baseBikeSprite, activeStyle); bikeSR.color = Color.white;
+            GameVisualTheme baseTheme = StyleThemeManager.ParseTheme(pm.Data != null ? pm.Data.selectedTheme : "bosque"); GameVisualTheme activeStyle = StyleThemeManager.GetEffectiveCharacterStyle(baseTheme, score, out int tier); lastAppliedScoreTier = tier; bikeSR.sprite = StyleThemeManager.GetOrCreateThemedBikeSprite(baseBikeSprite, activeStyle, missionOutfitIndex); bikeSR.color = Color.white;
 
             // 1. Extensão de cabelo desativada para preservar o visual limpo do sprite principal da ciclista
             if (girlHairSR != null)
@@ -1077,7 +1080,11 @@ namespace FlorestaBicicleta
             if (bellPressed) RingBell();
             if (jumpPressed) TriggerJump();
 
-            if (lastAppliedScoreTier >= 0 && (score / 150) > lastAppliedScoreTier) { ApplyCustomizationVisuals(); var pmT = PlayerProgressManager.Instance; GameVisualTheme newSt = StyleThemeManager.GetEffectiveCharacterStyle(StyleThemeManager.ParseTheme(pmT?.Data != null ? pmT.Data.selectedTheme : "bosque"), score, out int newTier); FlorestaSoundFX.Instance?.PlayStar(); onInfoMessage?.Invoke($"Novo visual ({newTier * 150} pts): {StyleThemeManager.GetDisplayName(newSt)}!"); } if (stumbleTimer > 0f) stumbleTimer -= Time.deltaTime * stumbleRecoveryScale;
+            if (lastAppliedScoreTier >= 0 && (score / 150) > lastAppliedScoreTier)
+            {
+                ApplyCustomizationVisuals();
+                FlorestaSoundFX.Instance?.PlayStar();
+            }
 
             float comboBoost = happyCombo >= 3 ? 1.18f : 1f;
             float thirstPenalty = waterLevel <= 1f ? 0.55f : 1f;
@@ -1354,9 +1361,9 @@ namespace FlorestaBicicleta
                     ? 1f + Mathf.Sin(Time.time * 2.4f) * 0.025f : 1f;
                 walkingPuppySR.transform.localScale = new Vector3(1f, breathScale, 1f);
 
-                if (Time.time >= nextPuppyFootHeartTime)
+                if (puppyPettingTimer > 0f && Time.time >= nextPuppyFootHeartTime)
                 {
-                    nextPuppyFootHeartTime = Time.time + (puppyPettingTimer > 0f ? 0.65f : (isMovingFoot ? 1.6f : 2.8f));
+                    nextPuppyFootHeartTime = Time.time + .65f;
                     GameObject heartObj = new GameObject("CoracaoCachorrinhoAPe");
                     heartObj.transform.position = walkingPuppySR.transform.position + new Vector3(0f, 0.78f, 0f);
                     heartObj.transform.localScale = new Vector3(0.42f, 0.42f, 1f);
@@ -1389,7 +1396,6 @@ namespace FlorestaBicicleta
                         a.OnBellHeard();
                 }
             }
-            FlorestaSoundFX.Instance?.PlayDogBark();
             onInfoMessage?.Invoke("Trim-trim! A campainha chamou a atencao dos bichinhos por perto!");
         }
 
@@ -1681,8 +1687,7 @@ namespace FlorestaBicicleta
                     gourmetBonusCharges--;
                     score += 50;
                 }
-                string musicExtra = resident.kind == VillageResident.ResidentKind.Musico ? " Ele tocou uma serenata especial!" : "";
-                onInfoMessage?.Invoke($"Missao '{resident.missionTitle}' completa! {resident.residentName} agradeceu! +{resident.starReward} Estrelas e +{resident.pointReward} pts!{musicExtra}");
+                onResidentDeliveryConfirmed?.Invoke();
             }
             else if (res == VillageResident.DeliveryResult.WrongItem)
             {
@@ -1712,7 +1717,6 @@ namespace FlorestaBicicleta
                     happyCombo++;
                     PlayerProgressManager.Instance?.RecordDelivery();
                     FlorestaSoundFX.Instance?.PlayHappy();
-                    FlorestaSoundFX.Instance?.PlayDogBark();
                     break;
                 case ForestAnimal.FeedResult.FullySatisfied:
                     score += (animal.kind == ParkSpriteFactory.AnimalKind.Lobo) ? 220
@@ -1727,14 +1731,12 @@ namespace FlorestaBicicleta
                     PlayerProgressManager.Instance?.RecordDelivery();
                     PlayerProgressManager.Instance?.AddStars(1);
                     FlorestaSoundFX.Instance?.PlayHappy();
-                    FlorestaSoundFX.Instance?.PlayDogBark();
                     break;
                 case ForestAnimal.FeedResult.TriggeredSquirrelSecret:
                     score += 300;
                     happyCombo++;
                     PlayerProgressManager.Instance?.RecordDelivery(isSquirrelSecret: true);
                     FlorestaSoundFX.Instance?.PlayDiamond();
-                    FlorestaSoundFX.Instance?.PlayDogBark();
                     break;
                 case ForestAnimal.FeedResult.AlreadyFull:
                     score += 20;
