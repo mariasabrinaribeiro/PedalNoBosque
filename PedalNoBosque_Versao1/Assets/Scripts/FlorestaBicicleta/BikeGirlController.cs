@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.EnhancedTouch;
+using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 using UnityEngine.Rendering;
 using FlorestaTopDown;
 
@@ -67,6 +69,7 @@ namespace FlorestaBicicleta
         private Transform visualRoot;
         private SpriteRenderer bikeSR; private Sprite baseBikeSprite;
         private SpriteRenderer basketDecorSR;
+        private SpriteRenderer wardrobeBellSR;
         // Plano visual de contato dos pneus acima de PlayableGroundY (mantém os pneus apoiados sobre a faixa de terra
         // da trilha em Y=-2.14, bem acima das pontas da grama frontal em -2.44, sincronizado com rampas e pontes).
         public const float TireVisualGroundOffsetY = 0.12f;
@@ -105,11 +108,15 @@ namespace FlorestaBicicleta
         private const float VisualWheelRadius = 0.50f;
         private float wheelHubSpinDeg;
         private float ribbonPhase;
+        private float hairPhase;
+        private float hairSpeedBlend;
+        private float hairAngle;
+        private bool usingPonytail;
         private float puppyStride;
         private float nextBasketLookCheck;
         private bool basketAnimalNearby;
         private float slopeMultiplier = 1f;
-        private float bikeSpeedMultiplier = 1f; private float stumbleRecoveryScale = 1f; private int lastAppliedScoreTier = -1; public int missionOutfitIndex = 0; private SpriteRenderer wardrobeHelmetSR; private SpriteRenderer wardrobeOutfitSR; private SpriteRenderer wardrobeAccessorySR; private static SpriteRenderer EnsureWardrobeLayer(Transform parent, string name, int order) { GameObject go = new GameObject(name); go.transform.SetParent(parent, false); SpriteRenderer sr = go.AddComponent<SpriteRenderer>(); sr.sortingOrder = order; return sr; }
+        private float bikeSpeedMultiplier = 1f; private float stumbleRecoveryScale = 1f; private int lastAppliedScoreTier = -1; public int missionOutfitIndex = 0;
         private float slopeTiltDeg = 0f;
         private float currentTrackElevation = 0f;
         private float currentTrackPitchDeg = 0f;
@@ -182,9 +189,16 @@ namespace FlorestaBicicleta
             bikeSR = visualRoot.gameObject.AddComponent<SpriteRenderer>();
             baseBikeSprite = FlorestaSpriteFactory.LoadGirlBikeWithoutBasketPuppySprite() ?? FlorestaSpriteFactory.LoadGirlBikeSprite(); bikeSR.sprite = baseBikeSprite;
             bikeSR.sortingOrder = WorldDepth.PlayerLocalBikeOrGirl;
-            helmetWardrobeSR = CreateWardrobeLayer("CapaceteFigurino", 1);
+            helmetWardrobeSR = CreateWardrobeLayer("CapaceteFigurino", 3);
             clothingWardrobeSR = CreateWardrobeLayer("RoupaFigurino", 1);
             scarfWardrobeSR = CreateWardrobeLayer("LencoFigurino", 2);
+            wardrobeBellSR = CreateWardrobeLayer("CampainhaFigurino", 2);
+            Sprite bellSprite = StyleAccessoriesFactory.GetWardrobePreview("acc_default");
+            if (bellSprite != null)
+            {
+                wardrobeBellSR.sprite = bellSprite;
+                wardrobeBellSR.transform.localScale = Vector3.one * (.17f / bellSprite.bounds.size.x);
+            }
 
             // Decoração artesanal rica da cesta dianteira (guirlanda de flores silvestres + frutas e quitutes visíveis!)
             GameObject basketDecorObj = new GameObject("DecoracaoCestaBosque");
@@ -206,10 +220,7 @@ namespace FlorestaBicicleta
             // Cabelo comprido ilustrado / Rabo de cavalo (alinhado ao fluxo natural do cabelo original e bem longe da roda!)
             GameObject hairObj = new GameObject("GirlHairStyle");
             hairObj.transform.SetParent(visualRoot, false);
-            hairObj.transform.localPosition = new Vector3(-0.56f, 1.86f, 0f);
-            hairObj.transform.localScale = new Vector3(0.92f, 0.78f, 1f);
             girlHairSR = hairObj.AddComponent<SpriteRenderer>();
-            girlHairSR.sprite = StyleAccessoriesFactory.GetOrCreateHairSprite(StyleAccessoriesFactory.HairStyle.CabeloComprido);
             girlHairSR.color = Color.white;
             girlHairSR.sortingOrder = WorldDepth.PlayerLocalBikeOrGirl - 1;
             // Extensão de cabelo comprido desativada (usa o cabelo natural da ilustração principal girl_bike.png)
@@ -423,6 +434,7 @@ namespace FlorestaBicicleta
         {
             if (layer == null) return;
             layer.sprite = StyleAccessoriesFactory.GetWardrobePiece(item);
+            layer.flipX = bikeSR.flipX;
             layer.enabled = !isOnFoot && layer.sprite != null;
         }
 
@@ -431,17 +443,43 @@ namespace FlorestaBicicleta
             var pm = PlayerProgressManager.Instance;
             if (pm == null || bikeSR == null) return;
 
-            GameVisualTheme baseTheme = StyleThemeManager.ParseTheme(pm.Data != null ? pm.Data.selectedTheme : "bosque"); GameVisualTheme activeStyle = StyleThemeManager.GetEffectiveCharacterStyle(baseTheme, score, out int tier); lastAppliedScoreTier = tier; bikeSR.sprite = StyleThemeManager.GetOrCreateThemedBikeSprite(baseBikeSprite, activeStyle, missionOutfitIndex); bikeSR.color = Color.white;
+            GameVisualTheme baseTheme = StyleThemeManager.ParseTheme(pm.Data != null ? pm.Data.selectedTheme : "bosque");
+            GameVisualTheme activeStyle = StyleThemeManager.GetEffectiveCharacterStyle(baseTheme, score, out int tier);
+            lastAppliedScoreTier = tier;
+            string characterId = pm.GetEquippedId(CustomizationCategory.Personagem);
+            string basketId = pm.GetEquippedId(CustomizationCategory.Cestas);
+            string bikeId = pm.GetEquippedId(CustomizationCategory.Bicicletas);
+            string accId = pm.GetEquippedId(CustomizationCategory.Acessorios);
+            Sprite hair = StyleAccessoriesFactory.GetMountedHair(characterId);
+            usingPonytail = characterId == "char_rabo_cavalo" && hair != null;
+            if (hair == null && characterId == "char_rabo_cavalo")
+                hair = StyleAccessoriesFactory.GetMountedHair("char_default");
+            Sprite mountedBase = hair != null
+                ? FlorestaSpriteFactory.LoadGirlBikeWithoutBasketPuppySprite(true) : baseBikeSprite;
+            Color frameTint = bikeId == "bike_default" ? Color.white : pm.GetEquippedDef(CustomizationCategory.Bicicletas)?.tintColor ?? Color.white;
+            Color basketTint = basketId == "basket_default" ? Color.white : pm.GetEquippedDef(CustomizationCategory.Cestas)?.tintColor ?? Color.white;
+            if (bikeId == "bike_estelar") frameTint = new Color(.50f, .43f, .80f);
+            bikeSR.sprite = StyleThemeManager.GetOrCreateThemedBikeSprite(mountedBase, activeStyle, missionOutfitIndex, frameTint, basketTint);
+            bikeSR.color = Color.white;
 
             // 1. Extensão de cabelo desativada para preservar o visual limpo do sprite principal da ciclista
             if (girlHairSR != null)
             {
-                girlHairSR.enabled = false;
+                girlHairSR.sprite = hair;
+                girlHairSR.enabled = !isOnFoot && hair != null;
+                PositionMountedHair();
             }
 
             ApplyWardrobePiece(helmetWardrobeSR, pm.GetEquippedId(CustomizationCategory.Capacetes));
-            ApplyWardrobePiece(clothingWardrobeSR, pm.GetEquippedId(CustomizationCategory.Personagem));
-            ApplyWardrobePiece(scarfWardrobeSR, pm.GetEquippedId(CustomizationCategory.Acessorios));
+            ApplyWardrobePiece(clothingWardrobeSR, characterId);
+            ApplyWardrobePiece(scarfWardrobeSR, accId);
+            UpdateWardrobeBellPosition();
+            wardrobeBellSR.enabled = !isOnFoot && accId == "acc_default" && wardrobeBellSR.sprite != null;
+            if (basketDecorSR != null)
+            {
+                basketDecorSR.color = basketId == "basket_flores" ? new Color(1f, .86f, .94f) : Color.white;
+                basketDecorSR.transform.localScale = basketId == "basket_flores" ? Vector3.one * 1.12f : Vector3.one;
+            }
 
             if (girlTiaraSR != null)
             {
@@ -463,20 +501,12 @@ namespace FlorestaBicicleta
             if (puppyOutfitSR != null)
             {
                 string puppyId = pm.GetEquippedId(CustomizationCategory.Cachorrinho);
-                StyleAccessoriesFactory.PuppyOutfitStyle outfitStyle = puppyId switch
-                {
-                    "puppy_lenco"   => StyleAccessoriesFactory.PuppyOutfitStyle.Bandana,
-                    "puppy_sueter"  => StyleAccessoriesFactory.PuppyOutfitStyle.Sueter,
-                    "puppy_capinha" => StyleAccessoriesFactory.PuppyOutfitStyle.Capinha,
-                    _               => StyleAccessoriesFactory.PuppyOutfitStyle.ColeiraFlor
-                };
-                if (tier > 0 || activeStyle != GameVisualTheme.Bosque) outfitStyle = StyleThemeManager.GetPuppyOutfitForStyle(activeStyle, tier); puppyOutfitSR.sprite = StyleAccessoriesFactory.GetOrCreatePuppyOutfitSprite(outfitStyle);
+                StyleAccessoriesFactory.PuppyOutfitStyle outfitStyle = StyleAccessoriesFactory.GetPuppyWardrobeStyle(puppyId);
+                puppyOutfitSR.sprite = StyleAccessoriesFactory.GetOrCreatePuppyOutfitSprite(outfitStyle);
                 puppyOutfitSR.enabled = !isOnFoot && puppyOutfitSR.sprite != null;
             }
 
-            if (visualRoot != null) { if (wardrobeOutfitSR == null) wardrobeOutfitSR = EnsureWardrobeLayer(visualRoot, "WardrobeOutfitLayer", WorldDepth.PlayerLocalBikeOrGirl + 1); if (wardrobeAccessorySR == null) wardrobeAccessorySR = EnsureWardrobeLayer(visualRoot, "WardrobeAccessoryLayer", WorldDepth.PlayerLocalBikeOrGirl + 2); if (wardrobeHelmetSR == null) wardrobeHelmetSR = EnsureWardrobeLayer(visualRoot, "WardrobeHelmetLayer", WorldDepth.PlayerLocalBikeOrGirl + 3); Sprite oSp = StyleAccessoriesFactory.GetWardrobePiece(pm.GetEquippedId(CustomizationCategory.Personagem)); wardrobeOutfitSR.sprite = oSp; wardrobeOutfitSR.enabled = !isOnFoot && oSp != null; Sprite aSp = StyleAccessoriesFactory.GetWardrobePiece(pm.GetEquippedId(CustomizationCategory.Acessorios)); wardrobeAccessorySR.sprite = aSp; wardrobeAccessorySR.enabled = !isOnFoot && aSp != null; Sprite hSp = StyleAccessoriesFactory.GetWardrobePiece(pm.GetEquippedId(CustomizationCategory.Capacetes)); wardrobeHelmetSR.sprite = hSp; wardrobeHelmetSR.enabled = !isOnFoot && hSp != null; }
             // 3. Progressão real da cesta e bicicleta equipadas (P3.2)
-            string basketId = pm.GetEquippedId(CustomizationCategory.Cestas);
             maxBasketSize = basketId switch
             {
                 "basket_flores"   => 7,
@@ -486,7 +516,7 @@ namespace FlorestaBicicleta
                 _                 => 6
             };
 
-            string bikeId = pm.GetEquippedId(CustomizationCategory.Bicicletas); string puppyEquippedId = pm.GetEquippedId(CustomizationCategory.Cachorrinho); waterDrainPerSecond = puppyEquippedId != "puppy_default" ? 1.55f : 2.0f; string accId = pm.GetEquippedId(CustomizationCategory.Acessorios); stumbleRecoveryScale = (accId == "acc_capacete" || bikeId == "bike_estelar") ? 1.65f : (bikeId != "bike_default" ? 1.30f : 1.0f);
+            string puppyEquippedId = pm.GetEquippedId(CustomizationCategory.Cachorrinho); waterDrainPerSecond = puppyEquippedId != "puppy_default" ? 1.55f : 2.0f; stumbleRecoveryScale = (accId == "acc_capacete" || bikeId == "bike_estelar") ? 1.65f : (bikeId != "bike_default" ? 1.30f : 1.0f);
             bikeSpeedMultiplier = bikeId switch
             {
                 "bike_estelar" => 1.12f,
@@ -501,6 +531,60 @@ namespace FlorestaBicicleta
             // Mantém o adorno legado desligado para não flutuar flor solta na frente do rosto
             if (customAccentBadgeSR != null)
                 customAccentBadgeSR.enabled = false;
+        }
+
+        private void PositionMountedHair()
+        {
+            girlHairSR.flipX = facingDir < 0f;
+            girlHairSR.transform.localPosition = new Vector3((usingPonytail ? -.27f : -.29f) * facingDir, 2.06f, 0f);
+            girlHairSR.transform.localRotation = Quaternion.Euler(0f, 0f, hairAngle * facingDir);
+            girlHairSR.transform.localScale = usingPonytail
+                ? new Vector3(.82f, .80f, 1f) : new Vector3(.74f, .88f, 1f);
+        }
+
+        [System.Diagnostics.Conditional("UNITY_EDITOR")]
+        [System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+        internal void VerifyAppliedWardrobe()
+        {
+            var progress = PlayerProgressManager.Instance;
+            if (progress == null) return;
+            string characterId = progress.GetEquippedId(CustomizationCategory.Personagem);
+            string helmetId = progress.GetEquippedId(CustomizationCategory.Capacetes);
+            string accessoryId = progress.GetEquippedId(CustomizationCategory.Acessorios);
+            VerifyWardrobeSlot(characterId, "cabelo", girlHairSR, expected: true);
+            VerifyWardrobeSlot(characterId, "roupa", clothingWardrobeSR,
+                expected: characterId.StartsWith("char_colete_") || characterId == "char_capa_amarela");
+            VerifyWardrobeSlot(helmetId, "capacete", helmetWardrobeSR, expected: helmetId != "helmet_default");
+            VerifyWardrobeSlot(accessoryId, "acessório", scarfWardrobeSR,
+                expected: accessoryId.StartsWith("acc_lenco_") || accessoryId == "acc_cachecol_outono");
+            Debug.Log($"[Figurino] Instância {name} ({GetInstanceID()}): {characterId} → {girlHairSR?.sprite?.name ?? "sem sprite"}"
+                + (isOnFoot ? " (visível ao voltar à bicicleta)." : "."), this);
+        }
+
+        private void VerifyWardrobeSlot(string itemId, string slot, SpriteRenderer renderer, bool expected)
+        {
+            if (expected && (renderer == null || renderer.sprite == null || (!isOnFoot && !renderer.enabled)))
+                Debug.LogWarning($"[Figurino] {itemId}: slot {slot} sem sprite ativo em {name}.", this);
+        }
+
+        private void AnimateMountedHair(float speedNorm, float deltaTime)
+        {
+            if (girlHairSR == null || !girlHairSR.enabled) return;
+            float blend = 1f - Mathf.Exp(-6f * deltaTime);
+            hairSpeedBlend = Mathf.Lerp(hairSpeedBlend, speedNorm, blend);
+            hairPhase = Mathf.Repeat(hairPhase + deltaTime * Mathf.Lerp(2f, 5f, hairSpeedBlend), Mathf.PI * 2f);
+            float amplitude = Mathf.Lerp(.55f, usingPonytail ? 4f : 3.1f, hairSpeedBlend);
+            float targetAngle = (usingPonytail ? 0f : 1.5f) - hairSpeedBlend * 1.4f + Mathf.Sin(hairPhase) * amplitude + Mathf.Sin(hairPhase * 1.9f) * (amplitude * 0.25f);
+                // wave applied above
+            hairAngle = Mathf.Lerp(hairAngle, targetAngle, blend);
+            PositionMountedHair();
+        }
+
+        private void UpdateWardrobeBellPosition()
+        {
+            if (wardrobeBellSR == null) return;
+            wardrobeBellSR.flipX = facingDir < 0f;
+            wardrobeBellSR.transform.localPosition = new Vector3(.47f * facingDir, 1.42f, 0f);
         }
 
         public void SetUISlow(bool pressed) => uiSlowPressed = pressed;
@@ -562,6 +646,7 @@ namespace FlorestaBicicleta
             if (helmetWardrobeSR != null) helmetWardrobeSR.enabled = false;
             if (clothingWardrobeSR != null) clothingWardrobeSR.enabled = false;
             if (scarfWardrobeSR != null) scarfWardrobeSR.enabled = false;
+            if (wardrobeBellSR != null) wardrobeBellSR.enabled = false;
                 if (basketDecorSR != null) basketDecorSR.enabled = false;
                 if (basketPuppySR != null) basketPuppySR.enabled = false;
                 if (girlHairSR != null) girlHairSR.enabled = false;
@@ -907,14 +992,38 @@ namespace FlorestaBicicleta
         }
 
         // Estado de gestos táteis para celular (arrasto horizontal = pedalar/voltar, arrasto cima = pular, toque = entregar)
-        private int activeTouchId = -1;
+        [SerializeField] private bool logTouchGestures;
+        private Finger activeFinger;
         private Vector2 touchStartPos;
-        private float touchStartTime;
-        private float touchMaxTravelPx;
+        private Vector2 touchLastPos;
+        private double touchStartTime;
+        private float touchTravelPx;
         private bool touchDragging;
         private bool touchSwipeJumped;
-        private bool touchStartedOverUI;
+        private bool touchJumpPending;
+        private bool touchTapPending;
         private bool touchSceneGesturesSuppressed;
+        private float nextTouchSpeedLog;
+        private readonly List<RaycastResult> touchUiHits = new List<RaycastResult>();
+
+        private float MinimumDragPx => Mathf.Max(26f, Screen.width * .024f);
+
+        private void OnEnable()
+        {
+            EnhancedTouchSupport.Enable();
+            Touch.onFingerDown += OnTouchBegan;
+            Touch.onFingerMove += OnTouchMoved;
+            Touch.onFingerUp += OnTouchEnded;
+        }
+
+        private void OnDisable()
+        {
+            Touch.onFingerDown -= OnTouchBegan;
+            Touch.onFingerMove -= OnTouchMoved;
+            Touch.onFingerUp -= OnTouchEnded;
+            EnhancedTouchSupport.Disable();
+            ResetTouchGestureState();
+        }
 
         public void SetTouchSceneGesturesSuppressed(bool suppressed)
         {
@@ -924,11 +1033,12 @@ namespace FlorestaBicicleta
 
         private void ResetTouchGestureState()
         {
-            activeTouchId = -1;
-            touchMaxTravelPx = 0f;
+            activeFinger = null;
+            touchTravelPx = 0f;
             touchDragging = false;
             touchSwipeJumped = false;
-            touchStartedOverUI = false;
+            touchJumpPending = false;
+            touchTapPending = false;
         }
 
         public void StopMovementForUI()
@@ -940,13 +1050,67 @@ namespace FlorestaBicicleta
             ResetTouchGestureState();
         }
 
-        /// <summary>
-        /// Controles táteis naturais para celular (sem poluir a cena com botões inferiores):
-        /// - Arrastar o dedo para a direita: pedala para frente (mais longe = mais rápido);
-        /// - Arrastar o dedo para a esquerda: volta / freia;
-        /// - Arrastar o dedo para cima: pula obstáculos;
-        /// - Toque rápido na tela (fora da UI e sem deslocamento de arrasto): entrega comida / interage com o evento próximo!
-        /// </summary>
+        private bool IsTouchOverUi(Vector2 position)
+        {
+            EventSystem events = EventSystem.current;
+            if (events == null) return false;
+            events.RaycastAll(new PointerEventData(events) { position = position }, touchUiHits);
+            bool overUi = touchUiHits.Exists(hit => hit.module is UnityEngine.UI.GraphicRaycaster);
+            touchUiHits.Clear();
+            return overUi;
+        }
+
+        private void OnTouchBegan(Finger finger)
+        {
+            if (activeFinger != null || inputLocked || touchSceneGesturesSuppressed || Screen.width <= 0) return;
+            Touch touch = finger.currentTouch;
+            if (IsTouchOverUi(touch.screenPosition)) return;
+
+            activeFinger = finger;
+            touchStartPos = touchLastPos = touch.screenPosition;
+            touchStartTime = touch.time;
+            touchTravelPx = 0f;
+            touchDragging = false;
+            touchSwipeJumped = false;
+            nextTouchSpeedLog = 0f;
+            LogTouchGesture("Began");
+        }
+
+        private void RecordTouchPosition(Vector2 position)
+        {
+            touchTravelPx += Vector2.Distance(position, touchLastPos);
+            touchLastPos = position;
+            touchDragging |= touchTravelPx >= MinimumDragPx;
+        }
+
+        private void OnTouchMoved(Finger finger)
+        {
+            if (finger != activeFinger) return;
+            bool wasDragging = touchDragging;
+            RecordTouchPosition(finger.currentTouch.screenPosition);
+            if (!wasDragging && touchDragging) LogTouchGesture("Moved → limiar de arrasto atingido");
+            Vector2 offset = touchLastPos - touchStartPos;
+            if (!touchSwipeJumped && offset.y >= Mathf.Max(55f, Screen.height * .075f)
+                && offset.y > Mathf.Abs(offset.x) * 1.15f)
+            {
+                touchSwipeJumped = true;
+                touchJumpPending = true;
+            }
+        }
+
+        private void OnTouchEnded(Finger finger)
+        {
+            if (finger != activeFinger) return;
+            Touch touch = finger.currentTouch;
+            RecordTouchPosition(touch.screenPosition);
+            bool tap = touch.phase == UnityEngine.InputSystem.TouchPhase.Ended && !touchDragging
+                && !touchSwipeJumped && touchTravelPx < MinimumDragPx * .8f
+                && touch.time - touchStartTime <= .28 && !IsTouchOverUi(touchLastPos);
+            touchTapPending |= tap;
+            LogTouchGesture(touch.phase + (tap ? " → interação" : ""), currentSpeed);
+            activeFinger = null;
+        }
+
         private void ReadDirectTouchDriveInput(
             out float touchTargetSpeed,
             out bool touchForward,
@@ -954,108 +1118,33 @@ namespace FlorestaBicicleta
             out bool touchJumpPressed,
             out bool touchTapDeliver)
         {
-            touchTargetSpeed = 0f;
-            touchForward = false;
-            touchReverse = false;
-            touchJumpPressed = false;
-            touchTapDeliver = false;
+            touchJumpPressed = touchJumpPending;
+            touchTapDeliver = touchTapPending;
+            touchJumpPending = false;
+            touchTapPending = false;
 
-            Touchscreen ts = Touchscreen.current;
-            if (ts == null || Screen.width <= 0 || touchSceneGesturesSuppressed)
-            {
-                ResetTouchGestureState();
-                return;
-            }
+            float offsetX = activeFinger != null ? touchLastPos.x - touchStartPos.x : 0f;
+            float minDragPx = MinimumDragPx;
+            touchForward = offsetX >= minDragPx;
+            touchReverse = offsetX <= -minDragPx;
+            float maxDragPx = Mathf.Max(95f, Screen.width * .11f);
+            float intensity = Mathf.InverseLerp(minDragPx, maxDragPx, Mathf.Abs(offsetX));
+            touchTargetSpeed = touchForward ? Mathf.Lerp(slowSpeed, fastSpeed, intensity)
+                : touchReverse ? reverseSpeed : 0f;
+        }
 
-            float minDragPx = Mathf.Max(26f, Screen.width * 0.024f);
-            float maxDragPx = Mathf.Max(95f, Screen.width * 0.11f);
-            float swipeUpPx = Mathf.Max(55f, Screen.height * 0.075f);
-
-            var touches = ts.touches;
-            bool trackedFound = false;
-
-            for (int i = 0; i < touches.Count; i++)
-            {
-                var t = touches[i];
-                int tid = t.touchId.ReadValue();
-                bool pressed = t.press.isPressed;
-                bool justPressed = t.press.wasPressedThisFrame;
-                bool justReleased = t.press.wasReleasedThisFrame;
-
-                if (activeTouchId == -1)
-                {
-                    if (!justPressed) continue;
-                    bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(tid);
-                    if (overUI) continue;
-
-                    activeTouchId = tid;
-                    touchStartPos = t.position.ReadValue();
-                    touchStartTime = Time.unscaledTime;
-                    touchMaxTravelPx = 0f;
-                    touchDragging = false;
-                    touchSwipeJumped = false;
-                    touchStartedOverUI = false;
-                    trackedFound = true;
-                    break;
-                }
-
-                if (tid != activeTouchId) continue;
-                trackedFound = true;
-
-                Vector2 curPos = t.position.ReadValue();
-                Vector2 delta = curPos - touchStartPos;
-                float dist = delta.magnitude;
-                if (dist > touchMaxTravelPx) touchMaxTravelPx = dist;
-
-                // Qualquer deslocamento acima do limiar trava o gesto como arrasto (nunca dispara ThrowFood ao soltar!)
-                if (touchMaxTravelPx >= minDragPx)
-                    touchDragging = true;
-
-                if (pressed)
-                {
-                    if (!touchSwipeJumped && delta.y >= swipeUpPx && delta.y > Mathf.Abs(delta.x) * 1.15f)
-                    {
-                        touchSwipeJumped = true;
-                        touchDragging = true;
-                        touchJumpPressed = true;
-                    }
-
-                    if (Mathf.Abs(delta.x) >= minDragPx)
-                    {
-                        touchDragging = true;
-                        if (delta.x > 0f)
-                        {
-                            touchForward = true;
-                            float u = Mathf.Clamp01((delta.x - minDragPx) / Mathf.Max(1f, maxDragPx - minDragPx));
-                            touchTargetSpeed = Mathf.Lerp(slowSpeed, fastSpeed, u);
-                        }
-                        else
-                        {
-                            touchReverse = true;
-                            touchTargetSpeed = reverseSpeed;
-                        }
-                    }
-                }
-                else if (justReleased)
-                {
-                    float heldSec = Time.unscaledTime - touchStartTime;
-                    bool overUINow = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(tid);
-                    if (!touchStartedOverUI && !overUINow && !touchDragging && !touchSwipeJumped
-                        && touchMaxTravelPx < minDragPx * 0.80f && heldSec <= 0.28f)
-                    {
-                        touchTapDeliver = true;
-                    }
-                    ResetTouchGestureState();
-                }
-                else
-                {
-                    ResetTouchGestureState();
-                }
-                break;
-            }
-
-            if (activeTouchId != -1 && !trackedFound)
-                ResetTouchGestureState();
+        private void LogTouchGesture(string phase, float requestedSpeed = 0f)
+        {
+            if (!logTouchGestures) return;
+            ResolveDeliveryTarget(trackGeneratorRef, transform.position.x, float.PositiveInfinity,
+                out ForestAnimal animal, out float animalDistance, out VillageResident resident, out float residentDistance,
+                out bool pickResident);
+            string target = pickResident ? resident.residentName : animal != null ? animal.animalName : "nenhum";
+            float distance = pickResident ? residentDistance : animalDistance;
+            string distanceText = float.IsInfinity(distance) ? "—" : $"{distance:0.00}";
+            Debug.Log($"[Toque] {phase} | deslocamento acumulado {touchTravelPx:0.0}px | " +
+                $"horizontal {touchLastPos.x - touchStartPos.x:0.0}px | alvo {requestedSpeed:0.00} u/s | " +
+                $"velocidade aplicada {currentSpeed:0.00} u/s | pedido {target}, distância {distanceText} u", this);
         }
 
         private void Update()
@@ -1130,6 +1219,11 @@ namespace FlorestaBicicleta
             if (isFaroMode || isOnFoot) targetSpeed = 0f;
 
             currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, acceleration * Time.deltaTime);
+            if (logTouchGestures && activeFinger != null && touchDragging && Time.unscaledTime >= nextTouchSpeedLog)
+            {
+                nextTouchSpeedLog = Time.unscaledTime + .2f;
+                LogTouchGesture("Moved", targetSpeed);
+            }
 
             // Física vertical do salto (rampas ou pulo manual)
             if (jumpHeight > 0f || verticalVelocity > 0f)
@@ -1195,26 +1289,19 @@ namespace FlorestaBicicleta
             if (helmetWardrobeSR != null) helmetWardrobeSR.flipX = facingDir < 0f;
             if (clothingWardrobeSR != null) clothingWardrobeSR.flipX = facingDir < 0f;
             if (scarfWardrobeSR != null) scarfWardrobeSR.flipX = facingDir < 0f;
+            UpdateWardrobeBellPosition();
 
             if (basketDecorSR != null)
             {
                 basketDecorSR.flipX = facingDir < 0f;
-                basketDecorSR.transform.localPosition = new Vector3(0.52f * facingDir, 1.05f, 0f);
+                basketDecorSR.transform.localPosition = new Vector3(.74f * facingDir, 1.08f, 0f);
             }
 
             // Atualiza cabelo comprido / rabo de cavalo (alto e longe da roda!), tiara, fitas e florzinhas das rodas
             if (!isOnFoot)
             {
                 float speedNorm = Mathf.Clamp01(Mathf.Abs(currentSpeed) / Mathf.Max(1f, fastSpeed));
-                float flutter = Mathf.Sin(Time.time * (4.8f + speedNorm * 5.8f)) * (1.8f + speedNorm * 3.0f);
-                // Movimento suave acompanhando o caimento natural das mechas, sempre bem acima da roda traseira
-                float liftDeg = (-2.0f + speedNorm * 3.5f + flutter) * facingDir;
-                if (girlHairSR != null)
-                {
-                    girlHairSR.flipX = facingDir < 0f;
-                    girlHairSR.transform.localPosition = new Vector3(-0.56f * facingDir, 1.86f, 0f);
-                    girlHairSR.transform.localRotation = Quaternion.Euler(0f, 0f, -liftDeg);
-                }
+                AnimateMountedHair(speedNorm, Time.deltaTime);
                 if (girlTiaraSR != null)
                 {
                     girlTiaraSR.flipX = facingDir < 0f;
@@ -1242,7 +1329,7 @@ namespace FlorestaBicicleta
                 if (puppyOutfitSR != null)
                 {
                     puppyOutfitSR.flipX = facingDir < 0f;
-                    puppyOutfitSR.transform.localPosition = new Vector3(0.01f * facingDir, -0.02f, -0.005f); } if (wardrobeOutfitSR != null) wardrobeOutfitSR.flipX = facingDir < 0f; if (wardrobeAccessorySR != null) wardrobeAccessorySR.flipX = facingDir < 0f; if (wardrobeHelmetSR != null) wardrobeHelmetSR.flipX = facingDir < 0f; {
+                    puppyOutfitSR.transform.localPosition = new Vector3(0.01f * facingDir, -0.02f, -0.005f);
                 }
             }
             if (basketPuppySR != null && !isOnFoot)
@@ -1671,6 +1758,8 @@ namespace FlorestaBicicleta
             if (!deliverToResident)
             {
                 ForestAnimal.FeedResult result = targetAnimal.ReceiveFoodBatch(chosen, requiredAmount);
+                if (logTouchGestures)
+                    Debug.Log($"[Toque] Resultado da entrega: {targetAnimal.animalName}, {requiredAmount} unidade(s), {result}.", this);
                 HandleAnimalFeedResult(targetAnimal, chosen, result);
                 return;
             }
