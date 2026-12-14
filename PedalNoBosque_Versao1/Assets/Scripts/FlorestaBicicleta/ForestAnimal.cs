@@ -312,6 +312,8 @@ namespace FlorestaBicicleta
             animalOutfitRenderer.sortingOrder = 7;
         }
 
+        internal Sprite OrderPortraitSprite => bodyRenderer != null ? bodyRenderer.sprite : null;
+
         private Sprite LoadSideAnimalSprite(ParkSpriteFactory.AnimalKind k)
         {
             if (!string.IsNullOrEmpty(animalName) && (animalName.Contains("Cachorr") || animalName.Contains("Cão")))
@@ -627,6 +629,15 @@ namespace FlorestaBicicleta
                     }
                 }
 
+                if (trackedPlayer != null)
+                {
+                    float playerOffsetX = myWorldX - trackedPlayer.position.x;
+                    if (Mathf.Abs(playerOffsetX) < 1.65f)
+                    {
+                        targetBubbleY = Mathf.Max(targetBubbleY, bubbleBaseY + 0.48f);
+                        targetBubbleLocalX += (playerOffsetX >= 0f ? 0.55f : -0.55f) / scaleX;
+                    }
+                }
                 targetBubbleY = Mathf.Min(targetBubbleY, bubbleBaseY + 0.55f); currentBubbleY = Mathf.Lerp(currentBubbleY, targetBubbleY, 18f * Time.deltaTime);
 
                 float spd = (emotion == EmotionState.Empolgado || emotion == EmotionState.Comendo) ? 7.5f : 3.4f;
@@ -757,7 +768,7 @@ namespace FlorestaBicicleta
                 isWolfCautious = true;
                 wolfCalmTimer = 2.6f;
                 if (bodyRenderer != null) bodyRenderer.color = new Color(1f, 0.86f, 0.82f, 1f);
-                if (justStartled) FlorestaSoundFX.Instance?.PlayAnimalVoice(kind);
+                if (justStartled) FlorestaSoundFX.Instance?.PlayAnimalVoice(kind, isTrailDog);
                 return justStartled;
             }
 
@@ -767,7 +778,7 @@ namespace FlorestaBicicleta
                 if (Time.time - lastVoiceTime > 6f)
                 {
                     lastVoiceTime = Time.time;
-                    FlorestaSoundFX.Instance?.PlayAnimalVoice(kind);
+                    FlorestaSoundFX.Instance?.PlayAnimalVoice(kind, isTrailDog);
                 }
             }
             else if (emotion == EmotionState.Empolgado && !isClose)
@@ -789,7 +800,7 @@ namespace FlorestaBicicleta
             if (kind == ParkSpriteFactory.AnimalKind.Lobo && isWolfCautious)
             {
                 StartCoroutine(ShakeNoRoutine());
-                FlorestaSoundFX.Instance?.PlayAnimalVoice(kind);
+                FlorestaSoundFX.Instance?.PlayAnimalVoice(kind, isTrailDog);
                 return FeedResult.WolfStartled;
             }
             if (givenFood != wantedFood) return FeedResult.WrongFood;
@@ -806,13 +817,13 @@ namespace FlorestaBicicleta
             if (kind == ParkSpriteFactory.AnimalKind.Lobo && isWolfCautious)
             {
                 StartCoroutine(ShakeNoRoutine());
-                FlorestaSoundFX.Instance?.PlayAnimalVoice(kind);
+                FlorestaSoundFX.Instance?.PlayAnimalVoice(kind, isTrailDog);
                 return FeedResult.WolfStartled;
             }
             if (emotion == EmotionState.Saciado)
             {
                 StartCoroutine(EatAndHeartsRoutine(6, true));
-                FlorestaSoundFX.Instance?.PlayAnimalVoice(kind);
+                FlorestaSoundFX.Instance?.PlayAnimalVoice(kind, isTrailDog);
                 return FeedResult.AlreadyFull;
             }
 
@@ -823,7 +834,7 @@ namespace FlorestaBicicleta
             }
 
             mealsEaten++;
-            FlorestaSoundFX.Instance?.PlayAnimalVoice(kind);
+            FlorestaSoundFX.Instance?.PlayAnimalVoice(kind, isTrailDog);
 
             if (mealsEaten >= requiredMeals)
             {
@@ -886,7 +897,7 @@ namespace FlorestaBicicleta
                 isRestingBySchedule = false;
                 if (bodyRenderer != null && !isWolfCautious) bodyRenderer.color = Color.white;
                 if (kind == ParkSpriteFactory.AnimalKind.Passarinhos)
-                    FlorestaSoundFX.Instance?.PlayAnimalVoice(kind);
+                    FlorestaSoundFX.Instance?.PlayAnimalVoice(kind, isTrailDog);
             }
             else if (period == DayPeriod.PorDoSol || period == DayPeriod.Noite)
             {
@@ -898,7 +909,7 @@ namespace FlorestaBicicleta
                         : Color.white;                           // Noturnos despertos!
                 }
                 if (period == DayPeriod.Noite && kind == ParkSpriteFactory.AnimalKind.CorujaNoturna)
-                    FlorestaSoundFX.Instance?.PlayAnimalVoice(kind);
+                    FlorestaSoundFX.Instance?.PlayAnimalVoice(kind, isTrailDog);
             }
             else
             {
@@ -920,7 +931,7 @@ namespace FlorestaBicicleta
             if (Time.time - lastVoiceTime > 3.5f)
             {
                 lastVoiceTime = Time.time;
-                FlorestaSoundFX.Instance?.PlayAnimalVoice(kind);
+                FlorestaSoundFX.Instance?.PlayAnimalVoice(kind, isTrailDog);
                 SpawnHeart(transform.position + new Vector3(0f, 2.0f, 0f));
             }
         }
