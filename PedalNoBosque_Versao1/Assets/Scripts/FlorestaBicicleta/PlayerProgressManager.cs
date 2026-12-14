@@ -22,7 +22,8 @@ namespace FlorestaBicicleta
         Cestas,
         Acessorios,
         Personagem,
-        Cachorrinho
+        Cachorrinho,
+        Capacetes
     }
 
     public enum PlayerSkillKind
@@ -287,6 +288,18 @@ namespace FlorestaBicicleta
             Customizations.Add(new CustomizationItemDef { id = "char_chapeu", category = CustomizationCategory.Personagem, displayName = "ChapÃ©u de Palha", badgeText = "Sol", starCost = 3, tintColor = new Color(1f, 0.90f, 0.56f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "char_laco", category = CustomizationCategory.Personagem, displayName = "LaÃ§o Lavanda", badgeText = "Lavanda", starCost = 4, tintColor = new Color(0.84f, 0.74f, 1f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "char_capa", category = CustomizationCategory.Personagem, displayName = "Capa Exploradora", badgeText = "Aventura", starCost = 6, tintColor = new Color(0.56f, 0.92f, 0.74f, 1f) });
+            AddWardrobeItem("char_colete_mel", CustomizationCategory.Personagem, "Colete Mel", new Color(.78f, .55f, .28f), 0);
+            AddWardrobeItem("char_colete_amora", CustomizationCategory.Personagem, "Colete Amora", new Color(.54f, .36f, .47f), 2);
+            AddWardrobeItem("acc_lenco_amora", CustomizationCategory.Acessorios, "Lenço Amora", new Color(.67f, .39f, .51f), 0);
+            AddWardrobeItem("helmet_default", CustomizationCategory.Capacetes, "Capacete original", new Color(.25f, .66f, .67f), 0);
+            AddWardrobeItem("helmet_salvia", CustomizationCategory.Capacetes, "Capacete Sálvia", new Color(.39f, .56f, .46f), 0);
+            AddWardrobeItem("helmet_lavanda", CustomizationCategory.Capacetes, "Capacete Lavanda", new Color(.57f, .48f, .68f), 2);
+            AddWardrobeItem("helmet_raposa", CustomizationCategory.Capacetes, "Touca de Raposa", new Color(.94f, .49f, .24f), 0);
+            AddWardrobeItem("char_capa_amarela", CustomizationCategory.Personagem, "Capa Amarela", new Color(.97f, .80f, .24f), 0);
+            AddWardrobeItem("acc_cachecol_outono", CustomizationCategory.Acessorios, "Cachecol Outono", new Color(.90f, .42f, .22f), 0);
+            AddWardrobeItem("helmet_ceu", CustomizationCategory.Capacetes, "Capacete Céu", new Color(.34f, .49f, .62f), 0);
+            AddWardrobeItem("char_colete_folha", CustomizationCategory.Personagem, "Colete Folha", new Color(.35f, .49f, .40f), 0);
+            AddWardrobeItem("acc_lenco_mel", CustomizationCategory.Acessorios, "Lenço Mel", new Color(.72f, .50f, .27f), 0);
 
             // Cachorrinho (roupinhas personalizadas jÃ¡ disponÃ­veis para vestir o cachorrinho na cesta!)
             Customizations.Add(new CustomizationItemDef { id = "puppy_default", category = CustomizationCategory.Cachorrinho, displayName = "Coleira de Flor", badgeText = "Flor", starCost = 0, tintColor = new Color(0.28f, 0.76f, 0.74f, 1f) });
@@ -693,6 +706,14 @@ namespace FlorestaBicicleta
             return def != null && def.starCost <= 0;
         }
 
+        private void AddWardrobeItem(string id, CustomizationCategory category, string name, Color tint, int cost)
+        {
+            Customizations.Add(new CustomizationItemDef
+            {
+                id = id, category = category, displayName = name, tintColor = tint, starCost = cost
+            });
+        }
+
         public string GetEquippedId(CustomizationCategory cat)
         {
             if (Data == null) return "";
@@ -703,6 +724,7 @@ namespace FlorestaBicicleta
                 case CustomizationCategory.Acessorios:  return Data.equippedAccessory;
                 case CustomizationCategory.Personagem:  return Data.equippedCharacter;
                 case CustomizationCategory.Cachorrinho: return Data.equippedPuppy;
+                case CustomizationCategory.Capacetes:   return Data.equippedHelmet;
                 default: return "";
             }
         }
@@ -796,6 +818,7 @@ namespace FlorestaBicicleta
                 case CustomizationCategory.Acessorios:  Data.equippedAccessory = id; break;
                 case CustomizationCategory.Personagem:  Data.equippedCharacter = id; break;
                 case CustomizationCategory.Cachorrinho: Data.equippedPuppy = id; break;
+                case CustomizationCategory.Capacetes:   Data.equippedHelmet = id; break;
             }
         }
 
@@ -808,6 +831,7 @@ namespace FlorestaBicicleta
                 case CustomizationCategory.Acessorios:  return "acc_default";
                 case CustomizationCategory.Personagem:  return "char_default";
                 case CustomizationCategory.Cachorrinho: return "puppy_default";
+                case CustomizationCategory.Capacetes:   return "helmet_default";
                 default: return "bike_default";
             }
         }

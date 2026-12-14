@@ -15,6 +15,34 @@ namespace FlorestaBicicleta
     {
         public enum HairStyle { CabeloComprido, RaboDeCavalo }
         public enum PuppyOutfitStyle { Natural, Bandana, Sueter, Capinha, ColeiraFlor }
+        private static readonly Dictionary<string, Sprite> wardrobeSprites = new Dictionary<string, Sprite>();
+
+        public static Sprite GetWardrobePiece(string itemId, bool preview = false)
+        {
+            Rect referenceCrop = itemId switch
+            {
+                "helmet_salvia" or "helmet_lavanda" or "helmet_raposa" or "helmet_ceu" => new Rect(180, 361, 130, 98),
+                "char_colete_mel" or "char_colete_amora" or "char_colete_folha" => new Rect(167, 237, 104, 92),
+                "char_capa_amarela" => new Rect(167, 237, 80, 92),
+                "acc_lenco_amora" or "acc_cachecol_outono" or "acc_lenco_mel" => new Rect(199, 294, 54, 44),
+                _ => Rect.zero
+            };
+            if (referenceCrop.width == 0f) return null;
+
+            string cacheKey = preview ? itemId + ":preview" : itemId;
+            if (wardrobeSprites.TryGetValue(cacheKey, out Sprite sprite)) return sprite;
+
+            Texture2D texture = Resources.Load<Texture2D>("Floresta/Figurino/" + itemId);
+            if (texture == null) return null;
+            float scale = texture.width / 500f;
+            Rect rect = preview
+                ? new Rect(referenceCrop.position * scale, referenceCrop.size * scale)
+                : new Rect(0f, 0f, texture.width, texture.height);
+            Vector2 pivot = preview ? new Vector2(.5f, .5f) : new Vector2(.5f, 68f / 1024f);
+            sprite = Sprite.Create(texture, rect, pivot, texture.height / 3.3f, 0, SpriteMeshType.FullRect);
+            wardrobeSprites.Add(cacheKey, sprite);
+            return sprite;
+        }
         public enum AnimalOutfitStyle { BandanaBosque, ColeteFloral, CoroaFlores, LacoFesta }
 
         private static Sprite cachedLongHair;

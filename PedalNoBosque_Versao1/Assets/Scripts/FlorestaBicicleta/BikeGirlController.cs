@@ -94,6 +94,9 @@ namespace FlorestaBicicleta
         public Transform ActivePuppyTransform => (isOnFoot && walkingPuppySR != null) ? walkingPuppySR.transform : (basketPuppySR != null ? basketPuppySR.transform : transform);
         private SpriteRenderer customAccentBadgeSR;
         private SpriteRenderer girlHairSR;
+        private SpriteRenderer helmetWardrobeSR;
+        private SpriteRenderer clothingWardrobeSR;
+        private SpriteRenderer scarfWardrobeSR;
         private SpriteRenderer girlTiaraSR;
         private SpriteRenderer handlebarStreamersSR;
         private SpriteRenderer rearWheelHubSR;
@@ -106,7 +109,7 @@ namespace FlorestaBicicleta
         private float nextBasketLookCheck;
         private bool basketAnimalNearby;
         private float slopeMultiplier = 1f;
-        private float bikeSpeedMultiplier = 1f; private float stumbleRecoveryScale = 1f; private int lastAppliedScoreTier = -1; public int missionOutfitIndex = 0;
+        private float bikeSpeedMultiplier = 1f; private float stumbleRecoveryScale = 1f; private int lastAppliedScoreTier = -1; public int missionOutfitIndex = 0; private SpriteRenderer wardrobeHelmetSR; private SpriteRenderer wardrobeOutfitSR; private SpriteRenderer wardrobeAccessorySR; private static SpriteRenderer EnsureWardrobeLayer(Transform parent, string name, int order) { GameObject go = new GameObject(name); go.transform.SetParent(parent, false); SpriteRenderer sr = go.AddComponent<SpriteRenderer>(); sr.sortingOrder = order; return sr; }
         private float slopeTiltDeg = 0f;
         private float currentTrackElevation = 0f;
         private float currentTrackPitchDeg = 0f;
@@ -179,6 +182,9 @@ namespace FlorestaBicicleta
             bikeSR = visualRoot.gameObject.AddComponent<SpriteRenderer>();
             baseBikeSprite = FlorestaSpriteFactory.LoadGirlBikeWithoutBasketPuppySprite() ?? FlorestaSpriteFactory.LoadGirlBikeSprite(); bikeSR.sprite = baseBikeSprite;
             bikeSR.sortingOrder = WorldDepth.PlayerLocalBikeOrGirl;
+            helmetWardrobeSR = CreateWardrobeLayer("CapaceteFigurino", 1);
+            clothingWardrobeSR = CreateWardrobeLayer("RoupaFigurino", 1);
+            scarfWardrobeSR = CreateWardrobeLayer("LencoFigurino", 2);
 
             // Decoração artesanal rica da cesta dianteira (guirlanda de flores silvestres + frutas e quitutes visíveis!)
             GameObject basketDecorObj = new GameObject("DecoracaoCestaBosque");
@@ -404,6 +410,22 @@ namespace FlorestaBicicleta
                 onInfoMessage?.Invoke("Modo Faro encerrado. Vamos continuar pedalando!");
         }
 
+        private SpriteRenderer CreateWardrobeLayer(string layerName, int orderOffset)
+        {
+            GameObject layer = new GameObject(layerName);
+            layer.transform.SetParent(visualRoot, false);
+            SpriteRenderer renderer = layer.AddComponent<SpriteRenderer>();
+            renderer.sortingOrder = WorldDepth.PlayerLocalBikeOrGirl + orderOffset;
+            return renderer;
+        }
+
+        private void ApplyWardrobePiece(SpriteRenderer layer, string item)
+        {
+            if (layer == null) return;
+            layer.sprite = StyleAccessoriesFactory.GetWardrobePiece(item);
+            layer.enabled = !isOnFoot && layer.sprite != null;
+        }
+
         public void ApplyCustomizationVisuals()
         {
             var pm = PlayerProgressManager.Instance;
@@ -417,8 +439,16 @@ namespace FlorestaBicicleta
                 girlHairSR.enabled = false;
             }
 
+            ApplyWardrobePiece(helmetWardrobeSR, pm.GetEquippedId(CustomizationCategory.Capacetes));
+            ApplyWardrobePiece(clothingWardrobeSR, pm.GetEquippedId(CustomizationCategory.Personagem));
+            ApplyWardrobePiece(scarfWardrobeSR, pm.GetEquippedId(CustomizationCategory.Acessorios));
+
             if (girlTiaraSR != null)
-                girlTiaraSR.sprite = StyleAccessoriesFactory.GetOrCreateTiaraFlowersSprite(); girlTiaraSR.enabled = !isOnFoot && (activeStyle == GameVisualTheme.Bosque || activeStyle == GameVisualTheme.Primavera);
+            {
+                girlTiaraSR.sprite = StyleAccessoriesFactory.GetOrCreateTiaraFlowersSprite();
+                girlTiaraSR.enabled = !isOnFoot && helmetWardrobeSR.sprite == null
+                    && (activeStyle == GameVisualTheme.Bosque || activeStyle == GameVisualTheme.Primavera);
+            }
 
             if (handlebarStreamersSR != null)
                 handlebarStreamersSR.enabled = !isOnFoot;
@@ -444,6 +474,7 @@ namespace FlorestaBicicleta
                 puppyOutfitSR.enabled = !isOnFoot && puppyOutfitSR.sprite != null;
             }
 
+            if (visualRoot != null) { if (wardrobeOutfitSR == null) wardrobeOutfitSR = EnsureWardrobeLayer(visualRoot, "WardrobeOutfitLayer", WorldDepth.PlayerLocalBikeOrGirl + 1); if (wardrobeAccessorySR == null) wardrobeAccessorySR = EnsureWardrobeLayer(visualRoot, "WardrobeAccessoryLayer", WorldDepth.PlayerLocalBikeOrGirl + 2); if (wardrobeHelmetSR == null) wardrobeHelmetSR = EnsureWardrobeLayer(visualRoot, "WardrobeHelmetLayer", WorldDepth.PlayerLocalBikeOrGirl + 3); Sprite oSp = StyleAccessoriesFactory.GetWardrobePiece(pm.GetEquippedId(CustomizationCategory.Personagem)); wardrobeOutfitSR.sprite = oSp; wardrobeOutfitSR.enabled = !isOnFoot && oSp != null; Sprite aSp = StyleAccessoriesFactory.GetWardrobePiece(pm.GetEquippedId(CustomizationCategory.Acessorios)); wardrobeAccessorySR.sprite = aSp; wardrobeAccessorySR.enabled = !isOnFoot && aSp != null; Sprite hSp = StyleAccessoriesFactory.GetWardrobePiece(pm.GetEquippedId(CustomizationCategory.Capacetes)); wardrobeHelmetSR.sprite = hSp; wardrobeHelmetSR.enabled = !isOnFoot && hSp != null; }
             // 3. Progressão real da cesta e bicicleta equipadas (P3.2)
             string basketId = pm.GetEquippedId(CustomizationCategory.Cestas);
             maxBasketSize = basketId switch
@@ -528,6 +559,9 @@ namespace FlorestaBicicleta
                 transform.position = pos;
 
                 if (bikeSR != null) bikeSR.enabled = false;
+            if (helmetWardrobeSR != null) helmetWardrobeSR.enabled = false;
+            if (clothingWardrobeSR != null) clothingWardrobeSR.enabled = false;
+            if (scarfWardrobeSR != null) scarfWardrobeSR.enabled = false;
                 if (basketDecorSR != null) basketDecorSR.enabled = false;
                 if (basketPuppySR != null) basketPuppySR.enabled = false;
                 if (girlHairSR != null) girlHairSR.enabled = false;
@@ -1158,6 +1192,10 @@ namespace FlorestaBicicleta
             if (currentSpeed > 0.25f || moveX > 0.1f) { facingDir = 1f; if (bikeSR != null) bikeSR.flipX = false; }
             else if (currentSpeed < -0.25f || moveX < -0.1f) { facingDir = -1f; if (bikeSR != null) bikeSR.flipX = true; }
 
+            if (helmetWardrobeSR != null) helmetWardrobeSR.flipX = facingDir < 0f;
+            if (clothingWardrobeSR != null) clothingWardrobeSR.flipX = facingDir < 0f;
+            if (scarfWardrobeSR != null) scarfWardrobeSR.flipX = facingDir < 0f;
+
             if (basketDecorSR != null)
             {
                 basketDecorSR.flipX = facingDir < 0f;
@@ -1204,7 +1242,7 @@ namespace FlorestaBicicleta
                 if (puppyOutfitSR != null)
                 {
                     puppyOutfitSR.flipX = facingDir < 0f;
-                    puppyOutfitSR.transform.localPosition = new Vector3(0.01f * facingDir, -0.02f, -0.005f);
+                    puppyOutfitSR.transform.localPosition = new Vector3(0.01f * facingDir, -0.02f, -0.005f); } if (wardrobeOutfitSR != null) wardrobeOutfitSR.flipX = facingDir < 0f; if (wardrobeAccessorySR != null) wardrobeAccessorySR.flipX = facingDir < 0f; if (wardrobeHelmetSR != null) wardrobeHelmetSR.flipX = facingDir < 0f; {
                 }
             }
             if (basketPuppySR != null && !isOnFoot)
