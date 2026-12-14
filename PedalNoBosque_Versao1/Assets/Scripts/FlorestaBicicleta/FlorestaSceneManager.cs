@@ -3141,7 +3141,7 @@ namespace FlorestaBicicleta
             }
 
             if (basketText != null && player != null)
-                basketText.text = $"Cesta: {player.BasketUsedSlots}/{player.maxBasketSize} <color=#C8DEC4><size=11>{player.maxDistanceKm:F1} km</size></color>"; UpdateAheadTrailCue();
+                basketText.text = $"Cesta: {player.BasketUsedSlots}/{player.maxBasketSize}"; UpdateAheadTrailCue();
             if (basketPopoverPanel != null && basketPopoverPanel.activeSelf)
                 RefreshBasketPopoverText();
 
@@ -3464,7 +3464,7 @@ namespace FlorestaBicicleta
             bool canObserveNow = nearbyUndiscoveredAnimal != null && !wolfBlocksDelivery;
             bool canDeliverNow = !canObserveNow && hasHungryTarget && hasWantedItem && !wolfBlocksDelivery;
             // Mantém o botão "Entregar" em posição fixa (inclusive no celular) com estado explícito
-            bool showDeliverButton = !showFullKitchen;
+            bool showDeliverButton = !showFullKitchen && (canObserveNow || canDeliverNow); if (comidaButtonObj != null && showDeliverButton) { float s = 1f + 0.04f * Mathf.Sin(Time.unscaledTime * 6f); comidaButtonObj.transform.localScale = new Vector3(s, s, 1f); }
             if (comidaButtonObj != null && comidaButtonObj.activeSelf != showDeliverButton)
             {
                 comidaButtonObj.SetActive(showDeliverButton);

@@ -80,7 +80,7 @@ namespace FlorestaBicicleta
                 case EventKind.OuricoCelebraComAnimais:  baseLabel = "Celebrar reencontro"; break;
                 default:                                 baseLabel = "Interagir"; break;
             }
-            return isTouchMode ? baseLabel : $"{baseLabel} · Espaço";
+            return baseLabel;
         }
 
         public string NearbyPrompt
