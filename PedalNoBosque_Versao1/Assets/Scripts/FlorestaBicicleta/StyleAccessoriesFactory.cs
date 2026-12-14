@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using FlorestaTopDown;
 
@@ -17,13 +17,68 @@ namespace FlorestaBicicleta
         public enum PuppyOutfitStyle { Natural, Bandana, Sueter, Capinha, ColeiraFlor }
         private static readonly Dictionary<string, Sprite> wardrobeSprites = new Dictionary<string, Sprite>();
 
+        public static bool CanEquipWardrobeVisual(CustomizationItemDef item)
+        {
+            return item.category switch
+            {
+                CustomizationCategory.Personagem => GetWardrobePreview(item.id) != null,
+                CustomizationCategory.Capacetes => item.id == "helmet_default" || GetWardrobePiece(item.id) != null,
+                CustomizationCategory.Acessorios => item.id == "acc_default" || GetWardrobePiece(item.id) != null,
+                CustomizationCategory.Cachorrinho => item.id is "puppy_default" or "puppy_lenco" or "puppy_sueter" or "puppy_capinha",
+                _ => true
+            };
+        }
+
+        public static Sprite GetWardrobePreview(string itemId)
+        {
+            if (itemId == "char_rabo_cavalo") return GetMountedHair(itemId);
+            if (itemId == "helmet_default")
+            {
+                if (wardrobeSprites.TryGetValue(itemId, out Sprite cached)) return cached;
+                Sprite bike = FlorestaSpriteFactory.LoadGirlBikeSprite();
+                if (bike == null) return null;
+                float scale = bike.rect.width / 500f;
+                Rect helmet = new Rect(176f * scale, 360f * scale, 135f * scale, 98f * scale);
+                Sprite preview = Sprite.Create(bike.texture, helmet, new Vector2(.5f, .5f), bike.pixelsPerUnit);
+                wardrobeSprites.Add(itemId, preview);
+                return preview;
+            }
+            if (itemId == "acc_default")
+                return StorybookUISpriteFactory.GetIcon(StorybookUISpriteFactory.UIIconKind.Bell);
+            if (itemId is "puppy_default" or "puppy_lenco" or "puppy_sueter" or "puppy_capinha")
+                return GetOrCreatePuppyOutfitSprite(GetPuppyWardrobeStyle(itemId));
+            if (itemId == "char_default")
+            {
+                Sprite hair = GetMountedHair(itemId);
+                if (hair == null) return null;
+                const string previewKey = "char_default:preview";
+                if (wardrobeSprites.TryGetValue(previewKey, out Sprite cached)) return cached;
+                float scale = hair.rect.width / 500f;
+                Rect crop = new Rect(77f * scale, 235f * scale, 143f * scale, 141f * scale);
+                Sprite preview = Sprite.Create(hair.texture, crop, new Vector2(.5f, .5f), hair.pixelsPerUnit);
+                wardrobeSprites.Add(previewKey, preview);
+                return preview;
+            }
+            return GetWardrobePiece(itemId, preview: true);
+        }
+
+        public static PuppyOutfitStyle GetPuppyWardrobeStyle(string itemId)
+        {
+            return itemId switch
+            {
+                "puppy_lenco" => PuppyOutfitStyle.Bandana,
+                "puppy_sueter" => PuppyOutfitStyle.Sueter,
+                "puppy_capinha" => PuppyOutfitStyle.Capinha,
+                _ => PuppyOutfitStyle.ColeiraFlor
+            };
+        }
+
         public static Sprite GetWardrobePiece(string itemId, bool preview = false)
         {
             Rect referenceCrop = itemId switch
             {
                 "helmet_salvia" or "helmet_lavanda" or "helmet_raposa" or "helmet_ceu" => new Rect(180, 361, 130, 98),
-                "char_colete_mel" or "char_colete_amora" or "char_colete_folha" => new Rect(167, 237, 104, 92),
-                "char_capa_amarela" => new Rect(167, 237, 80, 92),
+                "char_colete_mel" or "char_colete_amora" or "char_colete_folha" or "char_capa_amarela" => new Rect(167, 237, 104, 92),
                 "acc_lenco_amora" or "acc_cachecol_outono" or "acc_lenco_mel" => new Rect(199, 294, 54, 44),
                 _ => Rect.zero
             };
@@ -46,7 +101,25 @@ namespace FlorestaBicicleta
         public enum AnimalOutfitStyle { BandanaBosque, ColeteFloral, CoroaFlores, LacoFesta }
 
         private static Sprite cachedLongHair;
-        private static Sprite cachedPonytail;
+        private static readonly HashSet<string> missingHairSprites = new HashSet<string>();
+
+        internal static Sprite GetMountedHair(string itemId)
+        {
+            string path = itemId == "char_rabo_cavalo"
+                ? "Floresta/girl_ponytail_hair" : "Floresta/Figurino/girl_hair_long";
+            if (wardrobeSprites.TryGetValue(path, out Sprite cached)) return cached;
+
+            Sprite sprite = Resources.Load<Sprite>(path);
+            if (sprite == null)
+            {
+                if (missingHairSprites.Add(path))
+                    Debug.LogWarning($"[Figurino] {itemId}: sprite ausente ou não importado como Sprite em Resources/{path}.png.");
+                return null;
+            }
+
+            wardrobeSprites.Add(path, sprite);
+            return sprite;
+        }
         private static Sprite cachedTiaraFlowers;
         private static Sprite cachedHandlebarStreamers;
         private static Sprite cachedWheelFlowerHub;
@@ -179,7 +252,7 @@ namespace FlorestaBicicleta
         public static Sprite GetOrCreateHairSprite(HairStyle style)
         {
             if (style == HairStyle.RaboDeCavalo)
-                return GetOrCreatePonytailSprite();
+                return GetMountedHair("char_rabo_cavalo");
 
             if (cachedLongHair != null && cachedLongHair.texture != null) return cachedLongHair;
 
@@ -200,32 +273,6 @@ namespace FlorestaBicicleta
                     0,
                     SpriteMeshType.FullRect);
                 return cachedLongHair;
-            }
-
-            return null;
-        }
-
-        private static Sprite GetOrCreatePonytailSprite()
-        {
-            if (cachedPonytail != null && cachedPonytail.texture != null) return cachedPonytail;
-
-            Texture2D illustrated = Resources.Load<Texture2D>("Floresta/girl_ponytail_hair");
-            if (illustrated == null)
-            {
-                Sprite loaded = Resources.Load<Sprite>("Floresta/girl_ponytail_hair");
-                if (loaded != null && loaded.texture != null) illustrated = loaded.texture;
-            }
-            if (illustrated != null)
-            {
-                float ppu = illustrated.width / 1.38f;
-                cachedPonytail = Sprite.Create(
-                    illustrated,
-                    new Rect(0, 0, illustrated.width, illustrated.height),
-                    new Vector2(0.86f, 0.54f),
-                    ppu,
-                    0,
-                    SpriteMeshType.FullRect);
-                return cachedPonytail;
             }
 
             return null;

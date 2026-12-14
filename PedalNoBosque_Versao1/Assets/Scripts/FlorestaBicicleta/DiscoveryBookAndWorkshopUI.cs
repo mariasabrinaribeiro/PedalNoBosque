@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -44,6 +44,9 @@ namespace FlorestaBicicleta
         private TextMeshProUGUI modalTitle;
         private Button confirmVisualButton;
         private string pendingVisualId;
+        private const float WorkshopFooterInset = 40f;
+        private const float WorkshopFooterCenterY = 34f;
+        private const float ConfirmVisualWidth = 208f;
         private readonly List<GameObject> spawnedItemCards = new List<GameObject>();
 
         public bool IsOpen => modalRoot != null && modalRoot.activeSelf;
@@ -121,9 +124,16 @@ namespace FlorestaBicicleta
         {
             pendingVisualId = null;
             bool workshop = tabIndex == 2;
+            confirmVisualButton.gameObject.SetActive(workshop);
             modalTitle.text = workshop ? "FIGURINO · GUARDA-ROUPA" : "DIÁRIO DO PEDAL NO BOSQUE";
-            footerFeedbackText.rectTransform.anchoredPosition = new Vector2(workshop ? -105f : 0f, -252f);
-            footerFeedbackText.rectTransform.sizeDelta = new Vector2(workshop ? 660f : 900f, 28f);
+            RectTransform footerRect = footerFeedbackText.rectTransform;
+            footerRect.anchorMin = new Vector2(0f, 0f);
+            footerRect.anchorMax = new Vector2(1f, 0f);
+            float footerRight = workshop ? WorkshopFooterInset + ConfirmVisualWidth + 16f : WorkshopFooterInset;
+            float footerCenter = workshop ? WorkshopFooterCenterY : 28f;
+            footerRect.offsetMin = new Vector2(WorkshopFooterInset, footerCenter - 18f);
+            footerRect.offsetMax = new Vector2(-footerRight, footerCenter + 18f);
+            footerFeedbackText.alignment = workshop ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.Center;
             footerFeedbackText.text = workshop ? "Escolha uma peça e confirme o visual."
                 : "Explore as 6 regiões para descobrir animais, colecionáveis e desbloquear personalizações!";
             tabAnimalsObj.SetActive(tabIndex == 0);
@@ -464,42 +474,70 @@ namespace FlorestaBicicleta
                 new Vector2(0f, -48f), new Vector2(880f, 305f),
                 new Color(1f, 0.98f, 0.94f, 0.96f));
             workshopItemsContainer = container.transform;
-            confirmVisualButton = CreateButton(tabWorkshopObj.transform, "BtnConfirmarVisual", "Confirmar Visual",
-                new Vector2(318f, -252f), new Vector2(208f, 36f),
+            confirmVisualButton = CreateButton(parent, "BtnConfirmarVisual", "Confirmar Visual",
+                Vector2.zero, new Vector2(ConfirmVisualWidth, 36f),
                 new Color(.32f, .45f, .33f), 15, ConfirmVisualSelection);
+            RectTransform confirmRect = (RectTransform)confirmVisualButton.transform;
+            confirmRect.anchorMin = confirmRect.anchorMax = new Vector2(1f, 0f);
+            confirmRect.pivot = new Vector2(1f, .5f);
+            confirmRect.anchoredPosition = new Vector2(-WorkshopFooterInset, WorkshopFooterCenterY);
+            ColorBlock colors = confirmVisualButton.colors;
+            colors.disabledColor = new Color(.66f, .66f, .66f, 1f);
+            confirmVisualButton.colors = colors;
         }
 
         private void ConfirmVisualSelection()
         {
             var pm = PlayerProgressManager.Instance;
-            if (pm == null || pendingVisualId == null) return;
+            if (!CanConfirmVisual(pm)) return;
             if (pm.TryUnlockOrToggleEquip(pendingVisualId, out string feedback))
+            {
                 pendingVisualId = null;
+                Object.FindObjectOfType<BikeGirlController>()?.ApplyCustomizationVisuals();
+            }
             footerFeedbackText.text = feedback;
             RefreshHeader();
             RefreshWorkshopItems();
+        }
+
+        private bool CanConfirmVisual(PlayerProgressManager pm)
+        {
+            if (pm?.Data == null || pendingVisualId == null) return false;
+            CustomizationItemDef pending = pm.Customizations.Find(item => item.id == pendingVisualId && item.category == currentCategory);
+            if (pending == null) return false;
+            bool equipped = pm.GetEquippedId(currentCategory) == pending.id;
+            return equipped || (StyleAccessoriesFactory.CanEquipWardrobeVisual(pending)
+                && (pm.IsCustomizationUnlocked(pending.id) || pm.Data.starsAvailable >= pending.starCost));
         }
 
         private void RefreshWorkshopItems()
         {
             var pm = PlayerProgressManager.Instance;
             if (pm == null || workshopItemsContainer == null) return;
-            confirmVisualButton.interactable = pendingVisualId != null;
+            bool canConfirm = CanConfirmVisual(pm); confirmVisualButton.interactable = canConfirm; Image confirmBg = confirmVisualButton.GetComponent<Image>(); if (confirmBg != null) confirmBg.color = canConfirm ? new Color(0.20f, 0.56f, 0.34f, 1f) : new Color(0.55f, 0.58f, 0.55f, 0.85f);
 
             for (int i = 0; i < spawnedItemCards.Count; i++)
-                if (spawnedItemCards[i] != null) Destroy(spawnedItemCards[i]);
+                if (spawnedItemCards[i] != null)
+                {
+                    spawnedItemCards[i].SetActive(false);
+                    Destroy(spawnedItemCards[i]);
+                }
             spawnedItemCards.Clear();
 
-            List<CustomizationItemDef> items = pm.Customizations.FindAll(c => c.category == currentCategory);
             string equippedId = pm.GetEquippedId(currentCategory);
+            List<CustomizationItemDef> items = pm.Customizations.FindAll(c => c.category == currentCategory
+                && (c.id == equippedId || StyleAccessoriesFactory.CanEquipWardrobeVisual(c)));
 
+            const int columns = 3;
+            int rows = Mathf.CeilToInt(items.Count / (float)columns);
             for (int i = 0; i < items.Count; i++)
             {
                 CustomizationItemDef item = items[i];
-                int col = i % 3;
-                int row = i / 3;
-                float x = -275f + col * 275f;
-                float y = 96f - row * 96f;
+                int col = i % columns;
+                int row = i / columns;
+                int itemsInRow = Mathf.Min(columns, items.Count - row * columns);
+                float x = (col - (itemsInRow - 1) * .5f) * 275f;
+                float y = ((rows - 1) * .5f - row) * 96f;
 
                 bool unlocked = pm.IsCustomizationUnlocked(item.id);
                 bool equipped = (equippedId == item.id);
@@ -515,7 +553,7 @@ namespace FlorestaBicicleta
                 spawnedItemCards.Add(card);
 
                 // Ícone da peça do guarda-roupa ou amostra de cor
-                Sprite previewSp = StyleAccessoriesFactory.GetWardrobePiece(item.id, preview: true);
+                Sprite previewSp = StyleAccessoriesFactory.GetWardrobePreview(item.id);
                 if (previewSp != null)
                 {
                     Vector2 center = new Vector2(.5f, .5f);
@@ -531,19 +569,13 @@ namespace FlorestaBicicleta
                     iconImg.preserveAspect = true;
                     iconImg.raycastTarget = false;
                 }
-                else
-                {
-                    CreatePanel(card.transform, "Swatch",
-                        new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                        new Vector2(-100f, 0f), new Vector2(36f, 54f), item.tintColor);
-                }
 
                 CreateTMP(card.transform, "IName", item.displayName,
                     16, new Vector2(36f, 18f), new Vector2(164f, 28f), TextAlignmentOptions.Left,
                     new Color(0.22f, 0.20f, 0.24f, 1f));
 
                 string btnText = selected ? "Selecionado" : equipped ? "Equipado (Retirar)"
-                    : unlocked ? "Selecionar" : $"Desbloquear ({item.starCost} ★)";
+                    : unlocked ? "Selecionar" : $"Selecionar ({item.starCost} estrelas)";
                 Color btnCol = equipped
                     ? new Color(0.26f, 0.60f, 0.36f, 0.96f)
                     : (unlocked ? new Color(0.32f, 0.56f, 0.78f, 0.96f) : new Color(0.82f, 0.52f, 0.24f, 0.96f));
@@ -555,7 +587,9 @@ namespace FlorestaBicicleta
                         pendingVisualId = itemId;
                         footerFeedbackText.text = equipped ? $"Retirar {item.displayName}?"
                             : unlocked ? $"Selecionado: {item.displayName}"
-                            : $"{item.displayName} · {item.starCost} estrelas";
+                            : pm.Data.starsAvailable >= item.starCost
+                                ? $"{item.displayName} · {item.starCost} estrelas"
+                                : $"Faltam {item.starCost - pm.Data.starsAvailable} estrelas para {item.displayName}.";
                         RefreshWorkshopItems();
                     });
             }
@@ -603,8 +637,9 @@ namespace FlorestaBicicleta
         private Button CreateButton(Transform parent, string name, string label, Vector2 pos, Vector2 size, Color col, int fontSize, System.Action onClick)
         {
             GameObject go = CreatePanel(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, size, col);
-            CreateTMP(go.transform, "Lbl", label, fontSize, Vector2.zero, size, TextAlignmentOptions.Center, Color.white);
+            CreateTMP(go.transform, "Lbl", label, fontSize, Vector2.zero, size, TextAlignmentOptions.Center, Color.white).raycastTarget = false;
             Button btn = go.AddComponent<Button>();
+            btn.targetGraphic = go.GetComponent<Image>();
             btn.onClick.AddListener(() => onClick());
             return btn;
         }

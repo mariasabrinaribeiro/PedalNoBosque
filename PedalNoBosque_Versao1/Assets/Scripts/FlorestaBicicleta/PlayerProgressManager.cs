@@ -65,8 +65,8 @@ namespace FlorestaBicicleta
     }
 
     /// <summary>
-    /// Etapa 7 â€” Gerenciador Central de Progresso, Livro de Descobertas, ColecionÃ¡veis,
-    /// Conquistas e PersonalizaÃ§Ã£o do PEDAL NO BOSQUE (com persistÃªncia local em JSON via SaveSystem).
+    /// Etapa 7 â€” Gerenciador Central de Progresso, Livro de Descobertas, Colecionáveis,
+    /// Conquistas e Personalização do PEDAL NO BOSQUE (com persistência local em JSON via SaveSystem).
     /// </summary>
     public class PlayerProgressManager : MonoBehaviour
     {
@@ -110,7 +110,7 @@ namespace FlorestaBicicleta
             if (Data != null) SaveSystem.Save(Data);
         }
 
-        // â”€â”€â”€ CatÃ¡logo do Livro dos Animais (14 espÃ©cies) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // â”€â”€â”€ Catálogo do Livro dos Animais (14 espécies) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         private void BuildAnimalCatalog()
         {
@@ -119,7 +119,7 @@ namespace FlorestaBicicleta
             {
                 kind = ParkSpriteFactory.AnimalKind.Esquilo,
                 displayName = "Esquilo",
-                personality = "Curioso e brincalhÃ£o",
+                personality = "Curioso e brincalhão",
                 favoriteFood = "Nozes e Sementes",
                 nativeRegion = "Vale das Flores / Floresta dos Segredos",
                 curiosity = "Adora esconder tesouros na terra fofa e compartilha diamantes com quem cuida dele!"
@@ -129,7 +129,7 @@ namespace FlorestaBicicleta
                 kind = ParkSpriteFactory.AnimalKind.Coelho,
                 displayName = "Coelho",
                 personality = "Gentil e saltitante",
-                favoriteFood = "Cenoura e MaÃ§Ã£",
+                favoriteFood = "Cenoura e Maçã",
                 nativeRegion = "Vale das Flores / Vila dos Viajantes",
                 curiosity = "Suas orelhas compridas ouvem a campainha da bicicleta de longe!"
             });
@@ -138,9 +138,9 @@ namespace FlorestaBicicleta
                 kind = ParkSpriteFactory.AnimalKind.Gato,
                 displayName = "Gato",
                 personality = "Carinhoso e companheiro",
-                favoriteFood = "Suco e SanduÃ­che",
+                favoriteFood = "Suco e Sanduíche",
                 nativeRegion = "Vila dos Viajantes",
-                curiosity = "Quando fica bem alimentado, adora acompanhar a bicicleta soltando coraÃ§Ãµes!"
+                curiosity = "Quando fica bem alimentado, adora acompanhar a bicicleta soltando corações!"
             });
             AnimalCatalog.Add(new AnimalBookEntry
             {
@@ -149,43 +149,43 @@ namespace FlorestaBicicleta
                 personality = "Protetor e cauteloso",
                 favoriteFood = "Hot Dog e Mel",
                 nativeRegion = "Floresta dos Segredos",
-                curiosity = "Prefere quem chega bem devagar e com respeito; quando confia, vira um grande guardiÃ£o."
+                curiosity = "Prefere quem chega bem devagar e com respeito; quando confia, vira um grande guardião."
             });
             AnimalCatalog.Add(new AnimalBookEntry
             {
                 kind = ParkSpriteFactory.AnimalKind.Quati,
                 displayName = "Quati",
                 personality = "Alegre e farejador",
-                favoriteFood = "MaÃ§Ã£ e Mel",
-                nativeRegion = "Vale das Ãguas",
-                curiosity = "Usa seu focinho Ã¡gil para explorar frutas doces perto dos riachos."
+                favoriteFood = "Maçã e Mel",
+                nativeRegion = "Vale das Águas",
+                curiosity = "Usa seu focinho ágil para explorar frutas doces perto dos riachos."
             });
             AnimalCatalog.Add(new AnimalBookEntry
             {
                 kind = ParkSpriteFactory.AnimalKind.Raposa,
                 displayName = "Raposa",
                 personality = "Esperta e observadora",
-                favoriteFood = "MaÃ§Ã£ e SanduÃ­che",
+                favoriteFood = "Maçã e Sanduíche",
                 nativeRegion = "Montanhas do Vento / Bosque da Lua",
-                curiosity = "Move-se silenciosamente entre as colinas e adora admirar o pÃ´r do sol."
+                curiosity = "Move-se silenciosamente entre as colinas e adora admirar o pôr do sol."
             });
             AnimalCatalog.Add(new AnimalBookEntry
             {
                 kind = ParkSpriteFactory.AnimalKind.Cervo,
                 displayName = "Cervo",
                 personality = "Sereno e elegante",
-                favoriteFood = "MaÃ§Ã£ e Cenoura",
-                nativeRegion = "Montanhas do Vento / Vale das Ãguas",
-                curiosity = "Ã‰ um dos guardiÃµes mais tranquilos da floresta e adora tardes calmas."
+                favoriteFood = "Maçã e Cenoura",
+                nativeRegion = "Montanhas do Vento / Vale das Águas",
+                curiosity = "É um dos guardiões mais tranquilos da floresta e adora tardes calmas."
             });
             AnimalCatalog.Add(new AnimalBookEntry
             {
                 kind = ParkSpriteFactory.AnimalKind.Ourico,
-                displayName = "OuriÃ§o",
-                personality = "TÃ­mido e doce",
-                favoriteFood = "MaÃ§Ã£ e Nozes",
+                displayName = "Ouriço",
+                personality = "Tímido e doce",
+                favoriteFood = "Maçã e Nozes",
                 nativeRegion = "Vale das Flores / Floresta dos Segredos",
-                curiosity = "Apesar dos espinhos, Ã© super amigÃ¡vel e faz uma fungadinha fofa ao ganhar comida."
+                curiosity = "Apesar dos espinhos, é super amigável e faz uma fungadinha fofa ao ganhar comida."
             });
             AnimalCatalog.Add(new AnimalBookEntry
             {
@@ -194,23 +194,23 @@ namespace FlorestaBicicleta
                 personality = "Travesso e inventivo",
                 favoriteFood = "Nozes e Coxinha",
                 nativeRegion = "Floresta dos Segredos / Vila dos Viajantes",
-                curiosity = "Com suas patinhas habilidosas, adora lavar frutas na Ã¡gua antes de comer!"
+                curiosity = "Com suas patinhas habilidosas, adora lavar frutas na água antes de comer!"
             });
             AnimalCatalog.Add(new AnimalBookEntry
             {
                 kind = ParkSpriteFactory.AnimalKind.FilhoteUrso,
                 displayName = "Filhote de Urso",
                 personality = "Fofinho e guloso",
-                favoriteFood = "Mel e MaÃ§Ã£",
+                favoriteFood = "Mel e Maçã",
                 nativeRegion = "Montanhas do Vento / Bosque da Lua",
-                curiosity = "Sente o cheirinho de mel dourado a metros de distÃ¢ncia!"
+                curiosity = "Sente o cheirinho de mel dourado a metros de distância!"
             });
             AnimalCatalog.Add(new AnimalBookEntry
             {
                 kind = ParkSpriteFactory.AnimalKind.Passarinhos,
                 displayName = "Passarinhos",
                 personality = "Cantores e festivos",
-                favoriteFood = "Sementes e MaÃ§Ã£",
+                favoriteFood = "Sementes e Maçã",
                 nativeRegion = "Vale das Flores / Montanhas do Vento",
                 curiosity = "Sempre viajam em dupla e cantam melodias alegres quando a bicicleta passa."
             });
@@ -220,8 +220,8 @@ namespace FlorestaBicicleta
                 displayName = "Castor",
                 personality = "Trabalhador e criativo",
                 favoriteFood = "Cenoura e Nozes",
-                nativeRegion = "Vale das Ãguas",
-                curiosity = "Ã‰ o grande engenheiro dos rios e ajuda a manter as margens sempre seguras!"
+                nativeRegion = "Vale das Águas",
+                curiosity = "É o grande engenheiro dos rios e ajuda a manter as margens sempre seguras!"
             });
             AnimalCatalog.Add(new AnimalBookEntry
             {
@@ -229,14 +229,14 @@ namespace FlorestaBicicleta
                 displayName = "Sapo",
                 personality = "Saltitante e tranquilo",
                 favoriteFood = "Sementes e Suco",
-                nativeRegion = "Vale das Ãguas",
-                curiosity = "Adora descansar nas vitÃ³rias-rÃ©gias e dar pulinhos alegres ao som da Ã¡gua."
+                nativeRegion = "Vale das Águas",
+                curiosity = "Adora descansar nas vitórias-régias e dar pulinhos alegres ao som da água."
             });
             AnimalCatalog.Add(new AnimalBookEntry
             {
                 kind = ParkSpriteFactory.AnimalKind.CorujaNoturna,
                 displayName = "Coruja Noturna",
-                personality = "SÃ¡bia e misteriosa",
+                personality = "Sábia e misteriosa",
                 favoriteFood = "Nozes e Mel",
                 nativeRegion = "Bosque da Lua / Floresta dos Segredos",
                 curiosity = "Seus grandes olhos dourados brilham sob o luar enquanto vigia os vaga-lumes."
@@ -248,12 +248,12 @@ namespace FlorestaBicicleta
             Achievements.Clear();
             Achievements.Add(new AchievementDef { id = "first_feed", title = "Primeiro Carinho", description = "Alimente seu primeiro animal no bosque.", starReward = 2 });
             Achievements.Add(new AchievementDef { id = "first_km", title = "Primeira Viagem", description = "Pedale 1.0 km pelas trilhas do bosque.", starReward = 3 });
-            Achievements.Add(new AchievementDef { id = "first_region", title = "Nova Paisagem", description = "Descubra uma nova regiÃ£o alÃ©m do inÃ­cio.", starReward = 2 });
-            Achievements.Add(new AchievementDef { id = "owl_night", title = "Amiga da Lua", description = "Encontre a sÃ¡bia Coruja Noturna.", starReward = 3 });
+            Achievements.Add(new AchievementDef { id = "first_region", title = "Nova Paisagem", description = "Descubra uma nova região além do início.", starReward = 2 });
+            Achievements.Add(new AchievementDef { id = "owl_night", title = "Amiga da Lua", description = "Encontre a sábia Coruja Noturna.", starReward = 3 });
             Achievements.Add(new AchievementDef { id = "squirrel_secret", title = "Segredo dos Diamantes", description = "Ajude o Esquilo a cavar e achar diamantes!", starReward = 5 });
-            Achievements.Add(new AchievementDef { id = "ten_deliveries", title = "Entregadora do Bosque", description = "FaÃ§a 10 entregas felizes para animais ou moradores.", starReward = 4 });
-            Achievements.Add(new AchievementDef { id = "animal_lover", title = "DiÃ¡rio Vivo", description = "Descubra 6 espÃ©cies diferentes no Livro dos Animais.", starReward = 4 });
-            Achievements.Add(new AchievementDef { id = "six_regions", title = "Exploradora Completa", description = "Visite todas as 6 regiÃµes do Pedal no Bosque!", starReward = 6 });
+            Achievements.Add(new AchievementDef { id = "ten_deliveries", title = "Entregadora do Bosque", description = "Faça 10 entregas felizes para animais ou moradores.", starReward = 4 });
+            Achievements.Add(new AchievementDef { id = "animal_lover", title = "Diário Vivo", description = "Descubra 6 espécies diferentes no Livro dos Animais.", starReward = 4 });
+            Achievements.Add(new AchievementDef { id = "six_regions", title = "Exploradora Completa", description = "Visite todas as 6 regiões do Pedal no Bosque!", starReward = 6 });
             Achievements.Add(new AchievementDef { id = "treasure_hunter", title = "Colecionadora", description = "Colete 10 itens especiais da natureza.", starReward = 4 });
         }
 
@@ -261,11 +261,11 @@ namespace FlorestaBicicleta
         {
             Customizations.Clear();
             // Bicicletas
-            Customizations.Add(new CustomizationItemDef { id = "bike_default", category = CustomizationCategory.Bicicletas, displayName = "Bike ClÃ¡ssica", badgeText = "Original", starCost = 0, tintColor = Color.white });
+            Customizations.Add(new CustomizationItemDef { id = "bike_default", category = CustomizationCategory.Bicicletas, displayName = "Bike Clássica", badgeText = "Original", starCost = 0, tintColor = Color.white });
             Customizations.Add(new CustomizationItemDef { id = "bike_rosa", category = CustomizationCategory.Bicicletas, displayName = "Bike Rosa Flor", badgeText = "Rosa", starCost = 3, tintColor = new Color(1f, 0.88f, 0.94f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "bike_azul", category = CustomizationCategory.Bicicletas, displayName = "Bike Azul Celeste", badgeText = "Azul", starCost = 4, tintColor = new Color(0.86f, 0.95f, 1f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "bike_verde", category = CustomizationCategory.Bicicletas, displayName = "Bike Verde Bosque", badgeText = "Verde", starCost = 4, tintColor = new Color(0.88f, 1f, 0.90f, 1f) });
-            Customizations.Add(new CustomizationItemDef { id = "bike_lilas", category = CustomizationCategory.Bicicletas, displayName = "Bike LilÃ¡s Sonho", badgeText = "LilÃ¡s", starCost = 5, tintColor = new Color(0.94f, 0.88f, 1f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "bike_lilas", category = CustomizationCategory.Bicicletas, displayName = "Bike Lilás Sonho", badgeText = "Lilás", starCost = 5, tintColor = new Color(0.94f, 0.88f, 1f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "bike_amarela", category = CustomizationCategory.Bicicletas, displayName = "Bike Amarela Sol", badgeText = "Amarela", starCost = 5, tintColor = new Color(1f, 0.97f, 0.82f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "bike_estelar", category = CustomizationCategory.Bicicletas, displayName = "Bike Estelar Especial", badgeText = "Especial", starCost = 8, tintColor = new Color(0.90f, 0.94f, 1f, 1f) });
 
@@ -274,19 +274,19 @@ namespace FlorestaBicicleta
             Customizations.Add(new CustomizationItemDef { id = "basket_flores", category = CustomizationCategory.Cestas, displayName = "Cesta de Flores", badgeText = "Flores", starCost = 3, tintColor = new Color(1f, 0.62f, 0.80f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "basket_vime", category = CustomizationCategory.Cestas, displayName = "Cesta de Vime", badgeText = "Vime", starCost = 4, tintColor = new Color(0.90f, 0.74f, 0.44f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "basket_colorida", category = CustomizationCategory.Cestas, displayName = "Cesta Colorida", badgeText = "Festa", starCost = 5, tintColor = new Color(0.48f, 0.86f, 1f, 1f) });
-            Customizations.Add(new CustomizationItemDef { id = "basket_lua", category = CustomizationCategory.Cestas, displayName = "Cesta da Lua", badgeText = "TemÃ¡tica", starCost = 7, tintColor = new Color(0.74f, 0.68f, 1f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "basket_lua", category = CustomizationCategory.Cestas, displayName = "Cesta da Lua", badgeText = "Temática", starCost = 7, tintColor = new Color(0.74f, 0.68f, 1f, 1f) });
 
-            // AcessÃ³rios
-            Customizations.Add(new CustomizationItemDef { id = "acc_default", category = CustomizationCategory.Acessorios, displayName = "Campainha ClÃ¡ssica", badgeText = "Trim!", starCost = 0, tintColor = Color.white });
+            // Acessórios
+            Customizations.Add(new CustomizationItemDef { id = "acc_default", category = CustomizationCategory.Acessorios, displayName = "Campainha Clássica", badgeText = "Trim!", starCost = 0, tintColor = Color.white });
             Customizations.Add(new CustomizationItemDef { id = "acc_capacete", category = CustomizationCategory.Acessorios, displayName = "Capacete Florido", badgeText = "Flor", starCost = 3, tintColor = new Color(1f, 0.72f, 0.84f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "acc_lanterna", category = CustomizationCategory.Acessorios, displayName = "Lanterna Dourada", badgeText = "Brilho", starCost = 5, tintColor = new Color(1f, 0.90f, 0.42f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "acc_borboletas", category = CustomizationCategory.Acessorios, displayName = "Enfeite Borboletas", badgeText = "Voo", starCost = 6, tintColor = new Color(0.62f, 0.92f, 1f, 1f) });
 
-            // Personagem (Cabelo Longo Florido padrÃ£o + Rabo de Cavalo liberado de inÃ­cio para alternar quando quiser!)
+            // Personagem (Cabelo Longo Florido padrão + Rabo de Cavalo liberado de início para alternar quando quiser!)
             Customizations.Add(new CustomizationItemDef { id = "char_default", category = CustomizationCategory.Personagem, displayName = "Cabelo Longo Florido", badgeText = "Longo", starCost = 0, tintColor = new Color(0.84f, 0.57f, 0.30f, 1f) });
-            Customizations.Add(new CustomizationItemDef { id = "char_rabo_cavalo", category = CustomizationCategory.Personagem, displayName = "Rabo de Cavalo", badgeText = "LaÃ§o", starCost = 0, tintColor = new Color(1f, 0.52f, 0.72f, 1f) });
-            Customizations.Add(new CustomizationItemDef { id = "char_chapeu", category = CustomizationCategory.Personagem, displayName = "ChapÃ©u de Palha", badgeText = "Sol", starCost = 3, tintColor = new Color(1f, 0.90f, 0.56f, 1f) });
-            Customizations.Add(new CustomizationItemDef { id = "char_laco", category = CustomizationCategory.Personagem, displayName = "LaÃ§o Lavanda", badgeText = "Lavanda", starCost = 4, tintColor = new Color(0.84f, 0.74f, 1f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "char_rabo_cavalo", category = CustomizationCategory.Personagem, displayName = "Rabo de Cavalo", badgeText = "Laço", starCost = 0, tintColor = new Color(1f, 0.52f, 0.72f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "char_chapeu", category = CustomizationCategory.Personagem, displayName = "Chapéu de Palha", badgeText = "Sol", starCost = 3, tintColor = new Color(1f, 0.90f, 0.56f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "char_laco", category = CustomizationCategory.Personagem, displayName = "Laço Lavanda", badgeText = "Lavanda", starCost = 4, tintColor = new Color(0.84f, 0.74f, 1f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "char_capa", category = CustomizationCategory.Personagem, displayName = "Capa Exploradora", badgeText = "Aventura", starCost = 6, tintColor = new Color(0.56f, 0.92f, 0.74f, 1f) });
             AddWardrobeItem("char_colete_mel", CustomizationCategory.Personagem, "Colete Mel", new Color(.78f, .55f, .28f), 0);
             AddWardrobeItem("char_colete_amora", CustomizationCategory.Personagem, "Colete Amora", new Color(.54f, .36f, .47f), 2);
@@ -301,16 +301,16 @@ namespace FlorestaBicicleta
             AddWardrobeItem("char_colete_folha", CustomizationCategory.Personagem, "Colete Folha", new Color(.35f, .49f, .40f), 0);
             AddWardrobeItem("acc_lenco_mel", CustomizationCategory.Acessorios, "Lenço Mel", new Color(.72f, .50f, .27f), 0);
 
-            // Cachorrinho (roupinhas personalizadas jÃ¡ disponÃ­veis para vestir o cachorrinho na cesta!)
+            // Cachorrinho (roupinhas personalizadas já disponíveis para vestir o cachorrinho na cesta!)
             Customizations.Add(new CustomizationItemDef { id = "puppy_default", category = CustomizationCategory.Cachorrinho, displayName = "Coleira de Flor", badgeText = "Flor", starCost = 0, tintColor = new Color(0.28f, 0.76f, 0.74f, 1f) });
-            Customizations.Add(new CustomizationItemDef { id = "puppy_sueter", category = CustomizationCategory.Cachorrinho, displayName = "SuÃ©ter Listrado", badgeText = "SuÃ©ter", starCost = 0, tintColor = new Color(0.98f, 0.54f, 0.72f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "puppy_sueter", category = CustomizationCategory.Cachorrinho, displayName = "Suéter Listrado", badgeText = "Suéter", starCost = 0, tintColor = new Color(0.98f, 0.54f, 0.72f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "puppy_capinha", category = CustomizationCategory.Cachorrinho, displayName = "Capinha Real", badgeText = "Real", starCost = 0, tintColor = new Color(0.28f, 0.50f, 0.88f, 1f) });
-            Customizations.Add(new CustomizationItemDef { id = "puppy_lenco", category = CustomizationCategory.Cachorrinho, displayName = "Bandana Vermelha", badgeText = "LenÃ§o", starCost = 0, tintColor = new Color(1f, 0.42f, 0.46f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "puppy_lenco", category = CustomizationCategory.Cachorrinho, displayName = "Bandana Vermelha", badgeText = "Lenço", starCost = 0, tintColor = new Color(1f, 0.42f, 0.46f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "puppy_coleira", category = CustomizationCategory.Cachorrinho, displayName = "Coleira Estrelinha", badgeText = "Estrela", starCost = 4, tintColor = new Color(1f, 0.88f, 0.34f, 1f) });
-            Customizations.Add(new CustomizationItemDef { id = "puppy_oculos", category = CustomizationCategory.Cachorrinho, displayName = "Ã“culos de Aventura", badgeText = "Estiloso", starCost = 5, tintColor = new Color(0.48f, 0.84f, 1f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "puppy_oculos", category = CustomizationCategory.Cachorrinho, displayName = "Óculos de Aventura", badgeText = "Estiloso", starCost = 5, tintColor = new Color(0.48f, 0.84f, 1f, 1f) });
         }
 
-        // â”€â”€â”€ API de Progresso, Descobertas e ColecionÃ¡veis â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // â”€â”€â”€ API de Progresso, Descobertas e Colecionáveis â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         public bool IsAnimalDiscovered(ParkSpriteFactory.AnimalKind kind)
         {
@@ -369,7 +369,7 @@ namespace FlorestaBicicleta
             Data.albumMoments.Add(momentId); Data.starsAvailable += 1; Data.totalStarsEarned += 1; AddCollectible(CollectibleKind.Estrelas, 1, saveNow: false);
             SaveSystem.Save(Data);
             if (!string.IsNullOrEmpty(title))
-                OnMilestoneBanner?.Invoke($"Ãlbum do Bosque: {title}", new Color(0.98f, 0.90f, 0.56f, 1f));
+                OnMilestoneBanner?.Invoke($"Álbum do Bosque: {title}", new Color(0.98f, 0.90f, 0.56f, 1f));
         }
 
         public void RecordBiomeVisited(BiomeType biome)
@@ -571,7 +571,7 @@ namespace FlorestaBicicleta
             {
                 FlorestaSoundFX.Instance?.PlayDiamond();
                 OnMilestoneBanner?.Invoke(
-                    $"{GetSkillDisplayName(skill)} evoluiu para o nÃ­vel {newLevel}. {GetSkillBenefit(skill, newLevel)}",
+                    $"{GetSkillDisplayName(skill)} evoluiu para o nível {newLevel}. {GetSkillBenefit(skill, newLevel)}",
                     new Color(0.76f, 0.96f, 0.72f, 1f));
                 if (skill == PlayerSkillKind.Culinaria) RefreshSpecialRecipeUnlocks();
             }
@@ -581,12 +581,12 @@ namespace FlorestaBicicleta
         public string GetSkillsSummary()
         {
             return "HABILIDADES DA AVENTURA\n"
-                + SkillLine(PlayerSkillKind.Equilibrio, "EquilÃ­brio") + "\n"
+                + SkillLine(PlayerSkillKind.Equilibrio, "Equilíbrio") + "\n"
                 + SkillLine(PlayerSkillKind.Pedalada, "Pedalada") + "\n"
-                + SkillLine(PlayerSkillKind.Exploracao, "ExploraÃ§Ã£o") + "\n"
+                + SkillLine(PlayerSkillKind.Exploracao, "Exploração") + "\n"
                 + SkillLine(PlayerSkillKind.Faro, "Faro do cachorro") + "\n"
                 + SkillLine(PlayerSkillKind.Jardinagem, "Jardinagem") + "\n"
-                + SkillLine(PlayerSkillKind.Culinaria, "CulinÃ¡ria");
+                + SkillLine(PlayerSkillKind.Culinaria, "Culinária");
         }
 
         private string SkillLine(PlayerSkillKind skill, string label)
@@ -594,19 +594,19 @@ namespace FlorestaBicicleta
             int level = GetSkillLevel(skill);
             int xp = GetSkillXp(skill);
             int next = level == 0 ? SkillLevelOneXp : (level == 1 ? SkillLevelTwoXp : SkillLevelThreeXp);
-            return level >= 3 ? $"{label}: Nv. 3 (mÃ¡ximo)" : $"{label}: Nv. {level} â€” {xp}/{next}";
+            return level >= 3 ? $"{label}: Nv. 3 (máximo)" : $"{label}: Nv. {level} â€” {xp}/{next}";
         }
 
         public static string GetSkillDisplayName(PlayerSkillKind skill)
         {
             switch (skill)
             {
-                case PlayerSkillKind.Equilibrio: return "EquilÃ­brio";
+                case PlayerSkillKind.Equilibrio: return "Equilíbrio";
                 case PlayerSkillKind.Pedalada: return "Pedalada";
-                case PlayerSkillKind.Exploracao: return "ExploraÃ§Ã£o";
+                case PlayerSkillKind.Exploracao: return "Exploração";
                 case PlayerSkillKind.Faro: return "Faro do cachorro";
                 case PlayerSkillKind.Jardinagem: return "Jardinagem";
-                case PlayerSkillKind.Culinaria: return "CulinÃ¡ria";
+                case PlayerSkillKind.Culinaria: return "Culinária";
                 default: return "Habilidade";
             }
         }
@@ -615,9 +615,9 @@ namespace FlorestaBicicleta
         {
             switch (skill)
             {
-                case PlayerSkillKind.Equilibrio: return level == 3 ? "A cesta jÃ¡ nÃ£o perde lanches nos tropeÃ§os." : "A menina se recupera melhor dos obstÃ¡culos.";
-                case PlayerSkillKind.Pedalada: return "As subidas ficam um pouco mais fÃ¡ceis.";
-                case PlayerSkillKind.Exploracao: return "A menina alcanÃ§a uma Ã¡rea maior a pÃ©.";
+                case PlayerSkillKind.Equilibrio: return level == 3 ? "A cesta já não perde lanches nos tropeços." : "A menina se recupera melhor dos obstáculos.";
+                case PlayerSkillKind.Pedalada: return "As subidas ficam um pouco mais fáceis.";
+                case PlayerSkillKind.Exploracao: return "A menina alcança uma área maior a pé.";
                 case PlayerSkillKind.Faro: return "O cachorrinho fareja pistas de mais longe.";
                 case PlayerSkillKind.Jardinagem: return "Canteiros maduros podem render mais frutas.";
                 case PlayerSkillKind.Culinaria: return "A cozinha pode liberar receitas especiais.";
@@ -696,7 +696,7 @@ namespace FlorestaBicicleta
 
 
 
-        // â”€â”€â”€ PersonalizaÃ§Ã£o (Desbloquear, Equipar e Retirar) â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // â”€â”€â”€ Personalização (Desbloquear, Equipar e Retirar) â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         public bool IsCustomizationUnlocked(string itemId)
         {
@@ -785,12 +785,12 @@ namespace FlorestaBicicleta
                 return true;
             }
 
-            // Se jÃ¡ estÃ¡ equipado, clicar novamente retira e volta ao padrÃ£o da categoria!
+            // Se já está equipado, clicar novamente retira e volta ao padrão da categoria!
             if (GetEquippedId(item.category) == itemId)
             {
                 string defaultId = GetDefaultId(item.category);
                 SetEquippedId(item.category, defaultId);
-                feedback = itemId == defaultId ? $"{item.displayName} jÃ¡ estÃ¡ ativo." : $"Retirou {item.displayName}.";
+                feedback = itemId == defaultId ? $"{item.displayName} já está ativo." : $"Retirou {item.displayName}.";
             }
             else
             {
@@ -847,7 +847,7 @@ namespace FlorestaBicicleta
                 case CollectibleKind.Cogumelos:        return "Cogumelos";
                 case CollectibleKind.PedrasBrilhantes: return "Pedras Brilhantes";
                 case CollectibleKind.TesourosSecretos: return "Tesouros Secretos";
-                default: return "ColecionÃ¡vel";
+                default: return "Colecionável";
             }
         }
     }
