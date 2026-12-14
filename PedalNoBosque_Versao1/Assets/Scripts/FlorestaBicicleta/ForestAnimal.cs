@@ -627,7 +627,7 @@ namespace FlorestaBicicleta
                     }
                 }
 
-                currentBubbleY = Mathf.Lerp(currentBubbleY, targetBubbleY, 18f * Time.deltaTime);
+                targetBubbleY = Mathf.Min(targetBubbleY, bubbleBaseY + 0.55f); currentBubbleY = Mathf.Lerp(currentBubbleY, targetBubbleY, 18f * Time.deltaTime);
 
                 float spd = (emotion == EmotionState.Empolgado || emotion == EmotionState.Comendo) ? 7.5f : 3.4f;
                 float amp = (emotion == EmotionState.Empolgado || emotion == EmotionState.Comendo) ? 0.12f : 0.07f;
