@@ -271,7 +271,7 @@ public static class Orla3DParallaxVerifier
             if (fOnCraft?.GetValue(story) is Action cb) cb.Invoke();
             if (del == 1)
             {
-                bool warned = mWarnWrong != null && (bool)mWarnWrong.Invoke(story, new object[] { "Bia", story.friendBia });
+                bool warned = mWarnWrong != null && (bool)mWarnWrong.Invoke(story, new object[] { story.friendBia, "Bia" });
                 sb.AppendLine("  [4] Order 1 + wrong customer (Bia) warned=" + warned + ", phase=" + fPhase?.GetValue(story) + " (expected True, Ch1_Delivering)");
             }
             if (story.player != null && story.florist != null)

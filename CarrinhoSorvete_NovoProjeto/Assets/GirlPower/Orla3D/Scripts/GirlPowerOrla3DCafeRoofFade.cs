@@ -19,7 +19,7 @@ public sealed class GirlPowerOrla3DCafeRoofFade : MonoBehaviour
     public Vector2 halfBoundsXZ = new Vector2(3.05f, 2.05f);
     [Tooltip("Strict interior inset margin from exterior walls (minimum 0.5m) so outer sidewalk never triggers fade.")]
     public float interiorWallMargin = 0.50f;
-    public float fadeSpeed = 8.0f;
+    public float fadeSpeed = 4.5f;
 
     private sealed class RoofSlot
     {
@@ -130,13 +130,13 @@ public sealed class GirlPowerOrla3DCafeRoofFade : MonoBehaviour
                 Ray ray = new Ray(camPos, seg / segLen);
                 Bounds roofBounds = new Bounds(
                     new Vector3(buildingCenter.x, buildingCenter.y + 2.4f, buildingCenter.z),
-                    new Vector3((halfBoundsXZ.x + 1.0f) * 2f, 3.6f, (halfBoundsXZ.y + 1.0f) * 2f));
+                    new Vector3((halfBoundsXZ.x + 0.15f) * 2f, 3.2f, (halfBoundsXZ.y + 0.15f) * 2f));
                 if (roofBounds.IntersectRay(ray, out float hitDist) && hitDist > 0.35f && hitDist < segLen - 0.35f)
                     blockingCameraView = true;
             }
         }
 
-        float targetAlpha = (GlobalShowInteriors || isInsideInterior || blockingCameraView) ? 0f : 1f;
+        float targetAlpha = (GlobalShowInteriors || isInsideInterior) ? 0f : (blockingCameraView ? 0.38f : 1f);
         float t = 1f - Mathf.Exp(-fadeSpeed * Time.deltaTime);
         currentAlpha = Mathf.Lerp(currentAlpha, targetAlpha, t);
         if (Mathf.Abs(currentAlpha - targetAlpha) < 0.01f)

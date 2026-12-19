@@ -66,6 +66,8 @@ public sealed class GirlPowerOrla3DThiefDetective : MonoBehaviour
     private string livePipocaSignalText = "";
     private bool policeCalledEarly;
     private Transform investigatorOnCall;
+    private Vector3 thiefLocalForward = Vector3.forward;
+    private Vector3 policeLocalForward = Vector3.forward;
 
     private void Start()
     {
@@ -73,6 +75,17 @@ public sealed class GirlPowerOrla3DThiefDetective : MonoBehaviour
         if (gameFlow == null) gameFlow = FindObjectOfType<GirlPowerOrla3DGameFlow>();
         if (lifeActivities == null) lifeActivities = FindObjectOfType<GirlPowerOrla3DLifeActivities>();
         if (megaSystems == null) megaSystems = FindObjectOfType<GirlPowerOrla3DMegaSystems>();
+
+        if (thiefActor != null)
+        {
+            GirlPowerOrla3DCharacterFacing.DisableRootMotion(thiefActor);
+            thiefLocalForward = GirlPowerOrla3DCharacterFacing.DetectLocalForwardVector(thiefActor, Vector3.forward);
+        }
+        if (policeOfficer != null)
+        {
+            GirlPowerOrla3DCharacterFacing.DisableRootMotion(policeOfficer);
+            policeLocalForward = GirlPowerOrla3DCharacterFacing.DetectLocalForwardVector(policeOfficer, Vector3.forward);
+        }
 
         ResetSession();
     }
@@ -188,7 +201,8 @@ public sealed class GirlPowerOrla3DThiefDetective : MonoBehaviour
             Vector3 dir = delta / dist;
             float creepHop = Mathf.Abs(Mathf.Sin(Time.time * 7.5f)) * 0.08f;
             thiefActor.position = new Vector3(cur.x + dir.x * 2.55f * dt, creepHop, cur.z + dir.z * 2.55f * dt);
-            thiefActor.rotation = Quaternion.Slerp(thiefActor.rotation, Quaternion.LookRotation(-dir, Vector3.up), dt * 8f);
+            if (GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(dir, thiefLocalForward, 0.0001f, out Quaternion thiefRot))
+                thiefActor.rotation = Quaternion.Slerp(thiefActor.rotation, thiefRot, dt * 8f);
         }
         else
         {
@@ -352,8 +366,8 @@ public sealed class GirlPowerOrla3DThiefDetective : MonoBehaviour
             policeOfficer.position = Vector3.Lerp(policeOfficer.position, offGoal, 1f - Mathf.Exp(-5.5f * dt));
             Vector3 look = thiefActor.position - policeOfficer.position;
             look.y = 0f;
-            if (look.sqrMagnitude > 0.01f)
-                policeOfficer.rotation = Quaternion.LookRotation(-look.normalized, Vector3.up);
+            if (GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(look, policeLocalForward, 0.01f, out Quaternion officerRot))
+                policeOfficer.rotation = officerRot;
         }
 
         // Thief trembles in surrender!

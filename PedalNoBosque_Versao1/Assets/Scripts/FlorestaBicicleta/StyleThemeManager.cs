@@ -18,12 +18,23 @@ namespace FlorestaBicicleta
     public static class StyleThemeManager
     {
         private static readonly Dictionary<GameVisualTheme, Sprite> hatCache = new Dictionary<GameVisualTheme, Sprite>();
-        private static readonly Dictionary<(GameVisualTheme, int), Sprite> themedBikeCache = new Dictionary<(GameVisualTheme, int), Sprite>(); public static string GetMissionOutfitDisplayName(int outfitIndex) { switch (outfitIndex) { case 1: return "Blusa Branca & Calça Preta"; case 2: return "Camisa Rosa & Calça Branca"; case 3: return "Camisa Amarela & Jeans Escuro"; case 4: return "Manga Longa & Legging Preta"; case 5: return "Camisa Verde & Shorts Jeans"; default: return "Visual Original"; } } public static Sprite GetOrCreateThemedBikeSprite(Sprite baseSprite, GameVisualTheme style) => GetOrCreateThemedBikeSprite(baseSprite, style, 0);
+        public static string GetMissionOutfitDisplayName(int outfitIndex) { switch (outfitIndex) { case 1: return "Blusa Branca & Calça Preta"; case 2: return "Camisa Rosa & Calça Branca"; case 3: return "Camisa Amarela & Jeans Escuro"; case 4: return "Manga Longa & Legging Preta"; case 5: return "Camisa Verde & Shorts Jeans"; default: return "Visual Original"; } } public static Sprite GetOrCreateThemedBikeSprite(Sprite baseSprite, GameVisualTheme style) => GetOrCreateThemedBikeSprite(baseSprite, style, 0);
 
         public static Sprite GetOrCreateThemedBikeSprite(Sprite baseSprite, GameVisualTheme style, int missionOutfitIndex)
         {
-            if (baseSprite == null || (style == GameVisualTheme.Bosque && missionOutfitIndex <= 0)) return baseSprite;
-            if (themedBikeCache.TryGetValue((style, missionOutfitIndex), out Sprite cached) && cached != null) return cached;
+            return GetOrCreateThemedBikeSprite(baseSprite, style, missionOutfitIndex, Color.white, Color.white);
+        }
+
+        private static readonly Dictionary<(Sprite, GameVisualTheme, int, Color, Color), Sprite> equippedBikeCache =
+            new Dictionary<(Sprite, GameVisualTheme, int, Color, Color), Sprite>();
+
+        public static Sprite GetOrCreateThemedBikeSprite(Sprite baseSprite, GameVisualTheme style, int missionOutfitIndex,
+            Color frameTint, Color basketTint)
+        {
+            if (baseSprite == null || (style == GameVisualTheme.Bosque && missionOutfitIndex <= 0
+                && frameTint == Color.white && basketTint == Color.white)) return baseSprite;
+            var key = (baseSprite, style, missionOutfitIndex, frameTint, basketTint);
+            if (equippedBikeCache.TryGetValue(key, out Sprite cached) && cached != null) return cached;
 
             Texture2D copy = FlorestaSpriteFactory.GetReadableTextureCopy(baseSprite.texture);
             if (copy == null || !copy.isReadable) return baseSprite;
@@ -79,6 +90,7 @@ namespace FlorestaBicicleta
             }
 
             if (missionOutfitIndex > 0) ApplyMissionOutfitPixels(px, w, h, missionOutfitIndex);
+            ApplyEquipmentTint(px, w, h, frameTint, basketTint);
             copy.SetPixels(px);
             copy.Apply();
             copy.filterMode = FilterMode.Bilinear;
@@ -86,8 +98,41 @@ namespace FlorestaBicicleta
 
             Vector2 normPivot = new Vector2(baseSprite.pivot.x / baseSprite.rect.width, baseSprite.pivot.y / baseSprite.rect.height);
             Sprite themed = Sprite.Create(copy, baseSprite.rect, normPivot, baseSprite.pixelsPerUnit, 0, SpriteMeshType.FullRect);
-            themedBikeCache[(style, missionOutfitIndex)] = themed;
+            equippedBikeCache[key] = themed;
             return themed;
+        }
+
+        private static void ApplyEquipmentTint(Color[] pixels, int width, int height, Color frameTint, Color basketTint)
+        {
+            if (frameTint == Color.white && basketTint == Color.white) return;
+            for (int y = Mathf.RoundToInt(height * .12f); y < height * .50f; y++)
+            {
+                float v = y / (float)height;
+                for (int x = Mathf.RoundToInt(width * .11f); x < width * .88f; x++)
+                {
+                    float u = x / (float)width;
+                    int index = y * width + x;
+                    Color source = pixels[index];
+                    if (source.a < .15f) continue;
+
+                    // A cor rosa do quadro fica abaixo da roupa. Preserve os tênis e as rodas.
+                    bool shoe = u > .39f && u < .57f && v < .27f;
+                    bool pinkFrame = !shoe && v < .44f && source.r > source.g + .10f
+                        && source.b > source.g + .025f && source.r > .42f;
+                    bool wicker = u > .66f && u < .81f && v > .38f && source.r > source.g + .045f
+                        && source.g > source.b + .055f;
+                    if (pinkFrame && frameTint != Color.white)
+                        pixels[index] = Color.Lerp(source, ShadeEquipment(frameTint, source), .84f);
+                    else if (wicker && basketTint != Color.white)
+                        pixels[index] = Color.Lerp(source, ShadeEquipment(basketTint, source), .72f);
+                }
+            }
+        }
+
+        private static Color ShadeEquipment(Color tint, Color source)
+        {
+            float light = Mathf.Lerp(.32f, 1.16f, Mathf.Clamp01((source.r + source.g + source.b) / 3f));
+            return new Color(tint.r * light, tint.g * light, tint.b * light, source.a);
         }
 
         private static void ApplyMissionOutfitPixels(Color[] px, int w, int h, int outfitIndex)

@@ -65,6 +65,7 @@ public sealed class GirlPowerOrla3DAmbient : MonoBehaviour
     private Quaternion[] palmBaseRot;
     private Quaternion[] festoonBaseRot;
     private Vector3[] charBasePos;
+    private bool[] charWasNearPlayer;
     private float[] lightBaseIntensity;
     private Vector3[] cloudBasePos;
     private Vector3[] cloudShadowBasePos;
@@ -89,6 +90,7 @@ public sealed class GirlPowerOrla3DAmbient : MonoBehaviour
         palmBaseRot = CaptureRotations(swayingPalms);
         festoonBaseRot = CaptureRotations(swayingFestoons);
         charBasePos = CapturePositions(idleCharacters);
+        charWasNearPlayer = idleCharacters != null ? new bool[idleCharacters.Length] : null;
         cloudBasePos = CapturePositions(clouds);
         cloudShadowBasePos = CapturePositions(cloudShadows);
         gullBasePos = CapturePositions(seagulls);
@@ -338,6 +340,7 @@ public sealed class GirlPowerOrla3DAmbient : MonoBehaviour
     public void SnapIdleBasePositions()
     {
         charBasePos = CapturePositions(idleCharacters);
+        charWasNearPlayer = idleCharacters != null ? new bool[idleCharacters.Length] : null;
     }
 
     public void ToggleTide()
@@ -677,6 +680,12 @@ public sealed class GirlPowerOrla3DAmbient : MonoBehaviour
 
             // Gentle cozy breathing + livelier welcome bob when protagonist approaches
             bool nearPlayer = playerTransform != null && (playerTransform.position - npc.position).sqrMagnitude < 12.25f;
+            if (charWasNearPlayer != null && i < charWasNearPlayer.Length)
+            {
+                if (nearPlayer && !charWasNearPlayer[i])
+                    GirlPowerOrla3DJuice.PopScale(npc, 1.12f, 0.24f);
+                charWasNearPlayer[i] = nearPlayer;
+            }
             float bobRate = nearPlayer ? 4.2f : 2.2f;
             float bobAmp = nearPlayer ? 0.065f : 0.04f;
             float bob = Mathf.Abs(Mathf.Sin(t * bobRate + i * 1.5f)) * bobAmp;
@@ -694,8 +703,9 @@ public sealed class GirlPowerOrla3DAmbient : MonoBehaviour
                 toPlayer.y = 0f;
                 if (toPlayer.sqrMagnitude < 16f && toPlayer.sqrMagnitude > 0.05f)
                 {
-                    Quaternion look = Quaternion.LookRotation(-toPlayer.normalized, Vector3.up);
-                    npc.rotation = Quaternion.Slerp(npc.rotation, look, dt * 4.5f);
+                    Vector3 npcFwd = GirlPowerOrla3DCharacterFacing.DetectLocalForwardVector(npc, Vector3.forward);
+                    if (GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(toPlayer, npcFwd, 0.05f, out Quaternion look))
+                        npc.rotation = Quaternion.Slerp(npc.rotation, look, dt * 4.5f);
                 }
             }
         }

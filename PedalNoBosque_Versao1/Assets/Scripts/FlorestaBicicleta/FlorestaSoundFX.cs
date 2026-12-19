@@ -43,7 +43,7 @@ namespace FlorestaBicicleta
         private DayPeriod currentPeriod = DayPeriod.Manha;
         private bool kitchenFocused = false;
         private int titleVisitCount = 0;
-        private int flowersVisitCount = 0;
+        
         private int villageVisitCount = 0;
 
         // Estado do motor de crossfade (usa Time.unscaledDeltaTime para funcionar mesmo em Pausa)
@@ -86,7 +86,7 @@ namespace FlorestaBicicleta
         private AudioClip clipRaccoonTrill;
         private AudioClip clipBearCub;
         private AudioClip clipBirdTweet;
-        private AudioClip clipBeaverSlap;
+        private float lastDogBarkTime = -10f;
         private AudioClip clipFrogRibbit;
         private AudioClip clipOwlHoot;
 
@@ -213,7 +213,6 @@ namespace FlorestaBicicleta
             clipRaccoonTrill   = MakeArpeggio(new[] { 620f, 780f, 700f, 880f }, 0.05f);
             clipBearCub        = MakeCurveTone(new[] { 210f, 260f, 185f }, 0.32f, 0.48f);
             clipBirdTweet      = MakeArpeggio(new[] { 1480f, 1980f, 1760f, 2240f }, 0.045f);
-            clipBeaverSlap     = MakeDoubleBark(260f, 190f, 150f, 0.08f, 0.06f);
             clipFrogRibbit     = MakeDoubleBark(280f, 440f, 240f, 0.08f, 0.09f);
             clipOwlHoot        = MakeCurveTone(new[] { 440f, 410f, 340f, 320f }, 0.56f, 0.44f);
 
@@ -346,8 +345,8 @@ namespace FlorestaBicicleta
         {
             if (biome == currentBiome && currentFlowState == GameFlowState.Playing) return;
             currentBiome = biome;
-            if (biome == BiomeType.CampoFlorido) flowersVisitCount++;
-            else if (biome == BiomeType.PequenaVila) villageVisitCount++;
+            
+            if (biome == BiomeType.PequenaVila) villageVisitCount++;
 
             if (currentFlowState == GameFlowState.Playing)
                 SelectAndCrossfadeTrack(immediate: false, fadeSeconds: 2.2f);
@@ -405,7 +404,7 @@ namespace FlorestaBicicleta
                    $"Vol Música: {Mathf.RoundToInt(MusicVolume * 100f)}% | Vol SFX: {Mathf.RoundToInt(SfxVolume * 100f)}%";
         }
 
-        private float ComputeTargetDuckMultiplier() { bool animalVoiceActive = (animalVoiceSource != null && animalVoiceSource.isPlaying) || Time.unscaledTime < animalVoiceSuppressUntil; float stateDuck = 1.0f; switch (currentFlowState) { case GameFlowState.Paused: case GameFlowState.ExitConfirm: stateDuck = 0.48f; break; case GameFlowState.Settings: stateDuck = 0.68f; break; case GameFlowState.MissionComplete: stateDuck = 0.62f; break; case GameFlowState.ChallengeFailed: stateDuck = 0.56f; break; case GameFlowState.Playing: stateDuck = kitchenFocused ? 0.76f : 1.0f; break; } return animalVoiceActive ? Mathf.Min(stateDuck, 0.16f) : stateDuck; } private float UnusedComputeTargetDuckMultiplier()
+        private float ComputeTargetDuckMultiplier() { bool animalVoiceActive = (animalVoiceSource != null && animalVoiceSource.isPlaying) || Time.unscaledTime < animalVoiceSuppressUntil; float stateDuck = 1.0f; switch (currentFlowState) { case GameFlowState.Paused: case GameFlowState.ExitConfirm: stateDuck = 0.48f; break; case GameFlowState.Settings: stateDuck = 0.68f; break; case GameFlowState.MissionComplete: stateDuck = 0.62f; break; case GameFlowState.ChallengeFailed: stateDuck = 0.56f; break; case GameFlowState.Playing: stateDuck = kitchenFocused ? 0.76f : 1.0f; break; } return animalVoiceActive ? stateDuck * .72f : stateDuck; } private float UnusedComputeTargetDuckMultiplier()
         {
             switch (currentFlowState)
             {
@@ -455,8 +454,6 @@ namespace FlorestaBicicleta
             {
                 case BiomeType.CampoFlorido:
                     // Vale das Flores usa "vale das flores" como tema principal e alterna com "The Forest Whimsy (1)" à tarde/revisitas
-                    if ((currentPeriod == DayPeriod.Tarde || flowersVisitCount % 2 == 1) && bgmMenuAlt != null && flowersVisitCount > 0)
-                        return bgmMenuAlt;
                     return bgmFlowers != null ? bgmFlowers : bgmMenuPrimary;
 
                 case BiomeType.Colinas:
@@ -490,7 +487,6 @@ namespace FlorestaBicicleta
                 if (currentFlowState == GameFlowState.TitleScreen && bgmMenuPrimary != null) return bgmMenuPrimary;
                 if (currentBiome == BiomeType.CampoFlorido && bgmFlowers != null) return bgmFlowers;
             }
-            if (finishedClip == bgmFlowers && bgmMenuAlt != null) return bgmMenuAlt;
             if (finishedClip == bgmVillage && bgmVillageAlt != null) return bgmVillageAlt;
             if (finishedClip == bgmVillageAlt && bgmVillage != null) return bgmVillage;
             return finishedClip;
@@ -542,7 +538,7 @@ namespace FlorestaBicicleta
         {
             if (clip == null) return 0f;
             if (clip == bgmSynthFallback) return SynthMusicMasterGain;
-            return RealMusicMasterGain;
+            return clip == bgmMoon ? RealMusicMasterGain * .72f : RealMusicMasterGain;
         }
 
         // ─── Controle de Volumes & Reprodução de Efeitos ──────────────────────
@@ -570,17 +566,17 @@ namespace FlorestaBicicleta
             bool ambienceActive = !paused && currentFlowState == GameFlowState.Playing
                 && SfxVolume > .001f && Time.timeScale > .001f;
             float night = Mathf.Clamp01(DayNightCycleController.CurrentNightStrength);
-            float dayGain = currentBiome == BiomeType.RegiaoDoRio ? .092f : .068f;
-            float nightGain = currentBiome == BiomeType.BosqueDaLua ? .094f : .080f;
+            float dayGain = currentBiome == BiomeType.RegiaoDoRio ? .057f : .045f;
+            float nightGain = currentBiome == BiomeType.BosqueDaLua ? .054f : .046f;
             UpdateAmbienceLayer(natureAmbienceSource, ambienceActive ? dayGain * SfxVolume * (1f - night) : 0f);
             UpdateAmbienceLayer(nightAmbienceSource, ambienceActive ? nightGain * SfxVolume * night : 0f);
 
             if (wheelLoopSource == null || clipWheelRolling == null) return;
-            bool animalVoiceActive = (animalVoiceSource != null && animalVoiceSource.isPlaying) || Time.unscaledTime < animalVoiceSuppressUntil; if (paused || airborneOrOnFoot || animalVoiceActive || absSpeed < 0.25f || SfxVolume <= 0.001f || Time.timeScale <= 0.001f) { wheelLoopSource.volume = Mathf.MoveTowards(wheelLoopSource.volume, 0f, (animalVoiceActive ? 1.25f : 0.35f) * Time.unscaledDeltaTime); if (wheelLoopSource.volume <= 0.001f && wheelLoopSource.isPlaying) wheelLoopSource.Pause(); return; }
+            bool animalVoiceActive = (animalVoiceSource != null && animalVoiceSource.isPlaying) || Time.unscaledTime < animalVoiceSuppressUntil; if (paused || airborneOrOnFoot || absSpeed < 0.25f || SfxVolume <= 0.001f || Time.timeScale <= 0.001f) { wheelLoopSource.volume = Mathf.MoveTowards(wheelLoopSource.volume, 0f, .35f * Time.unscaledDeltaTime); if (wheelLoopSource.volume <= 0.001f && wheelLoopSource.isPlaying) wheelLoopSource.Pause(); return; }
 
             if (!wheelLoopSource.isPlaying) wheelLoopSource.Play();
             float speedRatio = Mathf.Clamp01(absSpeed / 12.2f);
-            float targetVol = (onBridge ? 0.075f : 0.052f) * speedRatio * SfxVolume;
+            float targetVol = (onBridge ? .075f : .052f) * speedRatio * SfxVolume * (animalVoiceActive ? .60f : 1f);
             float targetPitch = (onBridge ? 1.18f : 0.92f) + speedRatio * 0.24f;
             wheelLoopSource.volume = Mathf.MoveTowards(wheelLoopSource.volume, targetVol, 0.25f * Time.unscaledDeltaTime);
             wheelLoopSource.pitch = Mathf.Lerp(wheelLoopSource.pitch, targetPitch, 6f * Time.unscaledDeltaTime);
@@ -738,11 +734,11 @@ namespace FlorestaBicicleta
             }
         }
 
-        public void PlayAnimalVoice(ParkSpriteFactory.AnimalKind kind)
+        public void PlayAnimalVoice(ParkSpriteFactory.AnimalKind kind, bool isTrailDog = false)
         {
             if (SfxVolume <= 0.001f) return;
             if (Time.unscaledTime - lastAnimalVoiceUnscaledTime < 1.4f) return;
-            AudioClip fallback = kind switch
+            AudioClip fallback = isTrailDog ? clipDogBark : kind switch
             {
                 ParkSpriteFactory.AnimalKind.Gato          => clipCatMeow,
                 ParkSpriteFactory.AnimalKind.Lobo          => clipWolfHowl,
@@ -755,12 +751,12 @@ namespace FlorestaBicicleta
                 ParkSpriteFactory.AnimalKind.Guaxinim      => clipRaccoonTrill,
                 ParkSpriteFactory.AnimalKind.FilhoteUrso   => clipBearCub,
                 ParkSpriteFactory.AnimalKind.Passarinhos   => clipBirdTweet,
-                ParkSpriteFactory.AnimalKind.Castor        => clipWater != null ? clipWater : clipBeaverSlap,
+                ParkSpriteFactory.AnimalKind.Castor        => null,
                 ParkSpriteFactory.AnimalKind.Sapo          => clipFrogRibbit,
                 ParkSpriteFactory.AnimalKind.CorujaNoturna => clipOwlHoot,
                 _ => clipDogBark
             };
-            AudioClip c = PickAnimalClip(GetAnimalFolderKey(kind), fallback);
+            AudioClip c = PickAnimalClip(isTrailDog ? "cachorro" : GetAnimalFolderKey(kind), fallback);
             if (c != null)
             {
                 lastAnimalVoiceUnscaledTime = Time.unscaledTime;
@@ -789,8 +785,19 @@ namespace FlorestaBicicleta
             }
         }
 
-        public void PlayDogBark() { AudioClip c = PickAnimalClip("cachorro", clipDogBark); if (c != null) PlayPriorityAnimalClip(c); }
-        public void PlayThirst()        { if (source != null && SfxVolume > 0.001f) source.PlayOneShot(clipThirstPant); }
+        public void PlayDogBark()
+        {
+            float now = Time.unscaledTime;
+            if (SfxVolume <= .001f || now - lastDogBarkTime < 2.5f
+                || (animalVoiceSource != null && animalVoiceSource.isPlaying))
+                return;
+
+            AudioClip clip = PickAnimalClip("cachorro", clipDogBark);
+            if (clip == null) return;
+            lastDogBarkTime = now;
+            PlayPriorityAnimalClip(clip);
+        }
+        public void PlayThirst()        { if (source != null && SfxVolume > 0.001f) source.PlayOneShot(clipThirstPant, .55f); }
         public void PlayThrow()         { if (source != null && SfxVolume > 0.001f) source.PlayOneShot(clipThrow); }
         public void PlayHappy()         { if (source != null && SfxVolume > 0.001f) source.PlayOneShot(clipHappy); }
         public void PlayWrong()         { if (source != null && SfxVolume > 0.001f) source.PlayOneShot(clipWrong); }

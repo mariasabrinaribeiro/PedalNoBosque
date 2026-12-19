@@ -43,7 +43,14 @@ namespace FlorestaBicicleta
         private static Sprite cachedContactShadow;
         private static Sprite cachedMossyLog;
         private static Sprite cachedMossyStones;
-        private static Sprite cachedRusticFence;
+        private static Sprite cachedGentleFence;
+        private static Sprite cachedSteepFence;
+
+        public static Sprite GetMountainFenceSprite(float peakHeight)
+        {
+            CreateMountainHillTrailSprite(peakHeight);
+            return peakHeight > 1.10f ? cachedSteepFence : cachedGentleFence;
+        }
         private static Sprite cachedBirdhousePost;
         private static Sprite cachedAnimalBurrow;
         private static Sprite cachedDigSiteSoilPatch;
@@ -674,48 +681,54 @@ namespace FlorestaBicicleta
             }
 
             // 3. Cercado rústico de madeira nítido (1.5x) acompanhando a margem superior da trilha curva
-            int postCount = 12;
-            int[] postXs = new int[postCount];
-            int[] postBots = new int[postCount];
-            for (int i = 0; i < postCount; i++)
+            const int postCount = 12;
+            const float fenceStart = .16f;
+            const float fenceEnd = .84f;
+            const float plantedVergeHeight = .54f;
+            Texture2D fence = CreateBlankTex(w, h);
+            int firstPost = Mathf.RoundToInt(fenceStart * (w - 1));
+            int lastPost = Mathf.RoundToInt(fenceEnd * (w - 1));
+            int ContactY(int x)
             {
-                float t = 0.08f + (i / (float)(postCount - 1)) * 0.84f;
-                float hWorld = TerrainHeightProfile.EvaluateHill(t, peakHeight, out _);
-                postXs[i] = Mathf.RoundToInt(t * (w - 1));
-                postBots[i] = Mathf.RoundToInt(baseTireY + hWorld * ppu + 38f * S);
+                float elevation = TerrainHeightProfile.EvaluateHill(x / (float)(w - 1), peakHeight, out _);
+                return Mathf.RoundToInt(baseTireY + (elevation + plantedVergeHeight) * ppu);
             }
 
-            for (int i = 0; i < postCount - 1; i++)
+            // Cada travessa percorre a cerca inteira sobre o mesmo perfil usado pelos postes.
+            for (int x = firstPost; x <= lastPost; x++)
             {
-                Vector2 aTop = new Vector2(postXs[i], postBots[i] + 30f * S);
-                Vector2 bTop = new Vector2(postXs[i + 1], postBots[i + 1] + 30f * S);
-                Vector2 mTop = (aTop + bTop) * 0.5f + new Vector2(0f, -1.8f * S);
-                DrawCurvedBranch(tex, aTop, mTop, bTop, 4.6f, 4.6f, ink, woodMid);
-                DrawCurvedBranch(tex, aTop + new Vector2(0f, 1.5f), mTop + new Vector2(0f, 1.5f), bTop + new Vector2(0f, 1.5f), 1.6f, 1.6f, woodMid, woodLight);
-
-                Vector2 aLow = new Vector2(postXs[i], postBots[i] + 15f * S);
-                Vector2 bLow = new Vector2(postXs[i + 1], postBots[i + 1] + 15f * S);
-                Vector2 mLow = (aLow + bLow) * 0.5f + new Vector2(0f, -1.8f * S);
-                DrawCurvedBranch(tex, aLow, mLow, bLow, 4.2f, 4.2f, ink, woodDark);
-                DrawCurvedBranch(tex, aLow + new Vector2(0f, 1.2f), mLow + new Vector2(0f, 1.2f), bLow + new Vector2(0f, 1.2f), 1.4f, 1.4f, woodDark, woodMid);
+                int contactY = ContactY(x);
+                int upper = contactY + 42;
+                int lower = contactY + 21;
+                FillRect(fence, x, upper - 4, x, upper + 4, ink);
+                FillRect(fence, x, upper - 2, x, upper + 2, woodMid);
+                FillRect(fence, x, upper + 2, x, upper + 2, woodLight);
+                FillRect(fence, x, lower - 4, x, lower + 3, ink);
+                FillRect(fence, x, lower - 2, x, lower + 1, woodDark);
+                FillRect(fence, x, lower + 1, x, lower + 1, woodMid);
             }
 
             for (int i = 0; i < postCount; i++)
             {
-                int px = postXs[i];
-                int pBot = postBots[i];
+                int px = Mathf.RoundToInt(Mathf.Lerp(firstPost, lastPost, i / (float)(postCount - 1)));
+                int pBot = ContactY(px);
                 int pTop = pBot + Mathf.RoundToInt(40f * S);
                 int hw = Mathf.RoundToInt(4.8f * S);
-                FillRect(tex, px - hw - 2, pBot, px + hw + 2, pTop, ink);
-                FillRect(tex, px - hw, pBot + 2, px + hw, pTop - 2, woodDark);
-                FillRect(tex, px - hw + 2, pBot + 2, px + 2, pTop - 2, woodMid);
-                FillRect(tex, px + 2, pBot + 2, px + hw - 1, pTop - 2, woodLight);
-                FillEllipse(tex, px, pTop + 1, hw + 2, Mathf.RoundToInt(4.2f * S), ink);
-                FillEllipse(tex, px, pTop + 1, hw, Mathf.RoundToInt(2.8f * S), woodLight);
+                FillRect(fence, px - hw - 2, pBot, px + hw + 2, pTop, ink);
+                FillRect(fence, px - hw, pBot + 2, px + hw, pTop - 2, woodDark);
+                FillRect(fence, px - hw + 2, pBot + 2, px + 2, pTop - 2, woodMid);
+                FillRect(fence, px + 2, pBot + 2, px + hw - 1, pTop - 2, woodLight);
+                FillEllipse(fence, px, pTop + 1, hw + 2, Mathf.RoundToInt(4.2f * S), ink);
+                FillEllipse(fence, px, pTop + 1, hw, Mathf.RoundToInt(2.8f * S), woodLight);
 
-                FillEllipse(tex, px, pBot + 2, Mathf.RoundToInt(10f * S), Mathf.RoundToInt(4f * S), grassDeep);
-                FillEllipse(tex, px, pBot + 4, Mathf.RoundToInt(7f * S), Mathf.RoundToInt(2.6f * S), grassBright);
+                FillEllipse(fence, px, pBot + 2, Mathf.RoundToInt(10f * S), Mathf.RoundToInt(4f * S), grassDeep);
+                FillEllipse(fence, px, pBot + 4, Mathf.RoundToInt(7f * S), Mathf.RoundToInt(2.6f * S), grassBright);
             }
+
+            fence.Apply();
+            Sprite fenceSprite = Sprite.Create(fence, new Rect(0, 0, w, h), new Vector2(.5f, baseTireY / (float)h), ppu);
+            if (isSteep) cachedSteepFence = fenceSprite;
+            else cachedGentleFence = fenceSprite;
 
             tex.Apply();
             Sprite sp = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, baseTireY / (float)h), ppu);

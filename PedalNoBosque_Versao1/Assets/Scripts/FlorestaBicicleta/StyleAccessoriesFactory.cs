@@ -55,7 +55,8 @@ namespace FlorestaBicicleta
                 if (wardrobeSprites.TryGetValue(previewKey, out Sprite cached)) return cached;
                 float scale = hair.rect.width / 500f;
                 Rect crop = new Rect(77f * scale, 235f * scale, 143f * scale, 141f * scale);
-                Sprite preview = Sprite.Create(hair.texture, crop, new Vector2(.5f, .5f), hair.pixelsPerUnit);
+                Sprite preview = Sprite.Create(hair.texture, FindPreviewBounds(hair.texture, crop),
+                    new Vector2(.5f, .5f), hair.pixelsPerUnit);
                 wardrobeSprites.Add(previewKey, preview);
                 return preview;
             }
@@ -91,12 +92,40 @@ namespace FlorestaBicicleta
             if (texture == null) return null;
             float scale = texture.width / 500f;
             Rect rect = preview
-                ? new Rect(referenceCrop.position * scale, referenceCrop.size * scale)
+                ? FindPreviewBounds(texture, new Rect(referenceCrop.position * scale, referenceCrop.size * scale))
                 : new Rect(0f, 0f, texture.width, texture.height);
             Vector2 pivot = preview ? new Vector2(.5f, .5f) : new Vector2(.5f, 68f / 1024f);
             sprite = Sprite.Create(texture, rect, pivot, texture.height / 3.3f, 0, SpriteMeshType.FullRect);
             wardrobeSprites.Add(cacheKey, sprite);
             return sprite;
+        }
+
+        private static Rect FindPreviewBounds(Texture2D texture, Rect fallback)
+        {
+            Texture2D readable = FlorestaSpriteFactory.GetReadableTextureCopy(texture);
+            if (readable == null) return fallback;
+            Color32[] pixels = readable.GetPixels32();
+            int left = readable.width;
+            int right = -1;
+            int bottom = readable.height;
+            int top = -1;
+            for (int y = 0; y < readable.height; y++)
+            {
+                for (int x = 0; x < readable.width; x++)
+                {
+                    if (pixels[y * readable.width + x].a < 48) continue;
+                    left = Mathf.Min(left, x);
+                    right = Mathf.Max(right, x);
+                    bottom = Mathf.Min(bottom, y);
+                    top = Mathf.Max(top, y);
+                }
+            }
+            Object.Destroy(readable);
+            if (right < left || top < bottom) return fallback;
+
+            const int padding = 4;
+            return Rect.MinMaxRect(Mathf.Max(0, left - padding), Mathf.Max(0, bottom - padding),
+                Mathf.Min(texture.width, right + padding + 1), Mathf.Min(texture.height, top + padding + 1));
         }
         public enum AnimalOutfitStyle { BandanaBosque, ColeteFloral, CoroaFlores, LacoFesta }
 

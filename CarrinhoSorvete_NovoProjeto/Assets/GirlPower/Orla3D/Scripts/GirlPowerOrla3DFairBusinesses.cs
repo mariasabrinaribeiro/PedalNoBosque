@@ -712,18 +712,31 @@ public sealed class GirlPowerOrla3DFairBusinesses : MonoBehaviour
 
         Vector3 cur = friend.position;
         Vector2 delta = new Vector2(desired.x - cur.x, desired.z - cur.z);
+        Vector3 friendFwd = GirlPowerOrla3DCharacterFacing.DetectLocalForwardVector(friend, Vector3.forward);
         if (delta.magnitude > 0.25f)
         {
             Vector2 step = delta.normalized * Mathf.Min(delta.magnitude, 3.2f * dt);
-            friend.position = new Vector3(cur.x + step.x, cur.y, cur.z + step.y);
-            if (GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(new Vector3(step.x, 0f, step.y), 1f, 0.0001f, out Quaternion rot))
+            float walkBob = Mathf.Abs(Mathf.Sin(Time.time * 9.0f)) * 0.025f;
+            friend.position = new Vector3(cur.x + step.x, walkBob, cur.z + step.y);
+            if (GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(new Vector3(step.x, 0f, step.y), friendFwd, 0.0001f, out Quaternion rot))
                 friend.rotation = Quaternion.Slerp(friend.rotation, rot, dt * 8f);
             statusBadge = friendName + ": Indo ao balcão...";
             return;
         }
 
-        // Face customer/plaza (+Z) when stationed at a counter
-        friend.rotation = Quaternion.Slerp(friend.rotation, Quaternion.Euler(0f, 0f, 0f), dt * 6f);
+        // Turn warmly toward protagonist when nearby, otherwise face customer/plaza (+Z) at the counter
+        Quaternion idleCounterRot = Quaternion.Euler(0f, 0f, 0f);
+        if (player != null)
+        {
+            Vector3 toPlayer = player.position - cur;
+            toPlayer.y = 0f;
+            if (toPlayer.sqrMagnitude < 12.25f && toPlayer.sqrMagnitude > 0.04f
+                && GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(toPlayer, friendFwd, 0.04f, out Quaternion greetRot))
+            {
+                idleCounterRot = greetRot;
+            }
+        }
+        friend.rotation = Quaternion.Slerp(friend.rotation, idleCounterRot, dt * 6f);
         if (assignment == StallKind.None)
         {
             if (flashTimer <= 0f) statusBadge = friendName + ": Na Orla";

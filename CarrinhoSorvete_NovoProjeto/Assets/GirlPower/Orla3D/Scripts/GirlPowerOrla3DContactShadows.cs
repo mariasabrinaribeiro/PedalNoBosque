@@ -19,7 +19,7 @@ public sealed class GirlPowerOrla3DContactShadows : MonoBehaviour
 
     public ShadowEntry[] entries;
     public Material serializedBlobMat;
-    public Color shadowColor = new Color(0.20f, 0.11f, 0.22f, 0.64f);
+    public Color shadowColor = new Color(0.20f, 0.11f, 0.22f, 0.34f);
 
     private sealed class ShadowInstance
     {

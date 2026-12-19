@@ -732,6 +732,13 @@ namespace FlorestaBicicleta
             hillSR.sortingOrder = WorldDepth.HillAndFenceSurface;
             TerrainHeightProfile.AttachHillSurfaceCollider(hillObj, hillPeak);
 
+            GameObject fenceObj = new GameObject("CercaMargemDaColina");
+            fenceObj.transform.SetParent(hillObj.transform, false);
+            SpriteRenderer fenceRenderer = fenceObj.AddComponent<SpriteRenderer>();
+            fenceRenderer.sprite = BiomePropsFactory.GetMountainFenceSprite(hillPeak);
+            fenceRenderer.sortingLayerID = hillSR.sortingLayerID;
+            fenceRenderer.sortingOrder = WorldDepth.MountainFence;
+
             // Carvalhos e decoração apoiados na cota real da colina (árvores ATRÁS da cerca -3 para raízes nunca ficarem em cima da madeira!)
             float e10 = ComputeSegmentElevationAtX(seg, s + 10f, out _);
             float e26 = ComputeSegmentElevationAtX(seg, s + 26f, out _);

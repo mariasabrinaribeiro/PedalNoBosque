@@ -185,7 +185,7 @@ public sealed class GirlPowerOrla3DInteractionHub : MonoBehaviour
                 84f * s + btnText.Length * 8.4f * s,
                 activeCandidate.isPrimaryMission ? 216f * s : 192f * s,
                 Mathf.Min(336f * s, safe.width - 32f * s));
-            float h = activeCandidate.isPrimaryMission ? 56f * s : 50f * s;
+            float h = activeCandidate.isPrimaryMission ? Mathf.Max(52f, 58f * s) : Mathf.Max(48f, 52f * s);
             Rect pill = new Rect(safe.xMax - w - 18f * s, safe.yMax - h - 18f * s, w, h);
             activeButtonGuiRect = pill;
 
@@ -194,7 +194,7 @@ public sealed class GirlPowerOrla3DInteractionHub : MonoBehaviour
                 : GirlPowerOrla3DUITheme.BtnSecondaryStyle;
             GUIStyle sized = new GUIStyle(style)
             {
-                fontSize = Mathf.RoundToInt((activeCandidate.isPrimaryMission ? 18.5f : 17f) * s)
+                fontSize = Mathf.Max(14, Mathf.RoundToInt((activeCandidate.isPrimaryMission ? 18.5f : 17f) * s))
             };
             if (GUI.Button(pill, btnText, sized))
                 activeCandidate.onExecute?.Invoke();
@@ -221,7 +221,7 @@ public sealed class GirlPowerOrla3DInteractionHub : MonoBehaviour
         float mw = Mathf.Clamp(measuredW, 136f * s, 290f * s);
         float mh = (touchPrimary ? 30f : 38f) * s;
         float mx = Mathf.Clamp(sp.x - mw * 0.5f, 14f * s, Screen.width - mw - 14f * s);
-        float my = Mathf.Clamp((Screen.height - sp.y) - mh - 12f * s + bob, 92f * s, Screen.height - 96f * s);
+        float my = Mathf.Clamp((Screen.height - sp.y) - mh - 12f * s + bob, 116f * s, Screen.height - 96f * s);
 
         Rect badgeRect = new Rect(mx, my, mw, mh);
         if (!touchPrimary) activeButtonGuiRect = badgeRect;

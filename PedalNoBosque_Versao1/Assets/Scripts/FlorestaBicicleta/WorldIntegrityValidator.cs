@@ -147,9 +147,10 @@ namespace FlorestaBicicleta
             if (okProps) passed++;
 
             // 6. Cercas e colinas atrás da protagonista (HillAndFenceSurface < PlayerSortingGroup)
-            bool okFences = (WorldDepth.HillAndFenceSurface < WorldDepth.AnimalsAndResidents
-                          && WorldDepth.AnimalsAndResidents < WorldDepth.PlayerSortingGroup
-                          && WorldDepth.WorldTreesBehindTrail > WorldDepth.HillAndFenceSurface);
+            bool okFences = (WorldDepth.HillAndFenceSurface < WorldDepth.WorldTreesBehindTrail
+                          && WorldDepth.WorldTreesBehindTrail < WorldDepth.MountainFence
+                          && WorldDepth.MountainFence < WorldDepth.AnimalsAndResidents
+                          && WorldDepth.AnimalsAndResidents < WorldDepth.PlayerSortingGroup);
             if (!okFences) issues.Add("[6] Hierarquia de cercas/colinas/árvores inconsistente em WorldDepth.");
             else passed++;
 

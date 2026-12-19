@@ -131,13 +131,13 @@ public class SpeedDeliveryGate : MonoBehaviour
                 
                 if (currentSpeed >= 4.8f)
                 {
-                    player.score += 500000; // 500k pontos por entrega de alta velocidade!
+                    player.score += 50;
                     player.ActivateGirlPower(5f); 
 
                     GameUIController ui = GameUIController.Instance;
                     if (ui != null)
                     {
-                        ui.ShowDeliveryMessage("ENTREGA DE ALTA VELOCIDADE! +500.000 PONTOS / GIRL POWER!");
+                        ui.ShowDeliveryMessage("ENTREGA DE ALTA VELOCIDADE! +50 PONTOS / GIRL POWER!");
                     }
 
                     if (GameAudioController.Instance != null)

@@ -634,25 +634,26 @@ public class GameUIController : MonoBehaviour
         speedText.outlineWidth = 0.2f;
         speedText.raycastTarget = false;
 
-        // 4. Center Screen Warning Text
+        // 4. Upper-center Warning Text (below HUD bar, clear of the car)
         GameObject warnObj = new GameObject("TxtWarning");
         warnObj.transform.SetParent(mainCanvas.transform, false);
         RectTransform warnRect = warnObj.AddComponent<RectTransform>();
-        warnRect.anchorMin = new Vector2(0.5f, 0.7f);
-        warnRect.anchorMax = new Vector2(0.5f, 0.7f);
+        warnRect.anchorMin = new Vector2(0.5f, 0.80f);
+        warnRect.anchorMax = new Vector2(0.5f, 0.80f);
         warnRect.pivot = new Vector2(0.5f, 0.5f);
         warnRect.anchoredPosition = Vector2.zero;
-        warnRect.sizeDelta = new Vector2(960, 170);
+        warnRect.sizeDelta = new Vector2(820, 90);
 
         warningText = warnObj.AddComponent<TextMeshProUGUI>();
         warningText.text = "";
         warningText.font = GetTMProFont();
-        warningText.fontSize = 42;
+        warningText.fontSize = 32;
         warningText.fontStyle = FontStyles.Bold;
         warningText.alignment = TextAlignmentOptions.Center;
         warningText.color = candyPink;
         warningText.outlineColor = candyPurple;
         warningText.outlineWidth = 0.25f;
+        warningText.raycastTarget = false;
     }
 
     private void CreateGameOverPanel()
@@ -797,6 +798,7 @@ public class GameUIController : MonoBehaviour
         Image knobImg = knobObj.AddComponent<Image>();
         knobImg.sprite = CreateRoundedRectSprite(80, 80, 40, candyPink, candyPurple, 2, new Color(0,0,0,0));
 
+        baseObj.SetActive(false);
         joystickContainer.SetActive(false);
     }
 
@@ -2197,16 +2199,16 @@ public class GameUIController : MonoBehaviour
         rect.anchorMax = new Vector2(0f, 1f);
         rect.pivot = new Vector2(0f, 1f);
         rect.anchoredPosition = new Vector2(18, -116);
-        rect.sizeDelta = new Vector2(310, 92);
+        rect.sizeDelta = new Vector2(320, 108);
 
         Image bg = missionPanel.AddComponent<Image>();
-        bg.sprite = CreateRoundedRectSprite(310, 92, 20, new Color(0.32f, 0.20f, 0.48f, 0.84f), new Color(1f, 0.72f, 0.88f, 1f), 3, shadowColor);
+        bg.sprite = CreateRoundedRectSprite(320, 108, 20, new Color(0.32f, 0.20f, 0.48f, 0.84f), new Color(1f, 0.72f, 0.88f, 1f), 3, shadowColor);
 
         GameObject titleObj = new GameObject("Title");
         titleObj.transform.SetParent(missionPanel.transform, false);
         RectTransform tRect = titleObj.AddComponent<RectTransform>();
-        tRect.anchoredPosition = new Vector2(0, 26);
-        tRect.sizeDelta = new Vector2(286, 26);
+        tRect.anchoredPosition = new Vector2(0, 34);
+        tRect.sizeDelta = new Vector2(296, 24);
         TextMeshProUGUI title = titleObj.AddComponent<TextMeshProUGUI>();
         title.text = "MISSÃO ATIVA";
         title.font = GetTMProFont();
@@ -2218,12 +2220,12 @@ public class GameUIController : MonoBehaviour
         GameObject descObj = new GameObject("Desc");
         descObj.transform.SetParent(missionPanel.transform, false);
         RectTransform dRect = descObj.AddComponent<RectTransform>();
-        dRect.anchoredPosition = new Vector2(0, 0);
-        dRect.sizeDelta = new Vector2(286, 26);
+        dRect.anchoredPosition = new Vector2(0, 3);
+        dRect.sizeDelta = new Vector2(296, 36);
         missionDescText = descObj.AddComponent<TextMeshProUGUI>();
         missionDescText.text = "Entregue 3 Sorvetes!";
         missionDescText.font = GetTMProFont();
-        missionDescText.fontSize = 17;
+        missionDescText.fontSize = 15;
         missionDescText.fontStyle = FontStyles.Bold;
         missionDescText.alignment = TextAlignmentOptions.Center;
         missionDescText.color = Color.white;
@@ -2231,8 +2233,8 @@ public class GameUIController : MonoBehaviour
         GameObject progObj = new GameObject("Progress");
         progObj.transform.SetParent(missionPanel.transform, false);
         RectTransform pRect = progObj.AddComponent<RectTransform>();
-        pRect.anchoredPosition = new Vector2(0, -24);
-        pRect.sizeDelta = new Vector2(286, 24);
+        pRect.anchoredPosition = new Vector2(0, -32);
+        pRect.sizeDelta = new Vector2(296, 24);
         missionProgressText = progObj.AddComponent<TextMeshProUGUI>();
         missionProgressText.text = "0 / 3";
         missionProgressText.font = GetTMProFont();

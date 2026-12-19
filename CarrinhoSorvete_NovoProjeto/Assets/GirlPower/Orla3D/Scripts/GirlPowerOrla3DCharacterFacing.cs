@@ -20,9 +20,74 @@ public static class GirlPowerOrla3DCharacterFacing
         "Protag_Head", "Head", "Pipoca_Head", "Cat_Head", "Protag_Torso", "Torso"
     };
 
+    private static readonly string[] LeftLimbCandidates =
+    {
+        "Protag_ArmL", "ArmL", "Arm_L", "LeftArm", "arm.l",
+        "Protag_LegL", "LegL", "Leg_L", "LeftLeg", "leg.l",
+        "Pipoca_LegFL", "Cat_LegFL", "Pipoca_EarL", "Fairy_WingL", "Protag_EyeL", "EyeL"
+    };
+
+    private static readonly string[] RightLimbCandidates =
+    {
+        "Protag_ArmR", "ArmR", "Arm_R", "RightArm", "arm.r",
+        "Protag_LegR", "LegR", "Leg_R", "RightLeg", "leg.r",
+        "Pipoca_LegFR", "Cat_LegFR", "Pipoca_EarR", "Fairy_WingR", "Protag_EyeR", "EyeR"
+    };
+
+    /// <summary>
+    /// Detects the character's true local XZ forward vector (supports +Z, -Z, +X, -X models)
+    /// using Eye/Head offset and Left/Right limb symmetry (ArmL/ArmR, LegL/LegR).
+    /// </summary>
+    public static Vector3 DetectLocalForwardVector(Transform visualRoot, Vector3 fallbackForward)
+    {
+        Vector3 fb = new Vector3(fallbackForward.x, 0f, fallbackForward.z);
+        if (fb.sqrMagnitude < 0.001f) fb = Vector3.forward;
+        fb.Normalize();
+        if (visualRoot == null) return fb;
+
+        // 1. Eye vs Head in local XZ (catches both backwards -Z and sideways +X/-X!)
+        Transform eye = FindAnyChild(visualRoot, EyeCandidates);
+        Transform head = FindAnyChild(visualRoot, HeadCandidates);
+        if (eye != null)
+        {
+            Vector3 eyeLocal = visualRoot.InverseTransformPoint(GetVisualCenter(eye));
+            Vector3 refLocal = head != null
+                ? visualRoot.InverseTransformPoint(GetVisualCenter(head))
+                : Vector3.zero;
+            Vector3 d = new Vector3(eyeLocal.x - refLocal.x, 0f, eyeLocal.z - refLocal.z);
+            if (d.sqrMagnitude > 0.0004f)
+            {
+                if (Mathf.Abs(d.z) >= Mathf.Abs(d.x))
+                    return d.z >= 0f ? Vector3.forward : Vector3.back;
+                return d.x >= 0f ? Vector3.right : Vector3.left;
+            }
+        }
+
+        // 2. Left vs Right limb pair (works even when a model has no Eye/Head meshes, e.g. PedestrianBlue/Coral!)
+        for (int i = 0; i < LeftLimbCandidates.Length && i < RightLimbCandidates.Length; i++)
+        {
+            Transform left = FindRecursive(visualRoot, LeftLimbCandidates[i]);
+            Transform right = FindRecursive(visualRoot, RightLimbCandidates[i]);
+            if (left == null || right == null) continue;
+
+            Vector3 lPos = visualRoot.InverseTransformPoint(GetVisualCenter(left));
+            Vector3 rPos = visualRoot.InverseTransformPoint(GetVisualCenter(right));
+            Vector3 rightVec = new Vector3(rPos.x - lPos.x, 0f, rPos.z - lPos.z);
+            if (rightVec.sqrMagnitude > 0.0009f)
+            {
+                Vector3 fwd = Vector3.Cross(rightVec.normalized, Vector3.up);
+                if (Mathf.Abs(fwd.z) >= Mathf.Abs(fwd.x))
+                    return fwd.z >= 0f ? Vector3.forward : Vector3.back;
+                return fwd.x >= 0f ? Vector3.right : Vector3.left;
+            }
+        }
+
+        float sign = DetectFaceForwardSign(visualRoot, fb.z >= 0f ? 1f : -1f);
+        return sign >= 0f ? Vector3.forward : Vector3.back;
+    }
+
     /// <summary>
     /// Measures whether the character's face points along local +Z (+1f, Unity standard) or local -Z (-1f).
-    /// All Orla das Fadas models are standardized to +Z forward on export; runtime verification preserves safety.
     /// </summary>
     public static float DetectFaceForwardSign(Transform visualRoot, float fallbackSign = 1f)
     {
@@ -94,14 +159,26 @@ public static class GirlPowerOrla3DCharacterFacing
     /// </summary>
     public static bool TryGetFaceRotation(Vector3 worldMoveDir, float faceForwardSign, float minSqrMagnitude, out Quaternion targetRotation)
     {
+        Vector3 localFwd = faceForwardSign >= 0f ? Vector3.forward : Vector3.back;
+        return TryGetFaceRotation(worldMoveDir, localFwd, minSqrMagnitude, out targetRotation);
+    }
+
+    /// <summary>
+    /// Computes the target world yaw rotation so the character's true localForward aligns with worldMoveDir.
+    /// </summary>
+    public static bool TryGetFaceRotation(Vector3 worldMoveDir, Vector3 localForward, float minSqrMagnitude, out Quaternion targetRotation)
+    {
         Vector3 flat = new Vector3(worldMoveDir.x, 0f, worldMoveDir.z);
         if (flat.sqrMagnitude < minSqrMagnitude)
         {
             targetRotation = Quaternion.identity;
             return false;
         }
-        Vector3 lookVec = flat.normalized * (faceForwardSign >= 0f ? 1f : -1f);
-        targetRotation = Quaternion.LookRotation(lookVec, Vector3.up);
+        Vector3 lf = new Vector3(localForward.x, 0f, localForward.z);
+        if (lf.sqrMagnitude < 0.001f) lf = Vector3.forward;
+        Quaternion moveYaw = Quaternion.LookRotation(flat.normalized, Vector3.up);
+        Quaternion modelOffset = Quaternion.LookRotation(lf.normalized, Vector3.up);
+        targetRotation = moveYaw * Quaternion.Inverse(modelOffset);
         return true;
     }
 

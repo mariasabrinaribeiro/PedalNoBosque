@@ -424,7 +424,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         if (cardapioUI == null) cardapioUI = FindObjectOfType<GirlPowerOrla3DCardapioUI>();
         if (petFriendlySystem == null) petFriendlySystem = FindObjectOfType<GirlPowerOrla3DPetFriendlySystem>();
 
-        touchDetected = Input.touchSupported && (Application.isMobilePlatform || SystemInfo.deviceType == DeviceType.Handheld);
+        touchDetected = Touchscreen.current != null && (Application.isMobilePlatform || SystemInfo.deviceType == DeviceType.Handheld);
         CaptureHomePositions();
         EnsurePathfinder();
         CreateDiegeticWaypointBeacon();
@@ -497,6 +497,13 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         selectedTopping = "";
         selectedExtras.Clear();
         if (characterAnimator != null) characterAnimator.SetHoldingCone(false);
+
+        cartOpen = false;
+        freeDecorCartOpen = false;
+        inviteMenuOpen = false;
+        craftProgressTimer = 0f;
+        onCraftComplete = null;
+        ClearTapDestination();
 
         if (dialogueController != null) dialogueController.CloseImmediate();
         if (photoOverlay != null) photoOverlay.Close();
@@ -722,7 +729,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                 }
             }
 
-            if (Input.touchCount > 0)
+            if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed)
             {
                 touchDetected = true;
                 keyboardUsedRecently = false;
@@ -1058,6 +1065,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
 
         Vector3 next = TryMoveAxis(current, new Vector3(move.x, 0f, 0f));
         next = TryMoveAxis(next, new Vector3(0f, 0f, move.z));
+        next = PushPlayerOutOfObstaclesXZ(next);
 
         // Keep player strictly on dry land (promenade, plaza, garden & sandy beach — never entering the ocean!)
         next.x = Mathf.Clamp(next.x, minWorldX, maxWorldX);
@@ -1078,11 +1086,12 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                 hasValidFacingYaw = true;
             }
 
-            float faceSign = characterAnimator != null ? characterAnimator.FaceForwardSign : 1f;
-            if (input.sqrMagnitude > 0.04f && actualPlanarSpeed > 0.35f
-                && GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(realDisp, faceSign, 0.00001f, out Quaternion targetRot))
+            Vector3 localFwd = characterAnimator != null ? characterAnimator.LocalForwardVector : Vector3.forward;
+            if (input.sqrMagnitude > 0.01f && actualPlanarSpeed > 0.12f
+                && GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(realDisp, localFwd, 0.00001f, out Quaternion targetRot))
             {
-                lastValidFacingYaw = targetRot.eulerAngles.y;
+                Quaternion localTarget = Quaternion.Inverse(player.rotation) * targetRot;
+                lastValidFacingYaw = localTarget.eulerAngles.y;
             }
 
             Vector3 curE = playerVisual.localEulerAngles;
@@ -1159,6 +1168,39 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         return candidate;
     }
 
+    private Vector3 PushPlayerOutOfObstaclesXZ(Vector3 pos)
+    {
+        if (blockingObstacles == null) return pos;
+        float minSq = PlayerRadius * PlayerRadius;
+        Vector3 cur = pos;
+        for (int i = 0; i < blockingObstacles.Length; i++)
+        {
+            BoxCollider box = blockingObstacles[i];
+            if (box == null || !box.enabled || box.isTrigger || !box.gameObject.activeInHierarchy) continue;
+            Vector3 probe = new Vector3(cur.x, 0.5f, cur.z);
+            float distSq = GirlPowerOrla3DPathfinder.DistanceSqToOrientedBoxXZ(probe, box);
+            if (distSq >= minSq) continue;
+
+            Vector3 local = box.transform.InverseTransformPoint(probe) - box.center;
+            Vector3 half = box.size * 0.5f;
+            Vector3 clamped = new Vector3(
+                Mathf.Clamp(local.x, -half.x, half.x),
+                0f,
+                Mathf.Clamp(local.z, -half.z, half.z));
+            Vector3 closestWorld = box.transform.TransformPoint(box.center + clamped);
+            Vector2 away = new Vector2(cur.x - closestWorld.x, cur.z - closestWorld.z);
+            float len = away.magnitude;
+            if (len > 0.0001f)
+            {
+                float push = (PlayerRadius - len) + 0.005f;
+                Vector2 dir = away / len;
+                cur.x += dir.x * push;
+                cur.z += dir.y * push;
+            }
+        }
+        return cur;
+    }
+
     private static float PlanarBoxExitDistance(Vector3 point, BoxCollider box)
     {
         Transform boxTransform = box.transform;
@@ -1192,16 +1234,16 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         float coastBlend = !closeUpFocus ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-4.5f, 3.0f, player.position.z)) : 0f;
         float shopZoneBlend = !closeUpFocus ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-6.2f, -12.5f, player.position.z)) : 0f;
 
-        Vector3 landOff = Vector3.Lerp(cameraOffset, new Vector3(0f, 6.0f, -9.4f), coastBlend);
+        Vector3 landOff = Vector3.Lerp(cameraOffset, new Vector3(0f, 7.2f, -10.8f), coastBlend);
         float landPitch = Mathf.Lerp(cameraPitch, 35.5f, coastBlend);
 
-        Vector3 shopOverlookOff = new Vector3(0f, cameraOffset.y + 1.05f, cameraOffset.z - 0.65f);
+        Vector3 shopOverlookOff = new Vector3(0f, cameraOffset.y + 1.35f, cameraOffset.z - 1.15f);
         landOff = Vector3.Lerp(landOff, shopOverlookOff, shopZoneBlend);
         landPitch = Mathf.Lerp(landPitch, 39.5f, shopZoneBlend);
 
         Vector3 baseOff = closeUpFocus ? new Vector3(0f, 5.5f, -8.0f) : landOff;
         float targetPitch = closeUpFocus ? 27.5f : landPitch;
-        float targetFov = closeUpFocus ? 42f : Mathf.Lerp(45.0f, 48.5f, shopZoneBlend);
+        float targetFov = closeUpFocus ? 46f : Mathf.Lerp(52.0f, 54.0f, shopZoneBlend);
 
         // Gentle framing pull when approaching Cart/Florist while keeping protagonist prominently centered!
         float arrivalLiftY = 0f;
@@ -2378,15 +2420,15 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
             case StoryPhase.Ch1_AtCart:
                 client = GirlPowerOrla3DUITheme.IconPortraitLuna;
                 item = GirlPowerOrla3DUITheme.IconIceCreamLemonBasil;
-                tag = GirlPowerOrla3DLocalization.T("Prepare o sorvete", "Make the ice cream", "Prepara el helado");
-                task = GirlPowerOrla3DLocalization.T("Limão no carrinho + extras", "Lemon at cart + toppings", "Limón en carrito + extras");
+                tag = GirlPowerOrla3DLocalization.T("Montar sorvete", "Make the ice cream", "Prepara el helado");
+                task = GirlPowerOrla3DLocalization.T("Limão + extras no Carrinho", "Lemon + toppings at Cart", "Limón + extras en Carrito");
                 counter = chapter1DeliveredCount + "/" + Mathf.Max(1, chapter1DeliveriesRequired);
                 break;
             case StoryPhase.Ch1_Delivering:
                 client = GirlPowerOrla3DUITheme.IconPortraitLuna;
                 item = GirlPowerOrla3DUITheme.IconIceCreamLemonBasil;
-                tag = GirlPowerOrla3DLocalization.T("Entregue para Luna", "Deliver to Luna", "Entrega a Luna");
-                task = GirlPowerOrla3DLocalization.T("Floricultura no calçadão →", "Florist on boardwalk →", "Floristería en el paseo →");
+                tag = GirlPowerOrla3DLocalization.T("Entregar para Florista Luna", "Deliver to Florist Luna", "Entrega a Florista Luna");
+                task = GirlPowerOrla3DLocalization.T("Leve o sorvete até a Floricultura", "Bring ice cream to Florist", "Lleva el helado a la Floristería");
                 counter = chapter1DeliveredCount + "/" + Mathf.Max(1, chapter1DeliveriesRequired);
                 break;
             case StoryPhase.Ch1_ReturningForUpgrade:
@@ -2544,7 +2586,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
                 break;
             case StoryPhase.Ch1_Delivering:
             case StoryPhase.Ch2_InviteChoice:
-                shortDest = GirlPowerOrla3DLocalization.T("Luna", "Luna", "Luna");
+                shortDest = GirlPowerOrla3DLocalization.T("Florista Luna", "Florist Luna", "Florista Luna");
                 break;
             case StoryPhase.Ch2_HarvestBasil:
                 shortDest = GirlPowerOrla3DLocalization.T("Manjericão", "Basil", "Albahaca");
@@ -3076,7 +3118,7 @@ public sealed class GirlPowerOrla3DFirstDelivery : MonoBehaviour
         if (NearXZ(cart, interactionRadius))
         {
             target = cart;
-            if (phase == StoryPhase.Ch1_AtCart) { label = "Montar pedido"; return true; }
+            if (phase == StoryPhase.Ch1_AtCart) { label = "Montar sorvete"; return true; }
             if (phase == StoryPhase.Ch1_ChooseUpgrade || phase == StoryPhase.Ch1_ReturningForUpgrade) { label = "Escolher melhoria"; return true; }
             if (phase == StoryPhase.Ch3_PrepareFestivalTreat) { label = "Preparar Trio"; return true; }
             if (phase != StoryPhase.Ch1_Delivering) { label = "Servir Sorvete / Açaí"; return true; }

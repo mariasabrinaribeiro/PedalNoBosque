@@ -17,6 +17,7 @@ namespace FlorestaBicicleta
 
         private Sprite dirtParticleSprite;
         private Sprite diamondSprite;
+        private SpriteRenderer glintRenderer;
         private System.Action onDiamondsFound;
 
         public void Setup(System.Action onVictory)
@@ -29,6 +30,15 @@ namespace FlorestaBicicleta
             sr.sprite = BiomePropsFactory.CreateDigSiteSoilPatchSprite();
             sr.sortingOrder = WorldDepth.PropsBehindTrail;
             transform.localScale = Vector3.one;
+
+            GameObject glintObj = new GameObject("BrilhoTesouroTerra");
+            glintObj.transform.SetParent(transform, false);
+            glintObj.transform.localPosition = new Vector3(0.02f, 0.24f, -0.01f);
+            glintObj.transform.localScale = new Vector3(0.42f, 0.42f, 1f);
+            glintRenderer = glintObj.AddComponent<SpriteRenderer>();
+            glintRenderer.sprite = diamondSprite;
+            glintRenderer.sortingOrder = WorldDepth.PropsBehindTrail + 1;
+            glintRenderer.color = new Color(0.82f, 0.96f, 1f, 0.55f);
 
             BoxCollider2D col = gameObject.AddComponent<BoxCollider2D>();
             col.isTrigger = true;
@@ -79,7 +89,19 @@ namespace FlorestaBicicleta
             if (digProgress >= 100f)
             {
                 isCompleted = true;
+                if (glintRenderer != null) glintRenderer.enabled = false;
                 StartCoroutine(BurstDiamondsRoutine());
+            }
+        }
+
+        private void Update()
+        {
+            if (glintRenderer != null && isActive && !isCompleted)
+            {
+                float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 3.8f);
+                glintRenderer.color = new Color(0.84f, 0.97f, 1f, 0.25f + pulse * 0.50f);
+                float gs = 0.34f + pulse * 0.10f;
+                glintRenderer.transform.localScale = new Vector3(gs, gs, 1f);
             }
         }
 

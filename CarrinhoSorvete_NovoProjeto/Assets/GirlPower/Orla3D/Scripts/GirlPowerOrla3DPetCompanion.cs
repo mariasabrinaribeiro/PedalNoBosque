@@ -70,6 +70,7 @@ public sealed class GirlPowerOrla3DPetCompanion : MonoBehaviour
     private Quaternion baseLegBRRot = Quaternion.identity;
     private Vector3 prevFramePos;
     private float petFaceSign = 1f;
+    private Vector3 petLocalForward = Vector3.forward;
     private Quaternion lastValidRot = Quaternion.identity;
     // Pet movement language: lowering head to sniff the ground & changing gait rhythm naturally!
     private float sniffDipTimer;
@@ -111,7 +112,8 @@ public sealed class GirlPowerOrla3DPetCompanion : MonoBehaviour
 
         GirlPowerOrla3DCharacterFacing.DisableRootMotion(transform);
         // All exported PetDog / PetCat models are standardized to Unity +Z forward.
-        petFaceSign = GirlPowerOrla3DCharacterFacing.DetectFaceForwardSign(transform, 1f);
+        petLocalForward = GirlPowerOrla3DCharacterFacing.DetectLocalForwardVector(transform, Vector3.forward);
+        petFaceSign = petLocalForward.z >= 0f ? 1f : -1f;
         Vector3 startE = transform.eulerAngles;
         lastValidRot = Quaternion.Euler(0f, startE.y, 0f);
         transform.rotation = lastValidRot;
@@ -351,7 +353,7 @@ public sealed class GirlPowerOrla3DPetCompanion : MonoBehaviour
                 hopClock += dt * 16f;
                 float baseY = SampleCompanionGroundY(nx, nz);
                 transform.position = new Vector3(nx, baseY + Mathf.Abs(Mathf.Sin(hopClock)) * 0.20f, nz);
-                if (GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(new Vector3(dir.x, 0f, dir.y), petFaceSign, 0.001f, out Quaternion lookRot))
+                if (GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(new Vector3(dir.x, 0f, dir.y), petLocalForward, 0.001f, out Quaternion lookRot))
                     lastValidRot = lookRot;
                 transform.rotation = Quaternion.Slerp(transform.rotation, lastValidRot, dt * 12f);
             }
@@ -359,7 +361,7 @@ public sealed class GirlPowerOrla3DPetCompanion : MonoBehaviour
             {
                 Vector3 toThief = detectiveSuspect.position - curPos;
                 toThief.y = 0f;
-                Quaternion faceThief = GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(toThief, petFaceSign, 0.01f, out Quaternion tRot)
+                Quaternion faceThief = GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(toThief, petLocalForward, 0.01f, out Quaternion tRot)
                     ? tRot
                     : lastValidRot;
                 lastValidRot = faceThief;
@@ -450,8 +452,8 @@ public sealed class GirlPowerOrla3DPetCompanion : MonoBehaviour
         }
 
         Vector3 goal = sniffingActive ? sniffTarget : (followTarget.position + followOffset);
-        goal.z = Mathf.Min(goal.z, 9.2f);
-        goal.x = Mathf.Clamp(goal.x, -22f, 44f);
+        goal.z = Mathf.Min(goal.z, 7.85f);
+        goal.x = Mathf.Clamp(goal.x, -34.2f, 40.5f);
 
         Vector3 current = transform.position;
         Vector2 deltaXZ = new Vector2(goal.x - current.x, goal.z - current.z);
@@ -489,8 +491,8 @@ public sealed class GirlPowerOrla3DPetCompanion : MonoBehaviour
             transform.position = new Vector3(nx, baseY + hop, nz);
 
             Vector3 look = new Vector3(nx - current.x, 0f, nz - current.z);
-            if (look.magnitude / Mathf.Max(0.0001f, dt) > 0.25f
-                && GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(look, petFaceSign, 0.00001f, out Quaternion targetRot))
+            if (look.magnitude / Mathf.Max(0.0001f, dt) > 0.12f
+                && GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(look, petLocalForward, 0.00001f, out Quaternion targetRot))
             {
                 lastValidRot = Quaternion.Euler(0f, targetRot.eulerAngles.y, 0f);
             }

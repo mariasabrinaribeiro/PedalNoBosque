@@ -89,38 +89,38 @@ public class Enemy : MonoBehaviour
             case EnemyType.Standard:
                 maxHealth = 50;
                 chaseSpeed = 1.5f;
-                scoreReward = 2;
+                scoreReward = 15;
                 healthReward = 15;
-                collisionDamage = 20;
-                baseScale = 1.0f;
-                if (sr != null) sr.color = new Color(1f, 0.35f, 0.35f, 1f); // Red
+                collisionDamage = 15;
+                baseScale = 0.55f;
+                if (sr != null) sr.color = new Color(1f, 0.45f, 0.48f, 1f); // Bright Coral Red
                 break;
             case EnemyType.Slow:
-                maxHealth = 150;
+                maxHealth = 120;
                 chaseSpeed = 0.6f;
-                scoreReward = 5;
+                scoreReward = 30;
                 healthReward = 25;
-                collisionDamage = 30;
-                baseScale = 1.5f;
-                if (sr != null) sr.color = new Color(0.4f, 0.15f, 0.8f, 1f); // Deep Violet
+                collisionDamage = 25;
+                baseScale = 0.78f;
+                if (sr != null) sr.color = new Color(0.68f, 0.42f, 1f, 1f); // Bright Violet
                 break;
             case EnemyType.Fast:
                 maxHealth = 15;
                 chaseSpeed = 3.2f;
-                scoreReward = 2;
+                scoreReward = 15;
                 healthReward = 10;
-                collisionDamage = 15;
-                baseScale = 0.7f;
-                if (sr != null) sr.color = new Color(0.2f, 0.9f, 0.2f, 1f); // Neon Green
+                collisionDamage = 10;
+                baseScale = 0.42f;
+                if (sr != null) sr.color = new Color(0.42f, 0.98f, 0.42f, 1f); // Bright Lime Green
                 break;
             case EnemyType.Explosive:
                 maxHealth = 40;
                 chaseSpeed = 2.0f;
-                scoreReward = 2;
+                scoreReward = 20;
                 healthReward = 15;
-                collisionDamage = 35; // high damage on self-destruct
-                baseScale = 1.0f;
-                if (sr != null) sr.color = new Color(1f, 0.5f, 0.1f, 1f); // Orange-Red
+                collisionDamage = 30; // high damage on self-destruct
+                baseScale = 0.58f;
+                if (sr != null) sr.color = new Color(1f, 0.62f, 0.25f, 1f); // Bright Orange-Gold
                 break;
         }
 
@@ -386,13 +386,13 @@ public class Enemy : MonoBehaviour
             DriverPro player = DriverPro.Instance;
             if (player != null)
             {
-                player.score += 100000; // 100k pontos por derrotar monstro!
+                player.score += scoreReward;
                 player.health = Mathf.Min(player.health + healthReward, player.maxHealth);
                 
                 GameUIController ui = GameUIController.Instance;
                 if (ui != null)
                 {
-                    ui.ShowDeliveryMessage("MONSTRO DESTRUÍDO! +100.000 PTS / +" + healthReward + " VIDA");
+                    ui.ShowDeliveryMessage("MONSTRO DESTRUÍDO! +" + scoreReward + " PTS / +" + healthReward + " VIDA");
                 }
 
                 // Notify mission manager of kill

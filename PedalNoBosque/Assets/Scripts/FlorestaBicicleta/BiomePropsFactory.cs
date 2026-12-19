@@ -3834,46 +3834,88 @@ namespace FlorestaBicicleta
             return cachedAnimalBurrow;
         }
 
-        /// <summary>Faixa baixa de terra revolvida para o segredo do esquilo, integrada visualmente a margem.</summary>
+        /// <summary>Monte detalhado de terra fofa e revolvida para o segredo do esquilo, integrado ao gramado.</summary>
         public static Sprite CreateDigSiteSoilPatchSprite()
         {
             if (cachedDigSiteSoilPatch != null) return cachedDigSiteSoilPatch;
 
-            const int w = 128;
-            const int h = 48;
+            const int w = 256;
+            const int h = 96;
             Texture2D tex = CreateBlankTex(w, h);
-            Color outline = new Color(0.25f, 0.20f, 0.13f, 1f);
-            Color earthDark = new Color(0.39f, 0.29f, 0.18f, 1f);
-            Color earthMid = new Color(0.54f, 0.41f, 0.26f, 1f);
-            Color earthLight = new Color(0.64f, 0.50f, 0.33f, 1f);
-            Color mossDark = new Color(0.25f, 0.42f, 0.19f, 1f);
-            Color mossLight = new Color(0.40f, 0.58f, 0.25f, 1f);
+            Color outline = new Color(0.22f, 0.12f, 0.08f, 0.96f);
+            Color softShadow = new Color(0.10f, 0.14f, 0.08f, 0.26f);
+            Color earthDeep = new Color(0.28f, 0.18f, 0.10f, 1f);
+            Color earthDark = new Color(0.42f, 0.28f, 0.16f, 1f);
+            Color earthMid = new Color(0.58f, 0.41f, 0.24f, 1f);
+            Color earthLight = new Color(0.72f, 0.54f, 0.34f, 1f);
+            Color pebbleDark = new Color(0.46f, 0.44f, 0.40f, 1f);
+            Color pebbleLight = new Color(0.72f, 0.70f, 0.65f, 1f);
+            Color mossDark = new Color(0.22f, 0.42f, 0.16f, 1f);
+            Color mossMid = new Color(0.35f, 0.57f, 0.21f, 1f);
+            Color mossLight = new Color(0.52f, 0.75f, 0.28f, 1f);
+            Color glintCyan = new Color(0.68f, 0.94f, 1f, 0.95f);
 
-            FillEllipse(tex, 64, 23, 59, 18, outline);
-            FillEllipse(tex, 64, 24, 56, 15, earthDark);
-            FillEllipse(tex, 64, 26, 50, 12, earthMid);
-            FillEllipse(tex, 64, 28, 42, 8, earthLight);
+            // 1. Sombra de contato suave sob a base
+            FillEllipse(tex, 128, 22, 112, 16, softShadow);
 
-            // Small pixel flecks keep the soil from reading as a flat brown disc.
-            for (int i = 0; i < 22; i++)
+            // 2. Borda externa irregular de terra revolvida + cavidade central
+            FillEllipse(tex, 128, 36, 98, 24, outline);
+            FillEllipse(tex, 128, 37, 94, 21, earthDark);
+            FillEllipse(tex, 128, 39, 86, 17, earthMid);
+
+            // Montinhos laterais de terra solta (dão volume 2.5D ao invés de disco chapado!)
+            FillEllipse(tex, 74, 42, 28, 13, outline);
+            FillEllipse(tex, 74, 43, 25, 11, earthMid);
+            FillEllipse(tex, 72, 46, 17, 7, earthLight);
+
+            FillEllipse(tex, 182, 41, 26, 12, outline);
+            FillEllipse(tex, 182, 42, 23, 10, earthMid);
+            FillEllipse(tex, 180, 45, 15, 6, earthLight);
+
+            FillEllipse(tex, 126, 48, 38, 14, outline);
+            FillEllipse(tex, 126, 49, 34, 12, earthMid);
+            FillEllipse(tex, 124, 52, 24, 7, earthLight);
+
+            // Covinha central escavada (sombra funda onde o esquilo cava)
+            FillEllipse(tex, 128, 36, 44, 10, outline);
+            FillEllipse(tex, 128, 35, 40, 8, earthDeep);
+
+            // 3. Torrões de terra e pedrinhas na borda
+            for (int i = 0; i < 16; i++)
             {
-                int x = 20 + (i * 37) % 88;
-                int y = 17 + (i * 13) % 14;
-                float nx = (x - 64f) / 52f;
-                float ny = (y - 24f) / 14f;
-                if (nx * nx + ny * ny <= 0.78f)
-                    tex.SetPixel(x, y, (i % 2 == 0) ? earthDark : earthLight);
+                int cx = 42 + (i * 29) % 172;
+                int cy = 24 + (i * 11) % 24;
+                if (i % 4 == 0)
+                {
+                    FillEllipse(tex, cx, cy, 6, 4, outline);
+                    FillEllipse(tex, cx, cy, 4, 3, pebbleDark);
+                    FillEllipse(tex, cx - 1, cy + 1, 2, 1, pebbleLight);
+                }
+                else
+                {
+                    FillEllipse(tex, cx, cy, 4, 3, (i % 2 == 0) ? earthDark : earthLight);
+                }
             }
 
-            // A few low moss blades break the edge into the grassy verge.
-            FillEllipse(tex, 19, 19, 8, 5, mossDark);
-            FillEllipse(tex, 21, 22, 5, 4, mossLight);
-            FillEllipse(tex, 108, 18, 9, 5, mossDark);
-            FillEllipse(tex, 106, 21, 5, 4, mossLight);
+            // 4. Pequena ponta de cristal brilhando na terra fofa
+            FillTriangle(tex, 124, 37, 132, 37, 128, 45, outline);
+            FillTriangle(tex, 125, 38, 131, 38, 128, 44, glintCyan);
+
+            // 5. Tufos orgânicos de grama integrando a base esquerda, direita e frente ao gramado
+            int[] tuftXs = { 34, 48, 66, 188, 206, 220 };
+            for (int i = 0; i < tuftXs.Length; i++)
+            {
+                int gx = tuftXs[i];
+                int gy = 25 + (i % 2) * 3;
+                FillEllipse(tex, gx, gy, 11, 5, mossDark);
+                DrawCurvedBranch(tex, new Vector2(gx - 4, gy), new Vector2(gx - 7, gy + 8), new Vector2(gx - 9, gy + 13), 2.2f, 0.8f, mossDark, mossMid);
+                DrawCurvedBranch(tex, new Vector2(gx, gy), new Vector2(gx + 2, gy + 10), new Vector2(gx + 4, gy + 16), 2.3f, 0.8f, mossDark, mossLight);
+                DrawCurvedBranch(tex, new Vector2(gx + 5, gy), new Vector2(gx + 8, gy + 7), new Vector2(gx + 10, gy + 12), 2.0f, 0.7f, mossDark, mossMid);
+            }
 
             tex.Apply();
             // Pivot na base da terra: em UpperVergeY, o sprite cresce para cima sem invadir a faixa das rodas.
-            cachedDigSiteSoilPatch = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.10f), 72f);
+            cachedDigSiteSoilPatch = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.14f), 135f);
             return cachedDigSiteSoilPatch;
         }
 

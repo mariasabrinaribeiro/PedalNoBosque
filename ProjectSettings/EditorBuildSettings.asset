@@ -6,12 +6,12 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/pedalnobosque.unity
-    guid: 0764dd2abd8c07d41bffc8ed33fcca3c
+    path: Assets/Scenes/aula 2.unity
+    guid: 7464ba2255a0e7e4ebfce3b319a0eb36
   - enabled: 1
     path: Assets/Scenes/Girl power 1- Sorvete.unity
     guid: de2c0491527f044f3b36e7339231d63e
-  - enabled: 0
-    path: Assets/Scenes/pedalnobosqueTopDown.unity
-    guid: a47e957be3dd41c4a841fa64f71b257a
+  - enabled: 1
+    path: Assets/Scenes/Girl Power - Cenario Refinado.unity
+    guid: 9e0e92823e409d24dba68acad97e7ef7
   m_configObjects: {}

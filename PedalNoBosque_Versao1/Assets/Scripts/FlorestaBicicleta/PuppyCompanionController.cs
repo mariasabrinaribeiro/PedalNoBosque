@@ -53,7 +53,7 @@ namespace FlorestaBicicleta
         {
             CurrentMood = PuppyMood.Feliz;
             timedMoodRemaining = duration;
-            celebrationPopTimer = 0.55f;
+            celebrationPopTimer = .75f;
         }
 
         private void SpawnPuppyCelebrationHearts()
@@ -155,40 +155,24 @@ namespace FlorestaBicicleta
             else if (isFaroMode)
                 displayMood = PuppyMood.Curioso;
 
-            if (displayMood == PuppyMood.Neutro || displayMood == PuppyMood.Dormindo || displayMood == PuppyMood.Sede)
-            {
-                moodBubbleSR.enabled = false;
-                return;
-            }
+            celebrationPopTimer = Mathf.Max(0f, celebrationPopTimer - Time.deltaTime);
+            bool showHeart = displayMood == PuppyMood.Feliz && celebrationPopTimer > 0f;
+            bool showCuriosity = displayMood == PuppyMood.Curioso;
+            moodBubbleSR.enabled = showHeart || showCuriosity;
+            if (!moodBubbleSR.enabled) return;
 
-            moodBubbleSR.enabled = true;
-            switch (displayMood)
-            {
-                case PuppyMood.Feliz:    moodBubbleSR.sprite = iconHeart; break;
-                case PuppyMood.Curioso:  moodBubbleSR.sprite = isFaroMode ? iconEarsUp : iconSniff; break;
-            }
-
-            float bob = Mathf.Sin(Time.time * 5.2f) * 0.06f;
-            const float bubbleScale = 0.54f;
-            if (celebrationPopTimer > 0f)
-            {
-                celebrationPopTimer = Mathf.Max(0f, celebrationPopTimer - Time.deltaTime);
-                float u = 1f - (celebrationPopTimer / 0.55f);
-                float pop = 1f + Mathf.Sin(u * Mathf.PI * 2f) * (1f - u) * 0.30f;
-                moodBubbleTr.localScale = new Vector3(bubbleScale * pop, bubbleScale * pop, 1f);
-            }
-            else
-            {
-                moodBubbleTr.localScale = new Vector3(bubbleScale, bubbleScale, 1f);
-            }
+            moodBubbleSR.sprite = showHeart ? iconHeart : (isFaroMode ? iconEarsUp : iconSniff);
+            float bob = showHeart ? 0f : Mathf.Sin(Time.time * 5.2f) * .06f;
+            float bubbleScale = showHeart ? .35f : .54f;
+            moodBubbleTr.localScale = new Vector3(bubbleScale, bubbleScale, 1f);
             if (bike.isOnFoot && bike.ActivePuppyTransform != null)
             {
-                moodBubbleTr.position = bike.ActivePuppyTransform.position + new Vector3(0f, 1.25f + bob, 0f);
+                moodBubbleTr.position = bike.ActivePuppyTransform.position + new Vector3(0f, (showHeart ? .92f : 1.25f) + bob, 0f);
             }
             else
             {
                 // Posiciona discretamente acima do cachorrinho na cestinha (nunca sobre o cabelo ou rosto da ciclista)
-                moodBubbleTr.localPosition = new Vector3(0.86f * bike.FacingDirection, 2.38f + bob, 0f);
+                moodBubbleTr.localPosition = new Vector3((showHeart ? .69f : .86f) * bike.FacingDirection, (showHeart ? 2.03f : 2.38f) + bob, 0f);
             }
         }
 

@@ -40,6 +40,8 @@ public sealed class GirlPowerOrla3DCharacterAnimator : MonoBehaviour
     public bool HasHatEquipped { get; private set; }
     /// <summary>Auto-detected local Z sign of the protagonist's face (+1 = Unity standard +Z forward).</summary>
     public float FaceForwardSign { get; private set; } = 1f;
+    /// <summary>Auto-detected 360-degree local XZ forward vector of the protagonist model.</summary>
+    public Vector3 LocalForwardVector { get; private set; } = Vector3.forward;
 
     private Vector3 visualBaseLocalPos;
     private float walkPhase;
@@ -105,7 +107,8 @@ public sealed class GirlPowerOrla3DCharacterAnimator : MonoBehaviour
         visualRoot.localRotation = Quaternion.Euler(0f, visualRoot.localEulerAngles.y, 0f);
         prevYaw = visualRoot.localEulerAngles.y;
         CacheArticulatedJoints();
-        FaceForwardSign = GirlPowerOrla3DCharacterFacing.DetectFaceForwardSign(visualRoot, 1f);
+        LocalForwardVector = GirlPowerOrla3DCharacterFacing.DetectLocalForwardVector(visualRoot, Vector3.forward);
+        FaceForwardSign = LocalForwardVector.z >= 0f ? 1f : -1f;
         SetupProps();
         SetupVfxPool();
         RefreshEquippedProps();
@@ -120,21 +123,22 @@ public sealed class GirlPowerOrla3DCharacterAnimator : MonoBehaviour
         visualRoot.localRotation = Quaternion.Euler(0f, visualRoot.localEulerAngles.y, 0f);
         prevYaw = visualRoot.localEulerAngles.y;
         CacheArticulatedJoints();
-        FaceForwardSign = GirlPowerOrla3DCharacterFacing.DetectFaceForwardSign(visualRoot, 1f);
+        LocalForwardVector = GirlPowerOrla3DCharacterFacing.DetectLocalForwardVector(visualRoot, Vector3.forward);
+        FaceForwardSign = LocalForwardVector.z >= 0f ? 1f : -1f;
         RefreshEquippedProps();
     }
 
     private void CacheArticulatedJoints()
     {
         if (visualRoot == null) return;
-        jointTorso = FindRecursive(visualRoot, "Protag_Torso");
-        jointHead = FindRecursive(visualRoot, "Protag_Head");
-        jointEyeL = FindRecursive(visualRoot, "Protag_EyeL");
-        jointEyeR = FindRecursive(visualRoot, "Protag_EyeR");
-        jointArmL = FindRecursive(visualRoot, "Protag_ArmL");
-        jointArmR = FindRecursive(visualRoot, "Protag_ArmR");
-        jointLegL = FindRecursive(visualRoot, "Protag_LegL");
-        jointLegR = FindRecursive(visualRoot, "Protag_LegR");
+        jointTorso = FindAnyJoint(visualRoot, "Protag_Torso", "Torso", "Spine", "Body");
+        jointHead = FindAnyJoint(visualRoot, "Protag_Head", "Head", "Skull");
+        jointEyeL = FindAnyJoint(visualRoot, "Protag_EyeL", "EyeL", "Eye_L");
+        jointEyeR = FindAnyJoint(visualRoot, "Protag_EyeR", "EyeR", "Eye_R");
+        jointArmL = FindAnyJoint(visualRoot, "Protag_ArmL", "ArmL", "Arm_L", "LeftArm", "ArmLeft", "arm.l");
+        jointArmR = FindAnyJoint(visualRoot, "Protag_ArmR", "ArmR", "Arm_R", "RightArm", "ArmRight", "arm.r");
+        jointLegL = FindAnyJoint(visualRoot, "Protag_LegL", "LegL", "Leg_L", "LeftLeg", "LegLeft", "leg.l");
+        jointLegR = FindAnyJoint(visualRoot, "Protag_LegR", "LegR", "Leg_R", "RightLeg", "LegRight", "leg.r");
 
         if (jointTorso != null) baseTorsoRot = jointTorso.localRotation;
         if (jointHead != null)
@@ -147,6 +151,16 @@ public sealed class GirlPowerOrla3DCharacterAnimator : MonoBehaviour
         if (jointArmR != null) baseArmRRot = jointArmR.localRotation;
         if (jointLegL != null) baseLegLRot = jointLegL.localRotation;
         if (jointLegR != null) baseLegRRot = jointLegR.localRotation;
+    }
+
+    private static Transform FindAnyJoint(Transform root, params string[] names)
+    {
+        for (int i = 0; i < names.Length; i++)
+        {
+            Transform hit = FindRecursive(root, names[i]);
+            if (hit != null) return hit;
+        }
+        return null;
     }
 
     private static Transform FindRecursive(Transform root, string targetName)
@@ -631,7 +645,11 @@ public sealed class GirlPowerOrla3DCharacterAnimator : MonoBehaviour
         else if (lastActualSpeed <= 0.01f && hasPrevWorldPos && dt > 0.0001f)
             lastActualSpeed = new Vector2(worldPos.x - prevWorldPos.x, worldPos.z - prevWorldPos.z).magnitude / dt;
 
-        bool moving = lastActualSpeed > 0.22f;
+        bool moving = lastActualSpeed > 0.16f;
+        if (!inWater && CurrentLandMode == LandMode.Walk && moving)
+        {
+            walkPhase += lastActualSpeed * dt * (Mathf.PI * 2f / 1.62f);
+        }
         UpdateArticulatedLimbs(moving, running, false, dt, t);
 
         if (inWater)
@@ -706,11 +724,9 @@ public sealed class GirlPowerOrla3DCharacterAnimator : MonoBehaviour
         if (cachedAnimator != null)
             cachedAnimator.speed = moving ? Mathf.Clamp(walkSpeedRatio, 0.35f, 2.25f) : 1.0f;
 
-        if (moving && actualSpeed > 0.22f)
+        if (moving && actualSpeed > 0.16f)
         {
             // Grounded walk/run cadence: feet stay firmly planted on the floor with subtle natural bounce (no floating hops!)
-            float stepMeters = actualSpeed * dt;
-            walkPhase += stepMeters * (Mathf.PI * 2f / 1.62f);
             float s = Mathf.Sin(walkPhase);
             float cadenceWeight = Mathf.Clamp01(actualSpeed / 3.2f);
             float hop = Mathf.Abs(s) * (running ? 0.068f : 0.042f) * cadenceWeight;
@@ -927,7 +943,11 @@ public sealed class GirlPowerOrla3DCharacterAnimator : MonoBehaviour
         s.name = "FootstepPuff";
         s.transform.SetParent(vfxContainer, false);
         Collider col = s.GetComponent<Collider>();
-        if (col != null) Destroy(col);
+        if (col != null)
+        {
+            if (Application.isPlaying) Destroy(col);
+            else DestroyImmediate(col);
+        }
         Renderer r = s.GetComponent<Renderer>();
         r.sharedMaterial = puffMat;
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

@@ -58,6 +58,7 @@ namespace FlorestaBicicleta
         public string equippedBasket = "basket_default";
         public string equippedAccessory = "acc_default";
         public string equippedCharacter = "char_default";
+        public string equippedHelmet = "helmet_default";
         public string equippedPuppy = "puppy_default";
         public string selectedTheme = "bosque";
 
@@ -351,6 +352,7 @@ namespace FlorestaBicicleta
             if (string.IsNullOrEmpty(data.equippedBasket)) data.equippedBasket = "basket_default";
             if (string.IsNullOrEmpty(data.equippedAccessory)) data.equippedAccessory = "acc_default";
             if (string.IsNullOrEmpty(data.equippedCharacter)) data.equippedCharacter = "char_default";
+            if (string.IsNullOrEmpty(data.equippedHelmet)) data.equippedHelmet = "helmet_default";
             if (string.IsNullOrEmpty(data.equippedPuppy)) data.equippedPuppy = "puppy_default";
             if (string.IsNullOrEmpty(data.selectedTheme)) data.selectedTheme = "bosque";
 

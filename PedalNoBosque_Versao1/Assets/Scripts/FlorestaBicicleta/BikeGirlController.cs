@@ -96,7 +96,6 @@ namespace FlorestaBicicleta
         public FlorestaSpriteFactory.PuppyAnimState CurrentPuppyAnimState { get; private set; } = FlorestaSpriteFactory.PuppyAnimState.NaCestinha;
         public Transform ActivePuppyTransform => (isOnFoot && walkingPuppySR != null) ? walkingPuppySR.transform : (basketPuppySR != null ? basketPuppySR.transform : transform);
         private SpriteRenderer customAccentBadgeSR;
-        private SpriteRenderer girlHairSR;
         private SpriteRenderer helmetWardrobeSR;
         private SpriteRenderer clothingWardrobeSR;
         private SpriteRenderer scarfWardrobeSR;
@@ -108,10 +107,6 @@ namespace FlorestaBicicleta
         private const float VisualWheelRadius = 0.50f;
         private float wheelHubSpinDeg;
         private float ribbonPhase;
-        private float hairPhase;
-        private float hairSpeedBlend;
-        private float hairAngle;
-        private bool usingPonytail;
         private float puppyStride;
         private float nextBasketLookCheck;
         private bool basketAnimalNearby;
@@ -216,15 +211,6 @@ namespace FlorestaBicicleta
             Sprite[] basketFrames = FlorestaSpriteFactory.GetBasketPuppyStateFrames(FlorestaSpriteFactory.PuppyAnimState.NaCestinha);
             if (basketFrames != null && basketFrames.Length > 0) basketPuppySR.sprite = basketFrames[0];
             basketPuppySR.sortingOrder = WorldDepth.PlayerLocalPuppy;
-
-            // Cabelo comprido ilustrado / Rabo de cavalo (alinhado ao fluxo natural do cabelo original e bem longe da roda!)
-            GameObject hairObj = new GameObject("GirlHairStyle");
-            hairObj.transform.SetParent(visualRoot, false);
-            girlHairSR = hairObj.AddComponent<SpriteRenderer>();
-            girlHairSR.color = Color.white;
-            girlHairSR.sortingOrder = WorldDepth.PlayerLocalBikeOrGirl - 1;
-            // Extensão de cabelo comprido desativada (usa o cabelo natural da ilustração principal girl_bike.png)
-            girlHairSR.enabled = false;
 
             // Tiara dourada com enfeite de flores encaixada no capacete/cabeça
             GameObject tiaraObj = new GameObject("GirlTiaraFlowers");
@@ -450,25 +436,11 @@ namespace FlorestaBicicleta
             string basketId = pm.GetEquippedId(CustomizationCategory.Cestas);
             string bikeId = pm.GetEquippedId(CustomizationCategory.Bicicletas);
             string accId = pm.GetEquippedId(CustomizationCategory.Acessorios);
-            Sprite hair = StyleAccessoriesFactory.GetMountedHair(characterId);
-            usingPonytail = characterId == "char_rabo_cavalo" && hair != null;
-            if (hair == null && characterId == "char_rabo_cavalo")
-                hair = StyleAccessoriesFactory.GetMountedHair("char_default");
-            Sprite mountedBase = hair != null
-                ? FlorestaSpriteFactory.LoadGirlBikeWithoutBasketPuppySprite(true) : baseBikeSprite;
             Color frameTint = bikeId == "bike_default" ? Color.white : pm.GetEquippedDef(CustomizationCategory.Bicicletas)?.tintColor ?? Color.white;
             Color basketTint = basketId == "basket_default" ? Color.white : pm.GetEquippedDef(CustomizationCategory.Cestas)?.tintColor ?? Color.white;
             if (bikeId == "bike_estelar") frameTint = new Color(.50f, .43f, .80f);
             bikeSR.sprite = StyleThemeManager.GetOrCreateThemedBikeSprite(baseBikeSprite, GameVisualTheme.Bosque, 0, frameTint, basketTint);
             bikeSR.color = Color.white;
-
-            // 1. Extensão de cabelo desativada para preservar o visual limpo do sprite principal da ciclista
-            if (girlHairSR != null)
-            {
-                girlHairSR.sprite = hair;
-                girlHairSR.enabled = false;
-                PositionMountedHair();
-            }
 
             if (helmetWardrobeSR != null) helmetWardrobeSR.enabled = false;
             if (clothingWardrobeSR != null) clothingWardrobeSR.enabled = false;
@@ -533,15 +505,6 @@ namespace FlorestaBicicleta
                 customAccentBadgeSR.enabled = false;
         }
 
-        private void PositionMountedHair()
-        {
-            girlHairSR.flipX = facingDir < 0f;
-            girlHairSR.transform.localPosition = new Vector3((usingPonytail ? -.27f : -.29f) * facingDir, 2.06f, 0f);
-            girlHairSR.transform.localRotation = Quaternion.Euler(0f, 0f, hairAngle * facingDir);
-            girlHairSR.transform.localScale = usingPonytail
-                ? new Vector3(.82f, .80f, 1f) : new Vector3(.74f, .88f, 1f);
-        }
-
         [System.Diagnostics.Conditional("UNITY_EDITOR")]
         [System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
         internal void VerifyAppliedWardrobe()
@@ -551,33 +514,17 @@ namespace FlorestaBicicleta
             string characterId = progress.GetEquippedId(CustomizationCategory.Personagem);
             string helmetId = progress.GetEquippedId(CustomizationCategory.Capacetes);
             string accessoryId = progress.GetEquippedId(CustomizationCategory.Acessorios);
-            VerifyWardrobeSlot(characterId, "cabelo", girlHairSR, expected: true);
             VerifyWardrobeSlot(characterId, "roupa", clothingWardrobeSR,
                 expected: characterId.StartsWith("char_colete_") || characterId == "char_capa_amarela");
             VerifyWardrobeSlot(helmetId, "capacete", helmetWardrobeSR, expected: helmetId != "helmet_default");
             VerifyWardrobeSlot(accessoryId, "acessório", scarfWardrobeSR,
                 expected: accessoryId.StartsWith("acc_lenco_") || accessoryId == "acc_cachecol_outono");
-            Debug.Log($"[Figurino] Instância {name} ({GetInstanceID()}): {characterId} → {girlHairSR?.sprite?.name ?? "sem sprite"}"
-                + (isOnFoot ? " (visível ao voltar à bicicleta)." : "."), this);
         }
 
         private void VerifyWardrobeSlot(string itemId, string slot, SpriteRenderer renderer, bool expected)
         {
             if (expected && (renderer == null || renderer.sprite == null || (!isOnFoot && !renderer.enabled)))
                 Debug.LogWarning($"[Figurino] {itemId}: slot {slot} sem sprite ativo em {name}.", this);
-        }
-
-        private void AnimateMountedHair(float speedNorm, float deltaTime)
-        {
-            if (girlHairSR == null || !girlHairSR.enabled) return;
-            float blend = 1f - Mathf.Exp(-6f * deltaTime);
-            hairSpeedBlend = Mathf.Lerp(hairSpeedBlend, speedNorm, blend);
-            hairPhase = Mathf.Repeat(hairPhase + deltaTime * Mathf.Lerp(2f, 5f, hairSpeedBlend), Mathf.PI * 2f);
-            float amplitude = Mathf.Lerp(.55f, usingPonytail ? 4f : 3.1f, hairSpeedBlend);
-            float targetAngle = (usingPonytail ? 0f : 1.5f) - hairSpeedBlend * 1.4f + Mathf.Sin(hairPhase) * amplitude + Mathf.Sin(hairPhase * 1.9f) * (amplitude * 0.25f);
-                // wave applied above
-            hairAngle = Mathf.Lerp(hairAngle, targetAngle, blend);
-            PositionMountedHair();
         }
 
         private void UpdateWardrobeBellPosition()
@@ -649,7 +596,6 @@ namespace FlorestaBicicleta
             if (wardrobeBellSR != null) wardrobeBellSR.enabled = false;
                 if (basketDecorSR != null) basketDecorSR.enabled = false;
                 if (basketPuppySR != null) basketPuppySR.enabled = false;
-                if (girlHairSR != null) girlHairSR.enabled = false;
                 if (girlTiaraSR != null) girlTiaraSR.enabled = false;
                 if (handlebarStreamersSR != null) handlebarStreamersSR.enabled = false;
                 if (rearWheelHubSR != null) rearWheelHubSR.gameObject.SetActive(false);
@@ -1301,7 +1247,6 @@ namespace FlorestaBicicleta
             if (!isOnFoot)
             {
                 float speedNorm = Mathf.Clamp01(Mathf.Abs(currentSpeed) / Mathf.Max(1f, fastSpeed));
-                AnimateMountedHair(speedNorm, Time.deltaTime);
                 if (girlTiaraSR != null)
                 {
                     girlTiaraSR.flipX = facingDir < 0f;

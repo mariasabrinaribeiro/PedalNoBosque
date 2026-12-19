@@ -270,7 +270,6 @@ namespace FlorestaBicicleta
 
                 case EventKind.PicapauArvore:
                     stars = 2; pts = 165;
-                    FlorestaSoundFX.Instance?.PlayAnimalVoice(ParkSpriteFactory.AnimalKind.Passarinhos);
                     PlayerProgressManager.Instance?.AddCollectible(CollectibleKind.Sementes, 2);
                     completionMessage = "O Pica-pau revelou sementes especiais na arvore antiga! +2 Estrelas!";
                     break;

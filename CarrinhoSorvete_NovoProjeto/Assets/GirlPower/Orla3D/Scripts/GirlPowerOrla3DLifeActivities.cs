@@ -316,6 +316,7 @@ public sealed class GirlPowerOrla3DLifeActivities : MonoBehaviour
 
         Coins -= price;
         if (audioController != null) audioController.PlayFanfare();
+        TriggerMerchantReactionAt(shop.stallTransform);
 
         if (shop.isClothingShop)
         {
@@ -329,6 +330,34 @@ public sealed class GirlPowerOrla3DLifeActivities : MonoBehaviour
             bagItems.Add(item);
             if (characterAnimator != null) characterAnimator.TriggerCelebration();
             GirlPowerOrla3DUITheme.SpawnFloatingFeedback(player.position, "+1 " + item, new Color(0.64f, 0.96f, 0.88f));
+        }
+    }
+
+    private static void TriggerMerchantReactionAt(Transform stall)
+    {
+        if (stall == null) return;
+        Transform bestMerchant = null;
+        float bestDistSq = 10.24f; // 3.2m
+        foreach (Transform tr in FindObjectsOfType<Transform>())
+        {
+            if (tr == null || !tr.gameObject.activeInHierarchy) continue;
+            string n = tr.name;
+            if (!n.StartsWith("Comerciante_") && !n.StartsWith("Barista") && !n.StartsWith("Chef Pet")) continue;
+            float dSq = new Vector2(tr.position.x - stall.position.x, tr.position.z - stall.position.z).sqrMagnitude;
+            if (dSq < bestDistSq)
+            {
+                bestDistSq = dSq;
+                bestMerchant = tr;
+            }
+        }
+        if (bestMerchant != null)
+        {
+            GirlPowerOrla3DJuice.PopScale(bestMerchant, 1.22f, 0.32f);
+            GirlPowerOrla3DJuice.SpawnFlyingCoins(bestMerchant.position + Vector3.up * 0.9f, 2);
+        }
+        else
+        {
+            GirlPowerOrla3DJuice.PopScale(stall, 1.06f, 0.25f);
         }
     }
 

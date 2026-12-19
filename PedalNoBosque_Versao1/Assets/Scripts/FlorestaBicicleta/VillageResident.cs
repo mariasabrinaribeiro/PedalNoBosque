@@ -32,6 +32,8 @@ namespace FlorestaBicicleta
         public int pointReward { get; private set; }
         public bool isHelped { get; private set; } = false;
 
+        internal Sprite OrderPortraitSprite => bodySR != null ? bodySR.sprite : null;
+
         private SpriteRenderer bodySR;
         private SpriteRenderer bubbleSR;
         private Transform bubbleTransform;

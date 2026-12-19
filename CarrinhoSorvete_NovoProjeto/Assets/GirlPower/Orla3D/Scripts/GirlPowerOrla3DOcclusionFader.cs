@@ -15,8 +15,8 @@ public sealed class GirlPowerOrla3DOcclusionFader : MonoBehaviour
     public Camera targetCamera;
     public Transform[] occluderRoots;
     public float cutoutRadius = 1.45f;
-    public float fadedAlpha = 0.20f;
-    public float fadeSpeed = 10.0f;
+    public float fadedAlpha = 0.42f;
+    public float fadeSpeed = 5.0f;
 
     private static readonly int PropPlayerPos = Shader.PropertyToID("_BaiaPlayerPos");
     private static readonly int PropCamPos = Shader.PropertyToID("_BaiaCamPos");

@@ -35,9 +35,11 @@ public sealed class GirlPowerOrla3DNpcAI : MonoBehaviour
         public int wpIdx;
         public float waitTimer;
         public float speed;
+        public float currentSpeed;
         public float baseY;
         public float gaitPhase;
         public float faceSign;
+        public Vector3 localForward;
         public Vector3 prevWorldPos;
         public Quaternion lastValidRot;
         public List<Vector3> subPath;
@@ -59,6 +61,7 @@ public sealed class GirlPowerOrla3DNpcAI : MonoBehaviour
         public Vector3 dispatchPos;
         public Action onDispatchArrive;
         public float faceSign;
+        public Vector3 localForward;
         public Vector3 prevWorldPos;
         public Quaternion lastValidRot;
         public float glideTimer;
@@ -158,8 +161,8 @@ public sealed class GirlPowerOrla3DNpcAI : MonoBehaviour
             walkers.Add(new WaypointWalker
             {
                 tr = npc,
-                legL = FindNamedJoint(npc, "LegL", "Protag_LegL", "Leg_L", "LeftLeg", "LegLeft", "leg.l"),
-                legR = FindNamedJoint(npc, "LegR", "Protag_LegR", "Leg_R", "RightLeg", "LegRight", "leg.r"),
+                legL = FindNamedJoint(npc, "LegL", "Protag_LegL", "Leg_L", "LeftLeg", "LegLeft", "leg.l", "Thigh_L", "ThighL"),
+                legR = FindNamedJoint(npc, "LegR", "Protag_LegR", "Leg_R", "RightLeg", "LegRight", "leg.r", "Thigh_R", "ThighR"),
                 armL = FindNamedJoint(npc, "ArmL", "Protag_ArmL", "Arm_L", "LeftArm", "ArmLeft", "arm.l"),
                 armR = FindNamedJoint(npc, "ArmR", "Protag_ArmR", "Arm_R", "RightArm", "ArmRight", "arm.r"),
                 route = routes[i % routes.Length],
@@ -167,7 +170,8 @@ public sealed class GirlPowerOrla3DNpcAI : MonoBehaviour
                 waitTimer = 1.5f + i * 1.2f,
                 speed = 1.15f + (i % 3) * 0.12f,
                 baseY = npc.position.y,
-                faceSign = GirlPowerOrla3DCharacterFacing.DetectFaceForwardSign(npc, 1f),
+                faceSign = 1f,
+                localForward = GirlPowerOrla3DCharacterFacing.DetectLocalForwardVector(npc, Vector3.forward),
                 prevWorldPos = npc.position,
                 lastValidRot = npc.rotation,
                 subPath = new List<Vector3>(16),
@@ -210,6 +214,7 @@ public sealed class GirlPowerOrla3DNpcAI : MonoBehaviour
             Transform f = fairyWaitresses[i];
             if (f == null) continue;
             GirlPowerOrla3DCharacterFacing.DisableRootMotion(f);
+            Vector3 fFwd = GirlPowerOrla3DCharacterFacing.DetectLocalForwardVector(f, Vector3.forward);
             fairies.Add(new FairyAgent
             {
                 root = f,
@@ -219,7 +224,8 @@ public sealed class GirlPowerOrla3DNpcAI : MonoBehaviour
                 stopIdx = 0,
                 serveWait = 1.0f + i * 0.8f,
                 phase = i * 2.1f,
-                faceSign = GirlPowerOrla3DCharacterFacing.DetectFaceForwardSign(f, 1f),
+                faceSign = fFwd.z >= 0f ? 1f : -1f,
+                localForward = fFwd,
                 prevWorldPos = f.position,
                 lastValidRot = f.rotation,
                 glideTimer = 1.8f + i * 0.6f,
@@ -316,11 +322,14 @@ public sealed class GirlPowerOrla3DNpcAI : MonoBehaviour
                 if (dPlayer < 2.8f)
                 {
                     Vector3 look = new Vector3(player.position.x - w.tr.position.x, 0f, player.position.z - w.tr.position.z);
-                    if (GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(look, w.faceSign, 0.04f, out Quaternion greetRot))
+                    if (GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(look, w.localForward, 0.04f, out Quaternion greetRot))
                     {
                         w.lastValidRot = greetRot;
                         w.tr.rotation = Quaternion.Slerp(w.tr.rotation, greetRot, dt * 6f);
                     }
+                    w.currentSpeed = Mathf.MoveTowards(w.currentSpeed, 0f, dt * 4.5f);
+                    float greetBob = Mathf.Abs(Mathf.Sin(t * 5.2f + i)) * 0.032f;
+                    w.tr.position = new Vector3(w.tr.position.x, w.baseY + greetBob, w.tr.position.z);
                     w.prevWorldPos = w.tr.position;
                     AnimateWalkerGait(w, 0f, t, dt, true);
                     continue;
@@ -329,6 +338,7 @@ public sealed class GirlPowerOrla3DNpcAI : MonoBehaviour
 
             if (w.waitTimer > 0f)
             {
+                w.currentSpeed = Mathf.MoveTowards(w.currentSpeed, 0f, dt * 4.5f);
                 w.waitTimer -= dt;
                 // Natural environmental actions at border stops: look out toward the sea on the north boardwalk rail,
                 // or face & tidy near dining tables on the right plaza recess — giving life to the edges while keeping paths open!
@@ -337,14 +347,14 @@ public sealed class GirlPowerOrla3DNpcAI : MonoBehaviour
                 if (w.tr.position.z >= 1.4f)
                 {
                     // Pause to admire the ocean (+Z)!
-                    if (GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(Vector3.forward, w.faceSign, 0.01f, out Quaternion seaRot))
+                    if (GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(Vector3.forward, w.localForward, 0.01f, out Quaternion seaRot))
                         idleTargetRot = seaRot;
                 }
                 else if (w.tr.position.z <= -4.5f && w.tr.position.x >= 2.5f)
                 {
                     // Pause beside a right-side dining table to tidy/check!
                     tendingBorder = true;
-                    if (GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(Vector3.back, w.faceSign, 0.01f, out Quaternion tblRot))
+                    if (GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(Vector3.back, w.localForward, 0.01f, out Quaternion tblRot))
                         idleTargetRot = tblRot;
                 }
                 w.tr.rotation = Quaternion.Slerp(w.tr.rotation, idleTargetRot, dt * 3.8f);
@@ -401,35 +411,61 @@ public sealed class GirlPowerOrla3DNpcAI : MonoBehaviour
             }
 
             Vector2 pathDir = delta / dist;
-            float step = Mathf.Min(dist, w.speed * dt);
             Vector3 curPos = w.tr.position;
 
-            // Validate lateral yield & path step against OBB obstacles BEFORE applying position!
-            bool yieldingToPlayer = false;
+            // Validate lateral yield & personal space against BOTH player and other strolling walkers!
+            bool yielding = false;
+            float crowdSlowdown = 1f;
             Vector2 yieldPref = pathDir;
             Vector2 yieldAlt = pathDir;
+            Vector2 avoidSum = Vector2.zero;
             if (player != null)
             {
                 Vector2 fromPlayer = new Vector2(curPos.x - player.position.x, curPos.z - player.position.z);
                 float pDist = fromPlayer.magnitude;
-                if (pDist < 1.35f && pDist > 0.01f)
+                if (pDist < 1.45f && pDist > 0.01f)
                 {
-                    yieldingToPlayer = true;
-                    float weight = Mathf.Clamp01((1.35f - pDist) / 0.85f) * 0.85f;
-                    Vector2 sideAway = fromPlayer / pDist;
-                    Vector2 perpR = new Vector2(pathDir.y, -pathDir.x);
-                    Vector2 perpL = -perpR;
-                    Vector2 prefSide = (Vector2.Dot(sideAway, perpR) >= 0f) ? perpR : perpL;
-                    Vector2 altSide = -prefSide;
-                    yieldPref = (pathDir + prefSide * weight).normalized;
-                    yieldAlt = (pathDir + altSide * weight).normalized;
+                    yielding = true;
+                    float weight = Mathf.Clamp01((1.45f - pDist) / 0.90f) * 0.85f;
+                    avoidSum += (fromPlayer / pDist) * weight;
                 }
             }
+            for (int otherIdx = 0; otherIdx < walkers.Count; otherIdx++)
+            {
+                if (otherIdx == i) continue;
+                WaypointWalker other = walkers[otherIdx];
+                if (other.tr == null || !other.tr.gameObject.activeInHierarchy) continue;
+                Vector2 fromOther = new Vector2(curPos.x - other.tr.position.x, curPos.z - other.tr.position.z);
+                float oDist = fromOther.magnitude;
+                if (oDist < 1.35f && oDist > 0.01f)
+                {
+                    yielding = true;
+                    Vector2 away = fromOther / oDist;
+                    float weight = Mathf.Clamp01((1.35f - oDist) / 0.95f) * 0.95f;
+                    avoidSum += away * weight;
+                    if (Vector2.Dot(-away, pathDir) > 0.35f)
+                        crowdSlowdown = Mathf.Min(crowdSlowdown, Mathf.Lerp(0.35f, 0.85f, oDist / 1.35f));
+                }
+            }
+            if (yielding && avoidSum.sqrMagnitude > 0.0004f)
+            {
+                Vector2 perpR = new Vector2(pathDir.y, -pathDir.x);
+                Vector2 perpL = -perpR;
+                Vector2 prefSide = (Vector2.Dot(avoidSum, perpR) >= 0f) ? perpR : perpL;
+                Vector2 altSide = -prefSide;
+                float steerW = Mathf.Clamp(avoidSum.magnitude, 0.25f, 1.0f);
+                yieldPref = (pathDir + prefSide * steerW).normalized;
+                yieldAlt = (pathDir + altSide * steerW).normalized;
+            }
+
+            float targetSpd = w.speed * crowdSlowdown * (dist < 0.75f && w.subIdx == w.subPath.Count - 1 ? Mathf.Clamp(dist / 0.75f, 0.45f, 1f) : 1f);
+            w.currentSpeed = Mathf.MoveTowards(w.currentSpeed, targetSpd, dt * 2.6f);
+            float step = Mathf.Min(dist, Mathf.Max(0.15f, w.currentSpeed) * dt);
 
             Vector3 chosenPos = curPos;
             bool stepValid = false;
-            const float NpcCheckRadius = 0.43f;
-            Vector2[] candidates = yieldingToPlayer
+            const float NpcCheckRadius = 0.36f;
+            Vector2[] candidates = yielding
                 ? new[] { yieldPref, yieldAlt, pathDir }
                 : new[] { pathDir };
 
@@ -441,6 +477,18 @@ public sealed class GirlPowerOrla3DNpcAI : MonoBehaviour
                     chosenPos = cand;
                     stepValid = true;
                     break;
+                }
+            }
+
+            if (!stepValid && pf != null && !pf.IsPositionWalkable(curPos, NpcCheckRadius))
+            {
+                Vector3 escape = pf.FindNearestWalkablePoint(curPos, new Vector3(pathDir.x, 0f, pathDir.y), 0.45f);
+                Vector2 escDelta = new Vector2(escape.x - curPos.x, escape.z - curPos.z);
+                if (escDelta.sqrMagnitude > 0.0004f)
+                {
+                    Vector2 escDir = escDelta.normalized;
+                    chosenPos = new Vector3(curPos.x + escDir.x * step, w.baseY, curPos.z + escDir.y * step);
+                    stepValid = true;
                 }
             }
 
@@ -465,9 +513,9 @@ public sealed class GirlPowerOrla3DNpcAI : MonoBehaviour
 
             w.gaitPhase += realMove.magnitude * (Mathf.PI * 2f / 1.48f);
             AnimateWalkerGait(w, realSpeed, t, dt, false);
-            if (realSpeed > 0.25f && GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(realMove, w.faceSign, 0.00001f, out Quaternion face))
+            if (realSpeed > 0.12f && GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(realMove, w.localForward, 0.00001f, out Quaternion face))
                 w.lastValidRot = face;
-            w.tr.rotation = Quaternion.Slerp(w.tr.rotation, w.lastValidRot, dt * 7.5f);
+            w.tr.rotation = Quaternion.Slerp(w.tr.rotation, w.lastValidRot, dt * 8.5f);
         }
     }
 
@@ -475,11 +523,11 @@ public sealed class GirlPowerOrla3DNpcAI : MonoBehaviour
     {
         float stride = speed > 0.08f ? Mathf.Sin(w.gaitPhase) : 0f;
         float swing = greeting ? Mathf.Sin(time * 4.2f + w.gaitPhase) : stride;
-        if (w.legL != null) w.legL.localRotation = Quaternion.Slerp(w.legL.localRotation, w.legLBase * Quaternion.Euler(stride * 24f, 0f, 0f), dt * 12f);
-        if (w.legR != null) w.legR.localRotation = Quaternion.Slerp(w.legR.localRotation, w.legRBase * Quaternion.Euler(-stride * 24f, 0f, 0f), dt * 12f);
+        if (w.legL != null) w.legL.localRotation = Quaternion.Slerp(w.legL.localRotation, w.legLBase * Quaternion.Euler(stride * 28f, 0f, 0f), dt * 12f);
+        if (w.legR != null) w.legR.localRotation = Quaternion.Slerp(w.legR.localRotation, w.legRBase * Quaternion.Euler(-stride * 28f, 0f, 0f), dt * 12f);
         // Natural outward shoulder roll (+10/-10) prevents arms from ever clipping into dresses or torsos!
-        float armLAng = greeting ? -18f : (-stride * 15f);
-        float armRAng = greeting ? (-115f + swing * 22f) : (stride * 15f);
+        float armLAng = greeting ? -18f : (-stride * 20f);
+        float armRAng = greeting ? (-115f + swing * 22f) : (stride * 20f);
         if (w.armL != null) w.armL.localRotation = Quaternion.Slerp(w.armL.localRotation, w.armLBase * Quaternion.Euler(armLAng, 0f, 10f), dt * 10f);
         if (w.armR != null) w.armR.localRotation = Quaternion.Slerp(w.armR.localRotation, w.armRBase * Quaternion.Euler(armRAng, 0f, greeting ? -18f : -10f), dt * 10f);
         // Strictly non-negative bounce so NPC shoes stay planted firmly on the ground!
@@ -593,7 +641,7 @@ public sealed class GirlPowerOrla3DNpcAI : MonoBehaviour
                     f.root.position = nextPos;
                     Vector3 realMove = new Vector3(nextPos.x - f.prevWorldPos.x, 0f, nextPos.z - f.prevWorldPos.z);
                     f.prevWorldPos = nextPos;
-                    if (GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(realMove, f.faceSign, 0.0001f, out Quaternion look))
+                    if (GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(realMove, f.localForward, 0.0001f, out Quaternion look))
                         f.lastValidRot = look;
                     f.root.rotation = Quaternion.Slerp(f.root.rotation, f.lastValidRot * Quaternion.Euler(12f * leanSign, 0f, Mathf.Sin(t * 4.5f) * 6f), dt * 8f);
                 }
@@ -647,7 +695,7 @@ public sealed class GirlPowerOrla3DNpcAI : MonoBehaviour
                     f.root.position = nextPos;
                     Vector3 realMove = new Vector3(nextPos.x - f.prevWorldPos.x, 0f, nextPos.z - f.prevWorldPos.z);
                     f.prevWorldPos = nextPos;
-                    if (GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(realMove, f.faceSign, 0.0001f, out Quaternion look))
+                    if (GirlPowerOrla3DCharacterFacing.TryGetFaceRotation(realMove, f.localForward, 0.0001f, out Quaternion look))
                         f.lastValidRot = look;
                     f.root.rotation = Quaternion.Slerp(f.root.rotation, f.lastValidRot * Quaternion.Euler(10f * leanSign, 0f, Mathf.Sin(t * 3.2f) * 6f), dt * 6f);
                 }

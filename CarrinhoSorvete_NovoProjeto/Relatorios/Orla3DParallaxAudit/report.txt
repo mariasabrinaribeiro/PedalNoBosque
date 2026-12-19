@@ -1,0 +1,167 @@
+=== ORLA 3D PARALLAX & LAYER AUDIT ===
+Output: C:\renato\GitHub\CarrinhoSorvete_Aula1\CarrinhoSorvete_NovoProjeto\Relatorios\Orla3DParallaxAudit
+Camera FOV: 42, Offset: (0.00, 8.20, -11.80), Pitch: 33,5
+Layer objects: islands=6, clouds=6, sailboats=4, foam=12
+
+--- SHOT: 01_center_cart | Player=(-1.40, 0.00, -2.00) | Cam=(-1.40, 7.73, -13.13) | Pitch=32,1 ---
+  Layer1_Cloud_2           vp=( 0,362,  1,264, z= 78,6) OUT
+  Layer1_Island_3          vp=( 0,473,  1,133, z= 70,7) OUT
+  Layer2_Sailboat_2        vp=( 1,112,  1,027, z= 42,5) OUT
+  Layer3_Foam_4            vp=( 0,353,  0,784, z= 22,8) IN_VIEW
+  Sea_AnchoredBoat_1       vp=( 0,264,  0,883, z= 28,2) IN_VIEW
+  Beach_Crab_1             vp=( 0,600,  0,748, z= 21,3) IN_VIEW
+  Beach_Palm_2             vp=( 0,261,  0,702, z= 19,6) IN_VIEW
+  Play_Cart                vp=( 0,607,  0,351, z= 12,3) IN_VIEW
+  Play_Player              vp=( 0,500,  0,438, z= 13,5) IN_VIEW
+  Mid_Kiosk                vp=( 2,055, -6,567, z=  1,5) OUT
+
+--- SHOT: 02_walk_left_edge | Player=(-16.50, 0.00, -1.50) | Cam=(-16.50, 7.57, -12.47) | Pitch=31,6 ---
+  Layer1_Cloud_2           vp=( 0,503,  1,251, z= 78,4) OUT
+  Layer1_Island_3          vp=( 0,630,  1,121, z= 70,3) OUT
+  Layer2_Sailboat_2        vp=( 1,383,  1,016, z= 42,0) OUT
+  Layer3_Foam_4            vp=( 0,847,  0,768, z= 22,2) IN_VIEW
+  Sea_AnchoredBoat_1       vp=( 0,659,  0,870, z= 27,6) IN_VIEW
+  Beach_Crab_1             vp=( 1,137,  0,731, z= 20,7) OUT
+  Beach_Palm_2             vp=( 0,836,  0,682, z= 19,0) IN_VIEW
+  Play_Cart                vp=( 1,563,  0,307, z= 11,6) OUT
+  Play_Player              vp=( 0,500,  0,431, z= 13,3) IN_VIEW
+  Mid_Kiosk                vp=(17,703, -13,540, z=  0,8) OUT
+
+--- SHOT: 03_walk_right_florist | Player=(20.50, 0.00, -5.00) | Cam=(20.50, 8.20, -16.60) | Pitch=33,5 ---
+  Layer1_Cloud_2           vp=( 0,167,  1,301, z= 80,6) OUT
+  Layer1_Island_3          vp=( 0,254,  1,172, z= 73,0) OUT
+  Layer2_Sailboat_2        vp=( 0,720,  1,070, z= 45,2) OUT
+  Layer3_Foam_4            vp=(-0,250,  0,856, z= 25,9) OUT
+  Sea_AnchoredBoat_1       vp=(-0,229,  0,940, z= 31,2) OUT
+  Beach_Crab_1             vp=(-0,071,  0,827, z= 24,4) OUT
+  Beach_Palm_2             vp=(-0,414,  0,790, z= 22,7) OUT
+  Play_Cart                vp=(-0,451,  0,535, z= 15,5) OUT
+  Play_Player              vp=( 0,500,  0,460, z= 14,2) IN_VIEW
+  Mid_Kiosk                vp=(-2,319, -1,274, z=  4,9) OUT
+
+--- SHOT: 04_walk_far_right_edge | Player=(35.20, 0.00, -1.50) | Cam=(35.20, 7.57, -12.47) | Pitch=31,6 ---
+  Layer1_Cloud_2           vp=( 0,020,  1,251, z= 78,4) OUT
+  Layer1_Island_3          vp=( 0,092,  1,121, z= 70,3) OUT
+  Layer2_Sailboat_2        vp=( 0,481,  1,016, z= 42,0) OUT
+  Layer3_Foam_4            vp=(-0,857,  0,768, z= 22,2) OUT
+  Sea_AnchoredBoat_1       vp=(-0,711,  0,870, z= 27,6) OUT
+  Beach_Crab_1             vp=(-0,692,  0,731, z= 20,7) OUT
+  Beach_Palm_2             vp=(-1,159,  0,682, z= 19,0) OUT
+  Play_Cart                vp=(-1,690,  0,307, z= 11,6) OUT
+  Play_Player              vp=( 0,500,  0,431, z= 13,3) IN_VIEW
+  Mid_Kiosk                vp=(-30,898, -13,540, z=  0,8) OUT
+
+--- SHOT: 05_beach_shoreline_center | Player=(1.50, -0.14, 6.80) | Cam=(1.50, 6.26, -4.15) | Pitch=28,0 ---
+  Layer1_Cloud_2           vp=( 0,323,  1,168, z= 73,1) OUT
+  Layer1_Island_3          vp=( 0,437,  1,033, z= 64,3) OUT
+  Layer2_Sailboat_2        vp=( 1,183,  0,918, z= 35,0) OUT
+  Layer3_Foam_4            vp=( 0,123,  0,538, z= 14,5) IN_VIEW
+  Sea_AnchoredBoat_1       vp=( 0,063,  0,718, z= 20,1) IN_VIEW
+  Beach_Crab_1             vp=( 0,500,  0,462, z= 12,9) IN_VIEW
+  Beach_Palm_2             vp=(-0,111,  0,350, z= 11,2) OUT
+  Play_Cart                vp=( 0,273, -1,404, z=  3,6) OUT
+  Play_Player              vp=( 0,500,  0,448, z= 12,7) IN_VIEW
+  Mid_Kiosk                vp=( 0,471,  2,392, z= -7,7) OUT
+
+--- SHOT: 06_beach_far_left | Player=(-15.50, -0.14, 6.60) | Cam=(-15.50, 6.26, -4.15) | Pitch=28,0 ---
+  Layer1_Cloud_2           vp=( 0,493,  1,168, z= 73,1) OUT
+  Layer1_Island_3          vp=( 0,631,  1,033, z= 64,3) OUT
+  Layer2_Sailboat_2        vp=( 1,539,  0,918, z= 35,0) OUT
+  Layer3_Foam_4            vp=( 0,981,  0,538, z= 14,5) IN_VIEW
+  Sea_AnchoredBoat_1       vp=( 0,682,  0,718, z= 20,1) IN_VIEW
+  Beach_Crab_1             vp=( 1,462,  0,462, z= 12,9) OUT
+  Beach_Palm_2             vp=( 1,006,  0,350, z= 11,2) OUT
+  Play_Cart                vp=( 3,775, -1,404, z=  3,6) OUT
+  Play_Player              vp=( 0,500,  0,437, z= 12,5) IN_VIEW
+  Mid_Kiosk                vp=(-1,146,  2,392, z= -7,7) OUT
+
+--- SHOT: 07_beach_far_right | Player=(33.50, -0.14, 6.60) | Cam=(33.50, 6.26, -4.15) | Pitch=28,0 ---
+  Layer1_Cloud_2           vp=( 0,002,  1,168, z= 73,1) OUT
+  Layer1_Island_3          vp=( 0,073,  1,033, z= 64,3) OUT
+  Layer2_Sailboat_2        vp=( 0,512,  0,918, z= 35,0) IN_VIEW
+  Layer3_Foam_4            vp=(-1,493,  0,538, z= 14,5) OUT
+  Sea_AnchoredBoat_1       vp=(-1,102,  0,718, z= 20,1) OUT
+  Beach_Crab_1             vp=(-1,311,  0,462, z= 12,9) OUT
+  Beach_Palm_2             vp=(-2,212,  0,350, z= 11,2) OUT
+  Play_Cart                vp=(-6,318, -1,404, z=  3,6) OUT
+  Play_Player              vp=( 0,500,  0,437, z= 12,5) IN_VIEW
+  Mid_Kiosk                vp=( 3,516,  2,392, z= -7,7) OUT
+
+--- SHOT: 08_cafe_comercio_corredor | Player=(5.80, 0.00, -11.40) | Cam=(5.80, 8.20, -23.00) | Pitch=33,5 ---
+  Layer1_Cloud_2           vp=( 0,313,  1,305, z= 86,0) OUT
+  Layer1_Island_3          vp=( 0,408,  1,185, z= 78,3) OUT
+  Layer2_Sailboat_2        vp=( 0,910,  1,101, z= 50,5) OUT
+  Layer3_Foam_4            vp=( 0,224,  0,943, z= 31,2) IN_VIEW
+  Sea_AnchoredBoat_1       vp=( 0,173,  1,002, z= 36,5) OUT
+  Beach_Crab_1             vp=( 0,394,  0,923, z= 29,7) IN_VIEW
+  Beach_Palm_2             vp=( 0,144,  0,899, z= 28,0) IN_VIEW
+  Play_Cart                vp=( 0,310,  0,747, z= 20,8) IN_VIEW
+  Play_Player              vp=( 0,500,  0,460, z= 14,2) IN_VIEW
+  Mid_Kiosk                vp=( 0,213,  0,106, z= 10,2) IN_VIEW
+
+--- SHOT: 09_pavilhao_v49_aberto | Player=(30.80, 0.39, -12.40) | Cam=(30.80, 8.59, -24.00) | Pitch=33,5 ---
+  Layer1_Cloud_2           vp=( 0,104,  1,299, z= 87,0) OUT
+  Layer1_Island_3          vp=( 0,179,  1,179, z= 79,3) OUT
+  Layer2_Sailboat_2        vp=( 0,547,  1,094, z= 51,6) OUT
+  Layer3_Foam_4            vp=(-0,336,  0,938, z= 32,2) OUT
+  Sea_AnchoredBoat_1       vp=(-0,306,  0,996, z= 37,6) OUT
+  Beach_Crab_1             vp=(-0,198,  0,918, z= 30,8) OUT
+  Beach_Palm_2             vp=(-0,473,  0,895, z= 29,1) OUT
+  Play_Cart                vp=(-0,518,  0,749, z= 21,9) OUT
+  Play_Player              vp=( 0,500,  0,460, z= 14,2) IN_VIEW
+  Mid_Kiosk                vp=(-1,389,  0,169, z= 11,2) OUT
+
+=== QUANTITATIVE PARALLAX DIRECTION & RATE CHECK (X=-8 -> X=+8 at Z=0) ===
+  Layer1_Cloud_2               | left_u= 0,423 right_u= 0,272 | du= -0,151 | v=1,212 | depthZ=  77,6
+  Layer1_Island_3              | left_u= 0,542 right_u= 0,373 | du= -0,169 | v=1,082 | depthZ=  69,2
+  Layer2_Sailboat_2            | left_u= 1,263 right_u= 0,973 | du= -0,290 | v=0,979 | depthZ=  40,4
+  Layer3_Foam_4                | left_u= 0,573 right_u=-0,004 | du= -0,577 | v=0,717 | depthZ=  20,3
+  Sea_AnchoredBoat_1           | left_u= 0,429 right_u=-0,025 | du= -0,454 | v=0,828 | depthZ=  25,8
+  Beach_Crab_1                 | left_u= 0,871 right_u= 0,246 | du= -0,624 | v=0,675 | depthZ=  18,8
+  Beach_Palm_2                 | left_u= 0,509 right_u=-0,180 | du= -0,689 | v=0,619 | depthZ=  17,0
+  Play_Cart                    | left_u= 1,144 right_u=-0,082 | du= -1,226 | v=0,144 | depthZ=   9,6
+  Play_Player                  | left_u= 0,500 right_u= 0,500 | du=  0,000 | v=0,408 | depthZ=  12,6
+  Mid_Kiosk                    | left_u=-4,328 right_u= 3,555 | du= +7,883 | v=8,359 | depthZ=  -1,5
+
+=== GROUNDING & WATER ALIGNMENT AUDIT ===
+  Crab Caranguejo da Praia 1: pos=(1,50, -0,148, 7,10) [dry sand ends z=8.15]
+  Crab Caranguejo da Praia 2: pos=(11,80, -0,148, 7,23) [dry sand ends z=8.15]
+  Crab Caranguejo da Praia 3: pos=(22,20, -0,148, 7,32) [dry sand ends z=8.15]
+  AnchoredBoat Barco_Baia_1: pos=(-10,50, -0,220, 15,20) [ocean y=-0.18, shore z=8.15]
+  AnchoredBoat Barco_Baia_2: pos=(23,20, -0,220, 15,60) [ocean y=-0.18, shore z=8.15]
+  MidSailboat Parallax_Veleiro_MarMedio_1: pos=(0,58, -0,087, 26,00)
+  MidSailboat Parallax_Veleiro_MarMedio_2: pos=(34,10, -0,249, 32,00)
+  MidSailboat Parallax_Veleiro_MarMedio_3: pos=(-1,49, -0,346, 28,00)
+  MidSailboat Parallax_Veleiro_MarMedio_4: pos=(37,89, -0,158, 34,00)
+  FarIsland Parallax_Ilha_Distante_1: pos=(-94,00, -0,750, 64,00)
+  FarIsland Parallax_Ilha_Distante_2: pos=(-48,00, -0,700, 62,00)
+  FarIsland Parallax_Ilha_Distante_3: pos=(-4,00, -0,700, 65,00)
+  FarIsland Parallax_Ilha_Distante_4: pos=(42,00, -0,700, 62,00)
+  FarIsland Parallax_Ilha_Distante_5: pos=(86,00, -0,700, 64,00)
+  FarIsland Parallax_Ilha_Distante_6: pos=(126,00, -0,750, 65,00)
+  FarCloud Parallax_Nuvem_Horizonte_1: pos=(-80,63, 5,521, 76,00)
+  FarCloud Parallax_Nuvem_Horizonte_2: pos=(-16,20, 5,046, 78,00)
+  FarCloud Parallax_Nuvem_Horizonte_3: pos=(2,81, 3,302, 77,00)
+  FarCloud Parallax_Nuvem_Horizonte_4: pos=(11,18, 3,758, 79,00)
+  FarCloud Parallax_Nuvem_Horizonte_5: pos=(58,32, 4,271, 76,00)
+  FarCloud Parallax_Nuvem_Horizonte_6: pos=(133,08, 5,916, 78,00)
+
+=== END-TO-END MISSION FLOW AUDIT ===
+  [1] JumpToChapter(1) -> phase=Ch1_AtCart (expected Ch1_AtCart)
+  [2] Wrong flavor (Morango) -> phase=Ch1_AtCart (expected Ch1_AtCart)
+  [3] Wrong treat (Picolé) -> phase=Ch1_AtCart (expected Ch1_AtCart)
+  [4] Order 1 + wrong customer (Bia) warned=True, phase=Ch1_Delivering (expected True, Ch1_Delivering)
+  [5.1] Deliver 1/3 to Luna -> count=0/3, phase=Ch1_Delivering
+  [5.2] Deliver 2/3 to Luna -> count=0/3, phase=Ch1_Delivering
+  [5.3] Deliver 3/3 to Luna -> count=0/3, phase=Ch1_Delivering
+  [6] Root hierarchy child count=9 (expected <= 9 clean groups)
+
+=== END-TO-END FAIRGROUND BUSINESSES & UPGRADES AUDIT ===
+  [1] Harvest Oranges: ok=True, stock 1->4, fruitHidden=True
+  [1b] Harvest Lemons: ok=True, stock 1->4, fruitHidden=True
+  [2] Harvest Mint: ok=True, stock 1->3
+  [3] Serve Suco de Laranja: ok=True, oranges 4->3, orders=1
+  [4] Craft Studio (Peça+Cor+Contas+Pingente): wrongRejected=True, rightAccepted=True, orders=2
+  [5] Candy Shop (2x Cocada): ok=True, candyStock=4, orders=3
+  [6] Flexible Friends: Nina=Juice, Bia=Candy
+  [7] Visible Upgrades: PinkAwnings(ok=True, vis=True), SecondOrangeTree(ok=True, vis=True)

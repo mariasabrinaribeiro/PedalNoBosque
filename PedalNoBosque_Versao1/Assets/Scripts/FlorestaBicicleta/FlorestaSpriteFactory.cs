@@ -667,7 +667,8 @@ namespace FlorestaBicicleta
         /// </summary>
         public static Sprite LoadGirlBikeWithoutBasketPuppySprite()
         {
-            if (cachedGirlBikeNoPuppySprite != null) return cachedGirlBikeNoPuppySprite;
+            Sprite cached = cachedGirlBikeNoPuppySprite;
+            if (cached != null) return cached;
             Texture2D src = GetReadableGirlBikeTexture();
             if (src == null) return LoadGirlBikeSprite();
 
@@ -690,8 +691,9 @@ namespace FlorestaBicicleta
             copy.SetPixels(pixels);
             copy.Apply();
             float ppu = h / 3.3f;
-            cachedGirlBikeNoPuppySprite = Sprite.Create(copy, new Rect(0, 0, w, h), new Vector2(0.5f, 68f / 1024f), ppu);
-            return cachedGirlBikeNoPuppySprite;
+            Sprite mounted = Sprite.Create(copy, new Rect(0, 0, w, h), new Vector2(0.5f, 68f / 1024f), ppu);
+            cachedGirlBikeNoPuppySprite = mounted;
+            return mounted;
         }
 
         /// <summary>

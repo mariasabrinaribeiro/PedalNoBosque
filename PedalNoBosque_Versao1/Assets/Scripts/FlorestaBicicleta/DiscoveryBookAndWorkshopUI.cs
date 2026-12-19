@@ -537,6 +537,7 @@ namespace FlorestaBicicleta
 
             string equippedId = pm.GetEquippedId(currentCategory);
             List<CustomizationItemDef> items = pm.Customizations.FindAll(c => c.category == currentCategory
+                && c.id != "char_default" && c.id != "char_rabo_cavalo"
                 && (c.id == equippedId || StyleAccessoriesFactory.CanEquipWardrobeVisual(c)));
 
             const int columns = 3;

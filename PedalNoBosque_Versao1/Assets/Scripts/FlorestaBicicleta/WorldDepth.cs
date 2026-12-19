@@ -65,6 +65,7 @@ namespace FlorestaBicicleta
 
         // 4. OBJETOS FIXOS ATRÁS DA PROTAGONISTA (0..7)
         public const int WorldTreesBehindTrail = 0;  // Carvalhos de segmento/colina (acima da encosta -2, atrás de animais/bike)
+        public const int MountainFence         = WorldTreesBehindTrail + 1;
         public const int RiverWater            = 1;
         public const int RiverShimmer          = 2;
         public const int PropsBehindTrail      = 2;  // Pedras decorativas, troncos musgosos, tocas, placas, flores, chalés

@@ -30,7 +30,7 @@ public class Delivery : MonoBehaviour
                 {
                     collision.enabled = false; // Evita coleta duplicada durante o delay de destruição
                     driver.cargo++;
-                    driver.score += 250000; // 250k pontos ao pegar o sorvete!
+                    driver.score += 25; // Pontos balanceados ao pegar o sorvete
                     Debug.Log("Picked up package. Cargo: " + driver.cargo);
 
                     ParticleSystem ps = GetComponent<ParticleSystem>();
@@ -59,7 +59,7 @@ public class Delivery : MonoBehaviour
             if (driver != null && driver.cargo > 0)
             {
                 int itemsDelivered = driver.cargo;
-                driver.score += itemsDelivered * 1000000; // 1 milhão de pontos por sorvete entregue!
+                driver.score += itemsDelivered * 100; // Pontos balanceados por sorvete entregue
                 driver.cargo = 0;
 
                 Debug.Log("Delivered " + itemsDelivered + " packages. Score: " + driver.score);
@@ -81,7 +81,7 @@ public class Delivery : MonoBehaviour
                 GameUIController ui = GameUIController.Instance;
                 if (ui != null)
                 {
-                    ui.ShowDeliveryMessage("ENTREGUE! GIRL POWER ATIVADO! +" + (itemsDelivered * 1000000).ToString("N0") + " PONTOS");
+                    ui.ShowDeliveryMessage("ENTREGUE! GIRL POWER ATIVADO! +" + (itemsDelivered * 100) + " PONTOS");
                 }
             }
         }
