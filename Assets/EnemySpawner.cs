@@ -77,8 +77,23 @@ public class EnemySpawner : MonoBehaviour
         scoreForNextBoss = 1500;
         bossActive = false;
 
-        spawnHostiles = gameObject.scene.path != "Assets/Scenes/Girl power 2- Donuts 2.unity";
-        if (!spawnHostiles) return;
+        var gameplayScene = player != null ? player.gameObject.scene : gameObject.scene;
+        spawnHostiles = gameplayScene.path != "Assets/Scenes/Girl power 2- Donuts 2.unity" &&
+            gameplayScene.path != "Assets/Scenes/Girl power 2- Donuts 3.unity";
+        if (!spawnHostiles)
+        {
+            foreach (GameObject sceneObject in FindObjectsOfType<GameObject>())
+            {
+                if (sceneObject.scene == gameplayScene &&
+                    (IsStaticMonster(sceneObject) || sceneObject.name == "MONSTRO" ||
+                     sceneObject.GetComponent<Enemy>() != null || sceneObject.GetComponent<BossBitterBaron>() != null))
+                {
+                    sceneObject.SetActive(false);
+                }
+            }
+
+            return;
+        }
 
         // Load the sprite from Resources
         enemySprite = Resources.Load<Sprite>("monster");

@@ -184,7 +184,8 @@ public class MissionManager : MonoBehaviour
         switch (currentType)
         {
             case MissionType.DeliverIceCreams:
-                return "Entregue 3 Sorvetes";
+                bool isDonuts = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path.Contains("Donuts");
+                return isDonuts ? "Entregue 3 Donuts" : "Entregue 3 Sorvetes";
             case MissionType.DefeatMonstersNoDamage:
                 return "Derrote 5 monstros sem sofrer dano";
             case MissionType.MaxSpeedDuration:

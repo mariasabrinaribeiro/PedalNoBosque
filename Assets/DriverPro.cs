@@ -44,6 +44,7 @@ public class DriverPro : MonoBehaviour
 
     private bool isDragging = false;
     private Vector2 dragDisplacement = Vector2.zero;
+    private bool preciseDeliveryDrag;
 
     private float mobileMoveInput = 0f;
     private float mobileSteerInput = 0f;
@@ -65,6 +66,8 @@ public class DriverPro : MonoBehaviour
             rb.constraints = RigidbodyConstraints2D.None; 
             rb.gravityScale = 0f;
         }
+
+        preciseDeliveryDrag = gameObject.scene.path == "Assets/Scenes/Girl power 2- Donuts 2.unity";
 
         speedTrail = gameObject.AddComponent<TrailRenderer>();
         speedTrail.time = 0f; 
@@ -172,7 +175,14 @@ public class DriverPro : MonoBehaviour
         if (dragMagnitude > 0.05f)
         {
             Vector2 moveDirection = dragDisplacement.normalized;
-            float speed = Mathf.Clamp(dragMagnitude * speedToUse * swipeSpeedMultiplier, 0f, boostSpeed * 1.5f);
+            float throttle = dragMagnitude;
+            if (preciseDeliveryDrag)
+            {
+                throttle = Mathf.InverseLerp(0.05f, 1f, dragMagnitude);
+                throttle = Mathf.Lerp(throttle * throttle, throttle, 0.45f);
+            }
+
+            float speed = Mathf.Clamp(throttle * speedToUse * swipeSpeedMultiplier, 0f, boostSpeed * 1.5f);
             displaySpeed = speed;
 
             rb.velocity = moveDirection * speed;

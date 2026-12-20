@@ -19005,7 +19005,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &652159897
 Transform:
   m_ObjectHideFlags: 0
@@ -23326,7 +23326,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!212 &914182718
 SpriteRenderer:
   m_ObjectHideFlags: 0
@@ -38083,7 +38083,7 @@ GameObject:
   - component: {fileID: 1569502634}
   m_Layer: 0
   m_Name: pickupspeed
-  m_TagString: package
+  m_TagString: Boost item
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -43274,7 +43274,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!212 &1861214964
 SpriteRenderer:
   m_ObjectHideFlags: 0
@@ -47481,7 +47481,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &2034578336
 Transform:
   m_ObjectHideFlags: 0
@@ -48908,7 +48908,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!212 &2093114196
 SpriteRenderer:
   m_ObjectHideFlags: 0

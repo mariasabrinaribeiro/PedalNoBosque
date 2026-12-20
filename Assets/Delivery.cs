@@ -22,6 +22,8 @@ public class Delivery : MonoBehaviour
 
     private void HandleCollision(Collider2D collision)
     {
+        GameUIController ui = GameUIController.Instance;
+        bool routeActive = ui != null && ui.HasDeliveryRoute;
         if (collision.CompareTag("package"))
         {
             if (driver != null)
@@ -41,19 +43,24 @@ public class Delivery : MonoBehaviour
                         GameAudioController.Instance.PlayHit();
                     }
 
+                    if (routeActive)
+                    {
+                        collision.gameObject.SetActive(false);
+                        ui.ShowRoutePickup(driver.cargo);
+                    }
+
                     Destroy(collision.gameObject, delay);
                 }
                 else
                 {
-                    GameUIController ui = GameUIController.Instance;
                     if (ui != null)
                     {
-                        ui.ShowWarning("CARGA CHEIA! VÁ ATÉ A ÁREA DE DESCARGA!");
+                        ui.ShowWarning(routeActive ? "CARGA CHEIA! SIGA A SETA PARA ENTREGAR." : "CARGA CHEIA! VÁ ATÉ A ÁREA DE DESCARGA!");
                     }
                 }
             }
         }
-        else if (IsDeliveryPoint(collision))
+        else if (routeActive ? driver != null && ui.CanUnloadAtRouteStop(collision, driver.cargo) : IsDeliveryPoint(collision))
         {
             if (driver != null && driver.cargo > 0)
             {
@@ -77,8 +84,11 @@ public class Delivery : MonoBehaviour
                 }
 
                 // Show delivery message in HUD
-                GameUIController ui = GameUIController.Instance;
-                if (ui != null)
+                if (routeActive)
+                {
+                    ui.CompleteRouteStop();
+                }
+                else if (ui != null)
                 {
                     ui.ShowDeliveryMessage("ENTREGUE! GIRL POWER ATIVADO! +" + (itemsDelivered * 1000000).ToString("N0") + " PONTOS");
                 }
