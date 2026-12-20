@@ -50,7 +50,9 @@ public class GameUIController : MonoBehaviour
     private bool moveDeliveryMat;
     private TextMeshProUGUI deliveryProgressText;
     private int completedDeliveries;
-    private float deliveryVictoryTime;
+    private int totalDonutsInScene;
+    private int deliveredDonutsCount;
+    private float deliveryVictoryTime = -1f;
     private GameObject joystickContainer;
     private RectTransform joystickKnob;
     private TextMeshProUGUI warningText;
@@ -79,6 +81,9 @@ public class GameUIController : MonoBehaviour
     // Navigation Pointer
     private GameObject navArrow;
     private SpriteRenderer navArrowSR;
+    private RectTransform edgeNavArrow;
+    private Image edgeNavImage;
+    private float lastHapticTime = -1f;
 
     private bool IsDonuts2Scene =>
         mainCanvas != null && mainCanvas.gameObject.scene.path.Contains("Donuts");
@@ -254,9 +259,9 @@ public class GameUIController : MonoBehaviour
             }
         }
 
-        if (deliveryStop != null && completedDeliveries == DeliveryStops.Length &&
-            Time.timeScale > 0f && Time.time >= deliveryVictoryTime)
+        if (deliveryVictoryTime > 0f && Time.timeScale > 0f && Time.time >= deliveryVictoryTime)
         {
+            deliveryVictoryTime = -1f;
             ShowVictory();
         }
 
@@ -439,6 +444,9 @@ public class GameUIController : MonoBehaviour
         if (scoreText != null && scoreText.GetComponent<TextJuice>() == null) scoreText.gameObject.AddComponent<TextJuice>();
         if (hpLabelText != null && hpLabelText.GetComponent<TextJuice>() == null) hpLabelText.gameObject.AddComponent<TextJuice>();
 
+        // NOTA (ETAPA 1 - Tiro Triplo): Em cenas Donuts (IsDonuts2Scene), SpawnMobileHUD() não é chamado,
+        // então BtnShoot ("ATIRAR") não é criado no mobile; o tiro triplo funciona via teclado (Space)
+        // sem conflito com o HUD superior. Em cenas não-Donuts, BtnShoot fica no canto inferior direito.
         if (!IsDonuts2Scene)
         {
             SpawnMobileHUD();
@@ -683,7 +691,7 @@ public class GameUIController : MonoBehaviour
             cardObj.transform,
             "3",
             "ENTREGUE",
-            "Siga a seta: 3 paradas (a \u00FAltima pede 2!)",
+            "Descarregue no tapete rosa. Recolha todos para vencer!",
             new Color(0.98f, 0.74f, 0.20f),
             -78f
         );
@@ -931,27 +939,13 @@ public class GameUIController : MonoBehaviour
             deliveryProgressText.text = "ENTREGAS: 0 / 3";
         }
 
-        // 4. Center Screen Warning Text
+        // 4. Center Screen Warning Text (desativado na Etapa 1 para manter HUD limpo)
         GameObject warnObj = new GameObject("TxtWarning");
         warnObj.transform.SetParent(mainCanvas.transform, false);
-        if (UsesAula2SortingLayers)
-            warnObj.transform.SetSiblingIndex(hudPanel.transform.GetSiblingIndex());
-        RectTransform warnRect = warnObj.AddComponent<RectTransform>();
-        warnRect.anchorMin = new Vector2(0.5f, 0.7f);
-        warnRect.anchorMax = new Vector2(0.5f, 0.7f);
-        warnRect.pivot = new Vector2(0.5f, 0.5f);
-        warnRect.anchoredPosition = Vector2.zero;
-        warnRect.sizeDelta = new Vector2(900, 150);
-
+        warnObj.SetActive(false);
         warningText = warnObj.AddComponent<TextMeshProUGUI>();
         warningText.text = "";
-        warningText.font = GetTMProFont();
-        warningText.fontSize = 32;
-        warningText.fontStyle = FontStyles.Bold;
-        warningText.alignment = TextAlignmentOptions.Center;
-        warningText.color = candyPink;
-        warningText.outlineColor = candyPurple;
-        warningText.outlineWidth = 0.25f;
+        warningText.raycastTarget = false;
     }
 
     private void CreateGameOverPanel()
@@ -1481,22 +1475,43 @@ public class GameUIController : MonoBehaviour
 
     public void ShowWarning(string msg)
     {
-        if (warningText != null)
-        {
-            warningText.text = msg;
-            warningText.color = candyPink;
-            warningFadeTime = Time.unscaledTime + 2f;
-        }
+        // Instruções textuais sobrepostas no centro da tela removidas na Etapa 1.
+        if (warningText != null) warningText.text = string.Empty;
     }
 
     public void ShowDeliveryMessage(string msg)
     {
-        if (warningText != null)
+        // Feedback de entrega padronizado via áudio + micro-animação/vibração no HUD.
+        if (warningText != null) warningText.text = string.Empty;
+    }
+
+    /// <summary>
+    /// Dispara feedback curto padronizado (áudio, pulso no HUD e vibração leve em mobile) na coleta ou entrega.
+    /// </summary>
+    public void TriggerActionFeedback(bool isDelivery)
+    {
+        if (GameAudioController.Instance != null)
         {
-            warningText.text = msg;
-            warningText.color = candyGreen;
-            warningFadeTime = Time.unscaledTime + 2.5f;
+            if (isDelivery) GameAudioController.Instance.PlayPowerup();
+            else GameAudioController.Instance.PlayHit();
         }
+
+        TMP_Text targetLabel = isDelivery
+            ? (deliveryProgressText != null ? (TMP_Text)deliveryProgressText : scoreText)
+            : cargoText;
+
+        if (targetLabel != null && targetLabel.TryGetComponent(out TextJuice juice))
+        {
+            juice.TriggerBump();
+        }
+
+#if UNITY_ANDROID || UNITY_IOS
+        if (Application.isMobilePlatform && Time.unscaledTime - lastHapticTime > 0.15f)
+        {
+            Handheld.Vibrate();
+            lastHapticTime = Time.unscaledTime;
+        }
+#endif
     }
 
     private void SpawnMobileHUD()
@@ -1915,93 +1930,76 @@ public class GameUIController : MonoBehaviour
             }
         }
 
-        deliveryStop = new GameObject("Parada de entrega");
-        deliveryStop.transform.position = DeliveryStops[0];
-        SpriteRenderer marker = deliveryStop.AddComponent<SpriteRenderer>();
-        marker.sprite = CreateRoundedRectSprite(240, 240, 112, new Color(0.21f, 0.10f, 0.30f, 0.78f),
-            new Color(1f, 0.84f, 0.35f), 12, Color.clear);
-        marker.sortingLayerName = "Default";
-        marker.sortingOrder = 10;
-        CircleCollider2D trigger = deliveryStop.AddComponent<CircleCollider2D>();
-        trigger.isTrigger = true;
-        trigger.radius = 1.2f;
+        totalDonutsInScene = GameObject.FindGameObjectsWithTag("package").Length;
+        deliveredDonutsCount = 0;
+        if (deliveryProgressText != null)
+        {
+            deliveryProgressText.text = $"ENTREGUES: 0 / {totalDonutsInScene}";
+        }
 
+        // Desativa o marcador circular "Parada de entrega": toda descarga ocorre apenas no tapete rosa.
         if (originalDeliveryMat != null && originalDeliveryMat.enabled)
         {
-            deliveryStop.transform.position = originalDeliveryMat.bounds.center;
-            deliveryStop.SetActive(false);
+            deliveryStop = null;
         }
         else
         {
             originalDeliveryMat = null;
+            deliveryStop = new GameObject("Parada de entrega");
+            deliveryStop.transform.position = DeliveryStops[0];
+            SpriteRenderer marker = deliveryStop.AddComponent<SpriteRenderer>();
+            marker.sprite = CreateRoundedRectSprite(240, 240, 112, new Color(0.21f, 0.10f, 0.30f, 0.78f),
+                new Color(1f, 0.84f, 0.35f), 12, Color.clear);
+            marker.sortingLayerName = "Default";
+            marker.sortingOrder = 10;
+            CircleCollider2D trigger = deliveryStop.AddComponent<CircleCollider2D>();
+            trigger.isTrigger = true;
+            trigger.radius = 1.2f;
         }
     }
 
-    public bool HasDeliveryRoute => deliveryStop != null;
+    public bool HasDeliveryRoute => originalDeliveryMat != null || deliveryStop != null;
 
-    private int RequiredDeliveryCargo => completedDeliveries == DeliveryStops.Length - 1 ? 2 : 1;
+    private int RequiredDeliveryCargo => 1;
 
     public bool CanUnloadAtRouteStop(Collider2D point, int cargo)
     {
-        if (completedDeliveries >= DeliveryStops.Length) return false;
+        if (deliveryVictoryTime > 0f) return false;
 
-        if (point == originalDeliveryMat)
+        Collider2D activeMat = originalDeliveryMat;
+        if (activeMat != null)
         {
-            if (completedDeliveries > 0 && !moveDeliveryMat)
-            {
-                if (cargo >= RequiredDeliveryCargo) ShowWarning("Siga a seta at\u00E9 a pr\u00F3xima parada.");
-                return false;
-            }
+            if (point != activeMat) return false;
         }
-        else if (point.gameObject != deliveryStop)
+        else if (deliveryStop == null || point.gameObject != deliveryStop)
         {
             return false;
         }
-        if (cargo >= RequiredDeliveryCargo) return true;
 
-        ShowWarning(RequiredDeliveryCargo == 2
-            ? "Esta entrega precisa de 2 donuts."
-            : "Recolha um donut antes de entregar.");
-        return false;
+        return cargo > 0;
     }
 
     public void ShowRoutePickup(int cargo)
     {
-        if (completedDeliveries >= DeliveryStops.Length) return;
-        ShowWarning(cargo >= RequiredDeliveryCargo
-            ? "Leve o donut at\u00E9 a entrega."
-            : "Pegue mais um donut para a \u00FAltima entrega.");
         lastTargetSearchTime = -targetSearchInterval - 1f;
     }
 
-    public void CompleteRouteStop()
+    public void CompleteRouteStop(int itemsDelivered = 1)
     {
         completedDeliveries++;
-        deliveryProgressText.text = $"ENTREGAS: {completedDeliveries} / {DeliveryStops.Length}";
-        ShowDeliveryMessage($"Entrega {completedDeliveries} de {DeliveryStops.Length} conclu\u00EDda!");
-        GameAudioController.Instance?.PlayPowerup();
+        deliveredDonutsCount += Mathf.Max(1, itemsDelivered);
+        if (deliveryProgressText != null)
+        {
+            deliveryProgressText.text = $"ENTREGUES: {deliveredDonutsCount} / {totalDonutsInScene}";
+        }
+
         lastTargetSearchTime = -targetSearchInterval - 1f;
 
-        if (completedDeliveries == DeliveryStops.Length)
+        // Vitória ao recolher e descarregar todos os donuts da fase no tapete rosa
+        if (GameObject.FindGameObjectsWithTag("package").Length == 0)
         {
-            deliveryStop.SetActive(false);
-            if (moveDeliveryMat) originalDeliveryMat.gameObject.SetActive(false);
             deliveryVictoryTime = Time.time + 1.3f;
-            return;
         }
-
-        Vector2 nextStop = DeliveryStops[completedDeliveries];
-        if (moveDeliveryMat)
-        {
-            Transform matTransform = originalDeliveryMat.transform;
-            Vector2 centerOffset = matTransform.TransformVector(originalDeliveryMat.offset);
-            Vector2 position = nextStop - centerOffset;
-            matTransform.position = new Vector3(position.x, position.y, matTransform.position.z);
-            return;
-        }
-
-        deliveryStop.transform.position = nextStop;
-        deliveryStop.SetActive(true);
     }
 
     private void EnhanceDeliveryZone()
@@ -2061,6 +2059,22 @@ public class GameUIController : MonoBehaviour
         if (UsesAula2SortingLayers)
             navArrowSR.sortingLayerName = "UI";
         navArrow.SetActive(false);
+
+        if (mainCanvas != null && edgeNavArrow == null)
+        {
+            GameObject edgeObj = new GameObject("EdgeNavIndicator");
+            edgeObj.transform.SetParent(mainCanvas.transform, false);
+            edgeNavArrow = edgeObj.AddComponent<RectTransform>();
+            edgeNavArrow.anchorMin = new Vector2(0.5f, 0.5f);
+            edgeNavArrow.anchorMax = new Vector2(0.5f, 0.5f);
+            edgeNavArrow.pivot = new Vector2(0.5f, 0.5f);
+            edgeNavArrow.sizeDelta = new Vector2(64, 64);
+
+            edgeNavImage = edgeObj.AddComponent<Image>();
+            edgeNavImage.sprite = navArrowSR.sprite;
+            edgeNavImage.raycastTarget = false;
+            edgeObj.SetActive(false);
+        }
     }
 
     private void OnDestroy()
@@ -2069,6 +2083,10 @@ public class GameUIController : MonoBehaviour
         {
             Destroy(navArrow);
         }
+        if (edgeNavArrow != null)
+        {
+            Destroy(edgeNavArrow.gameObject);
+        }
     }
 
     private void UpdateNavigationPointer()
@@ -2076,6 +2094,7 @@ public class GameUIController : MonoBehaviour
         if (carDriver == null || navArrow == null || Time.timeScale < 0.01f)
         {
             if (navArrow != null) navArrow.SetActive(false);
+            if (edgeNavArrow != null) edgeNavArrow.gameObject.SetActive(false);
             return;
         }
 
@@ -2090,15 +2109,12 @@ public class GameUIController : MonoBehaviour
         {
             navArrow.SetActive(true);
 
-            // Change arrow color based on cargo
-            if (HasDeliveryRoute ? carDriver.cargo >= RequiredDeliveryCargo : carDriver.cargo > 0)
-            {
-                navArrowSR.color = candyPink;
-            }
-            else
-            {
-                navArrowSR.color = new Color(1f, 0.9f, 0.2f, 1f);
-            }
+            bool isDeliveryTarget = HasDeliveryRoute
+                ? (originalDeliveryMat != null && currentNavigationTarget == originalDeliveryMat.gameObject) ||
+                  (deliveryStop != null && currentNavigationTarget == deliveryStop)
+                : carDriver.cargo > 0;
+            Color arrowColor = isDeliveryTarget ? candyPink : new Color(1f, 0.9f, 0.2f, 1f);
+            navArrowSR.color = arrowColor;
 
             Vector3 direction = currentNavigationTarget.transform.position - carDriver.transform.position;
             float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f; // Subtract 90 since arrow sprite points UP
@@ -2106,25 +2122,78 @@ public class GameUIController : MonoBehaviour
             // Orbit positioning in world space
             navArrow.transform.position = carDriver.transform.position + direction.normalized * 1.5f;
             navArrow.transform.rotation = Quaternion.Euler(0, 0, angle);
+
+            UpdateEdgeNavigationIndicator(currentNavigationTarget.transform.position, arrowColor);
         }
         else
         {
             navArrow.SetActive(false);
+            if (edgeNavArrow != null) edgeNavArrow.gameObject.SetActive(false);
         }
+    }
+
+    private void UpdateEdgeNavigationIndicator(Vector3 targetWorldPos, Color arrowColor)
+    {
+        if (edgeNavArrow == null || edgeNavImage == null || mainCanvas == null) return;
+
+        Camera cam = Camera.main;
+        if (cam == null)
+        {
+            edgeNavArrow.gameObject.SetActive(false);
+            return;
+        }
+
+        Vector3 vp = cam.WorldToViewportPoint(targetWorldPos);
+        if (vp.z < 0f)
+        {
+            vp.x = 1f - vp.x;
+            vp.y = 1f - vp.y;
+        }
+
+        bool isOnScreen = vp.x >= 0.06f && vp.x <= 0.94f && vp.y >= 0.08f && vp.y <= 0.84f;
+        if (isOnScreen)
+        {
+            edgeNavArrow.gameObject.SetActive(false);
+            return;
+        }
+
+        RectTransform canvasRect = mainCanvas.GetComponent<RectTransform>();
+        Vector2 halfSize = canvasRect.rect.size * 0.5f;
+        float marginX = Mathf.Max(48f, halfSize.x - 56f);
+        float maxTopY = Mathf.Max(48f, halfSize.y - 140f); // Evita sobrepor o HUD superior
+        float minBottomY = Mathf.Max(48f, halfSize.y - 56f);
+
+        Vector2 dirFromCenter = new Vector2(vp.x - 0.5f, vp.y - 0.5f);
+        if (dirFromCenter.sqrMagnitude < 0.0001f) dirFromCenter = Vector2.up;
+        dirFromCenter.Normalize();
+
+        float scaleX = Mathf.Abs(dirFromCenter.x) > 0.001f ? marginX / Mathf.Abs(dirFromCenter.x) : float.MaxValue;
+        float limitY = dirFromCenter.y >= 0f ? maxTopY : minBottomY;
+        float scaleY = Mathf.Abs(dirFromCenter.y) > 0.001f ? limitY / Mathf.Abs(dirFromCenter.y) : float.MaxValue;
+        float t = Mathf.Min(scaleX, scaleY);
+
+        edgeNavArrow.anchoredPosition = dirFromCenter * t;
+        float angle = Mathf.Atan2(dirFromCenter.y, dirFromCenter.x) * Mathf.Rad2Deg - 90f;
+        edgeNavArrow.localRotation = Quaternion.Euler(0f, 0f, angle);
+        float pulse = 1f + Mathf.Sin(Time.unscaledTime * 6f) * 0.1f;
+        edgeNavArrow.localScale = Vector3.one * pulse;
+
+        edgeNavImage.color = arrowColor;
+        edgeNavArrow.gameObject.SetActive(true);
     }
 
     private GameObject GetNearestNavigationTarget()
     {
         if (HasDeliveryRoute)
         {
-            if (completedDeliveries >= DeliveryStops.Length) return null;
-            if (carDriver.cargo >= RequiredDeliveryCargo)
+            if (deliveryVictoryTime > 0f) return null;
+
+            GameObject[] packages = GameObject.FindGameObjectsWithTag("package");
+            if (carDriver.cargo >= carDriver.maxCargo || (packages.Length == 0 && carDriver.cargo > 0))
             {
-                return originalDeliveryMat != null && (moveDeliveryMat || completedDeliveries == 0)
-                    ? originalDeliveryMat.gameObject
-                    : deliveryStop;
+                return originalDeliveryMat != null ? originalDeliveryMat.gameObject : deliveryStop;
             }
-            return FindNearest(GameObject.FindGameObjectsWithTag("package"));
+            return FindNearest(packages);
         }
 
         if (carDriver.cargo > 0)

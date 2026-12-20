@@ -37,8 +37,11 @@ public class Delivery : MonoBehaviour
                     ParticleSystem ps = GetComponent<ParticleSystem>();
                     if (ps != null) ps.Play();
 
-                    // Play procedural pick up sound if audio controller is ready
-                    if (GameAudioController.Instance != null)
+                    if (ui != null)
+                    {
+                        ui.TriggerActionFeedback(false);
+                    }
+                    else if (GameAudioController.Instance != null)
                     {
                         GameAudioController.Instance.PlayHit();
                     }
@@ -83,10 +86,15 @@ public class Delivery : MonoBehaviour
                     MissionManager.Instance.OnIceCreamDelivered();
                 }
 
+                if (ui != null)
+                {
+                    ui.TriggerActionFeedback(true);
+                }
+
                 // Show delivery message in HUD
                 if (routeActive)
                 {
-                    ui.CompleteRouteStop();
+                    ui.CompleteRouteStop(itemsDelivered);
                 }
                 else if (ui != null)
                 {
