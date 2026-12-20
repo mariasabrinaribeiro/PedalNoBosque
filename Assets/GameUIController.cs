@@ -47,6 +47,7 @@ public class GameUIController : MonoBehaviour
     };
     private GameObject deliveryStop;
     private Collider2D originalDeliveryMat;
+    private bool moveDeliveryMat;
     private TextMeshProUGUI deliveryProgressText;
     private int completedDeliveries;
     private float deliveryVictoryTime;
@@ -453,7 +454,14 @@ public class GameUIController : MonoBehaviour
         Image panelImage = menuPanel.AddComponent<Image>();
 
         Sprite coverSprite = Resources.Load<Sprite>("art/title_screen_cover");
-        if (coverSprite != null && !IsDonuts2Scene)
+
+        if (IsDonuts2Scene)
+        {
+            BuildDonutsStartMenu(panelRect, panelImage, coverSprite);
+            return;
+        }
+
+        if (coverSprite != null)
         {
             panelRect.anchorMin = Vector2.zero;
             panelRect.anchorMax = Vector2.one;
@@ -470,9 +478,9 @@ public class GameUIController : MonoBehaviour
             panelRect.anchorMax = new Vector2(0.5f, 0.5f);
             panelRect.pivot = new Vector2(0.5f, 0.5f);
             panelRect.anchoredPosition = Vector2.zero;
-            panelRect.sizeDelta = IsDonuts2Scene ? new Vector2(660, 660) : new Vector2(600, 750);
+            panelRect.sizeDelta = new Vector2(600, 750);
 
-            panelImage.sprite = CreateRoundedRectSprite(400, 500, 32, new Color(0.368f, 0.235f, 0.502f, IsDonuts2Scene ? 0.98f : 0.85f), candyPink, 4, shadowColor);
+            panelImage.sprite = CreateRoundedRectSprite(400, 500, 32, new Color(0.368f, 0.235f, 0.502f, 0.85f), candyPink, 4, shadowColor);
             panelImage.type = Image.Type.Sliced;
         }
 
@@ -481,7 +489,7 @@ public class GameUIController : MonoBehaviour
         {
             playButton.SetParent(menuPanel.transform, false);
             RectTransform playRect = playButton.GetComponent<RectTransform>();
-            playRect.anchoredPosition = new Vector2(0, IsDonuts2Scene ? -120 : 120);
+            playRect.anchoredPosition = new Vector2(0, 120);
             playRect.sizeDelta = new Vector2(350, 95);
         }
 
@@ -489,45 +497,244 @@ public class GameUIController : MonoBehaviour
         {
             exitButton.SetParent(menuPanel.transform, false);
             RectTransform exitRect = exitButton.GetComponent<RectTransform>();
-            exitRect.anchoredPosition = new Vector2(0, IsDonuts2Scene ? -238 : -60);
+            exitRect.anchoredPosition = new Vector2(0, -60);
             exitRect.sizeDelta = new Vector2(350, 95);
         }
 
-        // Add Title Text
-        GameObject titleObj = new GameObject("MenuTitle");
-        titleObj.transform.SetParent(menuPanel.transform, false);
+        // Add Title Text only when there is no cover artwork
+        if (coverSprite == null)
+        {
+            GameObject titleObj = new GameObject("MenuTitle");
+            titleObj.transform.SetParent(menuPanel.transform, false);
+            RectTransform titleRect = titleObj.AddComponent<RectTransform>();
+            titleRect.anchoredPosition = new Vector2(0, 260);
+            titleRect.sizeDelta = new Vector2(500, 100);
+
+            TextMeshProUGUI titleText = titleObj.AddComponent<TextMeshProUGUI>();
+            titleText.text = "GIRL POWER";
+            titleText.font = GetTMProFont();
+            titleText.fontSize = 36;
+            titleText.fontStyle = FontStyles.Bold;
+            titleText.alignment = TextAlignmentOptions.Center;
+            titleText.color = Color.white;
+            titleText.outlineColor = candyPurple;
+            titleText.outlineWidth = 0.25f;
+        }
+    }
+
+    private void BuildDonutsStartMenu(RectTransform panelRect, Image panelImage, Sprite coverSprite)
+    {
+        panelRect.anchorMin = Vector2.zero;
+        panelRect.anchorMax = Vector2.one;
+        panelRect.pivot = new Vector2(0.5f, 0.5f);
+        panelRect.anchoredPosition = Vector2.zero;
+        panelRect.sizeDelta = Vector2.zero;
+
+        if (coverSprite != null)
+        {
+            panelImage.sprite = coverSprite;
+            panelImage.type = Image.Type.Simple;
+            panelImage.preserveAspect = false;
+            panelImage.color = Color.white;
+        }
+        else
+        {
+            panelImage.color = new Color(0.14f, 0.07f, 0.25f, 0.92f);
+        }
+
+        // Botões JOGAR e SAIR com o mesmo tamanho, cor e alinhamento central da tela padrão
+        if (playButton != null)
+        {
+            playButton.SetParent(menuPanel.transform, false);
+            RectTransform playRect = playButton.GetComponent<RectTransform>();
+            playRect.anchorMin = new Vector2(0.5f, 0.5f);
+            playRect.anchorMax = new Vector2(0.5f, 0.5f);
+            playRect.pivot = new Vector2(0.5f, 0.5f);
+            playRect.anchoredPosition = new Vector2(0, 120);
+            playRect.sizeDelta = new Vector2(350, 95);
+        }
+
+        if (exitButton != null)
+        {
+            exitButton.SetParent(menuPanel.transform, false);
+            RectTransform exitRect = exitButton.GetComponent<RectTransform>();
+            exitRect.anchorMin = new Vector2(0.5f, 0.5f);
+            exitRect.anchorMax = new Vector2(0.5f, 0.5f);
+            exitRect.pivot = new Vector2(0.5f, 0.5f);
+            exitRect.anchoredPosition = new Vector2(0, -60);
+            exitRect.sizeDelta = new Vector2(350, 95);
+        }
+
+        // Botão discreto "Como Jogar" no canto inferior direito
+        GameObject howToPlayPopup = CreateDonutsHowToPlayPopup(menuPanel.transform);
+        howToPlayPopup.SetActive(false);
+
+        GameObject helpBtnObj = new GameObject("BtnHowToPlay");
+        helpBtnObj.transform.SetParent(menuPanel.transform, false);
+        RectTransform helpRect = helpBtnObj.AddComponent<RectTransform>();
+        helpRect.anchorMin = new Vector2(1f, 0f);
+        helpRect.anchorMax = new Vector2(1f, 0f);
+        helpRect.pivot = new Vector2(1f, 0f);
+        helpRect.anchoredPosition = new Vector2(-24, 22);
+        helpRect.sizeDelta = new Vector2(175, 44);
+
+        StyleButton(helpBtnObj.transform, "? Como Jogar", new Color(0.22f, 0.12f, 0.36f, 0.85f));
+        TextMeshProUGUI helpLabel = helpBtnObj.GetComponentInChildren<TextMeshProUGUI>();
+        if (helpLabel != null)
+        {
+            helpLabel.fontSize = 18;
+            helpLabel.color = new Color(1f, 0.92f, 0.60f);
+        }
+
+        Button helpBtn = helpBtnObj.GetComponent<Button>();
+        if (helpBtn != null)
+        {
+            helpBtn.onClick.AddListener(() =>
+            {
+                howToPlayPopup.SetActive(true);
+                howToPlayPopup.transform.SetAsLastSibling();
+            });
+        }
+    }
+
+    private GameObject CreateDonutsHowToPlayPopup(Transform parent)
+    {
+        GameObject backdrop = new GameObject("HowToPlayPopup");
+        backdrop.transform.SetParent(parent, false);
+        RectTransform backdropRect = backdrop.AddComponent<RectTransform>();
+        backdropRect.anchorMin = Vector2.zero;
+        backdropRect.anchorMax = Vector2.one;
+        backdropRect.sizeDelta = Vector2.zero;
+
+        Image backdropImg = backdrop.AddComponent<Image>();
+        backdropImg.color = new Color(0.05f, 0.02f, 0.12f, 0.72f);
+
+        GameObject cardObj = new GameObject("HowToPlayCard");
+        cardObj.transform.SetParent(backdrop.transform, false);
+        RectTransform cardRect = cardObj.AddComponent<RectTransform>();
+        cardRect.anchorMin = new Vector2(0.5f, 0.5f);
+        cardRect.anchorMax = new Vector2(0.5f, 0.5f);
+        cardRect.pivot = new Vector2(0.5f, 0.5f);
+        cardRect.anchoredPosition = Vector2.zero;
+        cardRect.sizeDelta = new Vector2(660, 500);
+
+        Image cardImg = cardObj.AddComponent<Image>();
+        cardImg.sprite = CreateRoundedRectSprite(400, 500, 32, new Color(0.22f, 0.12f, 0.36f, 0.97f), candyPink, 4, shadowColor);
+        cardImg.type = Image.Type.Sliced;
+
+        GameObject titleObj = new GameObject("PopupTitle");
+        titleObj.transform.SetParent(cardObj.transform, false);
         RectTransform titleRect = titleObj.AddComponent<RectTransform>();
-        titleRect.anchoredPosition = new Vector2(0, 260);
-        titleRect.sizeDelta = new Vector2(500, 100);
+        titleRect.anchoredPosition = new Vector2(0, 195);
+        titleRect.sizeDelta = new Vector2(480, 56);
 
         TextMeshProUGUI titleText = titleObj.AddComponent<TextMeshProUGUI>();
-        titleText.text = IsDonuts2Scene ? "COMO JOGAR" : "GIRL POWER";
+        titleText.text = "COMO JOGAR";
         titleText.font = GetTMProFont();
-        titleText.fontSize = 36;
+        titleText.fontSize = 34;
         titleText.fontStyle = FontStyles.Bold;
         titleText.alignment = TextAlignmentOptions.Center;
-        titleText.color = Color.white;
-        titleText.outlineColor = candyPurple;
-        titleText.outlineWidth = 0.25f;
+        titleText.color = new Color(1f, 0.85f, 0.30f);
 
-        if (IsDonuts2Scene)
+        CreateInstructionStepCard(
+            cardObj.transform,
+            "1",
+            "DIRIJA",
+            "Arraste na tela (PC: WASD ou Setas)",
+            new Color(0.25f, 0.78f, 0.92f),
+            106f
+        );
+        CreateInstructionStepCard(
+            cardObj.transform,
+            "2",
+            "COLETE",
+            "Passe sobre os donuts para encher o carrinho",
+            candyPink,
+            14f
+        );
+        CreateInstructionStepCard(
+            cardObj.transform,
+            "3",
+            "ENTREGUE",
+            "Siga a seta: 3 paradas (a \u00FAltima pede 2!)",
+            new Color(0.98f, 0.74f, 0.20f),
+            -78f
+        );
+
+        GameObject closeObj = new GameObject("BtnCloseHowToPlay");
+        closeObj.transform.SetParent(cardObj.transform, false);
+        RectTransform closeRect = closeObj.AddComponent<RectTransform>();
+        closeRect.anchoredPosition = new Vector2(0, -182);
+        closeRect.sizeDelta = new Vector2(240, 68);
+
+        StyleButton(closeObj.transform, "ENTENDI", candyPink);
+        Button closeBtn = closeObj.GetComponent<Button>();
+        if (closeBtn != null)
         {
-            GameObject instructions = new GameObject("HowToPlay");
-            instructions.transform.SetParent(menuPanel.transform, false);
-
-            TextMeshProUGUI instructionsText = instructions.AddComponent<TextMeshProUGUI>();
-            instructionsText.rectTransform.anchoredPosition = new Vector2(0, 75);
-            instructionsText.rectTransform.sizeDelta = new Vector2(560, 240);
-            instructionsText.font = GetTMProFont();
-            instructionsText.fontSize = 25;
-            instructionsText.color = Color.white;
-            instructionsText.alignment = TextAlignmentOptions.MidlineLeft;
-            instructionsText.raycastTarget = false;
-            instructionsText.text =
-                "<b>1. Dirija.</b> Toque e arraste na dire\u00E7\u00E3o desejada. No computador, use WASD ou as setas.\n\n" +
-                "<b>2. Recolha.</b> Passe com o carro sobre os donuts para encher a carga.\n\n" +
-                "<b>3. Entregue.</b> Siga a seta at\u00E9 a entrega. Complete 3 paradas para vencer. A \u00FAltima pede 2 donuts.";
+            closeBtn.onClick.AddListener(() => backdrop.SetActive(false));
         }
+
+        return backdrop;
+    }
+
+    private void CreateInstructionStepCard(Transform parent, string stepNumber, string title, string description, Color badgeColor, float yPos)
+    {
+        GameObject rowObj = new GameObject($"Step_{stepNumber}");
+        rowObj.transform.SetParent(parent, false);
+        RectTransform rowRect = rowObj.AddComponent<RectTransform>();
+        rowRect.anchoredPosition = new Vector2(0, yPos);
+        rowRect.sizeDelta = new Vector2(580, 76);
+
+        Image rowBg = rowObj.AddComponent<Image>();
+        rowBg.sprite = CreateRoundedRectSprite(580, 76, 18, new Color(0.15f, 0.08f, 0.26f, 0.88f), new Color(1f, 1f, 1f, 0.14f), 2, Color.clear);
+        rowBg.type = Image.Type.Sliced;
+
+        // Badge numerado colorido
+        GameObject badgeObj = new GameObject("Badge");
+        badgeObj.transform.SetParent(rowObj.transform, false);
+        RectTransform badgeRect = badgeObj.AddComponent<RectTransform>();
+        badgeRect.anchorMin = new Vector2(0f, 0.5f);
+        badgeRect.anchorMax = new Vector2(0f, 0.5f);
+        badgeRect.pivot = new Vector2(0f, 0.5f);
+        badgeRect.anchoredPosition = new Vector2(16, 0);
+        badgeRect.sizeDelta = new Vector2(46, 46);
+
+        Image badgeImg = badgeObj.AddComponent<Image>();
+        badgeImg.sprite = CreateRoundedRectSprite(46, 46, 14, badgeColor, Color.white, 2, Color.clear);
+
+        GameObject numObj = new GameObject("Number");
+        numObj.transform.SetParent(badgeObj.transform, false);
+        RectTransform numRect = numObj.AddComponent<RectTransform>();
+        numRect.anchorMin = Vector2.zero;
+        numRect.anchorMax = Vector2.one;
+        numRect.sizeDelta = Vector2.zero;
+
+        TextMeshProUGUI numTxt = numObj.AddComponent<TextMeshProUGUI>();
+        numTxt.text = stepNumber;
+        numTxt.font = GetTMProFont();
+        numTxt.fontSize = 24;
+        numTxt.fontStyle = FontStyles.Bold;
+        numTxt.alignment = TextAlignmentOptions.Center;
+        numTxt.color = Color.white;
+        numTxt.raycastTarget = false;
+
+        // Texto do passo
+        GameObject textObj = new GameObject("Text");
+        textObj.transform.SetParent(rowObj.transform, false);
+        RectTransform textRect = textObj.AddComponent<RectTransform>();
+        textRect.anchorMin = new Vector2(0f, 0.5f);
+        textRect.anchorMax = new Vector2(1f, 0.5f);
+        textRect.pivot = new Vector2(0f, 0.5f);
+        textRect.anchoredPosition = new Vector2(78, 0);
+        textRect.sizeDelta = new Vector2(-94, 62);
+
+        TextMeshProUGUI stepTxt = textObj.AddComponent<TextMeshProUGUI>();
+        stepTxt.text = $"<b><color=#FFD94D>{title}:</color></b> {description}";
+        stepTxt.font = GetTMProFont();
+        stepTxt.fontSize = 21;
+        stepTxt.alignment = TextAlignmentOptions.MidlineLeft;
+        stepTxt.color = Color.white;
+        stepTxt.raycastTarget = false;
     }
 
     private void CreateHUDPanel()
@@ -1640,9 +1847,22 @@ public class GameUIController : MonoBehaviour
         }
 
         GameObject deliveryMat = GameObject.Find("tapeteee descarga");
-        if (deliveryMat != null)
+        if (deliveryMat != null && deliveryMat.scene == carDriver.gameObject.scene)
         {
             originalDeliveryMat = deliveryMat.GetComponent<Collider2D>();
+            // Mantém o tapete original fixo no lugar; paradas 2 e 3 usam o marcador "Parada de entrega"
+            moveDeliveryMat = false;
+
+            if (originalDeliveryMat is BoxCollider2D box &&
+                deliveryMat.TryGetComponent(out SpriteRenderer matRenderer) && matRenderer.sprite != null)
+            {
+                Bounds spriteBounds = matRenderer.sprite.bounds;
+                Vector2 center = spriteBounds.center;
+                if (matRenderer.flipX) center.x = -center.x;
+                if (matRenderer.flipY) center.y = -center.y;
+                box.offset = center;
+                box.size = spriteBounds.size;
+            }
         }
 
         deliveryStop = new GameObject("Parada de entrega");
@@ -1677,7 +1897,7 @@ public class GameUIController : MonoBehaviour
 
         if (point == originalDeliveryMat)
         {
-            if (completedDeliveries > 0)
+            if (completedDeliveries > 0 && !moveDeliveryMat)
             {
                 if (cargo >= RequiredDeliveryCargo) ShowWarning("Siga a seta at\u00E9 a pr\u00F3xima parada.");
                 return false;
@@ -1715,11 +1935,22 @@ public class GameUIController : MonoBehaviour
         if (completedDeliveries == DeliveryStops.Length)
         {
             deliveryStop.SetActive(false);
+            if (moveDeliveryMat) originalDeliveryMat.gameObject.SetActive(false);
             deliveryVictoryTime = Time.time + 1.3f;
             return;
         }
 
-        deliveryStop.transform.position = DeliveryStops[completedDeliveries];
+        Vector2 nextStop = DeliveryStops[completedDeliveries];
+        if (moveDeliveryMat)
+        {
+            Transform matTransform = originalDeliveryMat.transform;
+            Vector2 centerOffset = matTransform.TransformVector(originalDeliveryMat.offset);
+            Vector2 position = nextStop - centerOffset;
+            matTransform.position = new Vector3(position.x, position.y, matTransform.position.z);
+            return;
+        }
+
+        deliveryStop.transform.position = nextStop;
         deliveryStop.SetActive(true);
     }
 
@@ -1839,7 +2070,7 @@ public class GameUIController : MonoBehaviour
             if (completedDeliveries >= DeliveryStops.Length) return null;
             if (carDriver.cargo >= RequiredDeliveryCargo)
             {
-                return completedDeliveries == 0 && originalDeliveryMat != null
+                return originalDeliveryMat != null && (moveDeliveryMat || completedDeliveries == 0)
                     ? originalDeliveryMat.gameObject
                     : deliveryStop;
             }
