@@ -55,6 +55,8 @@ public class GameUIController : MonoBehaviour
     private RectTransform joystickKnob;
     private TextMeshProUGUI warningText;
     private float warningFadeTime = -1f;
+    private AudioSource introMusicSource;
+    private AudioSource gameplayMusicSource;
 
     // HUD child references
     private Slider healthSlider;
@@ -445,8 +447,33 @@ public class GameUIController : MonoBehaviour
         }
     }
 
+    private void SetupMusicSources()
+    {
+        if (introMusicSource == null)
+            introMusicSource = CreateMusicSource("Audio/intro_menu", 0.65f);
+
+        if (gameplayMusicSource == null)
+            gameplayMusicSource = CreateMusicSource("Audio/gameplay_music", 0.55f);
+    }
+
+    private AudioSource CreateMusicSource(string resourcePath, float volume)
+    {
+        AudioClip clip = Resources.Load<AudioClip>(resourcePath);
+        if (clip == null) return null;
+
+        AudioSource src = gameObject.AddComponent<AudioSource>();
+        src.clip = clip;
+        src.loop = true;
+        src.playOnAwake = false;
+        src.ignoreListenerPause = true;
+        src.volume = volume;
+        return src;
+    }
+
     private void CreateMenuPanel()
     {
+        SetupMusicSources();
+
         menuPanel = new GameObject("MenuPanel");
         menuPanel.transform.SetParent(mainCanvas.transform, false);
 
@@ -1156,6 +1183,27 @@ public class GameUIController : MonoBehaviour
             if (isPaused && IsDonuts2Scene) menuPanel.transform.SetAsLastSibling();
             menuPanel.SetActive(isPaused);
         }
+
+        if (introMusicSource != null && introMusicSource.clip != null)
+        {
+            if (isPaused && !introMusicSource.isPlaying)
+                introMusicSource.Play();
+            else if (!isPaused && introMusicSource.isPlaying)
+                introMusicSource.Stop();
+        }
+
+        if (gameplayMusicSource != null && gameplayMusicSource.clip != null)
+        {
+            if (isPaused)
+            {
+                if (gameplayMusicSource.isPlaying) gameplayMusicSource.Pause();
+            }
+            else if (!gameplayMusicSource.isPlaying)
+            {
+                if (gameplayMusicSource.time > 0f) gameplayMusicSource.UnPause();
+                else gameplayMusicSource.Play();
+            }
+        }
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (victoryPanel != null) victoryPanel.SetActive(false);
         if (victoryBackdrop != null) victoryBackdrop.gameObject.SetActive(false);
@@ -1206,6 +1254,7 @@ public class GameUIController : MonoBehaviour
     public void ShowGameOver()
     {
         Time.timeScale = 0f;
+        if (gameplayMusicSource != null && gameplayMusicSource.isPlaying) gameplayMusicSource.Stop();
 
         if (victoryBackdrop != null && missionPanel != null) missionPanel.SetActive(false);
 
@@ -1381,6 +1430,7 @@ public class GameUIController : MonoBehaviour
     public void ShowVictory()
     {
         Time.timeScale = 0f;
+        if (gameplayMusicSource != null && gameplayMusicSource.isPlaying) gameplayMusicSource.Stop();
 
         if (victoryBackdrop != null)
         {
