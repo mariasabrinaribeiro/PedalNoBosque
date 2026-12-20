@@ -13,6 +13,7 @@ public class EnemySpawner : MonoBehaviour
     [SerializeField] private float maxSpawnDist = 16f;
 
     private DriverPro player;
+    private bool spawnHostiles;
     private float nextSpawnTime;
     private Sprite enemySprite;
 
@@ -76,6 +77,9 @@ public class EnemySpawner : MonoBehaviour
         scoreForNextBoss = 1500;
         bossActive = false;
 
+        spawnHostiles = gameObject.scene.path != "Assets/Scenes/Girl power 2- Donuts 2.unity";
+        if (!spawnHostiles) return;
+
         // Load the sprite from Resources
         enemySprite = Resources.Load<Sprite>("monster");
 
@@ -123,7 +127,7 @@ public class EnemySpawner : MonoBehaviour
         // 2. Spawn standard enemies
         int activeEnemies = Enemy.ActiveEnemies.Count;
 
-        if (activeEnemies < maxEnemies && Time.time >= nextSpawnTime)
+        if (spawnHostiles && activeEnemies < maxEnemies && Time.time >= nextSpawnTime)
         {
             nextSpawnTime = Time.time + spawnInterval;
             SpawnEnemyAhead();
@@ -207,6 +211,8 @@ public class EnemySpawner : MonoBehaviour
 
     private void SpawnBossFight()
     {
+        if (!spawnHostiles) return;
+
         bossActive = true;
 
         // Clear all active enemies on screen

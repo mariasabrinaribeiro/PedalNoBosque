@@ -48,6 +48,24 @@ TagManager:
   - 
   - 
   m_SortingLayers:
+  - name: Ground
+    uniqueID: 192840671
+    locked: 0
   - name: Default
     uniqueID: 0
+    locked: 0
+  - name: Props
+    uniqueID: 613241753
+    locked: 0
+  - name: Pickups
+    uniqueID: 928537109
+    locked: 0
+  - name: Player
+    uniqueID: 1208354741
+    locked: 0
+  - name: Foreground
+    uniqueID: 1549076083
+    locked: 0
+  - name: UI
+    uniqueID: 1836742957
     locked: 0

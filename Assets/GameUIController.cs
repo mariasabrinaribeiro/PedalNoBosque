@@ -38,6 +38,7 @@ public class GameUIController : MonoBehaviour
     private GameObject hudPanel;
     private GameObject gameOverPanel;
     private GameObject victoryPanel;
+    private Image victoryBackdrop;
     private GameObject joystickContainer;
     private RectTransform joystickKnob;
     private TextMeshProUGUI warningText;
@@ -47,6 +48,7 @@ public class GameUIController : MonoBehaviour
     private Slider healthSlider;
     private TextMeshProUGUI cargoText;
     private TextMeshProUGUI scoreText;
+    private TextMeshProUGUI speedText;
     private TextMeshProUGUI hpLabelText;
 
     private RawImage vignetteImage;
@@ -63,6 +65,12 @@ public class GameUIController : MonoBehaviour
     // Navigation Pointer
     private GameObject navArrow;
     private SpriteRenderer navArrowSR;
+
+    private bool IsDonuts2Scene =>
+        mainCanvas != null && mainCanvas.gameObject.scene.path == "Assets/Scenes/Girl power 2- Donuts 2.unity";
+
+    private bool UsesAula2SortingLayers =>
+        mainCanvas != null && mainCanvas.gameObject.scene.path == "Assets/Scenes/aula 2.unity";
     private List<GameObject> cachedDeliveryPoints = new List<GameObject>();
     private float lastTargetSearchTime = -1f;
     private float targetSearchInterval = 0.25f;
@@ -192,7 +200,15 @@ public class GameUIController : MonoBehaviour
         {
             lastScoreValue = carDriver.score;
             lastSpeedValue = currentSpeedInt;
-            scoreText.text = "PONTOS: " + lastScoreValue.ToString("N0") + "   VEL: " + lastSpeedValue + " km/h";
+            if (speedText != null)
+            {
+                scoreText.text = "PONTOS: " + lastScoreValue.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
+                speedText.text = "VEL: " + lastSpeedValue + " km/h";
+            }
+            else
+            {
+                scoreText.text = "PONTOS: " + lastScoreValue.ToString("N0") + "   VEL: " + lastSpeedValue + " km/h";
+            }
 
             // Vitória ao atingir 10.000.000 (10 Milhões) ou mais pontos!
             if (lastScoreValue >= 10000000)
@@ -380,14 +396,12 @@ public class GameUIController : MonoBehaviour
         if (scoreText != null && scoreText.GetComponent<TextJuice>() == null) scoreText.gameObject.AddComponent<TextJuice>();
         if (hpLabelText != null && hpLabelText.GetComponent<TextJuice>() == null) hpLabelText.gameObject.AddComponent<TextJuice>();
 
-        // Spawn mobile controls
-        SpawnMobileHUD();
-
-        // Create Debug Console Panel
-        CreateDebugPanel();
-
-        // Create Gameplay Control Toggle Button
-        CreateGameplayControlToggle();
+        if (!IsDonuts2Scene)
+        {
+            SpawnMobileHUD();
+            CreateDebugPanel();
+            CreateGameplayControlToggle();
+        }
     }
 
     private void CreateMenuPanel()
@@ -399,7 +413,7 @@ public class GameUIController : MonoBehaviour
         Image panelImage = menuPanel.AddComponent<Image>();
 
         Sprite coverSprite = Resources.Load<Sprite>("art/title_screen_cover");
-        if (coverSprite != null)
+        if (coverSprite != null && !IsDonuts2Scene)
         {
             panelRect.anchorMin = Vector2.zero;
             panelRect.anchorMax = Vector2.one;
@@ -416,9 +430,9 @@ public class GameUIController : MonoBehaviour
             panelRect.anchorMax = new Vector2(0.5f, 0.5f);
             panelRect.pivot = new Vector2(0.5f, 0.5f);
             panelRect.anchoredPosition = Vector2.zero;
-            panelRect.sizeDelta = new Vector2(600, 750);
+            panelRect.sizeDelta = IsDonuts2Scene ? new Vector2(660, 660) : new Vector2(600, 750);
 
-            panelImage.sprite = CreateRoundedRectSprite(400, 500, 32, new Color(0.368f, 0.235f, 0.502f, 0.85f), candyPink, 4, shadowColor);
+            panelImage.sprite = CreateRoundedRectSprite(400, 500, 32, new Color(0.368f, 0.235f, 0.502f, IsDonuts2Scene ? 0.98f : 0.85f), candyPink, 4, shadowColor);
             panelImage.type = Image.Type.Sliced;
         }
 
@@ -427,7 +441,7 @@ public class GameUIController : MonoBehaviour
         {
             playButton.SetParent(menuPanel.transform, false);
             RectTransform playRect = playButton.GetComponent<RectTransform>();
-            playRect.anchoredPosition = new Vector2(0, 120);
+            playRect.anchoredPosition = new Vector2(0, IsDonuts2Scene ? -120 : 120);
             playRect.sizeDelta = new Vector2(350, 95);
         }
 
@@ -435,7 +449,7 @@ public class GameUIController : MonoBehaviour
         {
             exitButton.SetParent(menuPanel.transform, false);
             RectTransform exitRect = exitButton.GetComponent<RectTransform>();
-            exitRect.anchoredPosition = new Vector2(0, -60);
+            exitRect.anchoredPosition = new Vector2(0, IsDonuts2Scene ? -238 : -60);
             exitRect.sizeDelta = new Vector2(350, 95);
         }
 
@@ -447,7 +461,7 @@ public class GameUIController : MonoBehaviour
         titleRect.sizeDelta = new Vector2(500, 100);
 
         TextMeshProUGUI titleText = titleObj.AddComponent<TextMeshProUGUI>();
-        titleText.text = "GIRL POWER";
+        titleText.text = IsDonuts2Scene ? "COMO JOGAR" : "GIRL POWER";
         titleText.font = GetTMProFont();
         titleText.fontSize = 36;
         titleText.fontStyle = FontStyles.Bold;
@@ -455,10 +469,30 @@ public class GameUIController : MonoBehaviour
         titleText.color = Color.white;
         titleText.outlineColor = candyPurple;
         titleText.outlineWidth = 0.25f;
+
+        if (IsDonuts2Scene)
+        {
+            GameObject instructions = new GameObject("HowToPlay");
+            instructions.transform.SetParent(menuPanel.transform, false);
+
+            TextMeshProUGUI instructionsText = instructions.AddComponent<TextMeshProUGUI>();
+            instructionsText.rectTransform.anchoredPosition = new Vector2(0, 75);
+            instructionsText.rectTransform.sizeDelta = new Vector2(560, 240);
+            instructionsText.font = GetTMProFont();
+            instructionsText.fontSize = 25;
+            instructionsText.color = Color.white;
+            instructionsText.alignment = TextAlignmentOptions.MidlineLeft;
+            instructionsText.raycastTarget = false;
+            instructionsText.text =
+                "<b>1. Dirija.</b> Toque e arraste na dire\u00E7\u00E3o desejada. No computador, use WASD ou as setas.\n\n" +
+                "<b>2. Recolha.</b> Passe com o carro sobre os sorvetes para encher a carga.\n\n" +
+                "<b>3. Entregue.</b> Passe pela \u00E1rea de descarga para ganhar pontos. Chegue a 10 milh\u00F5es para vencer.";
+        }
     }
 
     private void CreateHUDPanel()
     {
+        bool compactHud = UsesAula2SortingLayers;
         hudPanel = new GameObject("HUDPanel");
         hudPanel.transform.SetParent(mainCanvas.transform, false);
 
@@ -467,10 +501,12 @@ public class GameUIController : MonoBehaviour
         rect.anchorMax = new Vector2(0.5f, 1f);
         rect.pivot = new Vector2(0.5f, 1f);
         rect.anchoredPosition = new Vector2(0, -20);
-        rect.sizeDelta = new Vector2(950, 130);
+        rect.sizeDelta = new Vector2(950, compactHud ? 91 : 130);
 
         Image img = hudPanel.AddComponent<Image>();
-        img.sprite = CreateRoundedRectSprite(950, 130, 24, new Color(0.368f, 0.235f, 0.502f, 0.8f), candyPink, 3, shadowColor);
+        img.sprite = CreateRoundedRectSprite(950, compactHud ? 91 : 130, 24,
+            new Color(0.368f, 0.235f, 0.502f, compactHud ? 0.85f : 0.8f), candyPink, 3,
+            compactHud ? Color.clear : shadowColor, compactHud ? new Vector4(24, 24, 24, 24) : Vector4.zero);
         img.type = Image.Type.Sliced;
 
         // 1. Health slider (Slider de Vida)
@@ -480,8 +516,8 @@ public class GameUIController : MonoBehaviour
         sliderRect.anchorMin = new Vector2(0f, 0.5f);
         sliderRect.anchorMax = new Vector2(0f, 0.5f);
         sliderRect.pivot = new Vector2(0f, 0.5f);
-        sliderRect.anchoredPosition = new Vector2(50, 0);
-        sliderRect.sizeDelta = new Vector2(250, 30);
+        sliderRect.anchoredPosition = compactHud ? new Vector2(28, -17) : new Vector2(50, 0);
+        sliderRect.sizeDelta = compactHud ? new Vector2(260, 18) : new Vector2(250, 30);
 
         healthSlider = sliderObj.AddComponent<Slider>();
 
@@ -492,14 +528,16 @@ public class GameUIController : MonoBehaviour
         bgRect.anchorMin = Vector2.zero;
         bgRect.anchorMax = Vector2.one;
         Image bgImg = bgObj.AddComponent<Image>();
-        bgImg.sprite = CreateRoundedRectSprite(250, 30, 8, candyPurple, candyPurple, 0, new Color(0,0,0,0));
+        Color trackColor = compactHud ? new Color32(36, 22, 52, 255) : candyPurple;
+        bgImg.sprite = CreateRoundedRectSprite(compactHud ? 260 : 250, compactHud ? 18 : 30,
+            compactHud ? 6 : 8, trackColor, trackColor, 0, Color.clear);
 
         GameObject fillArea = new GameObject("Fill Area");
         fillArea.transform.SetParent(sliderObj.transform, false);
         RectTransform fillAreaRect = fillArea.AddComponent<RectTransform>();
         fillAreaRect.anchorMin = Vector2.zero;
         fillAreaRect.anchorMax = Vector2.one;
-        fillAreaRect.sizeDelta = Vector2.zero;
+        fillAreaRect.sizeDelta = compactHud ? new Vector2(-4, -4) : Vector2.zero;
 
         GameObject fillObj = new GameObject("Fill");
         fillObj.transform.SetParent(fillArea.transform, false);
@@ -508,7 +546,8 @@ public class GameUIController : MonoBehaviour
         fillRect.anchorMin = Vector2.zero;
         fillRect.anchorMax = Vector2.one;
         Image fillImg = fillObj.AddComponent<Image>();
-        fillImg.sprite = CreateRoundedRectSprite(250, 30, 8, candyPink, candyPink, 0, new Color(0,0,0,0));
+        fillImg.sprite = CreateRoundedRectSprite(compactHud ? 256 : 250, compactHud ? 14 : 30,
+            compactHud ? 5 : 8, candyPink, candyPink, 0, Color.clear);
 
         healthSlider.fillRect = fillRect;
         healthSlider.minValue = 0;
@@ -519,12 +558,16 @@ public class GameUIController : MonoBehaviour
         GameObject hpLabelObj = new GameObject("Label");
         hpLabelObj.transform.SetParent(sliderObj.transform, false);
         RectTransform hpLabelRect = hpLabelObj.AddComponent<RectTransform>();
-        hpLabelRect.anchoredPosition = new Vector2(0, 35);
-        hpLabelRect.sizeDelta = new Vector2(250, 40);
+        if (compactHud)
+        {
+            hpLabelRect.anchorMin = hpLabelRect.anchorMax = hpLabelRect.pivot = new Vector2(0f, 0.5f);
+        }
+        hpLabelRect.anchoredPosition = new Vector2(0, compactHud ? 30 : 35);
+        hpLabelRect.sizeDelta = compactHud ? new Vector2(260, 26) : new Vector2(250, 40);
         hpLabelText = hpLabelObj.AddComponent<TextMeshProUGUI>();
         hpLabelText.text = "VIDA: 100%";
         hpLabelText.font = GetTMProFont();
-        hpLabelText.fontSize = 20;
+        hpLabelText.fontSize = compactHud ? 22 : 20;
         hpLabelText.fontStyle = FontStyles.Bold;
         hpLabelText.alignment = TextAlignmentOptions.Left;
         hpLabelText.color = Color.white;
@@ -538,8 +581,8 @@ public class GameUIController : MonoBehaviour
         cargoRect.anchorMin = new Vector2(0.5f, 0.5f);
         cargoRect.anchorMax = new Vector2(0.5f, 0.5f);
         cargoRect.pivot = new Vector2(0.5f, 0.5f);
-        cargoRect.anchoredPosition = new Vector2(-60, 0);
-        cargoRect.sizeDelta = new Vector2(300, 80);
+        cargoRect.anchoredPosition = new Vector2(compactHud ? 0 : -60, 0);
+        cargoRect.sizeDelta = compactHud ? new Vector2(280, 44) : new Vector2(300, 80);
 
         cargoText = cargoObj.AddComponent<TextMeshProUGUI>();
         cargoText.text = "SORVETES: 0 / 3";
@@ -558,22 +601,41 @@ public class GameUIController : MonoBehaviour
         scoreRect.anchorMin = new Vector2(1f, 0.5f);
         scoreRect.anchorMax = new Vector2(1f, 0.5f);
         scoreRect.pivot = new Vector2(1f, 0.5f);
-        scoreRect.anchoredPosition = new Vector2(-50, 0);
-        scoreRect.sizeDelta = new Vector2(250, 80);
+        scoreRect.anchoredPosition = compactHud ? new Vector2(-28, 14) : new Vector2(-50, 0);
+        scoreRect.sizeDelta = compactHud ? new Vector2(270, 34) : new Vector2(250, 80);
 
         scoreText = scoreObj.AddComponent<TextMeshProUGUI>();
         scoreText.text = "PONTOS: 0";
         scoreText.font = GetTMProFont();
-        scoreText.fontSize = 24;
+        scoreText.fontSize = compactHud ? 28 : 24;
         scoreText.fontStyle = FontStyles.Bold;
         scoreText.alignment = TextAlignmentOptions.Right;
         scoreText.color = Color.white;
         scoreText.outlineColor = candyPurple;
         scoreText.outlineWidth = 0.2f;
 
+        if (compactHud)
+        {
+            GameObject speedObj = new GameObject("TxtSpeed");
+            speedObj.transform.SetParent(hudPanel.transform, false);
+            speedText = speedObj.AddComponent<TextMeshProUGUI>();
+            RectTransform speedRect = speedText.rectTransform;
+            speedRect.anchorMin = speedRect.anchorMax = speedRect.pivot = new Vector2(1f, 0.5f);
+            speedRect.anchoredPosition = new Vector2(-28, -19);
+            speedRect.sizeDelta = new Vector2(270, 26);
+            speedText.text = "VEL: 0 km/h";
+            speedText.font = scoreText.font;
+            speedText.fontSize = 19;
+            speedText.alignment = TextAlignmentOptions.Right;
+            speedText.color = new Color32(230, 208, 239, 255);
+            speedText.raycastTarget = false;
+        }
+
         // 4. Center Screen Warning Text
         GameObject warnObj = new GameObject("TxtWarning");
         warnObj.transform.SetParent(mainCanvas.transform, false);
+        if (UsesAula2SortingLayers)
+            warnObj.transform.SetSiblingIndex(hudPanel.transform.GetSiblingIndex());
         RectTransform warnRect = warnObj.AddComponent<RectTransform>();
         warnRect.anchorMin = new Vector2(0.5f, 0.7f);
         warnRect.anchorMax = new Vector2(0.5f, 0.7f);
@@ -811,9 +873,14 @@ public class GameUIController : MonoBehaviour
 
     private void SetGameState(bool isPaused)
     {
-        if (menuPanel != null) menuPanel.SetActive(isPaused);
+        if (menuPanel != null)
+        {
+            if (isPaused && IsDonuts2Scene) menuPanel.transform.SetAsLastSibling();
+            menuPanel.SetActive(isPaused);
+        }
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (victoryPanel != null) victoryPanel.SetActive(false);
+        if (victoryBackdrop != null) victoryBackdrop.gameObject.SetActive(false);
         if (hudPanel != null) hudPanel.SetActive(!isPaused);
         if (gameplayToggleBtnObj != null) gameplayToggleBtnObj.SetActive(!isPaused);
 
@@ -862,6 +929,8 @@ public class GameUIController : MonoBehaviour
     {
         Time.timeScale = 0f;
 
+        if (victoryBackdrop != null && missionPanel != null) missionPanel.SetActive(false);
+
         if (hudPanel != null) hudPanel.SetActive(false);
         if (menuPanel != null) menuPanel.SetActive(false);
         if (pauseButton != null) pauseButton.gameObject.SetActive(false);
@@ -887,6 +956,21 @@ public class GameUIController : MonoBehaviour
 
     private void CreateVictoryPanel()
     {
+        bool isDonuts2 = IsDonuts2Scene;
+        if (isDonuts2)
+        {
+            GameObject backdrop = new GameObject("VictoryBackdrop");
+            backdrop.transform.SetParent(mainCanvas.transform, false);
+            RectTransform backdropRect = backdrop.AddComponent<RectTransform>();
+            backdropRect.anchorMin = Vector2.zero;
+            backdropRect.anchorMax = Vector2.one;
+            backdropRect.offsetMin = Vector2.zero;
+            backdropRect.offsetMax = Vector2.zero;
+            victoryBackdrop = backdrop.AddComponent<Image>();
+            victoryBackdrop.color = new Color(0f, 0f, 0f, 0.70f);
+            backdrop.SetActive(false);
+        }
+
         victoryPanel = new GameObject("VictoryPanel");
         victoryPanel.transform.SetParent(mainCanvas.transform, false);
 
@@ -895,7 +979,7 @@ public class GameUIController : MonoBehaviour
         panelRect.anchorMax = new Vector2(0.5f, 0.5f);
         panelRect.pivot = new Vector2(0.5f, 0.5f);
         panelRect.anchoredPosition = Vector2.zero;
-        panelRect.sizeDelta = new Vector2(600, 750);
+        panelRect.sizeDelta = new Vector2(600, isDonuts2 ? 620 : 750);
 
         Image panelImage = victoryPanel.AddComponent<Image>();
         Color goldTheme = new Color(1f, 0.85f, 0f, 0.95f);
@@ -906,7 +990,7 @@ public class GameUIController : MonoBehaviour
         GameObject titleObj = new GameObject("VictoryTitle");
         titleObj.transform.SetParent(victoryPanel.transform, false);
         RectTransform titleRect = titleObj.AddComponent<RectTransform>();
-        titleRect.anchoredPosition = new Vector2(0, 240);
+        titleRect.anchoredPosition = new Vector2(0, isDonuts2 ? 215 : 240);
         titleRect.sizeDelta = new Vector2(500, 100);
 
         TextMeshProUGUI titleText = titleObj.AddComponent<TextMeshProUGUI>();
@@ -923,13 +1007,13 @@ public class GameUIController : MonoBehaviour
         GameObject subObj = new GameObject("VictorySubtitle");
         subObj.transform.SetParent(victoryPanel.transform, false);
         RectTransform subRect = subObj.AddComponent<RectTransform>();
-        subRect.anchoredPosition = new Vector2(0, 170);
+        subRect.anchoredPosition = new Vector2(0, isDonuts2 ? 135 : 170);
         subRect.sizeDelta = new Vector2(500, 60);
 
         TextMeshProUGUI subText = subObj.AddComponent<TextMeshProUGUI>();
-        subText.text = "VOCÊ VENCEU O BARÃO!";
+        subText.text = isDonuts2 ? "FASE CONCLU\u00CDDA!" : "VOC\u00CA VENCEU O BAR\u00C3O!";
         subText.font = GetTMProFont();
-        subText.fontSize = 20;
+        subText.fontSize = isDonuts2 ? 26 : 20;
         subText.fontStyle = FontStyles.Bold;
         subText.alignment = TextAlignmentOptions.Center;
         subText.color = Color.white;
@@ -938,7 +1022,7 @@ public class GameUIController : MonoBehaviour
         GameObject scoreLabelObj = new GameObject("VictoryScore");
         scoreLabelObj.transform.SetParent(victoryPanel.transform, false);
         RectTransform scoreLabelRect = scoreLabelObj.AddComponent<RectTransform>();
-        scoreLabelRect.anchoredPosition = new Vector2(0, 90);
+        scoreLabelRect.anchoredPosition = new Vector2(0, isDonuts2 ? 60 : 90);
         scoreLabelRect.sizeDelta = new Vector2(500, 80);
 
         TextMeshProUGUI scoreLabel = scoreLabelObj.AddComponent<TextMeshProUGUI>();
@@ -958,7 +1042,9 @@ public class GameUIController : MonoBehaviour
 
         Button restartBtn = restartBtnObj.AddComponent<Button>();
         Image restartImg = restartBtnObj.AddComponent<Image>();
-        restartImg.sprite = CreateRoundedRectSprite(350, 95, 20, candyPink, candyPurple, 4, shadowColor);
+        restartImg.sprite = CreateRoundedRectSprite(350, 95, 20,
+            isDonuts2 ? new Color(1f, 0.78f, 0.91f) : candyPink, candyPurple, 4, shadowColor);
+        if (isDonuts2) restartBtn.targetGraphic = restartImg;
         restartImg.type = Image.Type.Simple;
 
         GameObject restartTxtObj = new GameObject("Text");
@@ -970,10 +1056,10 @@ public class GameUIController : MonoBehaviour
         TextMeshProUGUI restartTxt = restartTxtObj.AddComponent<TextMeshProUGUI>();
         restartTxt.text = "JOGAR DE NOVO";
         restartTxt.font = GetTMProFont();
-        restartTxt.fontSize = 24;
+        restartTxt.fontSize = isDonuts2 ? 28 : 24;
         restartTxt.fontStyle = FontStyles.Bold;
         restartTxt.alignment = TextAlignmentOptions.Center;
-        restartTxt.color = Color.white;
+        restartTxt.color = isDonuts2 ? new Color(0.19f, 0.11f, 0.27f) : Color.white;
 
         restartBtn.onClick.AddListener(() => RestartLevel());
         AddJuicyAnimations(restartBtnObj);
@@ -982,12 +1068,15 @@ public class GameUIController : MonoBehaviour
         GameObject exitBtnObj = new GameObject("BtnVictoryExit");
         exitBtnObj.transform.SetParent(victoryPanel.transform, false);
         RectTransform exitRect = exitBtnObj.AddComponent<RectTransform>();
-        exitRect.anchoredPosition = new Vector2(0, -200);
+        exitRect.anchoredPosition = new Vector2(0, isDonuts2 ? -175 : -200);
         exitRect.sizeDelta = new Vector2(350, 95);
 
         Button exitBtn = exitBtnObj.AddComponent<Button>();
         Image exitImg = exitBtnObj.AddComponent<Image>();
-        exitImg.sprite = CreateRoundedRectSprite(350, 95, 20, candyLightPurple, candyPurple, 4, shadowColor);
+        exitImg.sprite = CreateRoundedRectSprite(350, 95, 20,
+            isDonuts2 ? new Color(0.31f, 0.20f, 0.43f) : candyLightPurple,
+            isDonuts2 ? new Color(0.72f, 0.59f, 0.82f) : candyPurple, 4, shadowColor);
+        if (isDonuts2) exitBtn.targetGraphic = exitImg;
         exitImg.type = Image.Type.Simple;
 
         GameObject exitTxtObj = new GameObject("Text");
@@ -999,7 +1088,7 @@ public class GameUIController : MonoBehaviour
         TextMeshProUGUI exitTxt = exitTxtObj.AddComponent<TextMeshProUGUI>();
         exitTxt.text = "SAIR";
         exitTxt.font = GetTMProFont();
-        exitTxt.fontSize = 24;
+        exitTxt.fontSize = isDonuts2 ? 28 : 24;
         exitTxt.fontStyle = FontStyles.Bold;
         exitTxt.alignment = TextAlignmentOptions.Center;
         exitTxt.color = Color.white;
@@ -1013,6 +1102,14 @@ public class GameUIController : MonoBehaviour
     public void ShowVictory()
     {
         Time.timeScale = 0f;
+
+        if (victoryBackdrop != null)
+        {
+            if (missionPanel != null) missionPanel.SetActive(false);
+            victoryBackdrop.transform.SetAsLastSibling();
+            victoryBackdrop.gameObject.SetActive(true);
+            victoryPanel.transform.SetAsLastSibling();
+        }
 
         if (hudPanel != null) hudPanel.SetActive(false);
         if (menuPanel != null) menuPanel.SetActive(false);
@@ -1467,6 +1564,8 @@ public class GameUIController : MonoBehaviour
             // Create a perfect 128x128 circle by setting cornerRadius to 64
             matSR.sprite = CreateRoundedRectSprite(128, 128, 64, semiPink, candyPurple, 4, new Color(0, 0, 0, 0));
             matSR.sortingOrder = 5; // Render on top of road/grass layer
+            if (UsesAula2SortingLayers)
+                matSR.sortingLayerName = "Ground";
 
             // Name and collider: give the mat a delivery-friendly name and trigger collider
             // so delivery detection (by name search or trigger) works when the car drives over it.
@@ -1489,6 +1588,8 @@ public class GameUIController : MonoBehaviour
         // Draw pixel-art arrow pointing UP
         navArrowSR.sprite = CreateArrowSprite(48, 48, candyPink, candyPurple, 4);
         navArrowSR.sortingOrder = 25;
+        if (UsesAula2SortingLayers)
+            navArrowSR.sortingLayerName = "UI";
         navArrow.SetActive(false);
     }
 
@@ -1596,7 +1697,7 @@ public class GameUIController : MonoBehaviour
     }
 
     // Dynamic sprite generators
-    private Sprite CreateRoundedRectSprite(int width, int height, int cornerRadius, Color baseColor, Color borderColor, int borderWidth, Color shadowColor)
+    private Sprite CreateRoundedRectSprite(int width, int height, int cornerRadius, Color baseColor, Color borderColor, int borderWidth, Color shadowColor, Vector4 spriteBorder = default)
     {
         Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
         tex.filterMode = FilterMode.Point;
@@ -1617,6 +1718,12 @@ public class GameUIController : MonoBehaviour
 
         DrawRoundedRect(tex, 0, 0, width, height, cornerRadius, baseColor, borderColor, borderWidth);
         tex.Apply();
+        if (spriteBorder != Vector4.zero)
+        {
+            return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f),
+                100f, 0, SpriteMeshType.FullRect, spriteBorder);
+        }
+
         return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
     }
 
@@ -1778,7 +1885,7 @@ public class GameUIController : MonoBehaviour
                 parent = parent.parent;
             }
 
-            if (!isInsideMenuOrGameOver &&
+            if (graphic != victoryBackdrop && !isInsideMenuOrGameOver &&
                 graphic.GetComponentInParent<Button>() == null &&
                 graphic.GetComponentInParent<EventTrigger>() == null &&
                 graphic.GetComponentInParent<TMP_InputField>() == null &&
@@ -2090,6 +2197,8 @@ public class GameUIController : MonoBehaviour
     {
         missionPanel = new GameObject("MissionPanel");
         missionPanel.transform.SetParent(mainCanvas.transform, false);
+        if (UsesAula2SortingLayers || IsDonuts2Scene)
+            missionPanel.SetActive(false);
 
         RectTransform rect = missionPanel.AddComponent<RectTransform>();
         rect.anchorMin = new Vector2(0f, 1f);
