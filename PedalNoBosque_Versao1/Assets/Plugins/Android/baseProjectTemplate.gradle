@@ -1,0 +1,18 @@
+plugins {
+    id 'com.android.application' version '7.4.2' apply false
+    id 'com.android.library' version '7.4.2' apply false
+}
+
+subprojects {
+    configurations.all {
+        resolutionStrategy {
+            // Evita crash do D8 no Unity 2022.3 com androidx.core:core:1.15.0 em :launcher e :unityLibrary
+            force 'androidx.core:core:1.13.1'
+            force 'androidx.core:core-ktx:1.13.1'
+        }
+    }
+}
+
+task clean(type: Delete) {
+    delete rootProject.buildDir
+}

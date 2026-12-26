@@ -73,8 +73,29 @@ namespace FlorestaBicicleta
                 new Color(1f, 0.97f, 0.86f, 1f));
 
             headerStarsText = CreateTMP(header.transform, "Stars", "0 Estrelas",
-                21, new Vector2(215f, 0f), new Vector2(220f, 36f), TextAlignmentOptions.Right,
+                21, new Vector2(130f, 0f), new Vector2(170f, 36f), TextAlignmentOptions.Right,
                 new Color(1f, 0.90f, 0.42f, 1f));
+
+            CreateButton(header.transform, "BtnAdEstrelas", "+15 ★ Vídeo",
+                new Vector2(284f, 0f), new Vector2(124f, 36f),
+                new Color(0.32f, 0.54f, 0.78f, 0.98f), 14, () =>
+                {
+                    MonetizationAdsManager.EnsureInstance().ShowRewardedForStars("workshop_stars", 15, success =>
+                    {
+                        if (success)
+                        {
+                            if (PlayerProgressManager.Instance != null && headerStarsText != null)
+                                headerStarsText.text = $"{PlayerProgressManager.Instance.Data.starsAvailable} Estrelas";
+                            RefreshWorkshopItems();
+                            if (footerFeedbackText != null)
+                                footerFeedbackText.text = "+15 Estrelas recebidas! Aproveite na Oficina.";
+                        }
+                        else if (footerFeedbackText != null)
+                        {
+                            footerFeedbackText.text = "Anúncio indisponível no momento. Tente novamente em instantes!";
+                        }
+                    });
+                });
 
             CreateButton(header.transform, "BtnFechar", "Fechar",
                 new Vector2(410f, 0f), new Vector2(110f, 38f),

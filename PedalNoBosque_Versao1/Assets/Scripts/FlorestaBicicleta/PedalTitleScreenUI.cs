@@ -77,6 +77,9 @@ namespace FlorestaBicicleta
         private TextMeshProUGUI missionRewardsTMP;
         private TextMeshProUGUI missionContinueTMP;
         private TextMeshProUGUI missionNextChallengeTMP;
+        private Button missionAdBonusBtn;
+        private TextMeshProUGUI missionAdBonusTMP;
+        private bool missionAdClaimedThisScreen;
 
         // 6. Tela de Desafio Não Concluído
         private GameObject challengeFailedPanel;
@@ -293,6 +296,7 @@ namespace FlorestaBicicleta
             BuildParentsInfoPanel(canvasParent);
             BuildStorePanel(canvasParent);
             PlayStoreCatalog.EnsureInstance();
+            MonetizationAdsManager.EnsureInstance();
 
             LocalizationManager.OnLanguageChanged += RefreshLocalizedTexts;
             ApplySavedSettingsToRuntime();
@@ -497,6 +501,7 @@ namespace FlorestaBicicleta
             }
             Time.timeScale = 1f;
             SetFlowState(GameFlowState.TitleScreen);
+            MonetizationAdsManager.EnsureInstance().TryShowSoftInterstitial("return_to_menu");
         }
 
         public void ShowMissionComplete(string title, string description, string rewardsSummary)
@@ -504,6 +509,9 @@ namespace FlorestaBicicleta
             if (missionTitleTMP != null) missionTitleTMP.text = string.IsNullOrEmpty(title) ? "MISSÃO CONCLUÍDA!" : title;
             if (missionSubtitleTMP != null) missionSubtitleTMP.text = description;
             if (missionRewardsTMP != null) missionRewardsTMP.text = rewardsSummary;
+            missionAdClaimedThisScreen = false;
+            if (missionAdBonusBtn != null) missionAdBonusBtn.interactable = true;
+            if (missionAdBonusTMP != null) missionAdBonusTMP.text = "+10 Estrelas Bônus (Vídeo)";
             FlorestaSoundFX.Instance?.PlayDiamond();
             SetFlowState(GameFlowState.MissionComplete);
         }
@@ -705,26 +713,50 @@ namespace FlorestaBicicleta
         {
             missionCompletePanel = CreateCard(parent, "MissionCompletePanel",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(560f, 330f),
+                Vector2.zero, new Vector2(560f, 380f),
                 new Color(0.97f, 0.94f, 0.88f, 0.99f));
 
             missionTitleTMP = CreateTMP(missionCompletePanel.transform, "MissionTitle", "MISSÃO CONCLUÍDA!",
-                28, new Vector2(0f, 114f), new Vector2(500f, 40f), new Color(0.20f, 0.48f, 0.32f, 1f));
+                28, new Vector2(0f, 138f), new Vector2(500f, 40f), new Color(0.20f, 0.48f, 0.32f, 1f));
 
             missionSubtitleTMP = CreateTMP(missionCompletePanel.transform, "MissionSub",
                 "Você ajudou os amigos do bosque com carinho e dedicação!",
-                17, new Vector2(0f, 46f), new Vector2(490f, 64f), new Color(0.28f, 0.24f, 0.20f, 1f));
+                17, new Vector2(0f, 70f), new Vector2(490f, 64f), new Color(0.28f, 0.24f, 0.20f, 1f));
 
             GameObject rewardBadge = CreatePill(missionCompletePanel.transform, "RewardBadge",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -20f), new Vector2(450f, 44f),
+                new Vector2(0f, 6f), new Vector2(450f, 44f),
                 new Color(0.92f, 0.84f, 0.62f, 0.95f));
             missionRewardsTMP = CreateTMP(rewardBadge.transform, "MissionRewards",
                 "Recompensas: +3 Estrelas  |  +200 Pontos  |  Progresso Salvo!",
                 16, Vector2.zero, new Vector2(430f, 36f), new Color(0.24f, 0.36f, 0.22f, 1f));
 
+            var btnAdBonus = CreatePillButton(missionCompletePanel.transform, "BtnBonusEstrelasAd", "+10 Estrelas Bônus (Vídeo)",
+                new Vector2(0f, -64f), new Vector2(320f, 44f),
+                new Color(0.36f, 0.54f, 0.78f, 0.98f), 16, () =>
+                {
+                    if (missionAdClaimedThisScreen) return;
+                    if (missionAdBonusBtn != null) missionAdBonusBtn.interactable = false;
+                    MonetizationAdsManager.EnsureInstance().ShowRewardedForStars("mission_bonus", 10, success =>
+                    {
+                        if (success)
+                        {
+                            missionAdClaimedThisScreen = true;
+                            if (missionAdBonusTMP != null) missionAdBonusTMP.text = "+10 Estrelas Recebidas ✓";
+                            if (missionRewardsTMP != null) missionRewardsTMP.text += "  (+10 Bônus!)";
+                        }
+                        else
+                        {
+                            if (missionAdBonusBtn != null) missionAdBonusBtn.interactable = true;
+                            if (missionAdBonusTMP != null) missionAdBonusTMP.text = "Vídeo indisponível — tentar depois";
+                        }
+                    });
+                });
+            missionAdBonusBtn = btnAdBonus.GetComponent<Button>();
+            missionAdBonusTMP = btnAdBonus.GetComponentInChildren<TextMeshProUGUI>();
+
             var btnCont = CreatePillButton(missionCompletePanel.transform, "BtnContinuarExplorando", "Continuar Explorando",
-                new Vector2(-128f, -102f), new Vector2(230f, 48f),
+                new Vector2(-128f, -132f), new Vector2(230f, 48f),
                 new Color(0.28f, 0.62f, 0.42f, 0.98f), 17, () =>
                 {
                     SetFlowState(GameFlowState.Playing);
@@ -733,7 +765,7 @@ namespace FlorestaBicicleta
             missionContinueTMP = btnCont.GetComponentInChildren<TextMeshProUGUI>();
 
             var btnNext = CreatePillButton(missionCompletePanel.transform, "BtnProximoDesafio", "Proximo Desafio",
-                new Vector2(128f, -102f), new Vector2(230f, 48f),
+                new Vector2(128f, -132f), new Vector2(230f, 48f),
                 new Color(0.84f, 0.56f, 0.22f, 0.98f), 17, () =>
                 {
                     SetFlowState(GameFlowState.Playing);
