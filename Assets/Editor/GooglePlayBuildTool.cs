@@ -359,6 +359,17 @@ public class GooglePlayBuildTool : EditorWindow
                 RunBuild(isAppBundle: false, isDevelopment: developmentTestApk);
             }
         }
+
+        EditorGUILayout.Space(4);
+        if (GUILayout.Button("Capturar Screenshot para Google Play (Play Mode)", GUILayout.Height(28)))
+        {
+            string shotDir = Path.GetFullPath("Builds/Screenshots");
+            Directory.CreateDirectory(shotDir);
+            string shotPath = Path.Combine(shotDir, $"GirlPower_{DateTime.Now:yyyyMMdd_HHmmss}.png");
+            ScreenCapture.CaptureScreenshot(shotPath);
+            lastBuildLog = $"Screenshot agendada: {shotPath}";
+            lastBuildMessageType = MessageType.Info;
+        }
     }
 
     private void ApplyRecommendedSettings()

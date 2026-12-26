@@ -84,6 +84,12 @@ public class GameUIController : MonoBehaviour
     private RectTransform edgeNavArrow;
     private Image edgeNavImage;
     private float lastHapticTime = -1f;
+    private float nextTrailTime = 0f;
+    private Sprite cachedPuffSprite;
+    private bool usedReviveAdThisRun = false;
+    private bool usedDoublePointsThisRun = false;
+    private GameObject reviveAdBtnObj;
+    private GameObject doublePointsAdBtnObj;
 
     private bool IsDonuts2Scene =>
         mainCanvas != null && mainCanvas.gameObject.scene.path.Contains("Donuts");
@@ -150,6 +156,11 @@ public class GameUIController : MonoBehaviour
         if (GameAudioController.Instance == null && controllerObj.GetComponent<GameAudioController>() == null)
         {
             controllerObj.AddComponent<GameAudioController>();
+        }
+
+        if (AdsManager.Instance == null && controllerObj.GetComponent<AdsManager>() == null)
+        {
+            controllerObj.AddComponent<AdsManager>();
         }
 
         if (MissionManager.Instance == null && controllerObj.GetComponent<MissionManager>() == null)
@@ -237,26 +248,22 @@ public class GameUIController : MonoBehaviour
             cargoText.text = (IsDonuts2Scene ? "DONUTS: " : "SORVETES: ") + lastCargoValue + " / " + lastMaxCargoValue;
         }
         
-        int currentSpeedInt = Mathf.RoundToInt(carDriver.displaySpeed * 10f);
-        if (scoreText != null && (carDriver.score != lastScoreValue || currentSpeedInt != lastSpeedValue))
+        if (scoreText != null && carDriver.score != lastScoreValue)
         {
             lastScoreValue = carDriver.score;
-            lastSpeedValue = currentSpeedInt;
-            if (speedText != null)
-            {
-                scoreText.text = "PONTOS: " + lastScoreValue.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
-                speedText.text = "VEL: " + lastSpeedValue + " km/h";
-            }
-            else
-            {
-                scoreText.text = "PONTOS: " + lastScoreValue.ToString("N0") + "   VEL: " + lastSpeedValue + " km/h";
-            }
+            scoreText.text = "PONTOS: " + lastScoreValue.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
 
             // Vitória ao atingir 10.000.000 (10 Milhões) ou mais pontos!
             if (!IsDonuts2Scene && lastScoreValue >= 10000000)
             {
                 ShowVictory();
             }
+        }
+
+        if (IsDonuts2Scene && Time.timeScale > 0f && carDriver != null && carDriver.displaySpeed > 1.2f && Time.time >= nextTrailTime)
+        {
+            nextTrailTime = Time.time + 0.12f;
+            SpawnCandyTrailPuff(carDriver.transform.position - carDriver.transform.up * 0.8f);
         }
 
         if (deliveryVictoryTime > 0f && Time.timeScale > 0f && Time.time >= deliveryVictoryTime)
@@ -630,6 +637,72 @@ public class GameUIController : MonoBehaviour
                 howToPlayPopup.transform.SetAsLastSibling();
             });
         }
+
+        // Botão discreto de escolha de cor/skin do carrinho no canto inferior esquerdo
+        CreateCarSkinSelectorButton(menuPanel.transform);
+    }
+
+    private static readonly Color[] CarSkinColors =
+    {
+        Color.white,
+        new Color(1f, 0.72f, 0.88f, 1f),
+        new Color(0.68f, 0.98f, 0.84f, 1f),
+        new Color(1f, 0.88f, 0.45f, 1f)
+    };
+    private static readonly string[] CarSkinNames = { "Padrão", "Morango", "Menta", "Dourado" };
+    private static readonly int[] CarSkinCosts = { 0, 2000000, 5000000, 10000000 };
+
+    private void CreateCarSkinSelectorButton(Transform parent)
+    {
+        int selectedIdx = Mathf.Clamp(PlayerPrefs.GetInt("SelectedCarSkin", 0), 0, CarSkinColors.Length - 1);
+        ApplyCarSkinColor(selectedIdx);
+
+        GameObject skinBtnObj = new GameObject("BtnCarSkin");
+        skinBtnObj.transform.SetParent(parent, false);
+        RectTransform skinRect = skinBtnObj.AddComponent<RectTransform>();
+        skinRect.anchorMin = new Vector2(0f, 0f);
+        skinRect.anchorMax = new Vector2(0f, 0f);
+        skinRect.pivot = new Vector2(0f, 0f);
+        skinRect.anchoredPosition = new Vector2(24, 22);
+        skinRect.sizeDelta = new Vector2(195, 44);
+
+        StyleButton(skinBtnObj.transform, $"Cor: {CarSkinNames[selectedIdx]}", new Color(0.22f, 0.12f, 0.36f, 0.85f));
+        TextMeshProUGUI skinLabel = skinBtnObj.GetComponentInChildren<TextMeshProUGUI>();
+        if (skinLabel != null)
+        {
+            skinLabel.fontSize = 17;
+            skinLabel.color = new Color(1f, 0.92f, 0.60f);
+        }
+
+        Button skinBtn = skinBtnObj.GetComponent<Button>();
+        if (skinBtn != null)
+        {
+            skinBtn.onClick.AddListener(() =>
+            {
+                int totalPts = PlayerPrefs.GetInt("TotalCandyPoints", 0);
+                int cur = PlayerPrefs.GetInt("SelectedCarSkin", 0);
+                int next = (cur + 1) % CarSkinColors.Length;
+                if (totalPts < CarSkinCosts[next])
+                {
+                    if (skinLabel != null) skinLabel.text = $"{CarSkinNames[next]} ({CarSkinCosts[next] / 1000000}M pts)";
+                    return;
+                }
+                PlayerPrefs.SetInt("SelectedCarSkin", next);
+                ApplyCarSkinColor(next);
+                if (skinLabel != null) skinLabel.text = $"Cor: {CarSkinNames[next]}";
+            });
+        }
+    }
+
+    private void ApplyCarSkinColor(int index)
+    {
+        if (carDriver == null) return;
+        Transform spriteChild = carDriver.transform.Find("CarroSprite");
+        SpriteRenderer sr = spriteChild != null ? spriteChild.GetComponent<SpriteRenderer>() : carDriver.GetComponent<SpriteRenderer>();
+        if (sr != null)
+        {
+            sr.color = CarSkinColors[Mathf.Clamp(index, 0, CarSkinColors.Length - 1)];
+        }
     }
 
     private GameObject CreateDonutsHowToPlayPopup(Transform parent)
@@ -786,8 +859,11 @@ public class GameUIController : MonoBehaviour
         rect.sizeDelta = new Vector2(950, compactHud ? 91 : 130);
 
         Image img = hudPanel.AddComponent<Image>();
+        Color hudBgColor = IsDonuts2Scene
+            ? new Color(0.56f, 0.27f, 0.63f, 0.88f)
+            : new Color(0.368f, 0.235f, 0.502f, compactHud ? 0.85f : 0.8f);
         img.sprite = CreateRoundedRectSprite(950, compactHud ? 91 : 130, 24,
-            new Color(0.368f, 0.235f, 0.502f, compactHud ? 0.85f : 0.8f), candyPink, 3,
+            hudBgColor, candyPink, 3,
             compactHud ? Color.clear : shadowColor, compactHud ? new Vector4(24, 24, 24, 24) : Vector4.zero);
         img.type = Image.Type.Sliced;
 
@@ -883,35 +959,18 @@ public class GameUIController : MonoBehaviour
         scoreRect.anchorMin = new Vector2(1f, 0.5f);
         scoreRect.anchorMax = new Vector2(1f, 0.5f);
         scoreRect.pivot = new Vector2(1f, 0.5f);
-        scoreRect.anchoredPosition = compactHud ? new Vector2(-28, 14) : new Vector2(-50, 0);
-        scoreRect.sizeDelta = compactHud ? new Vector2(270, 34) : new Vector2(250, 80);
+        scoreRect.anchoredPosition = compactHud ? new Vector2(-28, 0) : new Vector2(-50, 0);
+        scoreRect.sizeDelta = compactHud ? new Vector2(270, 44) : new Vector2(250, 80);
 
         scoreText = scoreObj.AddComponent<TextMeshProUGUI>();
         scoreText.text = "PONTOS: 0";
         scoreText.font = GetTMProFont();
-        scoreText.fontSize = compactHud ? 28 : 24;
+        scoreText.fontSize = compactHud ? 26 : 24;
         scoreText.fontStyle = FontStyles.Bold;
         scoreText.alignment = TextAlignmentOptions.Right;
         scoreText.color = Color.white;
         scoreText.outlineColor = candyPurple;
         scoreText.outlineWidth = 0.2f;
-
-        if (compactHud)
-        {
-            GameObject speedObj = new GameObject("TxtSpeed");
-            speedObj.transform.SetParent(hudPanel.transform, false);
-            speedText = speedObj.AddComponent<TextMeshProUGUI>();
-            RectTransform speedRect = speedText.rectTransform;
-            speedRect.anchorMin = speedRect.anchorMax = speedRect.pivot = new Vector2(1f, 0.5f);
-            speedRect.anchoredPosition = new Vector2(-28, -19);
-            speedRect.sizeDelta = new Vector2(270, 26);
-            speedText.text = "VEL: 0 km/h";
-            speedText.font = scoreText.font;
-            speedText.fontSize = 19;
-            speedText.alignment = TextAlignmentOptions.Right;
-            speedText.color = new Color32(230, 208, 239, 255);
-            speedText.raycastTarget = false;
-        }
 
         if (IsDonuts2Scene)
         {
@@ -920,10 +979,11 @@ public class GameUIController : MonoBehaviour
             RectTransform progressRect = progressObj.AddComponent<RectTransform>();
             progressRect.anchorMin = progressRect.anchorMax = new Vector2(0.5f, 0f);
             progressRect.pivot = new Vector2(0.5f, 1f);
-            progressRect.anchoredPosition = new Vector2(0, -12);
-            progressRect.sizeDelta = new Vector2(340, 52);
+            progressRect.anchoredPosition = new Vector2(0, -10);
+            progressRect.sizeDelta = new Vector2(340, 48);
             Image progressBg = progressObj.AddComponent<Image>();
-            progressBg.sprite = CreateRoundedRectSprite(340, 52, 14, candyPurple, candyPink, 2, Color.clear);
+            progressBg.sprite = CreateRoundedRectSprite(340, 48, 18,
+                new Color(0.68f, 0.28f, 0.64f, 0.92f), new Color(1f, 0.86f, 0.40f), 2, Color.clear);
             progressBg.raycastTarget = false;
 
             GameObject labelObj = new GameObject("Text");
@@ -998,12 +1058,26 @@ public class GameUIController : MonoBehaviour
         scoreLabel.outlineColor = candyPurple;
         scoreLabel.outlineWidth = 0.2f;
 
+        // Rewarded Ad button (REVIVER)
+        reviveAdBtnObj = new GameObject("BtnReviveAd");
+        reviveAdBtnObj.transform.SetParent(gameOverPanel.transform, false);
+        RectTransform reviveRect = reviveAdBtnObj.AddComponent<RectTransform>();
+        reviveRect.anchoredPosition = new Vector2(0, 15);
+        reviveRect.sizeDelta = new Vector2(350, 82);
+        StyleButton(reviveAdBtnObj.transform, "REVIVER (ANÚNCIO)", new Color(0.22f, 0.78f, 0.45f));
+        Button reviveBtn = reviveAdBtnObj.GetComponent<Button>();
+        if (reviveBtn != null)
+        {
+            reviveBtn.onClick.RemoveAllListeners();
+            reviveBtn.onClick.AddListener(OnReviveWithAdClicked);
+        }
+
         // Restart button (RECOMEÇAR)
         GameObject restartBtnObj = new GameObject("BtnRestart");
         restartBtnObj.transform.SetParent(gameOverPanel.transform, false);
         RectTransform restartRect = restartBtnObj.AddComponent<RectTransform>();
-        restartRect.anchoredPosition = new Vector2(0, -60);
-        restartRect.sizeDelta = new Vector2(350, 95);
+        restartRect.anchoredPosition = new Vector2(0, -95);
+        restartRect.sizeDelta = new Vector2(350, 88);
 
         Button restartBtn = restartBtnObj.AddComponent<Button>();
         Image restartImg = restartBtnObj.AddComponent<Image>();
@@ -1267,12 +1341,31 @@ public class GameUIController : MonoBehaviour
         if (gameOverPanel != null)
         {
             gameOverPanel.SetActive(true);
+            if (reviveAdBtnObj != null)
+                reviveAdBtnObj.SetActive(!usedReviveAdThisRun && AdsManager.Instance != null);
+
             TextMeshProUGUI finalScoreText = gameOverPanel.transform.Find("GameOverScore").GetComponent<TextMeshProUGUI>();
             if (finalScoreText != null && carDriver != null)
             {
                 finalScoreText.text = "PONTUAÇÃO FINAL: " + carDriver.score;
             }
         }
+    }
+
+    private void OnReviveWithAdClicked()
+    {
+        if (usedReviveAdThisRun || AdsManager.Instance == null) return;
+        AdsManager.Instance.ShowRewardedAd(() =>
+        {
+            usedReviveAdThisRun = true;
+            if (carDriver != null)
+            {
+                carDriver.health = carDriver.maxHealth;
+                carDriver.ActivateGirlPower(4f);
+            }
+            if (gameOverPanel != null) gameOverPanel.SetActive(false);
+            SetGameState(false);
+        });
     }
 
     private void CreateVictoryPanel()
@@ -1355,12 +1448,26 @@ public class GameUIController : MonoBehaviour
         scoreLabel.alignment = TextAlignmentOptions.Center;
         scoreLabel.color = Color.white;
 
+        // Rewarded Ad button (DOBRAR PONTOS 2x)
+        doublePointsAdBtnObj = new GameObject("BtnDoublePointsAd");
+        doublePointsAdBtnObj.transform.SetParent(victoryPanel.transform, false);
+        RectTransform dblRect = doublePointsAdBtnObj.AddComponent<RectTransform>();
+        dblRect.anchoredPosition = new Vector2(0, -10);
+        dblRect.sizeDelta = new Vector2(350, 76);
+        StyleButton(doublePointsAdBtnObj.transform, "DOBRAR PONTOS (2x)", new Color(0.98f, 0.74f, 0.18f));
+        Button dblBtn = doublePointsAdBtnObj.GetComponent<Button>();
+        if (dblBtn != null)
+        {
+            dblBtn.onClick.RemoveAllListeners();
+            dblBtn.onClick.AddListener(OnDoublePointsWithAdClicked);
+        }
+
         // Restart button
         GameObject restartBtnObj = new GameObject("BtnVictoryRestart");
         restartBtnObj.transform.SetParent(victoryPanel.transform, false);
         RectTransform restartRect = restartBtnObj.AddComponent<RectTransform>();
-        restartRect.anchoredPosition = new Vector2(0, -60);
-        restartRect.sizeDelta = new Vector2(350, 95);
+        restartRect.anchoredPosition = new Vector2(0, -105);
+        restartRect.sizeDelta = new Vector2(350, 84);
 
         Button restartBtn = restartBtnObj.AddComponent<Button>();
         Image restartImg = restartBtnObj.AddComponent<Image>();
@@ -1390,8 +1497,8 @@ public class GameUIController : MonoBehaviour
         GameObject exitBtnObj = new GameObject("BtnVictoryExit");
         exitBtnObj.transform.SetParent(victoryPanel.transform, false);
         RectTransform exitRect = exitBtnObj.AddComponent<RectTransform>();
-        exitRect.anchoredPosition = new Vector2(0, isDonuts2 ? -175 : -200);
-        exitRect.sizeDelta = new Vector2(350, 95);
+        exitRect.anchoredPosition = new Vector2(0, isDonuts2 ? -205 : -215);
+        exitRect.sizeDelta = new Vector2(350, 84);
 
         Button exitBtn = exitBtnObj.AddComponent<Button>();
         Image exitImg = exitBtnObj.AddComponent<Image>();
@@ -1450,16 +1557,57 @@ public class GameUIController : MonoBehaviour
         if (victoryPanel != null)
         {
             victoryPanel.SetActive(true);
+            if (doublePointsAdBtnObj != null)
+                doublePointsAdBtnObj.SetActive(!usedDoublePointsThisRun && AdsManager.Instance != null);
+
             TextMeshProUGUI finalScoreText = victoryPanel.transform.Find("VictoryScore").GetComponent<TextMeshProUGUI>();
             if (finalScoreText != null && carDriver != null)
             {
-                finalScoreText.text = "PONTUAÇÃO FINAL: " + carDriver.score.ToString("N0");
+                float hpRatio = carDriver.maxHealth > 0 ? (float)carDriver.health / carDriver.maxHealth : 1f;
+                int stars = hpRatio >= 0.8f ? 3 : (hpRatio >= 0.45f ? 2 : 1);
+                string starStr = new string('★', stars) + new string('☆', 3 - stars);
+                int prevTotal = PlayerPrefs.GetInt("TotalCandyPoints", 0);
+                PlayerPrefs.SetInt("TotalCandyPoints", prevTotal + carDriver.score);
+                finalScoreText.text = $"{starStr}\nPONTUAÇÃO: {carDriver.score:N0}";
             }
         }
     }
 
+    private void OnDoublePointsWithAdClicked()
+    {
+        if (usedDoublePointsThisRun || AdsManager.Instance == null || carDriver == null) return;
+        AdsManager.Instance.ShowRewardedAd(() =>
+        {
+            usedDoublePointsThisRun = true;
+            if (doublePointsAdBtnObj != null) doublePointsAdBtnObj.SetActive(false);
+
+            int bonus = carDriver.score;
+            carDriver.score += bonus;
+            int prevTotal = PlayerPrefs.GetInt("TotalCandyPoints", 0);
+            PlayerPrefs.SetInt("TotalCandyPoints", prevTotal + bonus);
+
+            TextMeshProUGUI finalScoreText = victoryPanel.transform.Find("VictoryScore").GetComponent<TextMeshProUGUI>();
+            if (finalScoreText != null)
+            {
+                float hpRatio = carDriver.maxHealth > 0 ? (float)carDriver.health / carDriver.maxHealth : 1f;
+                int stars = hpRatio >= 0.8f ? 3 : (hpRatio >= 0.45f ? 2 : 1);
+                string starStr = new string('★', stars) + new string('☆', 3 - stars);
+                finalScoreText.text = $"{starStr}\nPONTUAÇÃO (2x): {carDriver.score:N0}";
+            }
+        });
+    }
+
     private void RestartLevel()
     {
+        if (AdsManager.Instance != null)
+        {
+            AdsManager.Instance.ShowInterstitialIfReady(() =>
+            {
+                Time.timeScale = 1f;
+                UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+            });
+            return;
+        }
         Time.timeScale = 1f;
         UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
     }
@@ -1503,6 +1651,11 @@ public class GameUIController : MonoBehaviour
         if (targetLabel != null && targetLabel.TryGetComponent(out TextJuice juice))
         {
             juice.TriggerBump();
+        }
+
+        if (isDelivery && carDriver != null)
+        {
+            EmitCandyConfettiBurst(carDriver.transform.position);
         }
 
 #if UNITY_ANDROID || UNITY_IOS
@@ -1930,12 +2083,15 @@ public class GameUIController : MonoBehaviour
             }
         }
 
-        totalDonutsInScene = GameObject.FindGameObjectsWithTag("package").Length;
+        GameObject[] allPackages = GameObject.FindGameObjectsWithTag("package");
+        totalDonutsInScene = allPackages.Length;
         deliveredDonutsCount = 0;
         if (deliveryProgressText != null)
         {
             deliveryProgressText.text = $"ENTREGUES: 0 / {totalDonutsInScene}";
         }
+
+        ApplyDonutsVisualPolish(allPackages);
 
         // Desativa o marcador circular "Parada de entrega": toda descarga ocorre apenas no tapete rosa.
         if (originalDeliveryMat != null && originalDeliveryMat.enabled)
@@ -1955,6 +2111,52 @@ public class GameUIController : MonoBehaviour
             CircleCollider2D trigger = deliveryStop.AddComponent<CircleCollider2D>();
             trigger.isTrigger = true;
             trigger.radius = 1.2f;
+        }
+    }
+
+    private void ApplyDonutsVisualPolish(GameObject[] packages)
+    {
+        // Desativa colliders sólidos perdidos em tiles de chão/pista (ex: 512dirt) para o carro não travar na rua
+        foreach (Collider2D col in FindObjectsOfType<Collider2D>(true))
+        {
+            if (col == null || col.isTrigger) continue;
+            string n = col.gameObject.name.ToLowerInvariant();
+            if (n.Contains("512dirt") || n == "rua" || n.StartsWith("rua") || n.Contains("grama"))
+            {
+                col.enabled = false;
+            }
+        }
+
+        if (Camera.main != null)
+        {
+            Camera.main.backgroundColor = new Color(0.62f, 0.90f, 0.78f, 1f);
+        }
+
+        // Flutuação leve nos donuts sem custo pesado de partículas
+        if (packages != null)
+        {
+            for (int i = 0; i < packages.Length; i++)
+            {
+                if (packages[i] != null && packages[i].GetComponent<CandyDonutBob>() == null)
+                {
+                    CandyDonutBob bob = packages[i].AddComponent<CandyDonutBob>();
+                    bob.phaseOffset = i * 0.45f;
+                }
+            }
+        }
+
+        // Sombra suave sob o carrinho para destacar da pista
+        if (carDriver != null && carDriver.transform.Find("CarGroundShadow") == null)
+        {
+            GameObject shadowObj = new GameObject("CarGroundShadow");
+            shadowObj.transform.SetParent(carDriver.transform, false);
+            shadowObj.transform.localPosition = new Vector3(0.08f, -0.14f, 0f);
+            shadowObj.transform.localScale = new Vector3(1.15f, 0.7f, 1f);
+
+            SpriteRenderer shadowSR = shadowObj.AddComponent<SpriteRenderer>();
+            shadowSR.sprite = CreateRoundedRectSprite(128, 80, 38, new Color(0.18f, 0.08f, 0.28f, 0.28f), Color.clear, 0, Color.clear);
+            shadowSR.sortingLayerName = "Ground";
+            shadowSR.sortingOrder = 6;
         }
     }
 
@@ -2881,5 +3083,112 @@ public class GameUIController : MonoBehaviour
     public void HideBossHealthBar()
     {
         if (bossHealthPanel != null) bossHealthPanel.SetActive(false);
+    }
+
+    private void SpawnCandyTrailPuff(Vector3 worldPos)
+    {
+        if (cachedPuffSprite == null)
+            cachedPuffSprite = CreateRoundedRectSprite(24, 24, 12, Color.white, Color.clear, 0, Color.clear);
+
+        GameObject puff = new GameObject("CandyTrailPuff");
+        puff.transform.position = worldPos;
+        puff.transform.localScale = Vector3.one * 0.35f;
+        SpriteRenderer sr = puff.AddComponent<SpriteRenderer>();
+        sr.sprite = cachedPuffSprite;
+        sr.color = carDriver != null && carDriver.girlPowerTimer > 0f
+            ? new Color(1f, 0.85f, 0.25f, 0.65f)
+            : new Color(1f, 0.72f, 0.90f, 0.50f);
+        sr.sortingLayerName = "Player";
+        sr.sortingOrder = 1;
+
+        var anim = puff.AddComponent<CandyParticleFade>();
+        anim.velocity = Vector2.zero;
+        anim.lifetime = 0.38f;
+    }
+
+    private void EmitCandyConfettiBurst(Vector3 worldPos)
+    {
+        if (cachedPuffSprite == null)
+            cachedPuffSprite = CreateRoundedRectSprite(24, 24, 12, Color.white, Color.clear, 0, Color.clear);
+
+        Color[] palette =
+        {
+            candyPink,
+            new Color(1f, 0.85f, 0.25f, 1f),
+            new Color(0.45f, 0.92f, 0.85f, 1f),
+            new Color(0.82f, 0.58f, 1f, 1f)
+        };
+
+        for (int i = 0; i < 12; i++)
+        {
+            float angle = (i / 12f) * Mathf.PI * 2f + Random.Range(-0.2f, 0.2f);
+            float spd = Random.Range(2.5f, 5.2f);
+            GameObject c = new GameObject("CandyConfetti");
+            c.transform.position = worldPos;
+            c.transform.localScale = Vector3.one * Random.Range(0.28f, 0.45f);
+            SpriteRenderer sr = c.AddComponent<SpriteRenderer>();
+            sr.sprite = cachedPuffSprite;
+            sr.color = palette[i % palette.Length];
+            sr.sortingLayerName = "Player";
+            sr.sortingOrder = 8;
+
+            var anim = c.AddComponent<CandyParticleFade>();
+            anim.velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * spd;
+            anim.lifetime = 0.55f;
+        }
+    }
+}
+
+public class CandyDonutBob : MonoBehaviour
+{
+    public float phaseOffset = 0f;
+    private Vector3 baseLocalPos;
+    private Vector3 baseLocalScale;
+
+    private void Start()
+    {
+        baseLocalPos = transform.localPosition;
+        baseLocalScale = transform.localScale;
+    }
+
+    private void Update()
+    {
+        float t = Time.time * 3.2f + phaseOffset;
+        transform.localPosition = baseLocalPos + new Vector3(0f, Mathf.Sin(t) * 0.08f, 0f);
+        transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 1.4f) * 8f);
+        float pulse = 1f + Mathf.Sin(t * 1.3f) * 0.05f;
+        transform.localScale = baseLocalScale * pulse;
+    }
+}
+
+public class CandyParticleFade : MonoBehaviour
+{
+    public Vector2 velocity;
+    public float lifetime = 0.45f;
+    private float elapsed;
+    private SpriteRenderer sr;
+    private Color startColor;
+    private Vector3 startScale;
+
+    private void Start()
+    {
+        sr = GetComponent<SpriteRenderer>();
+        if (sr != null) startColor = sr.color;
+        startScale = transform.localScale;
+    }
+
+    private void Update()
+    {
+        elapsed += Time.deltaTime;
+        float t = Mathf.Clamp01(elapsed / lifetime);
+        transform.position += (Vector3)(velocity * Time.deltaTime);
+        transform.localScale = Vector3.Lerp(startScale, startScale * 0.2f, t);
+        if (sr != null)
+        {
+            Color c = startColor;
+            c.a = Mathf.Lerp(startColor.a, 0f, t);
+            sr.color = c;
+        }
+        if (t >= 1f) Destroy(gameObject);
     }
 }

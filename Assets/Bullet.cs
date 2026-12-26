@@ -15,7 +15,8 @@ public class Bullet : MonoBehaviour
     {
         sr = GetComponent<SpriteRenderer>();
         if (sr == null) sr = gameObject.AddComponent<SpriteRenderer>();
-        sr.sortingOrder = 5;
+        sr.sortingLayerName = "Player";
+        sr.sortingOrder = 4;
     }
 
     void OnEnable()
@@ -146,11 +147,22 @@ public class Bullet : MonoBehaviour
 
             gameObject.SetActive(false); // return bullet to pool
         }
-        else if (collision.CompareTag("Obstacle") || collision.name.Contains("fence") || collision.name.Contains("tree") || collision.name.Contains("rock"))
+        else if (IsSolidObstacle(collision))
         {
             // Return bullet to pool on obstacle impact
             gameObject.SetActive(false);
         }
+    }
+
+    private static bool IsSolidObstacle(Collider2D collision)
+    {
+        if (collision.isTrigger) return false;
+        if (collision.CompareTag("Obstacle")) return true;
+
+        string n = collision.name.ToLowerInvariant();
+        return n.Contains("fence") || n.Contains("tree") || n.Contains("rock") ||
+               n.Contains("house") || n.Contains("bush") || n.Contains("streetlight") ||
+               n.Contains("treestump") || n.Contains("cao") || n.Contains("dog");
     }
 
     private Sprite CreateBulletSprite(int w, int h, Color color)
