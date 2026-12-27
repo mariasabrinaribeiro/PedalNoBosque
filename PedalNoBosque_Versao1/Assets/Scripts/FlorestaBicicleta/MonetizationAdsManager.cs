@@ -327,6 +327,45 @@ namespace FlorestaBicicleta
         }
 
         /// <summary>
+        /// Chamado toda vez que o jogador troca bicicleta, cesta, acessório, roupinha ou capacete na Oficina.
+        /// Dispara um comercial imediatamente (respeitando apenas a compra Sem Anúncios).
+        /// </summary>
+        public void ShowAdOnCustomizationSwap(string itemId)
+        {
+            if (PlayStoreCatalog.HasFullNoAds) return;
+
+#if PEDAL_LEVELPLAY
+            if (levelPlayInitialized && levelPlayInterstitialAd != null && levelPlayInterstitialAd.IsAdReady())
+            {
+                lastInterstitialTime = Time.unscaledTime;
+                PauseGameplayForAd();
+                levelPlayInterstitialAd.ShowAd("customization_swap");
+                return;
+            }
+            if (levelPlayInitialized && levelPlayRewardedAd != null && levelPlayRewardedAd.IsAdReady())
+            {
+                ShowRewardedForStars("customization_swap", 2);
+                return;
+            }
+#endif
+
+#if USE_ADMOB
+            if (admobInterstitial != null && admobInterstitial.CanShowAd())
+            {
+                lastInterstitialTime = Time.unscaledTime;
+                PauseGameplayForAd();
+                admobInterstitial.Show();
+                return;
+            }
+            if (admobRewarded != null && admobRewarded.CanShowAd())
+            {
+                ShowRewardedForStars("customization_swap", 2);
+                return;
+            }
+#endif
+        }
+
+        /// <summary>
         /// Exibe um anúncio recompensado opcional e credita starReward estrelas ao jogador.
         /// </summary>
         public void ShowRewardedForStars(string placementTag, int starReward, Action<bool> onFinished = null)

@@ -514,10 +514,12 @@ namespace FlorestaBicicleta
         {
             var pm = PlayerProgressManager.Instance;
             if (!CanConfirmVisual(pm)) return;
+            string swappedItemId = pendingVisualId;
             if (pm.TryUnlockOrToggleEquip(pendingVisualId, out string feedback))
             {
                 pendingVisualId = null;
                 Object.FindObjectOfType<BikeGirlController>()?.ApplyCustomizationVisuals();
+                MonetizationAdsManager.EnsureInstance().ShowAdOnCustomizationSwap(swappedItemId);
             }
             footerFeedbackText.text = feedback;
             RefreshHeader();
