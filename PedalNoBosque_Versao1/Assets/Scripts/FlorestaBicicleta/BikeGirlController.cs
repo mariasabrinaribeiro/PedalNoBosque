@@ -1950,7 +1950,13 @@ namespace FlorestaBicicleta
             if (natureItem != null && natureItem.TryCollect())
             {
                 score += natureItem.bonusPoints;
-                PlayerProgressManager.Instance?.AddCollectible(natureItem.kind, 1); if (natureItem.kind == CollectibleKind.Sementes) TryAddFoodToBasket(FoodType.Sementes); else if (natureItem.kind == CollectibleKind.Flores) TryAddFoodToBasket(FoodType.FrutasSilvestres);
+                PlayerProgressManager.Instance?.AddCollectible(natureItem.kind, 1);
+                if (natureItem.kind == CollectibleKind.Sementes) TryAddFoodToBasket(FoodType.Sementes);
+                else if (natureItem.kind == CollectibleKind.Flores)
+                {
+                    TryAddFoodToBasket(FoodType.FrutasSilvestres);
+                    MonetizationAdsManager.EnsureInstance().OnFlowerCollected();
+                }
                 FlorestaSoundFX.Instance?.PlayStar();
                 return;
             }

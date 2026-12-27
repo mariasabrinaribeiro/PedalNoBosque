@@ -436,6 +436,7 @@ namespace FlorestaBicicleta
                 TriggerLoadingTransition(0.35f, () =>
                 {
                     onPlayClicked?.Invoke();
+                    MonetizationAdsManager.EnsureInstance().TryShowGameStartInterstitial();
                 });
             }
         }
@@ -461,6 +462,7 @@ namespace FlorestaBicicleta
                 {
                     OnContinueSavedGame?.Invoke();
                     onPlayClicked?.Invoke();
+                    MonetizationAdsManager.EnsureInstance().TryShowGameStartInterstitial();
                 });
             }
         }

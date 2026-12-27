@@ -21,6 +21,11 @@ MonoBehaviour:
   UnityAdsInterstitialPlacement: BP_Interstitial_Android
   ChildDirectedMode: 1
   EnableSoftInterstitials: 1
+  ShowInterstitialOnGameStart: 1
   InterstitialCooldownSeconds: 180
+  ShowRewardedOnFlowerCollect: 1
+  FlowersPerRewardedAd: 3
+  FlowerRewardedStars: 5
+  FlowerAdCooldownSeconds: 30
   PrivacyPolicyUrl: https://wisockistudios.com/privacy-policy
   TermsOfServiceUrl: https://wisockistudios.com/terms-of-service

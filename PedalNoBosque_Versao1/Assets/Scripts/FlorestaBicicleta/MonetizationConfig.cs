@@ -39,7 +39,15 @@ namespace FlorestaBicicleta
 
         [Header("Regras Cozy de Exibição")]
         public bool EnableSoftInterstitials = true;
+        public bool ShowInterstitialOnGameStart = true;
         public float InterstitialCooldownSeconds = 180f;
+
+        [Header("Anúncio Premiado na Partida (Colher Flores)")]
+        public bool ShowRewardedOnFlowerCollect = true;
+        [Tooltip("Quantidade de flores colhidas para disparar o comercial premiado (a 1ª flor já dispara se houver anúncio pronto).")]
+        public int FlowersPerRewardedAd = 3;
+        public int FlowerRewardedStars = 5;
+        public float FlowerAdCooldownSeconds = 30f;
 
         [Header("Links Legais (Wisocki Studios)")]
         public string PrivacyPolicyUrl = "https://wisockistudios.com/privacy-policy";
