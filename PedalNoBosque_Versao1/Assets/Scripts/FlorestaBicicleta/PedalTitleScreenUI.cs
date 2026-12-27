@@ -87,6 +87,8 @@ namespace FlorestaBicicleta
         private TextMeshProUGUI failedSubtitleTMP;
         private TextMeshProUGUI failedRetryTMP;
         private TextMeshProUGUI failedBackTMP;
+        private Button failedAdBtn;
+        private TextMeshProUGUI failedAdTMP;
 
         // 7. Tela de Configurações
         private GameObject settingsPanel;
@@ -529,6 +531,8 @@ namespace FlorestaBicicleta
                     : new Color(0.68f, 0.36f, 0.24f, 1f);
             }
             if (failedSubtitleTMP != null) failedSubtitleTMP.text = description;
+            if (failedAdBtn != null) failedAdBtn.interactable = true;
+            if (failedAdTMP != null) failedAdTMP.text = "Segunda Chance +5 ★ (Vídeo)";
             FlorestaSoundFX.Instance?.PlayWrong();
             SetFlowState(GameFlowState.ChallengeFailed);
         }
@@ -782,18 +786,39 @@ namespace FlorestaBicicleta
         {
             challengeFailedPanel = CreateCard(parent, "ChallengeFailedPanel",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(600f, 360f),
+                Vector2.zero, new Vector2(600f, 404f),
                 new Color(0.97f, 0.94f, 0.88f, 0.99f));
 
             failedTitleTMP = CreateTMP(challengeFailedPanel.transform, "FailedTitle", "DESAFIO NÃO CONCLUÍDO",
-                32, new Vector2(0f, 122f), new Vector2(540f, 46f), new Color(0.68f, 0.28f, 0.18f, 1f));
+                32, new Vector2(0f, 146f), new Vector2(540f, 46f), new Color(0.68f, 0.28f, 0.18f, 1f));
 
             failedSubtitleTMP = CreateTMP(challengeFailedPanel.transform, "FailedSub",
                 "Os animaizinhos do bosque ficaram com fome! Todo o seu progresso geral continua salvo.",
-                19, new Vector2(0f, 20f), new Vector2(520f, 118f), new Color(0.24f, 0.20f, 0.18f, 1f));
+                19, new Vector2(0f, 52f), new Vector2(520f, 118f), new Color(0.24f, 0.20f, 0.18f, 1f));
+
+            var btnSecondChance = CreatePillButton(challengeFailedPanel.transform, "BtnSegundaChanceAd", "Segunda Chance +5 ★ (Vídeo)",
+                new Vector2(0f, -48f), new Vector2(360f, 46f),
+                new Color(0.28f, 0.52f, 0.78f, 0.99f), 17, () =>
+                {
+                    if (failedAdBtn != null) failedAdBtn.interactable = false;
+                    MonetizationAdsManager.EnsureInstance().ShowRewardedForStars("challenge_second_chance", 5, success =>
+                    {
+                        if (success)
+                        {
+                            ResolveChallengeFailedAction(() => OnRestartChallengeRequested?.Invoke());
+                        }
+                        else
+                        {
+                            if (failedAdBtn != null) failedAdBtn.interactable = true;
+                            if (failedAdTMP != null) failedAdTMP.text = "Vídeo indisponível — tentar depois";
+                        }
+                    });
+                });
+            failedAdBtn = btnSecondChance.GetComponent<Button>();
+            failedAdTMP = btnSecondChance.GetComponentInChildren<TextMeshProUGUI>();
 
             var btnRetry = CreatePillButton(challengeFailedPanel.transform, "BtnTentarNovamente", "Tentar Novamente",
-                new Vector2(-136f, -108f), new Vector2(248f, 54f),
+                new Vector2(-136f, -124f), new Vector2(248f, 54f),
                 new Color(0.80f, 0.44f, 0.16f, 0.99f), 19, () =>
                 {
                     ResolveChallengeFailedAction(() => OnRestartChallengeRequested?.Invoke());
@@ -806,7 +831,7 @@ namespace FlorestaBicicleta
             }
 
             var btnBack = CreatePillButton(challengeFailedPanel.transform, "BtnVoltarExploracao", "Voltar à Exploração",
-                new Vector2(136f, -108f), new Vector2(248f, 54f),
+                new Vector2(136f, -124f), new Vector2(248f, 54f),
                 new Color(0.20f, 0.52f, 0.34f, 0.99f), 19, () =>
                 {
                     ResolveChallengeFailedAction(() => OnReturnToExplorationRequested?.Invoke());
