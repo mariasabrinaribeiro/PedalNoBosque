@@ -693,6 +693,20 @@ namespace FlorestaBicicleta
             ShowMessage("Nova tentativa! Pare perto dos animais na estrada e toque em Entregar!", 4.4f, new Color(0.76f, 1f, 0.84f, 1f));
         }
 
+        private void ResumeChallengeWithSecondChance()
+        {
+            ResetHungerGameOverTracking(refillStarterBasket: true);
+            if (player != null) player.inputLocked = false;
+            if (gameplayHudRootObj != null) gameplayHudRootObj.SetActive(true);
+            if (gameplayHudGroupRef != null)
+            {
+                gameplayHudGroupRef.alpha = 1f;
+                gameplayHudGroupRef.interactable = true;
+                gameplayHudGroupRef.blocksRaycasts = true;
+            }
+            ShowMessage("Cesta cheia e +5 Estrelas! Continue alimentando os amigos do bosque!", 4.2f, new Color(0.76f, 1f, 0.84f, 1f));
+        }
+
         private void TriggerHungerGameOver(string reason)
         {
             if (gameOverTriggeredByHunger) return; if (!isSpecialChallengeActive) { consecutiveMissedAnimals = 0; secondsSinceLastAnimalFed = 0f; ShowMessage("Os amigos do bosque esperam um lanchinho!", 3.0f, new Color(1f, 0.90f, 0.56f, 1f), TopBannerPriority.Low); return; }
@@ -731,7 +745,7 @@ namespace FlorestaBicicleta
             FlorestaSoundFX.Instance?.PlayCry();
             if (titleScreenUI != null)
             {
-                titleScreenUI.ShowChallengeFailed("GAME OVER", reason);
+                titleScreenUI.ShowChallengeFailed("HORA DO LANCHE!", reason);
             }
             else
             {
@@ -790,6 +804,7 @@ namespace FlorestaBicicleta
                     }
                     else
                     {
+                        if (!player.foodBasket.Contains(animal.wantedFood)) { ShowMessage($"Esse amigo pediu {animal.wantedFood}! Pegue na Cozinha.", 3.2f, new Color(1f, 0.90f, 0.48f, 1f)); continue; }
                         roadAnimalsMissed++;
                         consecutiveMissedAnimals++;
 
@@ -2067,6 +2082,7 @@ namespace FlorestaBicicleta
             };
             titleScreenUI.OnReturnToExplorationRequested += CancelSpecialChallenge;
             titleScreenUI.OnOpenWorkshopRequested += () => discoveryUI?.Open(2);
+            titleScreenUI.OnSecondChanceResumeRequested += ResumeChallengeWithSecondChance;
             titleScreenUI.Build(canvasObj.transform, () =>
             {
                 ResetHungerGameOverTracking(refillStarterBasket: false);

@@ -127,6 +127,7 @@ namespace FlorestaBicicleta
         public Action OnNextChallengeRequested;
         public Action OnReturnToExplorationRequested;
         public Action OnOpenWorkshopRequested;
+        public Action OnSecondChanceResumeRequested;
         public Action<bool> OnGameplayInputLockChanged;
 
         public bool IsShowing => titleRoot != null && titleRoot.activeSelf;
@@ -536,7 +537,7 @@ namespace FlorestaBicicleta
             }
             if (failedSubtitleTMP != null) failedSubtitleTMP.text = description;
             if (failedAdBtn != null) failedAdBtn.interactable = true;
-            if (failedAdTMP != null) failedAdTMP.text = "Segunda Chance +5 ★ (Vídeo)";
+            if (failedAdTMP != null) failedAdTMP.text = "Encher Cesta + Continuar (+5 ★ Vídeo)";
             FlorestaSoundFX.Instance?.PlayWrong();
             SetFlowState(GameFlowState.ChallengeFailed);
         }
@@ -800,16 +801,16 @@ namespace FlorestaBicicleta
                 "Os animaizinhos do bosque ficaram com fome! Todo o seu progresso geral continua salvo.",
                 19, new Vector2(0f, 52f), new Vector2(520f, 118f), new Color(0.24f, 0.20f, 0.18f, 1f));
 
-            var btnSecondChance = CreatePillButton(challengeFailedPanel.transform, "BtnSegundaChanceAd", "Segunda Chance +5 ★ (Vídeo)",
-                new Vector2(0f, -48f), new Vector2(360f, 46f),
-                new Color(0.28f, 0.52f, 0.78f, 0.99f), 17, () =>
+            var btnSecondChance = CreatePillButton(challengeFailedPanel.transform, "BtnSegundaChanceAd", "Encher Cesta + Continuar (+5 ★ Vídeo)",
+                new Vector2(0f, -48f), new Vector2(420f, 46f),
+                new Color(0.28f, 0.52f, 0.78f, 0.99f), 16, () =>
                 {
                     if (failedAdBtn != null) failedAdBtn.interactable = false;
                     MonetizationAdsManager.EnsureInstance().ShowRewardedForStars("challenge_second_chance", 5, success =>
                     {
                         if (success)
                         {
-                            ResolveChallengeFailedAction(() => OnRestartChallengeRequested?.Invoke());
+                            ResolveChallengeFailedAction(() => (OnSecondChanceResumeRequested ?? OnRestartChallengeRequested)?.Invoke());
                         }
                         else
                         {
