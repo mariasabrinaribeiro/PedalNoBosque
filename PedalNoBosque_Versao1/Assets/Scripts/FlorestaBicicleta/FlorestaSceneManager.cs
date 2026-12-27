@@ -1977,7 +1977,7 @@ namespace FlorestaBicicleta
             try
             {
                 discoveryUI = gameObject.AddComponent<DiscoveryBookAndWorkshopUI>();
-                discoveryUI.Build(hudRoot);
+                discoveryUI.Build(safeRootObj.transform);
             }
             catch (System.Exception ex)
             {
@@ -2066,6 +2066,7 @@ namespace FlorestaBicicleta
                 StartSpecialChallenge();
             };
             titleScreenUI.OnReturnToExplorationRequested += CancelSpecialChallenge;
+            titleScreenUI.OnOpenWorkshopRequested += () => discoveryUI?.Open(2);
             titleScreenUI.Build(canvasObj.transform, () =>
             {
                 ResetHungerGameOverTracking(refillStarterBasket: false);

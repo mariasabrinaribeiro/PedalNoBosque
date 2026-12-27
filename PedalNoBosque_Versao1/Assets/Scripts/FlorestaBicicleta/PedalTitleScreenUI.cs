@@ -126,6 +126,7 @@ namespace FlorestaBicicleta
         public Func<bool> IsSpecialChallengeActiveProvider;
         public Action OnNextChallengeRequested;
         public Action OnReturnToExplorationRequested;
+        public Action OnOpenWorkshopRequested;
         public Action<bool> OnGameplayInputLockChanged;
 
         public bool IsShowing => titleRoot != null && titleRoot.activeSelf;
@@ -250,12 +251,15 @@ namespace FlorestaBicicleta
             continueBtnTMP = continueBtnObj.GetComponentInChildren<TextMeshProUGUI>();
             continueBtnTMP.color = cream;
 
-            // Ações secundárias discretas e bem espaçadas
-            var settingsBtn = CreatePillButton(content, "BtnConfiguracoes", "Configurações", new Vector2(-84, -116), new Vector2(184, 42),
-                new Color(0.18f, 0.36f, 0.24f, 0.90f), 17, () => OpenSettings(GameFlowState.TitleScreen));
+            // Ações secundárias discretas e bem espaçadas + botão direto da Oficina na entrada
+            CreatePillButton(content, "BtnOficinaEntrada", "Oficina", new Vector2(-142, -116), new Vector2(132, 42),
+                new Color(0.56f, 0.38f, 0.74f, 0.98f), 17, () => OnOpenWorkshopRequested?.Invoke());
+
+            var settingsBtn = CreatePillButton(content, "BtnConfiguracoes", "Configurações", new Vector2(6, -116), new Vector2(152, 42),
+                new Color(0.18f, 0.36f, 0.24f, 0.90f), 16, () => OpenSettings(GameFlowState.TitleScreen));
             settingsBtnTMP = settingsBtn.GetComponentInChildren<TextMeshProUGUI>();
 
-            var exitBtn = CreatePillButton(content, "BtnSair", "Sair", new Vector2(94, -116), new Vector2(144, 42),
+            var exitBtn = CreatePillButton(content, "BtnSair", "Sair", new Vector2(148, -116), new Vector2(116, 42),
                 new Color(0.56f, 0.25f, 0.25f, 0.90f), 17, () => OpenExitConfirm(GameFlowState.TitleScreen));
             exitBtnTMP = exitBtn.GetComponentInChildren<TextMeshProUGUI>();
 

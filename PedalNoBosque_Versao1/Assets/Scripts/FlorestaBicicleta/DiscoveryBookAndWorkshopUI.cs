@@ -135,6 +135,7 @@ namespace FlorestaBicicleta
         {
             if (modalRoot == null) return;
             modalRoot.SetActive(true);
+            modalRoot.transform.SetAsLastSibling();
             SwitchTab(initialTab);
             RefreshHeader();
         }
