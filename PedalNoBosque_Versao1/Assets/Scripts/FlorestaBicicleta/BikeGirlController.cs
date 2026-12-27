@@ -106,6 +106,8 @@ namespace FlorestaBicicleta
         private SpriteRenderer puppyOutfitSR;
         private const float VisualWheelRadius = 0.50f;
         private float wheelHubSpinDeg;
+        private float nextBikeTrailSpawnTime;
+        private string equippedTrailId = "trail_default";
         private float ribbonPhase;
         private float puppyStride;
         private float nextBasketLookCheck;
@@ -439,7 +441,20 @@ namespace FlorestaBicicleta
             Color frameTint = bikeId == "bike_default" ? Color.white : pm.GetEquippedDef(CustomizationCategory.Bicicletas)?.tintColor ?? Color.white;
             Color basketTint = basketId == "basket_default" ? Color.white : pm.GetEquippedDef(CustomizationCategory.Cestas)?.tintColor ?? Color.white;
             if (bikeId == "bike_estelar") frameTint = new Color(.50f, .43f, .80f);
-            int missionOutfitIndex = characterId switch { "char_roupa_branca_preta" => 1, "char_roupa_rosa_branca" => 2, "char_roupa_amarela_jeans" => 3, "char_roupa_azul_legging" => 4, "char_roupa_verde_shorts" => 5, _ => 0 }; bikeSR.sprite = StyleThemeManager.GetOrCreateThemedBikeSprite(baseBikeSprite, GameVisualTheme.Bosque, missionOutfitIndex, frameTint, basketTint);
+            string wheelId = pm.GetEquippedId(CustomizationCategory.Rodas);
+            equippedTrailId = pm.GetEquippedId(CustomizationCategory.Rastros);
+            string dogBreedId = pm.GetEquippedId(CustomizationCategory.RacasCachorro);
+            int missionOutfitIndex = characterId switch { "char_roupa_branca_preta" => 1, "char_roupa_rosa_branca" => 2, "char_roupa_amarela_jeans" => 3, "char_roupa_azul_legging" => 4, "char_roupa_verde_shorts" => 5, _ => 0 };
+            bikeSR.sprite = StyleThemeManager.GetOrCreateThemedBikeSprite(baseBikeSprite, GameVisualTheme.Bosque, missionOutfitIndex, frameTint, basketTint, wheelId);
+            if (basketPuppySR != null)
+            {
+                basketPuppySR.color = dogBreedId switch
+                {
+                    "breed_1" => new Color(1f, 0.96f, 0.84f, 1f),
+                    "breed_2" => new Color(0.68f, 0.48f, 0.34f, 1f),
+                    _         => Color.white
+                };
+            }
             bikeSR.color = Color.white;
 
 
@@ -1351,6 +1366,27 @@ namespace FlorestaBicicleta
             }
 
             IsMovingOnFoot = isOnFoot && Mathf.Abs(travelledX) > 0.05f * Time.deltaTime;
+
+            if (!isOnFoot && Mathf.Abs(currentSpeed) > 1.2f && !string.IsNullOrEmpty(equippedTrailId) && equippedTrailId != "trail_default" && Time.time >= nextBikeTrailSpawnTime)
+            {
+                nextBikeTrailSpawnTime = Time.time + 0.14f;
+                GameObject trailObj = new GameObject("BikeTrailFX");
+                trailObj.transform.position = transform.position + new Vector3(-0.95f * facingDir, 0.35f + Random.Range(-0.12f, 0.28f), 0f);
+                trailObj.transform.localScale = Vector3.one * Random.Range(0.28f, 0.42f);
+                SpriteRenderer tsr = trailObj.AddComponent<SpriteRenderer>();
+                tsr.sprite = equippedTrailId == "trail_coracoes"
+                    ? FlorestaSpriteFactory.CreateHeartIconSprite()
+                    : StorybookUISpriteFactory.GetIcon(StorybookUISpriteFactory.UIIconKind.Star);
+                tsr.color = equippedTrailId switch
+                {
+                    "trail_petalas"  => new Color(1f, 0.56f, 0.78f, 0.92f),
+                    "trail_estrelas" => new Color(1f, 0.90f, 0.28f, 0.95f),
+                    "trail_folhas"   => new Color(0.96f, 0.54f, 0.18f, 0.92f),
+                    _                => new Color(1f, 0.34f, 0.48f, 0.92f)
+                };
+                tsr.sortingOrder = 15;
+                trailObj.AddComponent<FallingParticle>().Init(new Vector3(-facingDir * Random.Range(0.4f, 1.1f), Random.Range(0.35f, 0.95f), 0f), -0.6f, 0.75f);
+            }
 
             UpdateVisualAnimation();
             if (walkingGirlSR != null)

@@ -35,6 +35,16 @@ namespace FlorestaBicicleta
                 return GetAutoCroppedOutfitPreview(itemId);
             if (itemId.StartsWith("bike_") || itemId.StartsWith("basket_"))
                 return GetAutoBikeOrBasketPreview(itemId);
+            if (itemId.StartsWith("wheel_"))
+                return GetAutoWheelPreview(itemId);
+            if (itemId.StartsWith("breed_"))
+                return GetAutoDogBreedPreview(itemId);
+            if (itemId.StartsWith("trail_"))
+                return itemId == "trail_coracoes"
+                    ? FlorestaSpriteFactory.CreateHeartIconSprite()
+                    : StorybookUISpriteFactory.GetIcon(StorybookUISpriteFactory.UIIconKind.Star);
+            if (itemId.StartsWith("bell_"))
+                return StorybookUISpriteFactory.GetIcon(StorybookUISpriteFactory.UIIconKind.Bell);
             if (itemId == "char_rabo_cavalo") return GetMountedHair(itemId);
             if (itemId == "helmet_default")
             {
@@ -115,6 +125,30 @@ namespace FlorestaBicicleta
                 : new Rect(themed.texture.width * 0.63f, themed.texture.height * 0.38f,
                            themed.texture.width * 0.24f, themed.texture.height * 0.25f);
             Sprite sp = Sprite.Create(themed.texture, r, new Vector2(0.5f, 0.5f), themed.pixelsPerUnit);
+            wardrobeSprites[itemId] = sp;
+            return sp;
+        }
+
+        private static Sprite GetAutoWheelPreview(string itemId)
+        {
+            if (wardrobeSprites.TryGetValue(itemId, out Sprite cached)) return cached;
+            Sprite baseBike = FlorestaSpriteFactory.LoadGirlBikeSprite();
+            if (baseBike == null) return null;
+            Sprite themed = StyleThemeManager.GetOrCreateThemedBikeSprite(baseBike, GameVisualTheme.Bosque, 0, Color.white, Color.white, itemId);
+            if (themed == null) return null;
+            Rect r = new Rect(themed.texture.width * 0.58f, 0f, themed.texture.width * 0.34f, themed.texture.height * 0.32f);
+            Sprite sp = Sprite.Create(themed.texture, r, new Vector2(0.5f, 0.5f), themed.pixelsPerUnit);
+            wardrobeSprites[itemId] = sp;
+            return sp;
+        }
+
+        private static Sprite GetAutoDogBreedPreview(string itemId)
+        {
+            if (wardrobeSprites.TryGetValue(itemId, out Sprite cached)) return cached;
+            string texName = itemId == "breed_1" ? "animal_cachorro_1" : (itemId == "breed_2" ? "animal_cachorro_2" : "animal_cachorro_0");
+            Texture2D tex = Resources.Load<Texture2D>("Floresta/" + texName);
+            if (tex == null) return null;
+            Sprite sp = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
             wardrobeSprites[itemId] = sp;
             return sp;
         }

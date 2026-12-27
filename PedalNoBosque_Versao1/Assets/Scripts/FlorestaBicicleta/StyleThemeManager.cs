@@ -25,15 +25,22 @@ namespace FlorestaBicicleta
             return GetOrCreateThemedBikeSprite(baseSprite, style, missionOutfitIndex, Color.white, Color.white);
         }
 
-        private static readonly Dictionary<(Sprite, GameVisualTheme, int, Color, Color), Sprite> equippedBikeCache =
-            new Dictionary<(Sprite, GameVisualTheme, int, Color, Color), Sprite>();
+        private static readonly Dictionary<(Sprite, GameVisualTheme, int, Color, Color, string), Sprite> equippedBikeCache =
+            new Dictionary<(Sprite, GameVisualTheme, int, Color, Color, string), Sprite>();
 
         public static Sprite GetOrCreateThemedBikeSprite(Sprite baseSprite, GameVisualTheme style, int missionOutfitIndex,
             Color frameTint, Color basketTint)
         {
+            return GetOrCreateThemedBikeSprite(baseSprite, style, missionOutfitIndex, frameTint, basketTint, "wheel_default");
+        }
+
+        public static Sprite GetOrCreateThemedBikeSprite(Sprite baseSprite, GameVisualTheme style, int missionOutfitIndex,
+            Color frameTint, Color basketTint, string wheelId)
+        {
+            if (string.IsNullOrEmpty(wheelId)) wheelId = "wheel_default";
             if (baseSprite == null || (style == GameVisualTheme.Bosque && missionOutfitIndex <= 0
-                && frameTint == Color.white && basketTint == Color.white)) return baseSprite;
-            var key = (baseSprite, style, missionOutfitIndex, frameTint, basketTint);
+                && frameTint == Color.white && basketTint == Color.white && wheelId == "wheel_default")) return baseSprite;
+            var key = (baseSprite, style, missionOutfitIndex, frameTint, basketTint, wheelId);
             if (equippedBikeCache.TryGetValue(key, out Sprite cached) && cached != null) return cached;
 
             Texture2D copy = FlorestaSpriteFactory.GetReadableTextureCopy(baseSprite.texture);
@@ -91,6 +98,7 @@ namespace FlorestaBicicleta
 
             if (missionOutfitIndex > 0) ApplyMissionOutfitPixels(px, w, h, missionOutfitIndex);
             ApplyEquipmentTint(px, w, h, frameTint, basketTint);
+            if (wheelId != "wheel_default") ApplyWheelTint(px, w, h, wheelId);
             copy.SetPixels(px);
             copy.Apply();
             copy.filterMode = FilterMode.Bilinear;
@@ -133,6 +141,38 @@ namespace FlorestaBicicleta
         {
             float light = Mathf.Lerp(.45f, 1.24f, Mathf.Clamp01((source.r + source.g + source.b) / 3f));
             return new Color(Mathf.Clamp01(tint.r * light), Mathf.Clamp01(tint.g * light), Mathf.Clamp01(tint.b * light), source.a);
+        }
+
+        private static void ApplyWheelTint(Color[] pixels, int width, int height, string wheelId)
+        {
+            for (int y = 0; y < height; y++)
+            {
+                float v = (float)y / height;
+                if (v > 0.30f) continue;
+                int row = y * width;
+                for (int x = 0; x < width; x++)
+                {
+                    float u = (float)x / width;
+                    if (u > 0.38f && u < 0.58f) continue;
+                    int idx = row + x;
+                    Color s = pixels[idx];
+                    if (s.a < 0.20f) continue;
+                    float lum = (s.r + s.g + s.b) / 3f;
+                    bool isDarkTireOrRim = lum < 0.45f || (Mathf.Abs(s.r - s.g) < 0.08f && Mathf.Abs(s.g - s.b) < 0.08f && lum < 0.78f);
+                    if (!isDarkTireOrRim) continue;
+
+                    Color target;
+                    if (wheelId == "wheel_branca")
+                        target = new Color(0.95f, 0.93f, 0.85f, s.a);
+                    else if (wheelId == "wheel_dourada")
+                        target = new Color(1f, 0.82f, 0.16f, s.a);
+                    else
+                        target = Color.HSVToRGB(Mathf.Repeat(u * 2.8f + v * 1.6f, 1f), 0.85f, 0.96f);
+
+                    target.a = s.a;
+                    pixels[idx] = Color.Lerp(s, target, 0.86f);
+                }
+            }
         }
 
         private static void ApplyMissionOutfitPixels(Color[] px, int w, int h, int outfitIndex)

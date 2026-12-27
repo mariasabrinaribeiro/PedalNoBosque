@@ -23,7 +23,11 @@ namespace FlorestaBicicleta
         Acessorios,
         Personagem,
         Cachorrinho,
-        Capacetes
+        Capacetes,
+        Rodas,
+        Rastros,
+        Buzinas,
+        RacasCachorro
     }
 
     public enum PlayerSkillKind
@@ -313,6 +317,30 @@ namespace FlorestaBicicleta
             Customizations.Add(new CustomizationItemDef { id = "puppy_lenco", category = CustomizationCategory.Cachorrinho, displayName = "Bandana Vermelha", badgeText = "Lenço", starCost = 0, tintColor = new Color(1f, 0.42f, 0.46f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "puppy_coleira", category = CustomizationCategory.Cachorrinho, displayName = "Coleira Estrelinha", badgeText = "Estrela", starCost = 4, tintColor = new Color(1f, 0.88f, 0.34f, 1f) });
             Customizations.Add(new CustomizationItemDef { id = "puppy_oculos", category = CustomizationCategory.Cachorrinho, displayName = "Óculos de Aventura", badgeText = "Estiloso", starCost = 5, tintColor = new Color(0.48f, 0.84f, 1f, 1f) });
+
+            // Rodas / Pneus
+            Customizations.Add(new CustomizationItemDef { id = "wheel_default", category = CustomizationCategory.Rodas, displayName = "Pneu Clássico", badgeText = "Original", starCost = 0, tintColor = Color.white });
+            Customizations.Add(new CustomizationItemDef { id = "wheel_branca", category = CustomizationCategory.Rodas, displayName = "Pneu Branco Retrô", badgeText = "Retrô", starCost = 0, tintColor = new Color(0.96f, 0.94f, 0.86f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "wheel_dourada", category = CustomizationCategory.Rodas, displayName = "Aro Dourado", badgeText = "Ouro", starCost = 0, tintColor = new Color(1f, 0.82f, 0.16f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "wheel_arcoiris", category = CustomizationCategory.Rodas, displayName = "Brilho Arco-Íris", badgeText = "Arco-Íris", starCost = 4, tintColor = new Color(0.96f, 0.42f, 0.88f, 1f) });
+
+            // Rastros / Partículas atrás da bicicleta
+            Customizations.Add(new CustomizationItemDef { id = "trail_default", category = CustomizationCategory.Rastros, displayName = "Sem Rastro", badgeText = "Natural", starCost = 0, tintColor = Color.white });
+            Customizations.Add(new CustomizationItemDef { id = "trail_petalas", category = CustomizationCategory.Rastros, displayName = "Pétalas de Flores", badgeText = "Flores", starCost = 0, tintColor = new Color(1f, 0.56f, 0.78f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "trail_estrelas", category = CustomizationCategory.Rastros, displayName = "Estrelinhas", badgeText = "Brilho", starCost = 0, tintColor = new Color(1f, 0.90f, 0.28f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "trail_folhas", category = CustomizationCategory.Rastros, displayName = "Folhas de Outono", badgeText = "Outono", starCost = 3, tintColor = new Color(0.96f, 0.54f, 0.18f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "trail_coracoes", category = CustomizationCategory.Rastros, displayName = "Corações", badgeText = "Carinho", starCost = 4, tintColor = new Color(1f, 0.34f, 0.48f, 1f) });
+
+            // Buzinas / Sons da Campainha
+            Customizations.Add(new CustomizationItemDef { id = "bell_default", category = CustomizationCategory.Buzinas, displayName = "Campainha Clássica", badgeText = "Trim!", starCost = 0, tintColor = Color.white });
+            Customizations.Add(new CustomizationItemDef { id = "bell_magica", category = CustomizationCategory.Buzinas, displayName = "Sininho Mágico", badgeText = "Mágico", starCost = 0, tintColor = new Color(0.68f, 0.54f, 1f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "bell_pato", category = CustomizationCategory.Buzinas, displayName = "Buzina de Pato", badgeText = "Quá!", starCost = 0, tintColor = new Color(1f, 0.80f, 0.20f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "bell_vento", category = CustomizationCategory.Buzinas, displayName = "Sininho de Vento", badgeText = "Suave", starCost = 3, tintColor = new Color(0.46f, 0.86f, 0.88f, 1f) });
+
+            // Raças / Cores do Cachorrinho na Cesta
+            Customizations.Add(new CustomizationItemDef { id = "breed_0", category = CustomizationCategory.RacasCachorro, displayName = "Cachorrinho Caramelo", badgeText = "Caramelo", starCost = 0, tintColor = Color.white });
+            Customizations.Add(new CustomizationItemDef { id = "breed_1", category = CustomizationCategory.RacasCachorro, displayName = "Cachorrinho Creme", badgeText = "Creme", starCost = 0, tintColor = new Color(1f, 0.96f, 0.84f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "breed_2", category = CustomizationCategory.RacasCachorro, displayName = "Cachorrinho Chocolate", badgeText = "Chocolate", starCost = 0, tintColor = new Color(0.74f, 0.52f, 0.36f, 1f) });
         }
 
         // â”€â”€â”€ API de Progresso, Descobertas e Colecionáveis â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -728,8 +756,12 @@ namespace FlorestaBicicleta
                 case CustomizationCategory.Cestas:      return Data.equippedBasket;
                 case CustomizationCategory.Acessorios:  return Data.equippedAccessory;
                 case CustomizationCategory.Personagem:  return Data.equippedCharacter;
-                case CustomizationCategory.Cachorrinho: return Data.equippedPuppy;
-                case CustomizationCategory.Capacetes:   return Data.equippedHelmet;
+                case CustomizationCategory.Cachorrinho:   return Data.equippedPuppy;
+                case CustomizationCategory.Capacetes:     return Data.equippedHelmet;
+                case CustomizationCategory.Rodas:         return Data.equippedWheel;
+                case CustomizationCategory.Rastros:       return Data.equippedTrail;
+                case CustomizationCategory.Buzinas:       return Data.equippedBell;
+                case CustomizationCategory.RacasCachorro: return Data.equippedDogBreed;
                 default: return "";
             }
         }
@@ -822,8 +854,12 @@ namespace FlorestaBicicleta
                 case CustomizationCategory.Cestas:      Data.equippedBasket = id; break;
                 case CustomizationCategory.Acessorios:  Data.equippedAccessory = id; break;
                 case CustomizationCategory.Personagem:  Data.equippedCharacter = id; break;
-                case CustomizationCategory.Cachorrinho: Data.equippedPuppy = id; break;
-                case CustomizationCategory.Capacetes:   Data.equippedHelmet = id; break;
+                case CustomizationCategory.Cachorrinho:   Data.equippedPuppy = id; break;
+                case CustomizationCategory.Capacetes:     Data.equippedHelmet = id; break;
+                case CustomizationCategory.Rodas:         Data.equippedWheel = id; break;
+                case CustomizationCategory.Rastros:       Data.equippedTrail = id; break;
+                case CustomizationCategory.Buzinas:       Data.equippedBell = id; break;
+                case CustomizationCategory.RacasCachorro: Data.equippedDogBreed = id; break;
             }
         }
 
@@ -831,12 +867,16 @@ namespace FlorestaBicicleta
         {
             switch (cat)
             {
-                case CustomizationCategory.Bicicletas:  return "bike_default";
-                case CustomizationCategory.Cestas:      return "basket_default";
-                case CustomizationCategory.Acessorios:  return "acc_default";
-                case CustomizationCategory.Personagem:  return "char_default";
-                case CustomizationCategory.Cachorrinho: return "puppy_default";
-                case CustomizationCategory.Capacetes:   return "helmet_default";
+                case CustomizationCategory.Bicicletas:    return "bike_default";
+                case CustomizationCategory.Cestas:        return "basket_default";
+                case CustomizationCategory.Acessorios:    return "acc_default";
+                case CustomizationCategory.Personagem:    return "char_default";
+                case CustomizationCategory.Cachorrinho:   return "puppy_default";
+                case CustomizationCategory.Capacetes:     return "helmet_default";
+                case CustomizationCategory.Rodas:         return "wheel_default";
+                case CustomizationCategory.Rastros:       return "trail_default";
+                case CustomizationCategory.Buzinas:       return "bell_default";
+                case CustomizationCategory.RacasCachorro: return "breed_0";
                 default: return "bike_default";
             }
         }

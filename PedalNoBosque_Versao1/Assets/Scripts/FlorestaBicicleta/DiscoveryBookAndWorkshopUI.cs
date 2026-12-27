@@ -474,24 +474,37 @@ namespace FlorestaBicicleta
             tabWorkshopObj.transform.SetParent(parent, false);
             tabWorkshopObj.AddComponent<RectTransform>().sizeDelta = new Vector2(920f, 380f);
 
-            string[] catNames = { "Bicicletas", "Cestas", "Capacetes", "Roupas", "Acessórios", "Cachorrinho" };
-            CustomizationCategory[] catValues = { CustomizationCategory.Bicicletas, CustomizationCategory.Cestas, CustomizationCategory.Capacetes, CustomizationCategory.Personagem, CustomizationCategory.Acessorios, CustomizationCategory.Cachorrinho };
+            string[] catNames = { "Bicicletas", "Cestas", "Rodas", "Capacetes", "Roupas", "Rastros", "Buzinas", "Acessórios", "Cachorrinho", "Raças Cães" };
+            CustomizationCategory[] catValues =
+            {
+                CustomizationCategory.Bicicletas, CustomizationCategory.Cestas, CustomizationCategory.Rodas,
+                CustomizationCategory.Capacetes, CustomizationCategory.Personagem, CustomizationCategory.Rastros,
+                CustomizationCategory.Buzinas, CustomizationCategory.Acessorios, CustomizationCategory.Cachorrinho,
+                CustomizationCategory.RacasCachorro
+            };
             Color[] catCols =
             {
                 new Color(0.86f, 0.48f, 0.62f, 0.95f),
                 new Color(0.74f, 0.52f, 0.30f, 0.95f),
+                new Color(0.46f, 0.52f, 0.74f, 0.95f),
                 new Color(0.28f, 0.58f, 0.58f, 0.95f),
                 new Color(0.76f, 0.44f, 0.32f, 0.95f),
+                new Color(0.82f, 0.58f, 0.24f, 0.95f),
+                new Color(0.32f, 0.64f, 0.68f, 0.95f),
                 new Color(0.36f, 0.62f, 0.76f, 0.95f),
-                new Color(0.34f, 0.62f, 0.44f, 0.95f)
+                new Color(0.34f, 0.62f, 0.44f, 0.95f),
+                new Color(0.64f, 0.48f, 0.34f, 0.95f)
             };
 
             for (int i = 0; i < catNames.Length; i++)
             {
                 CustomizationCategory cat = catValues[i];
-                float x = -360f + i * 144f;
+                int col = i % 5;
+                int row = i / 5;
+                float x = -340f + col * 170f;
+                float y = row == 0 ? 138f : 102f;
                 Button category = CreateButton(tabWorkshopObj.transform, $"Cat_{cat}", catNames[i],
-                    new Vector2(x, 128f), new Vector2(134f, 34f), catCols[i], 13, () =>
+                    new Vector2(x, y), new Vector2(160f, 30f), catCols[i], 13, () =>
                     {
                         currentCategory = cat;
                         pendingVisualId = null;
@@ -504,26 +517,26 @@ namespace FlorestaBicicleta
             // Preview ao vivo da ciclista à esquerda
             GameObject previewCard = CreatePanel(tabWorkshopObj.transform, "LivePreviewCard",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-318f, -48f), new Vector2(232f, 305f),
+                new Vector2(-318f, -60f), new Vector2(232f, 282f),
                 new Color(0.92f, 0.96f, 0.91f, 0.98f));
 
             CreateTMP(previewCard.transform, "PreviewTitle", "SEU VISUAL",
-                15, new Vector2(0f, 128f), new Vector2(210f, 26f), TextAlignmentOptions.Center,
+                15, new Vector2(0f, 118f), new Vector2(210f, 26f), TextAlignmentOptions.Center,
                 new Color(0.18f, 0.42f, 0.30f, 1f));
 
-            previewBaseBikeImg = CreatePreviewLayer(previewCard.transform, "PreviewBike", new Vector2(0f, 10f), new Vector2(204f, 184f));
-            previewClothingImg = CreatePreviewLayer(previewCard.transform, "PreviewClothing", new Vector2(0f, 10f), new Vector2(204f, 184f));
-            previewHelmetImg = CreatePreviewLayer(previewCard.transform, "PreviewHelmet", new Vector2(0f, 10f), new Vector2(204f, 184f));
-            previewAccessoryImg = CreatePreviewLayer(previewCard.transform, "PreviewAccessory", new Vector2(0f, 10f), new Vector2(204f, 184f));
+            previewBaseBikeImg = CreatePreviewLayer(previewCard.transform, "PreviewBike", new Vector2(0f, 8f), new Vector2(198f, 174f));
+            previewClothingImg = CreatePreviewLayer(previewCard.transform, "PreviewClothing", new Vector2(0f, 8f), new Vector2(198f, 174f));
+            previewHelmetImg = CreatePreviewLayer(previewCard.transform, "PreviewHelmet", new Vector2(0f, 8f), new Vector2(198f, 174f));
+            previewAccessoryImg = CreatePreviewLayer(previewCard.transform, "PreviewAccessory", new Vector2(0f, 8f), new Vector2(198f, 174f));
 
             previewDetailTMP = CreateTMP(previewCard.transform, "PreviewDetail", "Toque em qualquer item para trocar na hora!",
-                13, new Vector2(0f, -114f), new Vector2(212f, 52f), TextAlignmentOptions.Center,
+                12, new Vector2(0f, -106f), new Vector2(212f, 48f), TextAlignmentOptions.Center,
                 new Color(0.24f, 0.30f, 0.26f, 1f));
 
             // Grade de itens à direita
             GameObject container = CreatePanel(tabWorkshopObj.transform, "ItemsGrid",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(126f, -48f), new Vector2(634f, 305f),
+                new Vector2(126f, -60f), new Vector2(634f, 282f),
                 new Color(1f, 0.98f, 0.94f, 0.96f));
             workshopItemsContainer = container.transform;
             confirmVisualButton = CreateButton(parent, "BtnConfirmarVisual", "Confirmar Visual",
@@ -654,6 +667,7 @@ namespace FlorestaBicicleta
                         {
                             pendingVisualId = null;
                             Object.FindObjectOfType<BikeGirlController>()?.ApplyCustomizationVisuals();
+                            if (currentCategory == CustomizationCategory.Buzinas) FlorestaSoundFX.Instance?.PlayBell();
                             MonetizationAdsManager.EnsureInstance().ShowAdOnCustomizationSwap(itemId);
                         }
                         else
@@ -707,6 +721,8 @@ namespace FlorestaBicicleta
                 ? pendingVisualId : pm.GetEquippedId(CustomizationCategory.Personagem);
             string accId = (currentCategory == CustomizationCategory.Acessorios && !string.IsNullOrEmpty(pendingVisualId))
                 ? pendingVisualId : pm.GetEquippedId(CustomizationCategory.Acessorios);
+            string wheelId = (currentCategory == CustomizationCategory.Rodas && !string.IsNullOrEmpty(pendingVisualId))
+                ? pendingVisualId : pm.GetEquippedId(CustomizationCategory.Rodas);
 
             Color frameTint = bikeId == "bike_default" ? Color.white : (pm.Customizations.Find(c => c.id == bikeId)?.tintColor ?? Color.white);
             Color basketTint = basketId == "basket_default" ? Color.white : (pm.Customizations.Find(c => c.id == basketId)?.tintColor ?? Color.white);
@@ -721,7 +737,7 @@ namespace FlorestaBicicleta
             };
 
             Sprite baseBike = FlorestaSpriteFactory.LoadGirlBikeSprite();
-            previewBaseBikeImg.sprite = StyleThemeManager.GetOrCreateThemedBikeSprite(baseBike, GameVisualTheme.Bosque, outfitIdx, frameTint, basketTint);
+            previewBaseBikeImg.sprite = StyleThemeManager.GetOrCreateThemedBikeSprite(baseBike, GameVisualTheme.Bosque, outfitIdx, frameTint, basketTint, wheelId);
             previewBaseBikeImg.enabled = previewBaseBikeImg.sprite != null;
 
             Sprite clothSp = StyleAccessoriesFactory.GetWardrobePiece(charId);

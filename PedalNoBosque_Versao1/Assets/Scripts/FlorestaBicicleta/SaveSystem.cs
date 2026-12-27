@@ -60,6 +60,10 @@ namespace FlorestaBicicleta
         public string equippedCharacter = "char_default";
         public string equippedHelmet = "helmet_default";
         public string equippedPuppy = "puppy_default";
+        public string equippedWheel = "wheel_default";
+        public string equippedTrail = "trail_default";
+        public string equippedBell = "bell_default";
+        public string equippedDogBreed = "breed_0";
         public string selectedTheme = "bosque";
 
         // Configurações persistentes e estado de sessão para o fluxo Continuar / Menu
@@ -353,6 +357,10 @@ namespace FlorestaBicicleta
             if (string.IsNullOrEmpty(data.equippedAccessory)) data.equippedAccessory = "acc_default";
             if (string.IsNullOrEmpty(data.equippedCharacter)) data.equippedCharacter = "char_default";
             if (string.IsNullOrEmpty(data.equippedHelmet)) data.equippedHelmet = "helmet_default";
+            if (string.IsNullOrEmpty(data.equippedWheel)) data.equippedWheel = "wheel_default";
+            if (string.IsNullOrEmpty(data.equippedTrail)) data.equippedTrail = "trail_default";
+            if (string.IsNullOrEmpty(data.equippedBell)) data.equippedBell = "bell_default";
+            if (string.IsNullOrEmpty(data.equippedDogBreed)) data.equippedDogBreed = "breed_0";
             if (string.IsNullOrEmpty(data.equippedPuppy)) data.equippedPuppy = "puppy_default";
             if (string.IsNullOrEmpty(data.selectedTheme)) data.selectedTheme = "bosque";
 

@@ -771,12 +771,24 @@ namespace FlorestaBicicleta
             if (Time.unscaledTime - lastBellUnscaledTime < 0.22f) return;
             lastBellUnscaledTime = Time.unscaledTime;
 
+            string bellId = PlayerProgressManager.Instance != null
+                ? PlayerProgressManager.Instance.GetEquippedId(CustomizationCategory.Buzinas)
+                : "bell_default";
+            float bellPitch = bellId switch
+            {
+                "bell_magica" => Random.Range(1.34f, 1.44f),
+                "bell_pato"   => Random.Range(0.66f, 0.74f),
+                "bell_vento"  => Random.Range(1.16f, 1.24f),
+                _             => usingRealBell ? Random.Range(0.97f, 1.03f) : 1f
+            };
+            float bellVolMult = bellId == "bell_vento" ? 0.78f : 1f;
+
             if (bellSource != null)
             {
                 bellSource.Stop();
                 bellSource.clip = clipBell;
-                bellSource.volume = (usingRealBell ? RealBellMasterGain : SfxMasterGain) * SfxVolume;
-                bellSource.pitch = usingRealBell ? Random.Range(0.97f, 1.03f) : 1f;
+                bellSource.volume = (usingRealBell ? RealBellMasterGain : SfxMasterGain) * SfxVolume * bellVolMult;
+                bellSource.pitch = bellPitch;
                 bellSource.Play();
             }
             else if (source != null)
