@@ -1827,6 +1827,14 @@ namespace FlorestaBicicleta
             waterLabel.rectTransform.sizeDelta = new Vector2(42f, 24f);
             waterPill.SetActive(false);
 
+            float workshopBtnW = 104f;
+            float workshopCenterX = -leftHudMargin - optionsBtnW - topControlGap - pauseBtnW - topControlGap - workshopBtnW * .5f;
+            CreateIconClickButton(hudRoot, "BtnOficinaHud", "Oficina",
+                StorybookUISpriteFactory.UIIconKind.Workshop,
+                topControlAnchor, new Vector2(workshopCenterX, -(topControlsY + kitchenBtnH * .5f)), new Vector2(workshopBtnW, kitchenBtnH),
+                new Color(0.56f, 0.38f, 0.74f, 0.98f), 15,
+                () => discoveryUI?.Open(2));
+
             CreateRoundedClickButton(hudRoot, "BtnPausa", "Pausa",
                 topControlAnchor, new Vector2(-leftHudMargin - optionsBtnW - topControlGap - pauseBtnW * .5f, -(topControlsY + kitchenBtnH * .5f)), new Vector2(pauseBtnW, kitchenBtnH),
                 new Color(0.18f, 0.44f, 0.68f, 0.98f), 16,
