@@ -32,7 +32,9 @@ namespace FlorestaBicicleta
         public static Sprite GetWardrobePreview(string itemId)
         {
             if (itemId.StartsWith("char_roupa_"))
-                return StorybookUISpriteFactory.GetIcon(StorybookUISpriteFactory.UIIconKind.Workshop);
+                return GetAutoCroppedOutfitPreview(itemId);
+            if (itemId.StartsWith("bike_") || itemId.StartsWith("basket_"))
+                return GetAutoBikeOrBasketPreview(itemId);
             if (itemId == "char_rabo_cavalo") return GetMountedHair(itemId);
             if (itemId == "helmet_default")
             {
@@ -63,6 +65,58 @@ namespace FlorestaBicicleta
                 return preview;
             }
             return GetWardrobePiece(itemId, preview: true);
+        }
+
+        private static Sprite GetAutoCroppedOutfitPreview(string itemId)
+        {
+            if (wardrobeSprites.TryGetValue(itemId, out Sprite cached)) return cached;
+            int idx = itemId switch
+            {
+                "char_roupa_branca_preta"  => 1,
+                "char_roupa_rosa_branca"   => 2,
+                "char_roupa_amarela_jeans" => 3,
+                "char_roupa_azul_legging"  => 4,
+                "char_roupa_verde_shorts"  => 5,
+                _                          => 0
+            };
+            Sprite baseBike = FlorestaSpriteFactory.LoadGirlBikeSprite();
+            Sprite themed = StyleThemeManager.GetOrCreateThemedBikeSprite(baseBike, GameVisualTheme.Bosque, idx, Color.white, Color.white);
+            if (themed == null) return null;
+            Rect r = new Rect(themed.texture.width * 0.24f, themed.texture.height * 0.22f,
+                              themed.texture.width * 0.34f, themed.texture.height * 0.42f);
+            Sprite sp = Sprite.Create(themed.texture, r, new Vector2(0.5f, 0.5f), themed.pixelsPerUnit);
+            wardrobeSprites[itemId] = sp;
+            return sp;
+        }
+
+        private static Sprite GetAutoBikeOrBasketPreview(string itemId)
+        {
+            if (wardrobeSprites.TryGetValue(itemId, out Sprite cached)) return cached;
+            Sprite baseBike = FlorestaSpriteFactory.LoadGirlBikeSprite();
+            if (baseBike == null) return null;
+
+            Color tint = Color.white;
+            if (PlayerProgressManager.Instance != null)
+            {
+                var def = PlayerProgressManager.Instance.Customizations.Find(c => c.id == itemId);
+                if (def != null) tint = def.tintColor;
+            }
+            if (itemId == "bike_default" || itemId == "basket_default") tint = Color.white;
+
+            bool isBike = itemId.StartsWith("bike_");
+            Sprite themed = StyleThemeManager.GetOrCreateThemedBikeSprite(
+                baseBike, GameVisualTheme.Bosque, 0,
+                isBike ? tint : Color.white,
+                isBike ? Color.white : tint);
+            if (themed == null) return null;
+
+            Rect r = isBike
+                ? new Rect(0f, 0f, themed.texture.width, themed.texture.height)
+                : new Rect(themed.texture.width * 0.63f, themed.texture.height * 0.38f,
+                           themed.texture.width * 0.24f, themed.texture.height * 0.25f);
+            Sprite sp = Sprite.Create(themed.texture, r, new Vector2(0.5f, 0.5f), themed.pixelsPerUnit);
+            wardrobeSprites[itemId] = sp;
+            return sp;
         }
 
         public static PuppyOutfitStyle GetPuppyWardrobeStyle(string itemId)
