@@ -745,7 +745,7 @@ namespace FlorestaBicicleta
             FlorestaSoundFX.Instance?.PlayCry();
             if (titleScreenUI != null)
             {
-                titleScreenUI.ShowChallengeFailed("HORA DO LANCHE!", reason);
+                titleScreenUI.ShowChallengeFailed("FIM DE JOGO", reason);
             }
             else
             {
