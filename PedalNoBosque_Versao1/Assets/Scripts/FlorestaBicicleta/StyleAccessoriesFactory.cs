@@ -21,7 +21,7 @@ namespace FlorestaBicicleta
         {
             return item.category switch
             {
-                CustomizationCategory.Personagem => GetWardrobePreview(item.id) != null,
+                CustomizationCategory.Personagem => item.id.StartsWith("char_roupa_") || GetWardrobePreview(item.id) != null,
                 CustomizationCategory.Capacetes => item.id == "helmet_default" || GetWardrobePiece(item.id) != null,
                 CustomizationCategory.Acessorios => item.id == "acc_default" || GetWardrobePiece(item.id) != null,
                 CustomizationCategory.Cachorrinho => item.id is "puppy_default" or "puppy_lenco" or "puppy_sueter" or "puppy_capinha",
@@ -31,6 +31,8 @@ namespace FlorestaBicicleta
 
         public static Sprite GetWardrobePreview(string itemId)
         {
+            if (itemId.StartsWith("char_roupa_"))
+                return StorybookUISpriteFactory.GetIcon(StorybookUISpriteFactory.UIIconKind.Workshop);
             if (itemId == "char_rabo_cavalo") return GetMountedHair(itemId);
             if (itemId == "helmet_default")
             {

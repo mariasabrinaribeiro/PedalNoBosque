@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -439,13 +439,13 @@ namespace FlorestaBicicleta
             Color frameTint = bikeId == "bike_default" ? Color.white : pm.GetEquippedDef(CustomizationCategory.Bicicletas)?.tintColor ?? Color.white;
             Color basketTint = basketId == "basket_default" ? Color.white : pm.GetEquippedDef(CustomizationCategory.Cestas)?.tintColor ?? Color.white;
             if (bikeId == "bike_estelar") frameTint = new Color(.50f, .43f, .80f);
-            bikeSR.sprite = StyleThemeManager.GetOrCreateThemedBikeSprite(baseBikeSprite, GameVisualTheme.Bosque, 0, frameTint, basketTint);
+            int missionOutfitIndex = characterId switch { "char_roupa_branca_preta" => 1, "char_roupa_rosa_branca" => 2, "char_roupa_amarela_jeans" => 3, "char_roupa_azul_legging" => 4, "char_roupa_verde_shorts" => 5, _ => 0 }; bikeSR.sprite = StyleThemeManager.GetOrCreateThemedBikeSprite(baseBikeSprite, GameVisualTheme.Bosque, missionOutfitIndex, frameTint, basketTint);
             bikeSR.color = Color.white;
 
 
             string helmetId = pm.GetEquippedId(CustomizationCategory.Capacetes);
             ApplyWardrobePiece(helmetWardrobeSR, helmetId);
-            if (clothingWardrobeSR != null) clothingWardrobeSR.enabled = false;
+            ApplyWardrobePiece(clothingWardrobeSR, characterId);
             ApplyWardrobePiece(scarfWardrobeSR, accId);
             UpdateWardrobeBellPosition();
             wardrobeBellSR.enabled = !isOnFoot && accId == "acc_default" && wardrobeBellSR.sprite != null;
@@ -561,7 +561,8 @@ namespace FlorestaBicicleta
 
         public bool ToggleExploreMode()
         {
-            if (!isOnFoot)
+            // Modo a pé desabilitado: a ciclista permanece sempre na bicicleta.
+            if (!isOnFoot) return false;
             {
                 if (jumpHeight > 0.08f)
                 {
@@ -594,7 +595,7 @@ namespace FlorestaBicicleta
                 if (bikeSR != null) bikeSR.enabled = false;
 
                 if (helmetWardrobeSR != null) helmetWardrobeSR.enabled = false;
-            if (clothingWardrobeSR != null) clothingWardrobeSR.enabled = false;
+                if (clothingWardrobeSR != null) clothingWardrobeSR.enabled = false;
             if (scarfWardrobeSR != null) scarfWardrobeSR.enabled = false;
             if (wardrobeBellSR != null) wardrobeBellSR.enabled = false;
                 if (basketDecorSR != null) basketDecorSR.enabled = false;

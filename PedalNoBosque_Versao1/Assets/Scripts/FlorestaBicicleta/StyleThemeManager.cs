@@ -122,17 +122,17 @@ namespace FlorestaBicicleta
                     bool wicker = u > .66f && u < .81f && v > .38f && source.r > source.g + .045f
                         && source.g > source.b + .055f;
                     if (pinkFrame && frameTint != Color.white)
-                        pixels[index] = Color.Lerp(source, ShadeEquipment(frameTint, source), .84f);
+                        pixels[index] = Color.Lerp(source, ShadeEquipment(frameTint, source), .96f);
                     else if (wicker && basketTint != Color.white)
-                        pixels[index] = Color.Lerp(source, ShadeEquipment(basketTint, source), .72f);
+                        pixels[index] = Color.Lerp(source, ShadeEquipment(basketTint, source), .92f);
                 }
             }
         }
 
         private static Color ShadeEquipment(Color tint, Color source)
         {
-            float light = Mathf.Lerp(.32f, 1.16f, Mathf.Clamp01((source.r + source.g + source.b) / 3f));
-            return new Color(tint.r * light, tint.g * light, tint.b * light, source.a);
+            float light = Mathf.Lerp(.45f, 1.24f, Mathf.Clamp01((source.r + source.g + source.b) / 3f));
+            return new Color(Mathf.Clamp01(tint.r * light), Mathf.Clamp01(tint.g * light), Mathf.Clamp01(tint.b * light), source.a);
         }
 
         private static void ApplyMissionOutfitPixels(Color[] px, int w, int h, int outfitIndex)

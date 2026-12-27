@@ -260,21 +260,21 @@ namespace FlorestaBicicleta
         private void BuildCustomizations()
         {
             Customizations.Clear();
-            // Bicicletas
+            // Bicicletas (cores vibrantes e bem visíveis no quadro)
             Customizations.Add(new CustomizationItemDef { id = "bike_default", category = CustomizationCategory.Bicicletas, displayName = "Bike Clássica", badgeText = "Original", starCost = 0, tintColor = Color.white });
-            Customizations.Add(new CustomizationItemDef { id = "bike_rosa", category = CustomizationCategory.Bicicletas, displayName = "Bike Rosa Flor", badgeText = "Rosa", starCost = 0, tintColor = new Color(1f, 0.88f, 0.94f, 1f) });
-            Customizations.Add(new CustomizationItemDef { id = "bike_azul", category = CustomizationCategory.Bicicletas, displayName = "Bike Azul Celeste", badgeText = "Azul", starCost = 0, tintColor = new Color(0.86f, 0.95f, 1f, 1f) });
-            Customizations.Add(new CustomizationItemDef { id = "bike_verde", category = CustomizationCategory.Bicicletas, displayName = "Bike Verde Bosque", badgeText = "Verde", starCost = 4, tintColor = new Color(0.88f, 1f, 0.90f, 1f) });
-            Customizations.Add(new CustomizationItemDef { id = "bike_lilas", category = CustomizationCategory.Bicicletas, displayName = "Bike Lilás Sonho", badgeText = "Lilás", starCost = 5, tintColor = new Color(0.94f, 0.88f, 1f, 1f) });
-            Customizations.Add(new CustomizationItemDef { id = "bike_amarela", category = CustomizationCategory.Bicicletas, displayName = "Bike Amarela Sol", badgeText = "Amarela", starCost = 5, tintColor = new Color(1f, 0.97f, 0.82f, 1f) });
-            Customizations.Add(new CustomizationItemDef { id = "bike_estelar", category = CustomizationCategory.Bicicletas, displayName = "Bike Estelar Especial", badgeText = "Especial", starCost = 8, tintColor = new Color(0.90f, 0.94f, 1f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "bike_rosa", category = CustomizationCategory.Bicicletas, displayName = "Bike Rosa Flor", badgeText = "Rosa", starCost = 0, tintColor = new Color(1f, 0.24f, 0.60f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "bike_azul", category = CustomizationCategory.Bicicletas, displayName = "Bike Azul Celeste", badgeText = "Azul", starCost = 0, tintColor = new Color(0.14f, 0.58f, 1f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "bike_verde", category = CustomizationCategory.Bicicletas, displayName = "Bike Verde Bosque", badgeText = "Verde", starCost = 4, tintColor = new Color(0.14f, 0.78f, 0.34f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "bike_lilas", category = CustomizationCategory.Bicicletas, displayName = "Bike Lilás Sonho", badgeText = "Lilás", starCost = 5, tintColor = new Color(0.62f, 0.26f, 0.96f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "bike_amarela", category = CustomizationCategory.Bicicletas, displayName = "Bike Amarela Sol", badgeText = "Amarela", starCost = 5, tintColor = new Color(1f, 0.82f, 0.08f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "bike_estelar", category = CustomizationCategory.Bicicletas, displayName = "Bike Estelar Especial", badgeText = "Especial", starCost = 8, tintColor = new Color(0.36f, 0.24f, 0.86f, 1f) });
 
-            // Cestas
+            // Cestas (cores fortes e bem visíveis)
             Customizations.Add(new CustomizationItemDef { id = "basket_default", category = CustomizationCategory.Cestas, displayName = "Cesta de Madeira", badgeText = "Madeira", starCost = 0, tintColor = new Color(0.76f, 0.56f, 0.34f, 1f) });
-            Customizations.Add(new CustomizationItemDef { id = "basket_flores", category = CustomizationCategory.Cestas, displayName = "Cesta de Flores", badgeText = "Flores", starCost = 0, tintColor = new Color(1f, 0.62f, 0.80f, 1f) });
-            Customizations.Add(new CustomizationItemDef { id = "basket_vime", category = CustomizationCategory.Cestas, displayName = "Cesta de Vime", badgeText = "Vime", starCost = 0, tintColor = new Color(0.90f, 0.74f, 0.44f, 1f) });
-            Customizations.Add(new CustomizationItemDef { id = "basket_colorida", category = CustomizationCategory.Cestas, displayName = "Cesta Colorida", badgeText = "Festa", starCost = 5, tintColor = new Color(0.48f, 0.86f, 1f, 1f) });
-            Customizations.Add(new CustomizationItemDef { id = "basket_lua", category = CustomizationCategory.Cestas, displayName = "Cesta da Lua", badgeText = "Temática", starCost = 7, tintColor = new Color(0.74f, 0.68f, 1f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "basket_flores", category = CustomizationCategory.Cestas, displayName = "Cesta de Flores", badgeText = "Flores", starCost = 0, tintColor = new Color(1f, 0.24f, 0.58f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "basket_vime", category = CustomizationCategory.Cestas, displayName = "Cesta de Vime", badgeText = "Vime", starCost = 0, tintColor = new Color(0.94f, 0.54f, 0.12f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "basket_colorida", category = CustomizationCategory.Cestas, displayName = "Cesta Colorida", badgeText = "Festa", starCost = 5, tintColor = new Color(0.10f, 0.74f, 0.98f, 1f) });
+            Customizations.Add(new CustomizationItemDef { id = "basket_lua", category = CustomizationCategory.Cestas, displayName = "Cesta da Lua", badgeText = "Temática", starCost = 7, tintColor = new Color(0.48f, 0.30f, 0.98f, 1f) });
 
             // Acessórios
             Customizations.Add(new CustomizationItemDef { id = "acc_default", category = CustomizationCategory.Acessorios, displayName = "Campainha Clássica", badgeText = "Trim!", starCost = 0, tintColor = Color.white });
@@ -290,6 +290,11 @@ namespace FlorestaBicicleta
             Customizations.Add(new CustomizationItemDef { id = "char_capa", category = CustomizationCategory.Personagem, displayName = "Capa Exploradora", badgeText = "Aventura", starCost = 6, tintColor = new Color(0.56f, 0.92f, 0.74f, 1f) });
             AddWardrobeItem("char_colete_mel", CustomizationCategory.Personagem, "Colete Mel", new Color(.78f, .55f, .28f), 0);
             AddWardrobeItem("char_colete_amora", CustomizationCategory.Personagem, "Colete Amora", new Color(.54f, .36f, .47f), 2);
+            AddWardrobeItem("char_roupa_branca_preta", CustomizationCategory.Personagem, "Blusa Branca & Calça Preta", new Color(0.92f, 0.94f, 0.96f), 0);
+            AddWardrobeItem("char_roupa_rosa_branca", CustomizationCategory.Personagem, "Camisa Rosa & Calça Branca", new Color(0.98f, 0.56f, 0.74f), 0);
+            AddWardrobeItem("char_roupa_amarela_jeans", CustomizationCategory.Personagem, "Camisa Amarela & Jeans", new Color(0.99f, 0.86f, 0.30f), 2);
+            AddWardrobeItem("char_roupa_azul_legging", CustomizationCategory.Personagem, "Manga Longa & Legging", new Color(0.46f, 0.62f, 0.86f), 3);
+            AddWardrobeItem("char_roupa_verde_shorts", CustomizationCategory.Personagem, "Camisa Verde & Shorts", new Color(0.36f, 0.76f, 0.46f), 4);
             AddWardrobeItem("acc_lenco_amora", CustomizationCategory.Acessorios, "Lenço Amora", new Color(.67f, .39f, .51f), 0);
             AddWardrobeItem("helmet_default", CustomizationCategory.Capacetes, "Capacete original", new Color(.25f, .66f, .67f), 0);
             AddWardrobeItem("helmet_salvia", CustomizationCategory.Capacetes, "Capacete Sálvia", new Color(.39f, .56f, .46f), 0);
