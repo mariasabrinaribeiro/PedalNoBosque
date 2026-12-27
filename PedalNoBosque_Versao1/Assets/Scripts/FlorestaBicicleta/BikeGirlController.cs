@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -11,11 +11,11 @@ namespace FlorestaBicicleta
 {
     /// <summary>
     /// Controla a menina com o cachorrinho na cesta na cena lateral da floresta:
-    /// - Pedala devagar, rápido e volta pela estrada;
+    /// - Pedala devagar, rÃ¡pido e volta pela estrada;
     /// - Sente Subidas (mais pesada, bicicleta inclina pra cima) e Descidas (embala, inclina pra baixo);
-    /// - Carrega cesta de até 5 lanches e arremessa o alimento certo em arco para os animais;
-    /// - Se passar rápido em cima de um animal, atropela (-50 pts + lágrimas);
-    /// - Cachorrinho sente sede (som ofegante < 25%) e bebe nas Colunas de Água;
+    /// - Carrega cesta de atÃ© 5 lanches e arremessa o alimento certo em arco para os animais;
+    /// - Se passar rÃ¡pido em cima de um animal, atropela (-50 pts + lÃ¡grimas);
+    /// - Cachorrinho sente sede (som ofegante < 25%) e bebe nas Colunas de Ãgua;
     /// - Ajuda o Esquilo a cavar a terra para encontrar os diamantes!
     /// </summary>
     public class BikeGirlController : MonoBehaviour
@@ -36,7 +36,7 @@ namespace FlorestaBicicleta
         public int happyCombo = 0;
         public float waterLevel = 100f;
         public float waterDrainPerSecond = 2.0f;
-        // A cesta comporta seis tipos diferentes; cada tipo pode ser empilhado em várias unidades.
+        // A cesta comporta seis tipos diferentes; cada tipo pode ser empilhado em vÃ¡rias unidades.
         public int maxBasketSize = 6;
 
         public readonly List<FoodType> foodBasket = new List<FoodType>();
@@ -48,7 +48,7 @@ namespace FlorestaBicicleta
         public bool isNearKitchen { get; private set; } = false;
         public bool inputLocked { get; set; } = false;
 
-        [Header("Física de Salto (Etapa 1)")]
+        [Header("FÃ­sica de Salto (Etapa 1)")]
         public float manualJumpVelocity = 7.8f;
         public float jumpGravity = -19.5f;
         public float jumpHeight { get; private set; } = 0f;
@@ -70,7 +70,7 @@ namespace FlorestaBicicleta
         private SpriteRenderer bikeSR; private Sprite baseBikeSprite;
         private SpriteRenderer basketDecorSR;
         private SpriteRenderer wardrobeBellSR;
-        // Plano visual de contato dos pneus acima de PlayableGroundY (mantém os pneus apoiados sobre a faixa de terra
+        // Plano visual de contato dos pneus acima de PlayableGroundY (mantÃ©m os pneus apoiados sobre a faixa de terra
         // da trilha em Y=-2.14, bem acima das pontas da grama frontal em -2.44, sincronizado com rampas e pontes).
         public const float TireVisualGroundOffsetY = 0.12f;
         private const float BikeVisualRoadOffsetY = TireVisualGroundOffsetY;
@@ -124,7 +124,7 @@ namespace FlorestaBicicleta
         private SideDiamondDigSite digSiteRef;
         private InfiniteTrackGenerator trackGeneratorRef;
 
-        // Inputs de botões na tela
+        // Inputs de botÃµes na tela
         private bool uiSlowPressed = false;
         private bool uiFastPressed = false;
         private bool uiReversePressed = false;
@@ -155,7 +155,7 @@ namespace FlorestaBicicleta
 
             tearSprite = ParkSpriteFactory.CreateTearDropSprite();
 
-            // Começa com 5 alimentos naturais na cesta (deixando 1 espaço livre de 6 para preparo/coleta)
+            // ComeÃ§a com 5 alimentos naturais na cesta (deixando 1 espaÃ§o livre de 6 para preparo/coleta)
             foodBasket.Clear();
             foodBasket.Add(FoodType.Nozes);
             foodBasket.Add(FoodType.Cenoura);
@@ -163,7 +163,7 @@ namespace FlorestaBicicleta
             foodBasket.Add(FoodType.Mel);
             foodBasket.Add(FoodType.Sementes);
 
-            // SortingGroup único na protagonista: impede intercalação indevida entre bike, cesta, cachorrinho e objetos do cenário!
+            // SortingGroup Ãºnico na protagonista: impede intercalaÃ§Ã£o indevida entre bike, cesta, cachorrinho e objetos do cenÃ¡rio!
             SortingGroup sg = gameObject.GetComponent<SortingGroup>();
             if (sg == null) sg = gameObject.AddComponent<SortingGroup>();
             baseGroundY = WorldDepth.PlayableGroundY;
@@ -172,13 +172,13 @@ namespace FlorestaBicicleta
             visualRoot = new GameObject("BikeVisual").transform;
             visualRoot.SetParent(transform);
             visualRoot.localPosition = new Vector3(0f, BikeVisualRoadOffsetY, 0f);
-            // Alinha visualmente os pneus à faixa de terra sem deslocar a raiz física nem seus colisores.
+            // Alinha visualmente os pneus Ã  faixa de terra sem deslocar a raiz fÃ­sica nem seus colisores.
             visualRoot.localScale = Vector3.one * 1.10f;
             Vector3 initPos = transform.position;
             initPos.y = baseGroundY;
             transform.position = initPos;
 
-            // Sombra de contato da bicicleta presa à base dos pneus
+            // Sombra de contato da bicicleta presa Ã  base dos pneus
             BiomePropsFactory.AddContactShadow(visualRoot, new Vector3(0f, 0.02f, 0f), new Vector2(1.95f, 0.24f), WorldDepth.PlayerLocalShadow);
 
             bikeSR = visualRoot.gameObject.AddComponent<SpriteRenderer>();
@@ -195,7 +195,7 @@ namespace FlorestaBicicleta
                 wardrobeBellSR.transform.localScale = Vector3.one * (.17f / bellSprite.bounds.size.x);
             }
 
-            // Decoração artesanal rica da cesta dianteira (guirlanda de flores silvestres + frutas e quitutes visíveis!)
+            // DecoraÃ§Ã£o artesanal rica da cesta dianteira (guirlanda de flores silvestres + frutas e quitutes visÃ­veis!)
             GameObject basketDecorObj = new GameObject("DecoracaoCestaBosque");
             basketDecorObj.transform.SetParent(visualRoot, false);
             basketDecorObj.transform.localPosition = new Vector3(0.52f, 1.05f, 0f);
@@ -203,7 +203,7 @@ namespace FlorestaBicicleta
             basketDecorSR.sprite = BuildBasketDecorationSprite();
             basketDecorSR.sortingOrder = WorldDepth.PlayerLocalBasket;
 
-            // Cachorrinho expressivo na cestinha alinhado ao pixel exato (0.799, 1.357) de girl_bike.png (ZERO duplicação!)
+            // Cachorrinho expressivo na cestinha alinhado ao pixel exato (0.799, 1.357) de girl_bike.png (ZERO duplicaÃ§Ã£o!)
             GameObject basketPuppyObj = new GameObject("CachorrinhoNaCestaExpressivo");
             basketPuppyObj.transform.SetParent(visualRoot, false);
             basketPuppyObj.transform.localPosition = new Vector3(0.799f, 1.357f, 0f);
@@ -212,7 +212,7 @@ namespace FlorestaBicicleta
             if (basketFrames != null && basketFrames.Length > 0) basketPuppySR.sprite = basketFrames[0];
             basketPuppySR.sortingOrder = WorldDepth.PlayerLocalPuppy;
 
-            // Tiara dourada com enfeite de flores encaixada no capacete/cabeça
+            // Tiara dourada com enfeite de flores encaixada no capacete/cabeÃ§a
             GameObject tiaraObj = new GameObject("GirlTiaraFlowers");
             tiaraObj.transform.SetParent(visualRoot, false);
             tiaraObj.transform.localPosition = new Vector3(-0.14f, 2.34f, 0f);
@@ -221,7 +221,7 @@ namespace FlorestaBicicleta
             girlTiaraSR.sprite = StyleAccessoriesFactory.GetOrCreateTiaraFlowersSprite();
             girlTiaraSR.sortingOrder = WorldDepth.PlayerLocalBikeOrGirl + 1;
 
-            // Fitas delicadas no guidão (menores e posicionadas para não atravessar o braço da menina)
+            // Fitas delicadas no guidÃ£o (menores e posicionadas para nÃ£o atravessar o braÃ§o da menina)
             GameObject streamersObj = new GameObject("HandlebarStreamers");
             streamersObj.transform.SetParent(visualRoot, false);
             streamersObj.transform.localPosition = new Vector3(0.46f, 1.38f, 0f);
@@ -249,7 +249,7 @@ namespace FlorestaBicicleta
             AddWheelSpokes(rearHubObj.transform, spokes);
             AddWheelSpokes(frontHubObj.transform, spokes);
 
-            // Roupinha personalizada encaixada no pescoço/peito do cachorrinho (acima da borda da cesta!)
+            // Roupinha personalizada encaixada no pescoÃ§o/peito do cachorrinho (acima da borda da cesta!)
             GameObject puppyOutfitObj = new GameObject("PuppyOutfitLayer");
             puppyOutfitObj.transform.SetParent(basketPuppyObj.transform, false);
             puppyOutfitObj.transform.localPosition = new Vector3(0.01f, -0.02f, -0.005f);
@@ -379,7 +379,7 @@ namespace FlorestaBicicleta
 
             int extraTypes = uniqueOrder.Count - visible;
             string suffix = extraTypes > 0 ? $" (+{extraTypes})" : "";
-            return $"Cesta {uniqueOrder.Count}/{maxBasketSize} tipos · {foodBasket.Count} itens: {string.Join(", ", parts)}{suffix}";
+            return $"Cesta {uniqueOrder.Count}/{maxBasketSize} tipos Â· {foodBasket.Count} itens: {string.Join(", ", parts)}{suffix}";
         }
 
         private static string GetCompactFoodName(FoodType type)
@@ -442,7 +442,9 @@ namespace FlorestaBicicleta
             bikeSR.sprite = StyleThemeManager.GetOrCreateThemedBikeSprite(baseBikeSprite, GameVisualTheme.Bosque, 0, frameTint, basketTint);
             bikeSR.color = Color.white;
 
-            if (helmetWardrobeSR != null) helmetWardrobeSR.enabled = false;
+
+            string helmetId = pm.GetEquippedId(CustomizationCategory.Capacetes);
+            ApplyWardrobePiece(helmetWardrobeSR, helmetId);
             if (clothingWardrobeSR != null) clothingWardrobeSR.enabled = false;
             ApplyWardrobePiece(scarfWardrobeSR, accId);
             UpdateWardrobeBellPosition();
@@ -478,7 +480,7 @@ namespace FlorestaBicicleta
                 puppyOutfitSR.enabled = !isOnFoot && puppyOutfitSR.sprite != null;
             }
 
-            // 3. Progressão real da cesta e bicicleta equipadas (P3.2)
+            // 3. ProgressÃ£o real da cesta e bicicleta equipadas (P3.2)
             maxBasketSize = basketId switch
             {
                 "basket_flores"   => 7,
@@ -500,7 +502,7 @@ namespace FlorestaBicicleta
                 _              => 1.00f
             };
 
-            // Mantém o adorno legado desligado para não flutuar flor solta na frente do rosto
+            // MantÃ©m o adorno legado desligado para nÃ£o flutuar flor solta na frente do rosto
             if (customAccentBadgeSR != null)
                 customAccentBadgeSR.enabled = false;
         }
@@ -517,7 +519,7 @@ namespace FlorestaBicicleta
             VerifyWardrobeSlot(characterId, "roupa", clothingWardrobeSR,
                 expected: characterId.StartsWith("char_colete_") || characterId == "char_capa_amarela");
             VerifyWardrobeSlot(helmetId, "capacete", helmetWardrobeSR, expected: helmetId != "helmet_default");
-            VerifyWardrobeSlot(accessoryId, "acessório", scarfWardrobeSR,
+            VerifyWardrobeSlot(accessoryId, "acessÃ³rio", scarfWardrobeSR,
                 expected: accessoryId.StartsWith("acc_lenco_") || accessoryId == "acc_cachecol_outono");
         }
 
@@ -563,7 +565,7 @@ namespace FlorestaBicicleta
             {
                 if (jumpHeight > 0.08f)
                 {
-                    onInfoMessage?.Invoke("Aguarde a bicicleta tocar o chão antes de descer.");
+                    onInfoMessage?.Invoke("Aguarde a bicicleta tocar o chÃ£o antes de descer.");
                     return false;
                 }
 
@@ -584,13 +586,14 @@ namespace FlorestaBicicleta
                 parkedBikeX = transform.position.x;
                 smoothPuppyLocalX = 1.05f * facingDir;
 
-                // Desloca a menina 1.45m à frente da bicicleta estacionada para NUNCA sobrepor a roda ou o quadro!
+                // Desloca a menina 1.45m Ã  frente da bicicleta estacionada para NUNCA sobrepor a roda ou o quadro!
                 Vector3 pos = transform.position;
                 pos.x = parkedBikeX + 1.45f * facingDir;
                 transform.position = pos;
 
                 if (bikeSR != null) bikeSR.enabled = false;
-            if (helmetWardrobeSR != null) helmetWardrobeSR.enabled = false;
+
+                if (helmetWardrobeSR != null) helmetWardrobeSR.enabled = false;
             if (clothingWardrobeSR != null) clothingWardrobeSR.enabled = false;
             if (scarfWardrobeSR != null) scarfWardrobeSR.enabled = false;
             if (wardrobeBellSR != null) wardrobeBellSR.enabled = false;
@@ -605,7 +608,7 @@ namespace FlorestaBicicleta
                 CreateFootVisuals();
                 CurrentPuppyAnimState = FlorestaSpriteFactory.PuppyAnimState.Feliz;
                 FlorestaSoundFX.Instance?.PlayDogBark();
-                onInfoMessage?.Invoke("Você e o cachorrinho desceram da bicicleta! Caminhem juntos (A/D), faça carinho nele (C) ou aperte Q para voltar a pedalar.");
+                onInfoMessage?.Invoke("VocÃª e o cachorrinho desceram da bicicleta! Caminhem juntos (A/D), faÃ§a carinho nele (C) ou aperte Q para voltar a pedalar.");
                 return true;
             }
 
@@ -638,7 +641,7 @@ namespace FlorestaBicicleta
             if (basketPuppySR != null) basketPuppySR.enabled = true;
             ApplyCustomizationVisuals();
             FlorestaSoundFX.Instance?.PlayDogBark();
-            onInfoMessage?.Invoke("Você e o cachorrinho voltaram à bicicleta! Bom passeio pelo bosque!");
+            onInfoMessage?.Invoke("VocÃª e o cachorrinho voltaram Ã  bicicleta! Bom passeio pelo bosque!");
             return true;
         }
 
@@ -691,7 +694,7 @@ namespace FlorestaBicicleta
         }
 
         /// <summary>
-        /// Guirlanda florida de vime e quitutes coloridos (maçã, mel, pãozinho, amoras e laço)
+        /// Guirlanda florida de vime e quitutes coloridos (maÃ§Ã£, mel, pÃ£ozinho, amoras e laÃ§o)
         /// decorando a cesta dianteira da bicicleta ao lado do cachorrinho (120x92, 125 PPU).
         /// </summary>
         private static Sprite BuildBasketDecorationSprite()
@@ -718,13 +721,13 @@ namespace FlorestaBicicleta
             Color flowerYellow = new Color(1f, 0.88f, 0.26f, 1f);
             Color flowerBlue = new Color(0.48f, 0.80f, 1f, 1f);
 
-            // 1. Quitutes aparecendo na borda da cesta (maçã vermelha brilhante, pãozinho dourado, potinho de mel e amoras)
-            // Pãozinho / croissant artesanal à esquerda da borda
+            // 1. Quitutes aparecendo na borda da cesta (maÃ§Ã£ vermelha brilhante, pÃ£ozinho dourado, potinho de mel e amoras)
+            // PÃ£ozinho / croissant artesanal Ã  esquerda da borda
             DrawSpriteCircle(tex, 32, 56, 11, ink);
             DrawSpriteCircle(tex, 32, 56, 9, breadWarm);
             DrawSpriteCircle(tex, 30, 58, 5, new Color(0.96f, 0.76f, 0.44f, 1f));
 
-            // Maçã vermelha lustrosa com cabinho e folha verde
+            // MaÃ§Ã£ vermelha lustrosa com cabinho e folha verde
             DrawSpriteCircle(tex, 48, 58, 12, ink);
             DrawSpriteCircle(tex, 48, 58, 10, appleRed);
             DrawSpriteCircle(tex, 45, 61, 3, appleHigh);
@@ -746,7 +749,7 @@ namespace FlorestaBicicleta
                 DrawSpriteCircle(tex, bx[i], by[i], 4, berryPurple);
             }
 
-            // 2. Guirlanda de hera e flores silvestres trançada na frente da cesta de vime (y = 28..46)
+            // 2. Guirlanda de hera e flores silvestres tranÃ§ada na frente da cesta de vime (y = 28..46)
             for (int i = 0; i < 7; i++)
             {
                 int lx = 24 + i * 12;
@@ -766,7 +769,7 @@ namespace FlorestaBicicleta
                 DrawSpriteCircle(tex, fx[i], fy[i], 2, Color.white);
             }
 
-            // Laço coral charmoso na lateral da cesta
+            // LaÃ§o coral charmoso na lateral da cesta
             DrawSpriteCircle(tex, 92, 38, 8, ink);
             DrawSpriteCircle(tex, 92, 38, 6, ribbonCoral);
             FillSpriteRect(tex, 88, 22, 93, 34, ink);
@@ -780,8 +783,8 @@ namespace FlorestaBicicleta
         }
 
         /// <summary>
-        /// Menina explorando a pé em alta resolução (160x220, 100 PPU) no mesmo estilo Cozy Storybook
-        /// de girl_bike.png (capacete azul-turquesa, blusa listrada coral/creme, calça jeans, tênis rosa e contorno #3B1C14).
+        /// Menina explorando a pÃ© em alta resoluÃ§Ã£o (160x220, 100 PPU) no mesmo estilo Cozy Storybook
+        /// de girl_bike.png (capacete azul-turquesa, blusa listrada coral/creme, calÃ§a jeans, tÃªnis rosa e contorno #3B1C14).
         /// </summary>
         private static Sprite BuildWalkingGirlSprite()
         {
@@ -808,7 +811,7 @@ namespace FlorestaBicicleta
 
             int cx = 80;
 
-            // 1. Tênis rosa e branco com contorno #3B1C14
+            // 1. TÃªnis rosa e branco com contorno #3B1C14
             FillSpriteRect(tex, cx - 22, 4, cx - 2, 18, ink);
             FillSpriteRect(tex, cx - 19, 7, cx - 4, 15, shoePink);
             FillSpriteRect(tex, cx - 20, 5, cx - 3, 8, Color.white);
@@ -817,7 +820,7 @@ namespace FlorestaBicicleta
             FillSpriteRect(tex, cx + 4, 7, cx + 21, 15, shoePink);
             FillSpriteRect(tex, cx + 3, 5, cx + 22, 8, Color.white);
 
-            // 2. Calça jeans azul
+            // 2. CalÃ§a jeans azul
             FillSpriteRect(tex, cx - 18, 18, cx - 3, 74, ink);
             FillSpriteRect(tex, cx - 15, 20, cx - 6, 72, jeansDark);
             FillSpriteRect(tex, cx + 3, 18, cx + 18, 74, ink);
@@ -825,7 +828,7 @@ namespace FlorestaBicicleta
             FillSpriteRect(tex, cx - 18, 62, cx + 18, 82, ink);
             FillSpriteRect(tex, cx - 15, 65, cx + 15, 79, jeansMid);
 
-            // 3. Camiseta listrada coral e creme (idêntica a girl_bike.png)
+            // 3. Camiseta listrada coral e creme (idÃªntica a girl_bike.png)
             FillSpriteRect(tex, cx - 20, 78, cx + 20, 132, ink);
             for (int y = 81; y < 129; y++)
             {
@@ -833,13 +836,13 @@ namespace FlorestaBicicleta
                 FillSpriteRect(tex, cx - 17, y, cx + 17, y + 1, sc);
             }
 
-            // Braços simpáticos ao lado do corpo
+            // BraÃ§os simpÃ¡ticos ao lado do corpo
             FillSpriteRect(tex, cx - 28, 84, cx - 17, 122, ink);
             FillSpriteRect(tex, cx - 25, 87, cx - 19, 114, skin);
             FillSpriteRect(tex, cx + 17, 84, cx + 28, 122, ink);
             FillSpriteRect(tex, cx + 19, 87, cx + 25, 114, skin);
 
-            // 4. Cabelo castanho esvoaçante + rosto sorridente
+            // 4. Cabelo castanho esvoaÃ§ante + rosto sorridente
             DrawSpriteCircle(tex, cx - 18, 138, 18, ink);
             DrawSpriteCircle(tex, cx - 18, 138, 15, hairDark);
             DrawSpriteCircle(tex, cx - 26, 128, 13, ink);
@@ -907,7 +910,7 @@ namespace FlorestaBicicleta
             FillSpriteRect(tex, 150, 36, 160, 102, ink);
             FillSpriteRect(tex, 152, 38, 158, 100, framePink);
 
-            // Selim marrom e guidão
+            // Selim marrom e guidÃ£o
             FillSpriteRect(tex, 82, 84, 108, 94, ink);
             FillSpriteRect(tex, 84, 86, 106, 92, basketWicker);
             FillSpriteRect(tex, 142, 98, 162, 106, ink);
@@ -937,7 +940,7 @@ namespace FlorestaBicicleta
                     && x >= 0 && y >= 0 && x < tex.width && y < tex.height) tex.SetPixel(x, y, color);
         }
 
-        // Estado de gestos táteis para celular (arrasto horizontal = pedalar/voltar, arrasto cima = pular, toque = entregar)
+        // Estado de gestos tÃ¡teis para celular (arrasto horizontal = pedalar/voltar, arrasto cima = pular, toque = entregar)
         [SerializeField] private bool logTouchGestures;
         private Finger activeFinger;
         private Vector2 touchStartPos;
@@ -1034,7 +1037,7 @@ namespace FlorestaBicicleta
             if (finger != activeFinger) return;
             bool wasDragging = touchDragging;
             RecordTouchPosition(finger.currentTouch.screenPosition);
-            if (!wasDragging && touchDragging) LogTouchGesture("Moved → limiar de arrasto atingido");
+            if (!wasDragging && touchDragging) LogTouchGesture("Moved â†’ limiar de arrasto atingido");
             Vector2 offset = touchLastPos - touchStartPos;
             if (!touchSwipeJumped && offset.y >= Mathf.Max(55f, Screen.height * .075f)
                 && offset.y > Mathf.Abs(offset.x) * 1.15f)
@@ -1053,7 +1056,7 @@ namespace FlorestaBicicleta
                 && !touchSwipeJumped && touchTravelPx < MinimumDragPx * .8f
                 && touch.time - touchStartTime <= .28 && !IsTouchOverUi(touchLastPos);
             touchTapPending |= tap;
-            LogTouchGesture(touch.phase + (tap ? " → interação" : ""), currentSpeed);
+            LogTouchGesture(touch.phase + (tap ? " â†’ interaÃ§Ã£o" : ""), currentSpeed);
             activeFinger = null;
         }
 
@@ -1087,10 +1090,10 @@ namespace FlorestaBicicleta
                 out bool pickResident);
             string target = pickResident ? resident.residentName : animal != null ? animal.animalName : "nenhum";
             float distance = pickResident ? residentDistance : animalDistance;
-            string distanceText = float.IsInfinity(distance) ? "—" : $"{distance:0.00}";
+            string distanceText = float.IsInfinity(distance) ? "â€”" : $"{distance:0.00}";
             Debug.Log($"[Toque] {phase} | deslocamento acumulado {touchTravelPx:0.0}px | " +
                 $"horizontal {touchLastPos.x - touchStartPos.x:0.0}px | alvo {requestedSpeed:0.00} u/s | " +
-                $"velocidade aplicada {currentSpeed:0.00} u/s | pedido {target}, distância {distanceText} u", this);
+                $"velocidade aplicada {currentSpeed:0.00} u/s | pedido {target}, distÃ¢ncia {distanceText} u", this);
         }
 
         private void Update()
@@ -1171,7 +1174,7 @@ namespace FlorestaBicicleta
                 LogTouchGesture("Moved", targetSpeed);
             }
 
-            // Física vertical do salto (rampas ou pulo manual)
+            // FÃ­sica vertical do salto (rampas ou pulo manual)
             if (jumpHeight > 0f || verticalVelocity > 0f)
             {
                 verticalVelocity += jumpGravity * Time.deltaTime;
@@ -1196,11 +1199,11 @@ namespace FlorestaBicicleta
             pos.x = isOnFoot ? Mathf.Clamp(nextX, parkedBikeX - walkRange, parkedBikeX + walkRange)
                 : (infiniteRoad ? Mathf.Max(minX, nextX) : Mathf.Clamp(nextX, minX, maxX));
 
-            // Colisão física real contra obstáculos sólidos na trilha (Pedra, Tronco, Raiz):
-            // A bicicleta/menina NUNCA atravessa uma pedra sólida pelo chão — para/recua suavemente até saltar (W / Pular)!
+            // ColisÃ£o fÃ­sica real contra obstÃ¡culos sÃ³lidos na trilha (Pedra, Tronco, Raiz):
+            // A bicicleta/menina NUNCA atravessa uma pedra sÃ³lida pelo chÃ£o â€” para/recua suavemente atÃ© saltar (W / Pular)!
             ResolveSolidObstacleCollisions(ref pos, moveX);
 
-            // Elevação física real com amostragem nas DUAS rodas (-0.842m e +0.842m, metade exata do entre-eixos de girl_bike.png em 1.10x)
+            // ElevaÃ§Ã£o fÃ­sica real com amostragem nas DUAS rodas (-0.842m e +0.842m, metade exata do entre-eixos de girl_bike.png em 1.10x)
             // sobre ponte, colinas e rampas: garante apoio exato dos dois pneus na madeira sem afundar nem flutuar!
             if (trackGeneratorRef != null)
             {
@@ -1309,7 +1312,7 @@ namespace FlorestaBicicleta
                         bIdx = Mathf.Repeat(Time.time, 4.2f) < .13f ? 2 : bIdx % 2;
                     basketPuppySR.sprite = bFrames[bIdx];
                 }
-                // Oscilação leve ligada à bicicleta, mantendo o corpo do cão apoiado no cesto
+                // OscilaÃ§Ã£o leve ligada Ã  bicicleta, mantendo o corpo do cÃ£o apoiado no cesto
                 float bikeLinkFreq = isMovingBike ? (3.8f + Mathf.Abs(currentSpeed) * 0.35f) : 1.6f;
                 float basketBob = isMovingBike
                     ? Mathf.Sin(Time.time * bikeLinkFreq) * 0.006f
@@ -1337,7 +1340,7 @@ namespace FlorestaBicicleta
                 }
             }
 
-            // Sede do cachorrinho + som ofegante quando água está baixa
+            // Sede do cachorrinho + som ofegante quando Ã¡gua estÃ¡ baixa
             float drain = Mathf.Abs(currentSpeed) > 0.2f ? (Mathf.Abs(currentSpeed) > 5f ? 1.45f : 0.95f) : 0.25f;
             waterLevel = Mathf.Max(0f, waterLevel - waterDrainPerSecond * drain * Time.deltaTime);
             if (waterLevel < 25f && Time.time - lastThirstSoundTime > 7.5f)
@@ -1408,7 +1411,7 @@ namespace FlorestaBicicleta
                     walkingPuppySR.sprite = pFrames[pIdx];
                 }
 
-                // Mantém distância natural e suave da menina e contorna a bicicleta estacionada sem teleporte nem travessia!
+                // MantÃ©m distÃ¢ncia natural e suave da menina e contorna a bicicleta estacionada sem teleporte nem travessia!
                 float desiredLocalX = (isMovingFoot ? 1.12f : 0.96f) * facingDir;
                 float candidateWorldX = transform.position.x + desiredLocalX;
                 if (Mathf.Abs(candidateWorldX - parkedBikeX) < 1.20f)
@@ -1419,7 +1422,7 @@ namespace FlorestaBicicleta
                 smoothPuppyLocalX = Mathf.SmoothDamp(smoothPuppyLocalX, desiredLocalX, ref smoothPuppyVelX, 0.22f, 6.5f, Time.deltaTime);
                 walkingPuppySR.transform.localPosition = new Vector3(smoothPuppyLocalX, 0f, 0f);
 
-                // Inclinação suave de curiosidade / respiração natural no estado Parado e Descansando
+                // InclinaÃ§Ã£o suave de curiosidade / respiraÃ§Ã£o natural no estado Parado e Descansando
                 float puppyTilt = (state == FlorestaSpriteFactory.PuppyAnimState.Curioso)
                     ? Mathf.Sin(Time.time * 2.8f) * 8.5f
                     : (state == FlorestaSpriteFactory.PuppyAnimState.Farejando ? -5f * facingDir : 0f);
@@ -1497,7 +1500,7 @@ namespace FlorestaBicicleta
 
         public void TriggerJump(float customVelocity = -1f)
         {
-            if (jumpHeight > 0.28f) return; // Permite pular com resposta imediata no chão ou durante um solavanco baixo
+            if (jumpHeight > 0.28f) return; // Permite pular com resposta imediata no chÃ£o ou durante um solavanco baixo
             verticalVelocity = customVelocity > 0f ? customVelocity : manualJumpVelocity;
             FlorestaSoundFX.Instance?.PlayJump();
         }
@@ -1560,7 +1563,7 @@ namespace FlorestaBicicleta
         {
             if (visualRoot == null) return;
             float absSpd = Mathf.Abs(currentSpeed);
-            // A inclinação da trilha está no espaço do mundo (não inverte com flipX) e usa a altura real roda-a-roda!
+            // A inclinaÃ§Ã£o da trilha estÃ¡ no espaÃ§o do mundo (nÃ£o inverte com flipX) e usa a altura real roda-a-roda!
             float combinedSlopeDeg = trackGeneratorRef != null ? currentTrackPitchDeg : slopeTiltDeg;
             float slopeAlignBlend = Mathf.Clamp01(Mathf.Abs(combinedSlopeDeg) / 2.2f);
             if (jumpHeight > 0.05f)
@@ -1576,7 +1579,7 @@ namespace FlorestaBicicleta
                 bool onElevatedDeck = currentTrackElevation > 0.005f;
                 float bobAmp = onElevatedDeck ? 0f : Mathf.Lerp(0.040f, 0.010f, slopeAlignBlend);
                 float bob = Mathf.Abs(Mathf.Sin(Time.time * freq)) * bobAmp;
-                // Em pontes, rampas e subidas zera a inclinação artificial para frente para o pneu dianteiro nunca afundar!
+                // Em pontes, rampas e subidas zera a inclinaÃ§Ã£o artificial para frente para o pneu dianteiro nunca afundar!
                 float forwardLean = onElevatedDeck ? 0f : -Mathf.Clamp(currentSpeed / Mathf.Max(1f, fastSpeed), -1f, 1f) * 1.8f * (1f - slopeAlignBlend);
                 float tilt = combinedSlopeDeg + forwardLean;
                 visualRoot.localPosition = new Vector3(0f, BikeVisualRoadOffsetY + bob, 0f);
@@ -1596,7 +1599,7 @@ namespace FlorestaBicicleta
         public const float DeliveryProximityRadius = 8.5f;
 
         /// <summary>
-        /// Fonte única de verdade para resolver qual animal ou morador faminto está no alcance de entrega.
+        /// Fonte Ãºnica de verdade para resolver qual animal ou morador faminto estÃ¡ no alcance de entrega.
         /// Compartilhada entre o HUD (FlorestaSceneManager) e a entrega real (ThrowFood).
         /// </summary>
         public static void ResolveDeliveryTarget(
@@ -1653,12 +1656,12 @@ namespace FlorestaBicicleta
 
         public void ThrowFood()
         {
-            // Debounceia também tentativas sem item ou fora de alcance, evitando mensagens e
+            // Debounceia tambÃ©m tentativas sem item ou fora de alcance, evitando mensagens e
             // entregas acidentais em outro alvo quando a tela recebe um toque duplo.
             if (Time.time - lastThrowTime < 0.65f) return;
             lastThrowTime = Time.time;
 
-            // Usa exatamente a mesma resolução de alvo do HUD e do botão Entregar.
+            // Usa exatamente a mesma resoluÃ§Ã£o de alvo do HUD e do botÃ£o Entregar.
             ResolveDeliveryTarget(
                 trackGeneratorRef,
                 transform.position.x,
@@ -1680,7 +1683,7 @@ namespace FlorestaBicicleta
             int availableAmount = CountFoodInBasket(wanted);
             if (availableAmount < requiredAmount)
             {
-                // A entrega é atômica: não consome nada se faltar qualquer unidade.
+                // A entrega Ã© atÃ´mica: nÃ£o consome nada se faltar qualquer unidade.
                 FlorestaSoundFX.Instance?.PlayWrong();
                 string foodName = FoodInfo.GetDisplayName(wanted);
                 int missing = requiredAmount - availableAmount;
@@ -1692,7 +1695,7 @@ namespace FlorestaBicicleta
             if (!deliverToResident && targetAnimal.kind == ParkSpriteFactory.AnimalKind.Lobo && targetAnimal.isWolfCautious)
             {
                 targetAnimal.ReceiveFoodBatch(wanted, requiredAmount);
-                onInfoMessage?.Invoke("O lobo ainda está assustado. Pedale devagar e tente novamente.");
+                onInfoMessage?.Invoke("O lobo ainda estÃ¡ assustado. Pedale devagar e tente novamente.");
                 return;
             }
 
@@ -1719,9 +1722,9 @@ namespace FlorestaBicicleta
         {
             switch (name.ToLowerInvariant())
             {
-                case "mel": return "méis";
-                case "pão": return "pães";
-                case "maçã": return "maçãs";
+                case "mel": return "mÃ©is";
+                case "pÃ£o": return "pÃ£es";
+                case "maÃ§Ã£": return "maÃ§Ã£s";
                 case "cenoura": return "cenouras";
                 case "semente": return "sementes";
                 case "pipoca": return "pipocas";
@@ -1764,7 +1767,7 @@ namespace FlorestaBicicleta
             else if (res == VillageResident.DeliveryResult.WrongItem)
             {
                 FlorestaSoundFX.Instance?.PlayWrong();
-                onInfoMessage?.Invoke($"{resident.residentName} queria {FoodInfo.GetDisplayName(resident.wantedFood)}, não {FoodInfo.GetDisplayName(given)}!");
+                onInfoMessage?.Invoke($"{resident.residentName} queria {FoodInfo.GetDisplayName(resident.wantedFood)}, nÃ£o {FoodInfo.GetDisplayName(given)}!");
             }
         }
 
@@ -1784,7 +1787,7 @@ namespace FlorestaBicicleta
                     {
                         gourmetBonusCharges--;
                         score += 50;
-                        onInfoMessage?.Invoke($"Bônus Gourmet! {FoodInfo.GetDisplayName(given)} artesanal! +50 pts extras!");
+                        onInfoMessage?.Invoke($"BÃ´nus Gourmet! {FoodInfo.GetDisplayName(given)} artesanal! +50 pts extras!");
                     }
                     happyCombo++;
                     PlayerProgressManager.Instance?.RecordDelivery();
@@ -1797,7 +1800,7 @@ namespace FlorestaBicicleta
                     {
                         gourmetBonusCharges--;
                         score += 50;
-                        onInfoMessage?.Invoke($"Bônus Gourmet! {FoodInfo.GetDisplayName(given)} artesanal! +50 pts extras!");
+                        onInfoMessage?.Invoke($"BÃ´nus Gourmet! {FoodInfo.GetDisplayName(given)} artesanal! +50 pts extras!");
                     }
                     happyCombo++;
                     PlayerProgressManager.Instance?.RecordDelivery();
@@ -1858,7 +1861,7 @@ namespace FlorestaBicicleta
                 float dx = pos.x - obX;
                 if (Mathf.Abs(dx) >= minDist) continue;
 
-                // Se já estiver pulando sobre o obstáculo, premia o salto limpo
+                // Se jÃ¡ estiver pulando sobre o obstÃ¡culo, premia o salto limpo
                 if (jumpHeight >= 0.30f)
                 {
                     if (ob.TryRewardJumpOver())
@@ -1870,8 +1873,8 @@ namespace FlorestaBicicleta
                     continue;
                 }
 
-                // Ao encostar na pedra/tronco no chão: faz um pequeno salto físico automático por cima
-                // SEM nunca prender a bicicleta no lugar nem jogar o jogador para trás!
+                // Ao encostar na pedra/tronco no chÃ£o: faz um pequeno salto fÃ­sico automÃ¡tico por cima
+                // SEM nunca prender a bicicleta no lugar nem jogar o jogador para trÃ¡s!
                 if (isOnFoot)
                 {
                     if (verticalVelocity <= 0.1f) verticalVelocity = 3.2f;
@@ -1890,7 +1893,7 @@ namespace FlorestaBicicleta
                     currentSpeed = dir * Mathf.Max(Mathf.Abs(currentSpeed) * 0.65f, 3.2f);
 
                     FlorestaSoundFX.Instance?.PlayBump();
-                    onInfoMessage?.Invoke($"Opa! {char.ToUpper(ob.DisplayName[0])}{ob.DisplayName.Substring(1)} na trilha — aperte PULAR para ganhar +15 pts!");
+                    onInfoMessage?.Invoke($"Opa! {char.ToUpper(ob.DisplayName[0])}{ob.DisplayName.Substring(1)} na trilha â€” aperte PULAR para ganhar +15 pts!");
                 }
             }
         }
@@ -1933,7 +1936,7 @@ namespace FlorestaBicicleta
                 return;
             }
 
-            // Estrela aérea coletável
+            // Estrela aÃ©rea coletÃ¡vel
             AerialCollectible star = other.GetComponent<AerialCollectible>();
             if (star != null && star.Collect())
             {
@@ -1945,7 +1948,7 @@ namespace FlorestaBicicleta
                 return;
             }
 
-            // Colecionável natural da trilha (Etapa 7)
+            // ColecionÃ¡vel natural da trilha (Etapa 7)
             TrailCollectibleItem natureItem = other.GetComponent<TrailCollectibleItem>();
             if (natureItem != null && natureItem.TryCollect())
             {
@@ -1961,7 +1964,7 @@ namespace FlorestaBicicleta
                 return;
             }
 
-            // Obstáculo na trilha (Pedra, Tronco, Raiz) — já resolvido de forma contínua e sólida em ResolveSolidObstacleCollisions!
+            // ObstÃ¡culo na trilha (Pedra, Tronco, Raiz) â€” jÃ¡ resolvido de forma contÃ­nua e sÃ³lida em ResolveSolidObstacleCollisions!
             if (other.GetComponent<TrailObstacle>() != null)
             {
                 return;
@@ -1970,7 +1973,7 @@ namespace FlorestaBicicleta
             ForestAnimal animal = other.GetComponent<ForestAnimal>();
             if (animal != null)
             {
-                // Só penaliza se passar rápido no chão; saltos altos por cima não atingem o animal.
+                // SÃ³ penaliza se passar rÃ¡pido no chÃ£o; saltos altos por cima nÃ£o atingem o animal.
                 if (jumpHeight < 0.85f && Mathf.Abs(currentSpeed) > 12.5f && animal.OnRunOver())
                 {
                     score = Mathf.Max(0, score - 50);
@@ -2031,8 +2034,8 @@ namespace FlorestaBicicleta
         }
 
         /// <summary>
-        /// Reabastece automaticamente as vagas disponíveis da cesta ao passar pela Barraca da Cozinha,
-        /// priorizando os pedidos dos animais e moradores próximos para que o jogador nunca fique travado com a cesta vazia.
+        /// Reabastece automaticamente as vagas disponÃ­veis da cesta ao passar pela Barraca da Cozinha,
+        /// priorizando os pedidos dos animais e moradores prÃ³ximos para que o jogador nunca fique travado com a cesta vazia.
         /// </summary>
         public void AutoRestockBasketAtKitchen()
         {
