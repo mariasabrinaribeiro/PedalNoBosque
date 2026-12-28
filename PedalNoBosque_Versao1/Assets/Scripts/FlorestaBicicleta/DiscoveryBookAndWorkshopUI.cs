@@ -46,6 +46,8 @@ namespace FlorestaBicicleta
         private Image previewClothingImg;
         private Image previewHelmetImg;
         private Image previewAccessoryImg;
+        private Image previewPuppyImg;
+        private Image previewPuppyOutfitImg;
         private TextMeshProUGUI previewDetailTMP;
         private TextMeshProUGUI modalTitle;
         private string pendingVisualId;
@@ -522,6 +524,8 @@ namespace FlorestaBicicleta
             previewClothingImg = CreatePreviewLayer(previewCard.transform, "PreviewClothing", new Vector2(0f, 8f), new Vector2(198f, 174f));
             previewHelmetImg = CreatePreviewLayer(previewCard.transform, "PreviewHelmet", new Vector2(0f, 8f), new Vector2(198f, 174f));
             previewAccessoryImg = CreatePreviewLayer(previewCard.transform, "PreviewAccessory", new Vector2(0f, 8f), new Vector2(198f, 174f));
+            previewPuppyImg = CreatePreviewLayer(previewCard.transform, "PreviewPuppy", new Vector2(46f, 22f), new Vector2(48f, 48f));
+            previewPuppyOutfitImg = CreatePreviewLayer(previewCard.transform, "PreviewPuppyOutfit", new Vector2(46f, 8f), new Vector2(36f, 26f));
 
             previewDetailTMP = CreateTMP(previewCard.transform, "PreviewDetail", "Toque em qualquer item para trocar na hora!",
                 12, new Vector2(0f, -106f), new Vector2(212f, 48f), TextAlignmentOptions.Center,
@@ -727,6 +731,30 @@ namespace FlorestaBicicleta
             Sprite accSp = StyleAccessoriesFactory.GetWardrobePiece(accId);
             previewAccessoryImg.sprite = accSp;
             previewAccessoryImg.enabled = accSp != null;
+
+            string puppyId = (currentCategory == CustomizationCategory.Cachorrinho && !string.IsNullOrEmpty(pendingVisualId))
+                ? pendingVisualId : pm.GetEquippedId(CustomizationCategory.Cachorrinho);
+            string dogBreedId = (currentCategory == CustomizationCategory.RacasCachorro && !string.IsNullOrEmpty(pendingVisualId))
+                ? pendingVisualId : pm.GetEquippedId(CustomizationCategory.RacasCachorro);
+
+            if (previewPuppyImg != null)
+            {
+                Sprite[] pFrames = FlorestaSpriteFactory.GetBasketPuppyStateFrames(FlorestaSpriteFactory.PuppyAnimState.NaCestinha);
+                previewPuppyImg.sprite = (pFrames != null && pFrames.Length > 0) ? pFrames[0] : null;
+                previewPuppyImg.color = dogBreedId switch
+                {
+                    "breed_1" => new Color(1f, 0.96f, 0.84f, 1f),
+                    "breed_2" => new Color(0.68f, 0.48f, 0.34f, 1f),
+                    _         => Color.white
+                };
+                previewPuppyImg.enabled = previewPuppyImg.sprite != null;
+            }
+            if (previewPuppyOutfitImg != null)
+            {
+                var outfitStyle = StyleAccessoriesFactory.GetPuppyWardrobeStyle(puppyId);
+                previewPuppyOutfitImg.sprite = StyleAccessoriesFactory.GetOrCreatePuppyOutfitSprite(outfitStyle);
+                previewPuppyOutfitImg.enabled = previewPuppyOutfitImg.sprite != null;
+            }
 
             if (previewDetailTMP != null)
             {
