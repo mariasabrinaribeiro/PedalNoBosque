@@ -148,7 +148,8 @@ namespace FlorestaBicicleta
             string texName = itemId == "breed_1" ? "animal_cachorro_1" : (itemId == "breed_2" ? "animal_cachorro_2" : "animal_cachorro_0");
             Texture2D tex = Resources.Load<Texture2D>("Floresta/" + texName);
             if (tex == null) return null;
-            Sprite sp = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+            float ppu = Mathf.Max(tex.width, tex.height) / 0.85f;
+            Sprite sp = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.45f), ppu);
             wardrobeSprites[itemId] = sp;
             return sp;
         }

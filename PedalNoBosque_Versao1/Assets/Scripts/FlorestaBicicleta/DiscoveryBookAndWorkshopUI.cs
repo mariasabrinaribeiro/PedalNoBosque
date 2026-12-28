@@ -739,14 +739,16 @@ namespace FlorestaBicicleta
 
             if (previewPuppyImg != null)
             {
-                Sprite[] pFrames = FlorestaSpriteFactory.GetBasketPuppyStateFrames(FlorestaSpriteFactory.PuppyAnimState.NaCestinha);
-                previewPuppyImg.sprite = (pFrames != null && pFrames.Length > 0) ? pFrames[0] : null;
-                previewPuppyImg.color = dogBreedId switch
+                if (dogBreedId == "breed_1" || dogBreedId == "breed_2")
                 {
-                    "breed_1" => new Color(1f, 0.96f, 0.84f, 1f),
-                    "breed_2" => new Color(0.68f, 0.48f, 0.34f, 1f),
-                    _         => Color.white
-                };
+                    previewPuppyImg.sprite = StyleAccessoriesFactory.GetWardrobePreview(dogBreedId);
+                }
+                else
+                {
+                    Sprite[] pFrames = FlorestaSpriteFactory.GetBasketPuppyStateFrames(FlorestaSpriteFactory.PuppyAnimState.NaCestinha);
+                    previewPuppyImg.sprite = (pFrames != null && pFrames.Length > 0) ? pFrames[0] : null;
+                }
+                previewPuppyImg.color = Color.white;
                 previewPuppyImg.enabled = previewPuppyImg.sprite != null;
             }
             if (previewPuppyOutfitImg != null)

@@ -108,6 +108,8 @@ namespace FlorestaBicicleta
         private float wheelHubSpinDeg;
         private float nextBikeTrailSpawnTime;
         private string equippedTrailId = "trail_default";
+        private string equippedDogBreedId = "breed_0";
+        private Sprite customDogBreedSprite;
         private float ribbonPhase;
         private float puppyStride;
         private float nextBasketLookCheck;
@@ -443,17 +445,16 @@ namespace FlorestaBicicleta
             if (bikeId == "bike_estelar") frameTint = new Color(.50f, .43f, .80f);
             string wheelId = pm.GetEquippedId(CustomizationCategory.Rodas);
             equippedTrailId = pm.GetEquippedId(CustomizationCategory.Rastros);
-            string dogBreedId = pm.GetEquippedId(CustomizationCategory.RacasCachorro);
+            equippedDogBreedId = pm.GetEquippedId(CustomizationCategory.RacasCachorro);
+            customDogBreedSprite = (equippedDogBreedId == "breed_1" || equippedDogBreedId == "breed_2")
+                ? StyleAccessoriesFactory.GetWardrobePreview(equippedDogBreedId)
+                : null;
             int missionOutfitIndex = characterId switch { "char_roupa_branca_preta" => 1, "char_roupa_rosa_branca" => 2, "char_roupa_amarela_jeans" => 3, "char_roupa_azul_legging" => 4, "char_roupa_verde_shorts" => 5, _ => 0 };
             bikeSR.sprite = StyleThemeManager.GetOrCreateThemedBikeSprite(baseBikeSprite, GameVisualTheme.Bosque, missionOutfitIndex, frameTint, basketTint, wheelId);
             if (basketPuppySR != null)
             {
-                basketPuppySR.color = dogBreedId switch
-                {
-                    "breed_1" => new Color(1f, 0.96f, 0.84f, 1f),
-                    "breed_2" => new Color(0.68f, 0.48f, 0.34f, 1f),
-                    _         => Color.white
-                };
+                basketPuppySR.color = Color.white;
+                if (customDogBreedSprite != null) basketPuppySR.sprite = customDogBreedSprite;
             }
             bikeSR.color = Color.white;
 
@@ -1323,7 +1324,11 @@ namespace FlorestaBicicleta
 
                 CurrentPuppyAnimState = basketState;
                 Sprite[] bFrames = FlorestaSpriteFactory.GetBasketPuppyStateFrames(basketState);
-                if (bFrames != null && bFrames.Length > 0)
+                if (customDogBreedSprite != null)
+                {
+                    basketPuppySR.sprite = customDogBreedSprite;
+                }
+                else if (bFrames != null && bFrames.Length > 0)
                 {
                     float bRate = (basketState == FlorestaSpriteFactory.PuppyAnimState.RecebendoCarinho) ? 6.5f
                         : (basketState == FlorestaSpriteFactory.PuppyAnimState.Descansando ? 1.5f
