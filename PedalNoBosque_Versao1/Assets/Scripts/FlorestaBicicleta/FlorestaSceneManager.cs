@@ -1587,11 +1587,12 @@ namespace FlorestaBicicleta
             const float topRightHudWidth = 446f;
             const float kitchenBtnH = 72f;
             const float pauseBtnW = 96f;
+            const float workshopBtnW = 108f;
             const float optionsBtnW = kitchenBtnH;
             const float topControlGap = 12f;
             const float topControlsY = topMargin + (orderCardH - kitchenBtnH) * .5f;
             Vector2 topControlAnchor = Vector2.one;
-            Vector2 kitchenActionPosition = new Vector2(-leftHudMargin - optionsBtnW - pauseBtnW - 2f * topControlGap, -topControlsY);
+            Vector2 kitchenActionPosition = new Vector2(-leftHudMargin - optionsBtnW - pauseBtnW - workshopBtnW - 3f * topControlGap, -topControlsY);
             Vector2 deliveryActionAnchor = new Vector2(1f, 0f);
             Vector2 deliveryActionPosition = new Vector2(-leftHudMargin, 28f);
             const float topActionLocalY = -(orderCardH + 8f);
@@ -1842,7 +1843,6 @@ namespace FlorestaBicicleta
             waterLabel.rectTransform.sizeDelta = new Vector2(42f, 24f);
             waterPill.SetActive(false);
 
-            float workshopBtnW = 104f;
             float workshopCenterX = -leftHudMargin - optionsBtnW - topControlGap - pauseBtnW - topControlGap - workshopBtnW * .5f;
             CreateIconClickButton(hudRoot, "BtnOficinaHud", "Oficina",
                 StorybookUISpriteFactory.UIIconKind.Workshop,

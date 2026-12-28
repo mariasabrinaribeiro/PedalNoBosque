@@ -28,6 +28,7 @@ namespace FlorestaBicicleta
         public event Action<string> OnAdFeedback;
 
         private float lastInterstitialTime = -999f;
+        private float lastSwapAdTime = -999f;
         private float lastFlowerAdTime = -999f;
         private int flowersCollectedThisSession = 0;
         private bool pendingGameStartInterstitial = false;
@@ -299,6 +300,7 @@ namespace FlorestaBicicleta
         {
             if (!Config.ShowInterstitialOnGameStart) return;
             if (PlayStoreCatalog.HasFullNoAds) return;
+            if (Time.unscaledTime - lastInterstitialTime < Config.InterstitialCooldownSeconds) return;
 
             if (!TryShowSoftInterstitial("game_start"))
             {
@@ -333,6 +335,8 @@ namespace FlorestaBicicleta
         public void ShowAdOnCustomizationSwap(string itemId)
         {
             if (PlayStoreCatalog.HasFullNoAds) return;
+            if (Time.unscaledTime - lastSwapAdTime < 1.5f) return;
+            lastSwapAdTime = Time.unscaledTime;
 
 #if PEDAL_LEVELPLAY
             if (levelPlayInitialized && levelPlayInterstitialAd != null && levelPlayInterstitialAd.IsAdReady())
