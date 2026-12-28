@@ -186,16 +186,18 @@ namespace FlorestaBicicleta
                 case 4: shirtDark = new Color(0.24f, 0.36f, 0.58f); shirtLight = new Color(0.46f, 0.62f, 0.86f); pantsDark = new Color(0.06f, 0.06f, 0.08f); pantsLight = new Color(0.17f, 0.17f, 0.21f); break;
                 default: shirtDark = new Color(0.16f, 0.46f, 0.24f); shirtLight = new Color(0.36f, 0.76f, 0.46f); pantsDark = new Color(0.16f, 0.34f, 0.62f); pantsLight = new Color(0.32f, 0.54f, 0.82f); break;
             }
-            int torsoMinY = Mathf.RoundToInt(h * 0.43f), torsoMaxY = Mathf.RoundToInt(h * 0.64f);
-            int torsoMinX = Mathf.RoundToInt(w * 0.24f), torsoMaxX = Mathf.RoundToInt(w * 0.56f);
-            int pantsMinY = Mathf.RoundToInt(h * 0.20f), pantsMaxY = Mathf.RoundToInt(h * 0.46f);
-            int pantsMinX = Mathf.RoundToInt(w * 0.25f), pantsMaxX = Mathf.RoundToInt(w * 0.56f);
+            int torsoMinY = Mathf.RoundToInt(h * 0.43f), torsoMaxY = Mathf.RoundToInt(h * 0.62f);
+            int torsoMinX = Mathf.RoundToInt(w * 0.28f), torsoMaxX = Mathf.RoundToInt(w * 0.56f);
+            int pantsMinY = Mathf.RoundToInt(h * 0.20f), pantsMaxY = Mathf.RoundToInt(h * 0.49f);
+            int pantsMinX = Mathf.RoundToInt(w * 0.25f), pantsMaxX = Mathf.RoundToInt(w * 0.60f);
             int shortCutY = Mathf.RoundToInt(h * 0.34f);
 
+            int maxLoopX = Mathf.Max(torsoMaxX, pantsMaxX);
+            int minLoopX = Mathf.Min(torsoMinX, pantsMinX);
             for (int y = pantsMinY; y <= torsoMaxY; y++)
             {
                 int row = y * w;
-                for (int x = torsoMinX; x <= torsoMaxX; x++)
+                for (int x = minLoopX; x <= maxLoopX; x++)
                 {
                     Color c = px[row + x];
                     if (c.a < 0.2f) continue;
@@ -204,6 +206,11 @@ namespace FlorestaBicicleta
 
                     if (y >= torsoMinY && y <= torsoMaxY && x >= torsoMinX && x <= torsoMaxX)
                     {
+                        // Protege a ponta do cabelo castanho esvoaçante à esquerda/ombro
+                        if (x < w * 0.36f && y > h * 0.55f) continue;
+                        bool isBrownHair = c.r > c.g * 1.20f && c.g > c.b * 1.22f && c.r < 0.78f;
+                        if (isBrownHair) continue;
+
                         bool isCoralOrCreamShirt = c.r > c.b * 1.12f && c.r > 0.46f && !(c.g > 0.62f && c.b > 0.48f && x > w * 0.46f && outfitIndex != 4);
                         if (isCoralOrCreamShirt)
                         {
