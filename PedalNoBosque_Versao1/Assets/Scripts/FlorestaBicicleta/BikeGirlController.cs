@@ -460,6 +460,7 @@ namespace FlorestaBicicleta
 
             string helmetId = pm.GetEquippedId(CustomizationCategory.Capacetes);
             ApplyWardrobePiece(helmetWardrobeSR, helmetId);
+            if (helmetWardrobeSR != null) helmetWardrobeSR.transform.localPosition = new Vector3(-0.025f * facingDir, -0.035f, 0f);
             ApplyWardrobePiece(clothingWardrobeSR, characterId);
             ApplyWardrobePiece(scarfWardrobeSR, accId);
             UpdateWardrobeBellPosition();
@@ -1251,7 +1252,11 @@ namespace FlorestaBicicleta
             if (currentSpeed > 0.25f || moveX > 0.1f) { facingDir = 1f; if (bikeSR != null) bikeSR.flipX = false; }
             else if (currentSpeed < -0.25f || moveX < -0.1f) { facingDir = -1f; if (bikeSR != null) bikeSR.flipX = true; }
 
-            if (helmetWardrobeSR != null) helmetWardrobeSR.flipX = facingDir < 0f;
+            if (helmetWardrobeSR != null)
+            {
+                helmetWardrobeSR.flipX = facingDir < 0f;
+                helmetWardrobeSR.transform.localPosition = new Vector3(-0.025f * facingDir, -0.035f, 0f);
+            }
             if (clothingWardrobeSR != null) clothingWardrobeSR.flipX = facingDir < 0f;
             if (scarfWardrobeSR != null) scarfWardrobeSR.flipX = facingDir < 0f;
             UpdateWardrobeBellPosition();
